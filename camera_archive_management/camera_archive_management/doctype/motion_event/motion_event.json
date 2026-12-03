@@ -1,8 +1,52 @@
 {
+ "actions": [],
+ "allow_import": 1,
+ "allow_rename": 1,
+ "autoname": "naming_series:",
+ "creation": "2026-11-28 16:15:25.059118",
  "doctype": "DocType",
- "name": "Motion Event",
- "module": "Camera Archive Management",
  "engine": "InnoDB",
+ "field_order": [
+  "layout_tab_1",
+  "layout_section_1_1",
+  "naming_series",
+  "camera",
+  "motion_type",
+  "is_demo_record",
+  "column_break_ogrr",
+  "demo_scenario",
+  "detected_at",
+  "importance",
+  "layout_section_1_2",
+  "vehicle",
+  "column_break_lzxf",
+  "vehicle_visual",
+  "layout_section_3_2",
+  "nearby_cameras",
+  "layout_tab_2",
+  "layout_section_2_1",
+  "camera_name_snapshot",
+  "camera_area_snapshot",
+  "column_break_isub",
+  "camera_type_snapshot",
+  "address_snapshot",
+  "layout_section_2_2",
+  "latitude_snapshot",
+  "longitude_snapshot",
+  "geo_admin_area_snapshot",
+  "column_break_helx",
+  "location_snapshot",
+  "layout_section_2_3",
+  "location_source_snapshot",
+  "location_confidence_snapshot",
+  "column_break_jvlk",
+  "location_ambiguous_snapshot",
+  "location_resolved_at_snapshot",
+  "layout_tab_3",
+  "layout_section_3_1",
+  "notes",
+  "amended_from"
+ ],
  "fields": [
   {
    "fieldname": "layout_tab_1",
@@ -15,65 +59,65 @@
    "label": "Detection"
   },
   {
+   "default": "MOT-.#####",
    "fieldname": "naming_series",
    "fieldtype": "Select",
+   "hidden": 1,
    "label": "Series",
    "options": "MOT-.#####",
-   "default": "MOT-.#####",
    "reqd": 1,
-   "hidden": 1,
    "set_only_once": 1
   },
   {
    "fieldname": "camera",
    "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
    "label": "Camera",
    "options": "Camera",
-   "reqd": 1,
-   "in_list_view": 1,
-   "in_standard_filter": 1
+   "reqd": 1
   },
   {
    "fieldname": "motion_type",
    "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
    "label": "Motion Type",
    "options": "Entry\nExit",
-   "reqd": 1,
-   "in_list_view": 1,
-   "in_standard_filter": 1
+   "reqd": 1
   },
   {
+   "default": "0",
+   "description": "Identifies clearly synthetic records generated only for demonstration and test workflows.",
    "fieldname": "is_demo_record",
    "fieldtype": "Check",
-   "label": "Synthetic Demo Record",
-   "default": "0",
-   "read_only": 1,
    "in_list_view": 1,
-   "description": "Identifies clearly synthetic records generated only for demonstration and test workflows."
+   "label": "Synthetic Demo Record",
+   "read_only": 1
   },
   {
    "fieldname": "demo_scenario",
    "fieldtype": "Data",
-   "label": "Demo Scenario",
    "hidden": 1,
-   "read_only": 1,
-   "no_copy": 1
+   "label": "Demo Scenario",
+   "no_copy": 1,
+   "read_only": 1
   },
   {
+   "default": "Now",
    "fieldname": "detected_at",
    "fieldtype": "Datetime",
-   "label": "Detected At",
-   "reqd": 1,
-   "default": "Now",
    "in_list_view": 1,
-   "in_standard_filter": 1
+   "in_standard_filter": 1,
+   "label": "Detected At",
+   "reqd": 1
   },
   {
    "fieldname": "importance",
    "fieldtype": "Select",
+   "in_standard_filter": 1,
    "label": "Importance",
-   "options": "\nLow\nMedium\nHigh\nCritical",
-   "in_standard_filter": 1
+   "options": "\nLow\nMedium\nHigh\nCritical"
   },
   {
    "fieldname": "layout_section_1_2",
@@ -83,9 +127,9 @@
   {
    "fieldname": "vehicle",
    "fieldtype": "Link",
+   "in_list_view": 1,
    "label": "CAM Vehicle",
-   "options": "CAM Vehicle",
-   "in_list_view": 1
+   "options": "CAM Vehicle"
   },
   {
    "fieldname": "vehicle_visual",
@@ -173,6 +217,7 @@
    "read_only": 1
   },
   {
+   "default": "0",
    "fieldname": "location_ambiguous_snapshot",
    "fieldtype": "Check",
    "label": "Location Ambiguous Snapshot",
@@ -210,120 +255,109 @@
    "label": "Nearby Cameras",
    "options": "Motion Event Nearby Camera",
    "read_only": 1
+  },
+  {
+   "fieldname": "column_break_ogrr",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "column_break_lzxf",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "column_break_isub",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "column_break_helx",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "column_break_jvlk",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "amended_from",
+   "fieldtype": "Link",
+   "label": "Amended From",
+   "no_copy": 1,
+   "options": "Motion Event",
+   "print_hide": 1,
+   "read_only": 1,
+   "search_index": 1
   }
  ],
- "field_order": [
-  "layout_tab_1",
-  "layout_section_1_1",
-  "naming_series",
-  "camera",
-  "motion_type",
-  "is_demo_record",
-  "demo_scenario",
-  "detected_at",
-  "importance",
-  "layout_section_1_2",
-  "vehicle",
-  "vehicle_visual",
-  "layout_tab_2",
-  "layout_section_2_1",
-  "camera_name_snapshot",
-  "camera_type_snapshot",
-  "camera_area_snapshot",
-  "address_snapshot",
-  "layout_section_2_2",
-  "latitude_snapshot",
-  "longitude_snapshot",
-  "location_snapshot",
-  "geo_admin_area_snapshot",
-  "layout_section_2_3",
-  "location_source_snapshot",
-  "location_confidence_snapshot",
-  "location_ambiguous_snapshot",
-  "location_resolved_at_snapshot",
-  "layout_tab_3",
-  "layout_section_3_1",
-  "notes",
-  "layout_section_3_2",
-  "nearby_cameras"
- ],
+ "is_submittable": 1,
+ "links": [],
+ "modified": "2026-12-03 13:02:58.996255",
+ "modified_by": "Administrator",
+ "module": "Camera Archive Management",
+ "name": "Motion Event",
+ "naming_rule": "By \"Naming Series\" field",
+ "owner": "Administrator",
  "permissions": [
   {
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
    "role": "CAM Viewer",
-   "read": 1,
-   "write": 0,
-   "create": 0,
-   "delete": 0,
-   "report": 1,
-   "export": 1,
-   "print": 1,
    "select": 1
   },
   {
-   "role": "CAM Operator",
-   "read": 1,
-   "write": 1,
-   "create": 1,
-   "delete": 0,
-   "report": 1,
-   "export": 0,
-   "print": 1,
-   "select": 1,
-   "submit": 1,
-   "cancel": 1,
-   "amend": 1
-  },
-  {
-   "role": "CAM Analyst",
-   "read": 1,
-   "write": 0,
-   "create": 0,
-   "delete": 0,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "select": 1
-  },
-  {
-   "role": "CAM Archive Manager",
-   "read": 1,
-   "write": 1,
-   "create": 1,
-   "delete": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "select": 1,
-   "import": 1
-  },
-  {
-   "role": "System Manager",
-   "read": 1,
-   "write": 1,
-   "create": 1,
-   "delete": 1,
-   "submit": 1,
-   "cancel": 1,
    "amend": 1,
+   "cancel": 1,
+   "create": 1,
+   "print": 1,
+   "read": 1,
    "report": 1,
+   "role": "CAM Operator",
+   "select": 1,
+   "submit": 1,
+   "write": 1
+  },
+  {
    "export": 1,
    "print": 1,
-   "email": 1,
-   "share": 1,
+   "read": 1,
+   "report": 1,
+   "role": "CAM Analyst",
+   "select": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "export": 1,
+   "import": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "CAM Archive Manager",
    "select": 1,
-   "import": 1
+   "write": 1
+  },
+  {
+   "amend": 1,
+   "cancel": 1,
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "import": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "select": 1,
+   "share": 1,
+   "submit": 1,
+   "write": 1
   }
  ],
- "istable": 0,
- "issingle": 0,
- "is_tree": 0,
- "track_changes": 1,
- "allow_rename": 1,
+ "row_format": "Dynamic",
+ "search_fields": "camera,camera_name_snapshot,vehicle",
  "sort_field": "modified",
  "sort_order": "DESC",
- "links": [],
- "autoname": "naming_series:",
- "is_submittable": 1,
- "search_fields": "camera,camera_name_snapshot,vehicle",
- "allow_import": 1
+ "states": [],
+ "track_changes": 1
 }

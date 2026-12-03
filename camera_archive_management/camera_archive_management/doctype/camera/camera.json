@@ -1,8 +1,71 @@
 {
+ "actions": [],
+ "allow_import": 1,
+ "allow_rename": 1,
+ "autoname": "naming_series:",
+ "creation": "2026-11-28 16:15:26.486852",
  "doctype": "DocType",
- "name": "Camera",
- "module": "Camera Archive Management",
  "engine": "InnoDB",
+ "field_order": [
+  "layout_tab_1",
+  "layout_section_1_1",
+  "naming_series",
+  "camera_name",
+  "is_demo_record",
+  "column_break_qpbf",
+  "demo_scenario",
+  "status",
+  "camera_type",
+  "importance",
+  "layout_section_1_2",
+  "area",
+  "installation_date",
+  "column_break_spmy",
+  "serial_number",
+  "camera_number",
+  "layout_section_5_2",
+  "nearby_cameras",
+  "layout_tab_2",
+  "layout_section_2_1",
+  "ip_address",
+  "port",
+  "column_break_tbsw",
+  "username",
+  "password",
+  "secondary_secret",
+  "layout_section_6_1",
+  "cb_rotation_notes",
+  "last_rotated_at",
+  "credential_notes",
+  "credential_profile_column",
+  "credential_label",
+  "credentials_active",
+  "layout_tab_3",
+  "layout_section_3_1",
+  "location",
+  "column_break_qizu",
+  "latitude",
+  "longitude",
+  "address",
+  "layout_section_3_2",
+  "geographic_references_column",
+  "geo_admin_area",
+  "geo_boundary",
+  "lookup_provenance_column",
+  "lookup_source",
+  "lookup_confidence",
+  "lookup_ambiguous",
+  "lookup_resolved_at",
+  "layout_tab_4",
+  "layout_section_4_1",
+  "field_of_view",
+  "description",
+  "layout_tab_5",
+  "layout_section_5_1",
+  "primary_image",
+  "camera_photos_json",
+  "camera_photo_gallery"
+ ],
  "fields": [
   {
    "fieldname": "layout_tab_1",
@@ -15,59 +78,59 @@
    "label": "Identification"
   },
   {
+   "default": "CAM-.####",
    "fieldname": "naming_series",
    "fieldtype": "Select",
+   "hidden": 1,
    "label": "Series",
    "options": "CAM-.####",
-   "default": "CAM-.####",
    "reqd": 1,
-   "hidden": 1,
    "set_only_once": 1
   },
   {
    "fieldname": "camera_name",
    "fieldtype": "Data",
+   "in_global_search": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
    "label": "Camera Name",
    "reqd": 1,
-   "unique": 1,
-   "in_list_view": 1,
-   "in_global_search": 1,
-   "in_standard_filter": 1
+   "unique": 1
   },
   {
+   "default": "0",
+   "description": "Identifies clearly synthetic records generated only for demonstration and test workflows.",
    "fieldname": "is_demo_record",
    "fieldtype": "Check",
-   "label": "Synthetic Demo Record",
-   "default": "0",
-   "read_only": 1,
    "in_list_view": 1,
-   "description": "Identifies clearly synthetic records generated only for demonstration and test workflows."
+   "label": "Synthetic Demo Record",
+   "read_only": 1
   },
   {
    "fieldname": "demo_scenario",
    "fieldtype": "Data",
-   "label": "Demo Scenario",
    "hidden": 1,
-   "read_only": 1,
-   "no_copy": 1
+   "label": "Demo Scenario",
+   "no_copy": 1,
+   "read_only": 1
   },
   {
+   "default": "Active",
    "fieldname": "status",
    "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
    "label": "Status",
    "options": "Active\nInactive\nMaintenance",
-   "default": "Active",
-   "reqd": 1,
-   "in_list_view": 1,
-   "in_standard_filter": 1
+   "reqd": 1
   },
   {
    "fieldname": "camera_type",
    "fieldtype": "Link",
-   "label": "Camera Type",
-   "options": "Camera Type",
    "in_list_view": 1,
-   "in_standard_filter": 1
+   "in_standard_filter": 1,
+   "label": "Camera Type",
+   "options": "Camera Type"
   },
   {
    "fieldname": "importance",
@@ -83,17 +146,17 @@
   {
    "fieldname": "area",
    "fieldtype": "Link",
-   "label": "Area",
-   "options": "Camera Area",
    "in_list_view": 1,
-   "in_standard_filter": 1
+   "in_standard_filter": 1,
+   "label": "Area",
+   "options": "Camera Area"
   },
   {
    "fieldname": "serial_number",
    "fieldtype": "Data",
-   "label": "Serial Number",
    "in_list_view": 1,
-   "in_standard_filter": 1
+   "in_standard_filter": 1,
+   "label": "Serial Number"
   },
   {
    "fieldname": "camera_number",
@@ -138,31 +201,30 @@
   {
    "fieldname": "location",
    "fieldtype": "Geolocation",
-   "label": "Location",
-   "hidden": 1
+   "hidden": 1,
+   "label": "Location"
   },
   {
+   "description": "WGS84 latitude in decimal degrees.",
    "fieldname": "latitude",
    "fieldtype": "Data",
-   "label": "Latitude",
-   "description": "WGS84 latitude in decimal degrees."
+   "label": "Latitude"
   },
   {
+   "description": "WGS84 longitude in decimal degrees.",
    "fieldname": "longitude",
    "fieldtype": "Data",
-   "label": "Longitude",
-   "description": "WGS84 longitude in decimal degrees."
+   "label": "Longitude"
   },
   {
+   "description": "Operator-entered address. Reverse lookup never replaces this field automatically.",
    "fieldname": "address",
    "fieldtype": "Small Text",
-   "label": "Address",
-   "description": "Operator-entered address. Reverse lookup never replaces this field automatically."
+   "label": "Address"
   },
   {
    "fieldname": "layout_section_3_2",
-   "fieldtype": "Section Break",
-   "label": "Geographic references"
+   "fieldtype": "Section Break"
   },
   {
    "fieldname": "geo_admin_area",
@@ -177,11 +239,6 @@
    "options": "Geo Boundary"
   },
   {
-   "fieldname": "layout_section_3_3",
-   "fieldtype": "Section Break",
-   "label": "Lookup provenance"
-  },
-  {
    "fieldname": "lookup_source",
    "fieldtype": "Data",
    "label": "Lookup Source"
@@ -192,6 +249,7 @@
    "label": "Lookup Confidence"
   },
   {
+   "default": "0",
    "fieldname": "lookup_ambiguous",
    "fieldtype": "Check",
    "label": "Lookup Ambiguous"
@@ -234,24 +292,24 @@
   {
    "fieldname": "primary_image",
    "fieldtype": "Attach Image",
-   "label": "Main Image",
    "hidden": 1,
+   "label": "Main Image",
    "read_only": 1
   },
   {
+   "default": "[]",
+   "description": "Application-managed ordered image gallery metadata; use the gallery controls below.",
    "fieldname": "camera_photos_json",
    "fieldtype": "Long Text",
-   "label": "Camera Image Gallery Data",
    "hidden": 1,
-   "read_only": 1,
-   "default": "[]",
-   "description": "Application-managed ordered image gallery metadata; use the gallery controls below."
+   "label": "Camera Image Gallery Data",
+   "read_only": 1
   },
   {
+   "description": "Upload, order, caption, and choose the main camera image.",
    "fieldname": "camera_photo_gallery",
    "fieldtype": "HTML",
-   "label": "Image Gallery",
-   "description": "Upload, order, caption, and choose the main camera image."
+   "label": "Image Gallery"
   },
   {
    "fieldname": "layout_section_5_2",
@@ -265,59 +323,43 @@
    "options": "Camera Nearby Camera"
   },
   {
-   "fieldname": "layout_tab_6",
-   "fieldtype": "Tab Break",
-   "label": "Access Credentials"
-  },
-  {
    "fieldname": "layout_section_6_1",
-   "fieldtype": "Section Break",
-   "label": "Credential profile"
+   "fieldtype": "Section Break"
   },
   {
+   "description": "Non-secret label for the camera account; visible only to System Managers.",
    "fieldname": "credential_label",
    "fieldtype": "Data",
    "label": "Credential Label",
-   "permlevel": 1,
-   "description": "Non-secret label for the camera account; visible only to System Managers."
-  },
-  {
-   "fieldname": "credentials_active",
-   "fieldtype": "Check",
-   "label": "Credentials Active",
-   "default": "1",
    "permlevel": 1
   },
   {
-   "fieldname": "layout_section_6_2",
-   "fieldtype": "Section Break",
-   "label": "Secrets"
+   "default": "1",
+   "fieldname": "credentials_active",
+   "fieldtype": "Check",
+   "label": "Credentials Active",
+   "permlevel": 1
   },
   {
+   "description": "Camera account user name. Restricted to System Managers.",
    "fieldname": "username",
    "fieldtype": "Data",
    "label": "Username",
-   "permlevel": 1,
-   "description": "Camera account user name. Restricted to System Managers."
+   "permlevel": 1
   },
   {
+   "description": "Stored encrypted by Frappe; never exposed in lists, reports, exports, or map payloads.",
    "fieldname": "password",
    "fieldtype": "Password",
    "label": "Password",
-   "permlevel": 1,
-   "description": "Stored encrypted by Frappe; never exposed in lists, reports, exports, or map payloads."
+   "permlevel": 1
   },
   {
+   "description": "Optional second secret such as an API key, stored encrypted like the password.",
    "fieldname": "secondary_secret",
    "fieldtype": "Password",
    "label": "Secondary Secret",
-   "permlevel": 1,
-   "description": "Optional second secret such as an API key, stored encrypted like the password."
-  },
-  {
-   "fieldname": "layout_section_6_3",
-   "fieldtype": "Section Break",
-   "label": "Rotation & notes"
+   "permlevel": 1
   },
   {
    "fieldname": "last_rotated_at",
@@ -326,147 +368,121 @@
    "permlevel": 1
   },
   {
+   "description": "Non-secret handling notes only; never store passwords, tokens, or keys here.",
    "fieldname": "credential_notes",
    "fieldtype": "Small Text",
    "label": "Credential Notes",
-   "permlevel": 1,
-   "description": "Non-secret handling notes only; never store passwords, tokens, or keys here."
+   "permlevel": 1
+  },
+  {
+   "fieldname": "column_break_qpbf",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "column_break_spmy",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "column_break_qizu",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "geographic_references_column",
+   "fieldtype": "Column Break",
+   "label": "Geographic references"
+  },
+  {
+   "fieldname": "lookup_provenance_column",
+   "fieldtype": "Column Break",
+   "label": "Lookup provenance"
+  },
+  {
+   "fieldname": "column_break_tbsw",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "cb_rotation_notes",
+   "fieldtype": "Column Break",
+   "label": "Rotation & notes"
+  },
+  {
+   "fieldname": "credential_profile_column",
+   "fieldtype": "Column Break",
+   "label": "Credential profile"
   }
  ],
- "field_order": [
-  "layout_tab_1",
-  "layout_section_1_1",
-  "naming_series",
-  "camera_name",
-  "is_demo_record",
-  "demo_scenario",
-  "status",
-  "camera_type",
-  "importance",
-  "layout_section_1_2",
-  "area",
-  "serial_number",
-  "camera_number",
-  "installation_date",
-  "layout_tab_2",
-  "layout_section_2_1",
-  "ip_address",
-  "port",
-  "layout_tab_3",
-  "layout_section_3_1",
-  "location",
-  "latitude",
-  "longitude",
-  "address",
-  "layout_section_3_2",
-  "geo_admin_area",
-  "geo_boundary",
-  "layout_section_3_3",
-  "lookup_source",
-  "lookup_confidence",
-  "lookup_ambiguous",
-  "lookup_resolved_at",
-  "layout_tab_4",
-  "layout_section_4_1",
-  "field_of_view",
-  "description",
-  "layout_tab_5",
-  "layout_section_5_1",
-  "primary_image",
-  "camera_photos_json",
-  "camera_photo_gallery",
-  "layout_section_5_2",
-  "nearby_cameras",
-  "layout_tab_6",
-  "layout_section_6_1",
-  "credential_label",
-  "credentials_active",
-  "layout_section_6_2",
-  "username",
-  "password",
-  "secondary_secret",
-  "layout_section_6_3",
-  "last_rotated_at",
-  "credential_notes"
- ],
+ "image_field": "primary_image",
+ "links": [],
+ "modified": "2026-12-03 13:00:59.983648",
+ "modified_by": "Administrator",
+ "module": "Camera Archive Management",
+ "name": "Camera",
+ "naming_rule": "By \"Naming Series\" field",
+ "owner": "Administrator",
  "permissions": [
   {
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
    "role": "CAM Viewer",
-   "read": 1,
-   "write": 0,
-   "create": 0,
-   "delete": 0,
-   "report": 1,
-   "export": 1,
-   "print": 1,
    "select": 1
   },
   {
+   "create": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
    "role": "CAM Operator",
-   "read": 1,
-   "write": 1,
-   "create": 1,
-   "delete": 0,
-   "report": 1,
-   "export": 0,
-   "print": 1,
-   "select": 1
+   "select": 1,
+   "write": 1
   },
   {
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
    "role": "CAM Analyst",
-   "read": 1,
-   "write": 0,
-   "create": 0,
-   "delete": 0,
-   "report": 1,
-   "export": 1,
-   "print": 1,
    "select": 1
   },
   {
+   "create": 1,
+   "delete": 1,
+   "export": 1,
+   "import": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
    "role": "CAM Archive Manager",
-   "read": 1,
-   "write": 1,
-   "create": 1,
-   "delete": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1,
    "select": 1,
-   "import": 1
+   "write": 1
   },
   {
-   "role": "System Manager",
-   "read": 1,
-   "write": 1,
    "create": 1,
    "delete": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1,
    "email": 1,
-   "share": 1,
+   "export": 1,
+   "import": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
    "select": 1,
-   "import": 1
+   "share": 1,
+   "write": 1
   },
   {
-   "role": "System Manager",
+   "permlevel": 1,
    "read": 1,
-   "write": 1,
-   "permlevel": 1
+   "role": "System Manager",
+   "write": 1
   }
  ],
- "istable": 0,
- "issingle": 0,
- "is_tree": 0,
- "track_changes": 1,
- "allow_rename": 1,
+ "row_format": "Dynamic",
+ "search_fields": "camera_name,serial_number,camera_number",
  "sort_field": "modified",
  "sort_order": "DESC",
- "links": [],
- "autoname": "naming_series:",
+ "states": [],
  "title_field": "camera_name",
- "search_fields": "camera_name,serial_number,camera_number",
- "image_field": "primary_image",
- "allow_import": 1
+ "track_changes": 1
 }
