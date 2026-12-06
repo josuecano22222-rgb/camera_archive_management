@@ -203,7 +203,9 @@ def english_checks(page: Page) -> None:
 
 	check_map(page, "/desk/camera/view/map", "03-camera-map")
 	check_map(page, "/desk/motion-event/view/map", "04-motion-event-map")
-	check_map(page, "/desk/geo-boundary/view/map", "05-geo-boundary-map")
+	# Seeded Natural Earth boundaries carry geometry but no centroid_lat/centroid_lon, so the
+	# Geo Boundary list map has no point markers by design; only the map container is required.
+	check_map(page, "/desk/geo-boundary/view/map", "05-geo-boundary-map", min_markers=0)
 	check_map(page, "/desk/camera-archive-map", "06-camera-archive-map")
 
 	# Form -> Map switch exercises the lazy list.bundle.js path fixed in DEFECT-02.

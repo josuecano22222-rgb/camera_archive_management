@@ -235,7 +235,16 @@ jobs:
             found=$(q "$db16" "SELECT COUNT(*) FROM \`tabPatch Log\` WHERE patch='$patch'")
             if [ "$found" = "0" ]; then echo "::error title=Patch not logged::$patch"; patches_missing=$((patches_missing + 1)); fi
           done < "$GITHUB_WORKSPACE/camera_archive_management/patches.txt"
-          echo "::notice title=v16 schema checks::non-creation sort_field=[${non_creation}] CAM Geo Settings DocPerm rows=${geo_perms} Number Cards=${cards} unlogged patches=${patches_missing}"
+          centroids=$(q "$db16" "SELECT CONCAT(SUM(centroid_lat IS NOT NULL AND centroid_lat <> ''), '/', COUNT(*)) FROM \`tabGeo Boundary\`")
+          missing_files=""
+          while IFS=$'\t' read -r url private; do
+            [ -n "$url" ] || continue
+            base=~/bench16/sites/v16site/public
+            [ "$private" = "1" ] && base=~/bench16/sites/v16site
+            [ -f "$base$url" ] || missing_files="$missing_files $url"
+          done <<< "$(q "$db16" "SELECT DISTINCT file_url, is_private FROM tabFile WHERE file_url LIKE '%/files/%' AND IFNULL(is_folder,0)=0")"
+          echo "::notice title=File records vs disk::missing on disk after restore: [${missing_files}]"
+          echo "::notice title=v16 schema checks::Geo Boundary centroids=${centroids} non-creation sort_field=[${non_creation}] CAM Geo Settings DocPerm rows=${geo_perms} Number Cards=${cards} unlogged patches=${patches_missing}"
           echo "::notice title=Versions::v15 bench: ${V15_VERSION} | v16 bench: ${V16_VERSION}"
           [ -z "$non_creation" ] || [ "$non_creation" = "NULL" ] || failures=$((failures + 1))
           [ "$geo_perms" = "2" ] || failures=$((failures + 1))
@@ -267,7 +276,14 @@ jobs:
           python3.14 -m venv "$RUNNER_TEMP/pw"
           "$RUNNER_TEMP/pw/bin/pip" install --quiet playwright
           "$RUNNER_TEMP/pw/bin/python" -m playwright install --with-deps chromium > /dev/null
-          "$RUNNER_TEMP/pw/bin/python" "$GITHUB_WORKSPACE/.github/scripts/browser_smoke.py"
+          status=0
+          "$RUNNER_TEMP/pw/bin/python" "$GITHUB_WORKSPACE/.github/scripts/browser_smoke.py" || status=$?
+          # Server-side tracebacks behind any 5xx seen by the browser.
+          if grep -q "Traceback" "$RUNNER_TEMP/serve.log"; then
+            tb=$(grep -n -A25 "Traceback" "$RUNNER_TEMP/serve.log" | tail -n 60 | cut -c1-300 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            echo "::warning title=Server traceback during browser smoke::${tb}"
+          fi
+          exit "$status"
 
       - name: Upload browser screenshots
         if: always()
