@@ -226,7 +226,13 @@ def english_checks(page: Page) -> None:
 			page.wait_for_timeout(2500)
 			rows = page.evaluate("() => (frappe.query_report.data || []).length")
 			cols = page.evaluate("() => (frappe.query_report.columns || []).map(c => c.label)")
-			note(f"Report: {report}", f"rows={rows} columns={cols}")
+			duplicates = sorted({c for c in cols if cols.count(c) > 1})
+			if duplicates:
+				fail(f"Report: {report}", f"duplicate column labels {duplicates} in {cols}")
+			elif rows < 1:
+				fail(f"Report: {report}", f"no rows on the demo dataset; columns={cols}")
+			else:
+				note(f"Report: {report}", f"rows={rows} columns={cols}")
 		except Exception as exc:
 			fail(f"Report: {report}", f"{type(exc).__name__}: {exc}")
 		finally:

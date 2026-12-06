@@ -130,7 +130,7 @@ def execute(filters=None):
 		{"fieldname": "detected_at", "label": _("Detected At"), "fieldtype": "Datetime", "width": 150},
 		{"fieldname": "vehicle_name", "label": _("Vehicle"), "fieldtype": "Data", "width": 190},
 		{"fieldname": "vehicle_number", "label": _("Vehicle Number"), "fieldtype": "Data", "width": 130},
-		{"fieldname": "vehicle_image", "label": _("Vehicle"), "fieldtype": "Data", "width": 74},
+		{"fieldname": "vehicle_image", "label": _("Vehicle Image"), "fieldtype": "Data", "width": 74},
 		{
 			"fieldname": "vehicle",
 			"label": _("CAM Vehicle"),

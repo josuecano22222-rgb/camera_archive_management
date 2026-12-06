@@ -218,6 +218,43 @@ class TestFrappeV16StaticContracts(unittest.TestCase):
 		self.assertEqual(missing, [], "Whitelisted arguments without type hints")
 		self.assertEqual(unguarded, [], "Whitelisted modules must keep `from __future__ import annotations`")
 
+	def test_script_report_column_labels_are_unique(self):
+		"""Duplicate labels are indistinguishable in the grid, exports and translations."""
+		reports = sorted((MODULE_ROOT / "report").glob("*/*.py"))
+		self.assertTrue(reports)
+		checked = 0
+		for path in reports:
+			tree = ast.parse(path.read_text(encoding="utf-8"))
+			for assign in ast.walk(tree):
+				if not (
+					isinstance(assign, ast.Assign)
+					and any(
+						isinstance(target, ast.Name) and target.id == "columns" for target in assign.targets
+					)
+					and isinstance(assign.value, ast.List)
+				):
+					continue
+				labels = []
+				for node in ast.walk(assign.value):
+					if not isinstance(node, ast.Dict):
+						continue
+					for key, value in zip(node.keys, node.values, strict=True):
+						if not (isinstance(key, ast.Constant) and key.value == "label"):
+							continue
+						if (
+							isinstance(value, ast.Call)
+							and value.args
+							and isinstance(value.args[0], ast.Constant)
+						):
+							value = value.args[0]
+						if isinstance(value, ast.Constant) and isinstance(value.value, str):
+							labels.append(value.value)
+				if labels:
+					checked += 1
+					duplicates = sorted({label for label in labels if labels.count(label) > 1})
+					self.assertEqual(duplicates, [], f"{path.relative_to(REPO_ROOT)}:{assign.lineno}")
+		self.assertGreaterEqual(checked, len({p.parent for p in reports}))
+
 	def test_arabic_translations_preserve_placeholders_and_are_unique(self):
 		import csv
 		import re
