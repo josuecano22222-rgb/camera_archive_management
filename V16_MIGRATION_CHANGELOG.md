@@ -90,3 +90,11 @@
   - `ci.yml`: `actions/checkout@v6`, `actions/setup-python@v6`, `actions/setup-node@v6`.
   - `linter.yml`: `actions/checkout@v6`, `actions/setup-python@v6`, `actions/cache@v5`.
 - **Tests:** `test_v16_compat.py` gained `test_user_facing_python_messages_are_translated` (verified failing on the pre-change tree) and `test_arabic_translations_preserve_placeholders_and_are_unique`; its fake `frappe` modules now provide an identity `_`.
+
+## 8. Live Validation in CI & Fixes Found by It
+
+- **Whitelisted argument type hints** (`cf90737`): 19 Semgrep `missing-argument-type-hint` WARNINGs → 0 across `api/map.py`, `api/natural_earth.py`, `api/spatial.py`, `api/tiles.py`. The modules use `from __future__ import annotations`, so Frappe's request-time `transform_parameter_types` skips these string annotations and HTTP coercion is unchanged (asserted by `test_whitelisted_arguments_are_annotated_but_not_runtime_enforced`).
+- **`ci.yml` `tests` job:** tees `run-tests` output, emits a test-count summary and per-failure annotations, and fails when fewer than 150 tests are discovered (guards against silent discovery loss). Result: 177/177 pass.
+- **`ci.yml` `upgrade` job (new):** builds a Frappe 15 bench from the v15 baseline (`fca9add`), creates the synthetic demo scenario, backs up with files, restores onto a v16 bench (`version-16` branch, currently 16.63.1), runs `bench migrate`, then checks row counts for all 13 app DocTypes, unlogged patches, DocPerm/sort-field/Number Card contracts, Geo Boundary centroid coverage and File-row-vs-disk consistency on both sides. It then runs `bench build`, completes the setup wizard, serves the site and runs `.github/scripts/browser_smoke.py` (Playwright Chromium, English + Arabic RTL). Screenshots and the server log are uploaded as the `browser-smoke` artifact; server tracebacks are surfaced as annotations.
+- **Fix — Vehicle Movement Timeline:** the thumbnail column label "Vehicle" (duplicate of the vehicle-name column, pre-existing on v15) is now "Vehicle Image". New `test_script_report_column_labels_are_unique`; the browser smoke also fails on duplicate live labels or empty reports.
+- **Documented, unchanged:** the Geo Boundary list map has no point markers on the seeded Natural Earth data because those records carry no `centroid_lat`/`centroid_lon` (identical on v15; `V16_KNOWN_ISSUES.md` §3.14).

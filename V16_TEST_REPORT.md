@@ -3,10 +3,29 @@
 - **Application:** `camera_archive_management` (`1.1.0`)
 - **Target Framework:** Frappe Framework **`v16.62.2`** (`5cd95b920cbf849abe4064a8f83b882d2f9f4ff2`)
 - **Sandbox Runtimes:** Python `3.11.2` + Node.js `v22.22.3` (system), and **CPython `3.14.10`** (built from the official `python/cpython` `v3.14.10` source tag; no `ssl`/`zlib`/`ctypes`/`sqlite3`) + **Node.js `v24.23.0`** (npm-published `node-linux-x64@24` binary)
-- **Live Bench / MariaDB / Redis Available in Sandbox:** **No**
+- **Live Bench / MariaDB / Redis Available in Sandbox:** **No** — live runs happen in GitHub Actions (§0) on Frappe `version-16` = **16.63.1** (`042b589`), Python 3.14, MariaDB 11.8, Redis
 - **Report Date:** 2026-12-04
 
 > This report explicitly distinguishes **code inspection / static verification**, **executed offline automated tests**, and **unexecuted live Bench runtime tests**.
+
+---
+
+## 0. Live Validation Executed in GitHub Actions (PR #3)
+
+Reference run: CI `47715872935` on `3142a4a` (both jobs green) plus Linters (green). Later commits re-run the same jobs; check with `gh pr checks 3`.
+
+| Check | Where | Result |
+|---|---|---|
+| Bench test suite | `ci.yml` → `tests` | **177/177 PASS** — 97 integration (`1.674s`) + 80 unit (`1.435s`); job fails on < 150 discovered tests |
+| v15 → v16 migrate | `ci.yml` → `upgrade` | Frappe 15.130.0 site (app at `fca9add`, synthetic demo scenario) → backup with files → restore on 16.63.1 → `bench migrate` **OK**; 0 unlogged patches |
+| Data preservation | `upgrade` | Row counts identical for all 13 app DocTypes (CAM Vehicle 8, Camera 12, Camera Area 4, Camera Type 7, Geo Boundary 177, Geo Boundary Geometry 177, Geo Dataset 1, Motion Event 72, Motion Event Nearby Camera 288, Vehicle Type 12, others 0); every `File` row has bytes on disk (32 public files) |
+| Schema contracts | `upgrade` | no non-`creation` `sort_field`; `CAM Geo Settings` 2 DocPerm rows; 5 Number Cards |
+| `bench build` + serve | `upgrade` | OK |
+| Browser smoke (Chromium) | `upgrade`, `.github/scripts/browser_smoke.py` | 0 failures. Apps screen entry + logo HTTP 200; workspace 5 number cards / 5 charts / 15 shortcuts; Camera map 12 markers, Motion Event map 8, Geo Boundary map container (no centroids in seed data — Known Issues §3.14), `/desk/camera-archive-map` 177 shapes, Camera map after form round-trip 12; reports Camera Coverage 12 rows/16 cols, Geo Location Quality 12/12, Vehicle Movement Timeline 72/12; no uncaught JS errors, console errors or failed same-origin requests |
+| Arabic / RTL | browser smoke `[ar]` pass | `dir=rtl`, `frappe.utils.is_rtl()` true, Arabic archive map 177 shapes, Camera Coverage labels fully Arabic |
+| Linters | `linter.yml` | Semgrep (`frappe/semgrep-rules`) **0 findings**; pip-audit **0** vulnerabilities; pre-commit 12/12 |
+
+Defects found by these live runs and fixed: the CI upgrade harness itself (Redis URLs, setup wizard, public-files archive selection), and a duplicate "Vehicle" column label in Vehicle Movement Timeline (§4 item 7).
 
 ---
 
@@ -34,8 +53,8 @@ python3 -m unittest \
 | `test_workspace.py` | 8 | **PASS** | Workspace links, 4-element `filters_json`, Number Cards, charts, onboarding steps |
 | `test_map_rendering.py` | 2 | **PASS** | Node.js `vm` verification of `camera_list.js` & `camera_archive_map.js` pin/popup rendering |
 | `test_motion_map.py` | 3 | **PASS** | Node.js `vm` verification of `motion_event_list.js` clustering & popup rendering |
-| `test_v16_compat.py` *(new)* | 16 | **PASS** | 9 static v16 contracts (incl. translation coverage: 0 untranslated `frappe.throw`/`msgprint`/report-label literals, full `ar.csv` coverage, placeholder parity), 6 Python unit tests (`_motion_settings_values`, `has_app_permission`, `_load_visible_image_map` w/ `limit=0` & chunking, `Camera._validate_image_gallery` `limit=0`, `MotionEvent._populate_nearby_cameras` multi-link & deleted-link, `_parse_map_datetime` UTC normalization), 1 Node.js v16 `MapView` harness (eager + lazy `list.bundle.js` Form→Map via `before_render()`, pre-`setup_view` coalescing, out-of-order cancellation, map replacement, `invalidateSize()`, unrelated passthrough) |
-| **Total Executed** | **79** | **79 PASS / 0 FAIL** | Python 3.11.2 + Node 22.22.3: `1.126s`; **CPython 3.14.10 + Node 24.23.0: `1.271s`**; CPython 3.14.10 `-X dev -W error`: `1.554s` (baseline before migration: 63/63 in `1.163s`). The 15 Bench modules are reported by `unittest discover` as import errors (`No module named 'frappe'`) and are listed in §3. |
+| `test_v16_compat.py` *(new)* | 18 | **PASS** | 11 static v16 contracts (incl. whitelisted-argument annotations that stay non-enforced, unique report column labels) (incl. translation coverage: 0 untranslated `frappe.throw`/`msgprint`/report-label literals, full `ar.csv` coverage, placeholder parity), 6 Python unit tests (`_motion_settings_values`, `has_app_permission`, `_load_visible_image_map` w/ `limit=0` & chunking, `Camera._validate_image_gallery` `limit=0`, `MotionEvent._populate_nearby_cameras` multi-link & deleted-link, `_parse_map_datetime` UTC normalization), 1 Node.js v16 `MapView` harness (eager + lazy `list.bundle.js` Form→Map via `before_render()`, pre-`setup_view` coalescing, out-of-order cancellation, map replacement, `invalidateSize()`, unrelated passthrough) |
+| **Total Executed** | **81** | **81 PASS / 0 FAIL** (re-run after the final commits on Python 3.11 and 3.14; timings below are from the original 79-test run) | Python 3.11.2 + Node 22.22.3: `1.126s`; **CPython 3.14.10 + Node 24.23.0: `1.271s`**; CPython 3.14.10 `-X dev -W error`: `1.554s` (baseline before migration: 63/63 in `1.163s`). The 15 Bench modules are reported by `unittest discover` as import errors (`No module named 'frappe'`) and are listed in §3. |
 
 Additional Python 3.14 checks: all **102** `.py` files compile on CPython 3.14.10 with `SyntaxWarning`/`DeprecationWarning` promoted to errors; no imports of stdlib modules removed in 3.12–3.14 (`distutils`, `imp`, `asynchat`, `cgi`, `pipes`, `telnetlib`, `imghdr`, …) and no `datetime.utcnow()` / `utcfromtimestamp()` / `codecs.open()` / `ast.Num|Str` usage. Node 24.23.0: `node --check` **18/18**.
 
@@ -63,9 +82,9 @@ Additional Python 3.14 checks: all **102** `.py` files compile on CPython 3.14.1
 
 ---
 
-## 3. Frappe Bench Integration Tests — Pending Live Environment (Unverified at Runtime)
+## 3. Frappe Bench Integration Tests — Executed in CI (§0), not in this sandbox
 
-The following **15** `IntegrationTestCase` modules (**97** test methods, including 2 new regression tests) require a live Frappe **`v16.62.2`** Bench site (Python 3.14, MariaDB 11.8, Redis) and could **not** be executed in this standalone sandbox:
+The following **15** `IntegrationTestCase` modules (**97** test methods, including 2 new regression tests) require a live Frappe **`v16.62.2`** Bench site (Python 3.14, MariaDB 11.8, Redis) and could **not** be executed in this standalone sandbox. They **are executed in CI** (all pass on Frappe 16.63.1):
 
 | Test File | Methods | Key Coverage |
 |---|---:|---|
@@ -84,9 +103,9 @@ The following **15** `IntegrationTestCase` modules (**97** test methods, includi
 | `doctype/motion_event/test_motion_event.py` | 6 *(+1)* | Snapshot immutability, radius alerts, multi-connected-camera alert regression |
 | `doctype/motion_event_nearby_camera/test_motion_event_nearby_camera.py` | 1 | Child table constraints |
 | `doctype/vehicle_type/test_vehicle_type.py` | 3 | Image propagation on update |
-| **Total Pending Bench Execution** | **97** | Run via `bench --site <site> run-tests --app camera_archive_management` |
+| **Total (run in CI)** | **97** | Run via `bench --site <site> run-tests --app camera_archive_management` |
 
-*(Combined repo total: `79 + 97 = 176` runtime tests [`175` `def test_*` methods] across 23 test files.)*
+*(Bench `run-tests` discovers **177** tests in CI: 97 integration + 80 unit; the offline sandbox count of 81 includes the 2 static tests added after that CI run plus Node harness tests.)*
 
 ---
 
@@ -94,10 +113,12 @@ The following **15** `IntegrationTestCase` modules (**97** test methods, includi
 
 1. **Over-broad `try/catch` in v16 `MapView` adapters:** Initial draft of `render_custom_*_map()` wrapped `mapView.render_map_data(features)` inside `try/catch`, which hid a mock exception in Node.js (`0 !== 1`). Scoped `try/catch` strictly around `await frappe.call(...)` in all three `*_list.js` files so real rendering errors always surface.
 2. **Pre-existing `remove_archive_doctypes.py:96` bug (`GAP-07`):** Verified via mocked unit test that `first_row.get(field)` returns actual values instead of column name strings.
-3. **Pre-existing `motion_event.py:224-226` bug (`GAP-08`):** Fixed dedented loop body; added `test_event_includes_multiple_connected_cameras_outside_radius` (pending live Bench run).
+3. **Pre-existing `motion_event.py:224-226` bug (`GAP-08`):** Fixed dedented loop body; added `test_event_includes_multiple_connected_cameras_outside_radius` (passes in CI).
 4. **Ruff `0.14.10` (`py314`) lint findings:** Replaced `timezone.utc` with `datetime.UTC` (`UP017`) in `camera_archive_management/api/map.py:315` and removed redundant `int()` around `math.floor()` (`RUF046`) in `camera_archive_management/geo/natural_earth.py:320`; added `test_parse_map_datetime_uses_utc_normalization` regression test.
 5. **Workspace chart blocks never rendered (pre-existing, v15 and v16):** content blocks referenced Dashboard Chart record names while Frappe's `block.js` `make()` matches child-row `label`; repointed the 5 blocks to row labels. `test_workspace.py` previously asserted the wrong join key; the corrected assertion fails on the original JSON (5 dangling refs listed) and passes after the fix.
 6. **`app_logo_url` site-wide branding side effect (introduced earlier in this migration):** removed from `hooks.py`; v16.62.2 `get_app_logo()` uses `logos[1]` on a two-app bench. Regression assertion added to `test_v16_compat.py`.
+7. **Duplicate report column label (pre-existing, found by the CI browser smoke):** Vehicle Movement Timeline had two columns labelled "Vehicle" (name and thumbnail). The thumbnail is now "Vehicle Image"; `test_script_report_column_labels_are_unique` fails on the old label and the browser smoke fails on duplicate live labels.
+8. **CI upgrade harness:** `bench migrate` needs `redis_cache` reachable (`set-config -g redis_*`), the desk redirects to the setup wizard until `complete_setup_wizard` runs, and the public-files archive was mis-selected because the backup directory path contains `private` (fixed: match the `-private-files.tar` suffix; a File-vs-disk check now fails the job on lost files).
 
 ---
 
@@ -113,7 +134,7 @@ bench --site <staging_site> migrate
 bench build --app camera_archive_management
 bench --site <staging_site> clear-cache
 
-# 3. Execute all 176 server & unit tests with Python 3.14
+# 3. Execute all server & unit tests with Python 3.14 (CI discovers 177)
 bench --site <staging_site> set-config allow_tests true
 bench --site <staging_site> run-tests --app camera_archive_management
 
@@ -125,16 +146,19 @@ PYTHONWARNINGS=default bench --site <staging_site> run-tests --app camera_archiv
 
 ## 6. Manual Functional Test Checklist (Staging Browser on Frappe `v16.62.2`)
 
+`[x]` = covered by the automated CI browser smoke on Frappe 16.63.1 (synthetic data); `[ ]` = still needs a human on staging.
+
+
 - [ ] `/desk` Apps screen displays **Camera Archive Management** SVG tile for authorized CAM roles and hides it for `Guest` / unauthorized users.
-- [ ] Clicking tile routes to `/desk/camera-archive-management`; auto-computed v16 `Sidebar` exposes DocTypes, Reports, and Camera Archive Map.
-- [ ] All 5 Number Cards and 5 Dashboard Charts load values without JS console errors or HTTP 4xx/5xx.
+- [x] Clicking tile routes to `/desk/camera-archive-management`; auto-computed v16 `Sidebar` exposes DocTypes, Reports, and Camera Archive Map.
+- [x] All 5 Number Cards and 5 Dashboard Charts load values without JS console errors or HTTP 4xx/5xx.
 - [ ] Onboarding checklist (`Camera Archive Management Setup`) displays when `System Settings.enable_onboarding` is enabled.
 - [ ] `Camera` -> List / Image / **Map** view switcher: Map loads shared Siraj tiles (if configured), circular camera portrait pins, hover/click popups, photo gallery prev/next, filter refresh.
-- [ ] `Motion Event` -> **Map** view: clusters and single vehicle markers render from `latitude_snapshot`/`longitude_snapshot` with total vehicle movement counts.
-- [ ] `Geo Boundary` -> **Map** view: centroid markers render with clickable boundary links (`title` populated).
+- [x] `Motion Event` -> **Map** view: clusters and single vehicle markers render from `latitude_snapshot`/`longitude_snapshot` with total vehicle movement counts.
+- [ ] `Geo Boundary` -> **Map** view: centroid markers render with clickable boundary links (`title` populated). *(CI: container renders; seeded Natural Earth boundaries have no centroids, so no markers — Known Issues §3.14. Verify with boundaries that have centroids.)*
 - [ ] `Geo Gazetteer Place` -> **Map** view: stock v16 `MapView` still renders unaffected.
 - [ ] Custom Page `/desk/camera-archive-map`: offline snapshot cache (IndexedDB), movement replay, geodesic measure, coordinate copy, Natural Earth 18 vector layers, `cameras` & `movements` choropleth theming, Arabic RTL switching.
 - [ ] `Camera` form: hidden `location` Geolocation control + Leaflet.Draw edit works; permlevel-1 **Access Credentials** tab visible only to `System Manager`, invisible & stripped from API/report reads for `CAM Viewer` / `CAM Operator` / `CAM Analyst`.
 - [ ] `Motion Event` form: create, submit (captures snapshots), verify nearby-camera alerts for 2+ explicitly connected peer cameras outside radius.
-- [ ] Script Reports: `Camera Coverage`, `Geo Location Quality`, `Vehicle Movement Timeline` (verify single batched `File` lookup, private image permission enforcement).
+- [x] Script Reports load with data in en + ar (CI). Still verify on staging: single batched `File` lookup, private image permission enforcement).
 - [ ] Background jobs: `Geo Dataset` upload triggers `queue_geo_dataset_import` via RQ worker without transaction warnings; daily `requeue_pending_work` executes cleanly.

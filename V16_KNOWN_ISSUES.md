@@ -6,14 +6,15 @@
 
 ---
 
-## 1. Unverified Live Runtime Items (Pending Staging Bench `v16.62.2`)
+## 1. Live Runtime Validation Status
 
-Because this sandbox is a standalone repository checkout without a Frappe Bench, MariaDB 11.8, Redis, or browser runtime:
-1. **97 Frappe `IntegrationTestCase` tests** (15 modules) have been updated and AST-verified, but **not executed** against a live v16.62.2 site.
-2. **Real `bench migrate` & `bench build --app camera_archive_management`** have not been executed on v16.62.2.
-3. **Browser end-to-end validation** of `/desk`, the apps screen, the computed module `Sidebar`, `Camera` / `Motion Event` / `Geo Boundary` native `MapView`, `/desk/camera-archive-map`, `ControlGeolocation` + Leaflet.Draw, and Arabic RTL rendering has not been executed (JS logic was verified in Node.js **v22.22.3 and v24.23.0** via `vm` harnesses).
-4. **Linters were executed locally and are now clean** (`pre-commit 4.7.0` running the repo's own `.pre-commit-config.yaml`: `pre-commit-hooks v6.0.0`, `ruff 0.14.10`, `prettier 2.7.1`, `eslint 8.44.0`; plus `semgrep 1.188.0` + `frappe/semgrep-rules`, `semgrep` `python.lang.correctness`, `pip-audit 2.10.1`): `pre-commit run --all-files` passes all 12 hooks, 0 Semgrep ERROR findings, 0 known vulnerabilities. The remaining 19 Semgrep findings are WARNING-level `missing-argument-type-hint` on `@frappe.whitelist` endpoints (pre-existing, intentionally not changed — see §3.12). GitHub Actions has **not** yet re-run on the final commit at the time of writing; confirm with `gh pr checks`.
-5. **Python 3.14 runtime:** the 79 offline tests pass on a source-built **CPython 3.14.10** (also with `-X dev -W error::DeprecationWarning -W error::SyntaxWarning`), and all 102 `.py` files compile on 3.14. That interpreter lacked `ssl`/`zlib`/`ctypes`/`sqlite3` (no system dev headers in the sandbox), so third-party wheels such as `shapely` were not installed on it; `shapely==2.2.0` `cp314` wheels are confirmed on PyPI.
+Live checks now run in GitHub Actions on PR #3 (`.github/workflows/ci.yml`, run `47715872935` on `3142a4a`, all jobs green). **Important:** the CI benches install Frappe from the `version-16` branch, which resolved to **Frappe 16.63.1** (`042b589`), not the pinned `v16.62.2` tag. Behaviour on exactly `v16.62.2` is therefore inferred (same major line, static analysis against `5cd95b9`), not executed.
+
+1. **Bench test suite — EXECUTED (CI, `tests` job):** 177 tests discovered and passing (97 integration + 80 unit) on Python 3.14 / MariaDB 11.8 / Redis. The job fails if fewer than 150 tests are discovered.
+2. **v15 → v16 `bench migrate` — EXECUTED (CI, `upgrade` job):** a Frappe 15.130.0 site built from the v15 baseline (`fca9add`) with the synthetic demo scenario is backed up with files, restored onto a v16 bench and migrated. Row counts of all 13 app DocTypes are identical before/after (e.g. Camera 12, Motion Event 72, Geo Boundary 177, Motion Event Nearby Camera 288); 0 unlogged patches; `CAM Geo Settings` has 2 DocPerm rows; 5 Number Cards; no non-`creation` `sort_field`; every `File` row has its bytes on disk on both sides.
+3. **`bench build` + browser smoke — EXECUTED (CI, Chromium via Playwright, `.github/scripts/browser_smoke.py`):** apps-screen entry with logo (HTTP 200), workspace (5 number cards, 5 charts, 15 shortcuts), native MapView for Camera (12 markers) / Motion Event (8) / Geo Boundary (container renders, see §3.14), `/desk/camera-archive-map` (177 shapes), Camera map after a form round-trip (DEFECT-02 path), the 3 script reports with unique column labels, and an Arabic pass (`dir=rtl`, Arabic map, Arabic report labels). Uncaught app JS errors fail the job. Screenshots are uploaded as the `browser-smoke` artifact.
+4. **Linters — EXECUTED (CI + local):** `Linters` workflow green (Semgrep with `frappe/semgrep-rules`: 0 findings of any level; `pip-audit`: 0 vulnerabilities); `pre-commit run --all-files` 12/12 hooks.
+5. **Not executed anywhere:** a migrate of a **real production backup** (only synthetic demo data was migrated), `ControlGeolocation` + Leaflet.Draw drawing interactions, tile-pack/Natural-Earth imports with real datasets, and manual visual review by a human. These remain staging tasks (`V16_DEPLOYMENT_GUIDE.md`).
 
 ---
 
@@ -53,10 +54,17 @@ Because this sandbox is a standalone repository checkout without a Frappe Bench,
    - `doctype/geo_dataset/geo_dataset.py:35` and `jobs/geo.py:19` look up a `File` by non-unique `file_url` without `order_by`. v16 changes the implicit order from `modified desc` to `creation desc`, so if duplicate `File` rows exist for one URL a different (newest-created) row may be picked. Normally there is one `File` per uploaded dataset URL; left unchanged as behaviour-neutral in the common case.
 11. **Workspace widget naming:**
    - Workspace content blocks are resolved by child-row **label** in `frappe/public/js/frappe/views/workspace/blocks/block.js` `make()`. The 5 chart blocks previously referenced Dashboard Chart record names (pre-existing defect present on v15 too: the charts rendered as empty wrappers); they now reference the row labels, and `test_workspace.py` enforces the label join for charts and number cards.
-12. **`@frappe.whitelist` endpoints without argument type hints (19 Semgrep WARNINGs):**
-   - `api/spatial.py` (9), `api/natural_earth.py` (4), `api/map.py` (3), `api/tiles.py` (3). Frappe v16 validates annotated whitelist arguments at request time, so adding hints changes how HTTP string payloads are coerced/rejected. They were deliberately left untouched until they can be exercised by the live `api/test_permissions.py` / `api/test_map.py` suites; add hints in a follow-up and re-run those suites on a Bench.
+12. **`@frappe.whitelist` argument type hints — RESOLVED (`cf90737`):**
+   - All 19 previously unannotated parameters across the 12 whitelisted endpoints in `api/spatial.py`, `api/natural_earth.py`, `api/map.py`, `api/tiles.py` are now annotated (Semgrep `missing-argument-type-hint`: 19 → 0). The modules use `from __future__ import annotations`, so the hints are strings and Frappe's `transform_parameter_types` skips them: HTTP payload coercion is unchanged, which `test_v16_compat.py` asserts. The live `api/test_permissions.py` / `api/test_map.py` suites pass in CI.
 13. **Translations for server messages:**
    - All `frappe.throw`/`frappe.msgprint` literals and report column labels are now wrapped in `_()` (225 call sites, incl. 42 f-strings converted to `_("… {0} …").format(...)`, exception values passed as `str(exc)` per `frappe-format-string-injection`). 48 new Arabic rows were added to `translations/ar.csv`; `test_v16_compat.py` enforces 0 untranslated literals, full Arabic coverage of Python `_()` strings, unique sources and identical `{n}` placeholders. The Arabic wording is machine-authored and should get a native-speaker review.
+
+---
+
+14. **Geo Boundary list MapView shows no point markers on seeded data:**
+   - `api/map.py` maps `Geo Boundary` to `centroid_lat`/`centroid_lon`; the bundled Natural Earth seed fills geometry (`Geo Boundary Geometry`) but no centroids (CI: `Geo Boundary centroids=0/177`, identical on v15). The list map therefore renders an empty Leaflet container — boundaries are shown on `/desk/camera-archive-map` (177 shapes). Behaviour is unchanged from v15; computing centroids at import time is a functional enhancement, not a migration fix.
+15. **Vehicle Movement Timeline duplicate column label — FIXED:**
+   - The thumbnail column was labelled "Vehicle", same as the vehicle-name column (pre-existing on v15). Renamed to "Vehicle Image" (Arabic `صورة المركبة` already present); `test_v16_compat.py` and the browser smoke now reject duplicate report labels.
 
 ---
 
@@ -73,11 +81,11 @@ Because this sandbox is a standalone repository checkout without a Frappe Bench,
 | All 8 migration documentation deliverables created | **VERIFIED** | `MIGRATION_DISCOVERY.md`, `V16_COMPATIBILITY_REPORT.md`, `V16_MIGRATION_PLAN.md`, `V16_MIGRATION_CHANGELOG.md`, `V16_TEST_REPORT.md`, `V16_DEPLOYMENT_GUIDE.md`, `V16_ROLLBACK_GUIDE.md`, `V16_KNOWN_ISSUES.md` |
 | Known v16.62.2 breaking changes fixed with official evidence | **VERIFIED** (code/static/unit) | `GAP-01` (`COUNT` dict syntax), `GAP-02` (`MapView` v16 adapters + Node harness), `GAP-03` (Python 3.14 / Node 24 / MariaDB 11.8 / `version-16` pins) |
 | v16 deprecations (v17 removal) eliminated | **VERIFIED** (static contract test) | 0 `FrappeTestCase`, 0 `frappe.cache()`, 0 `limit_page_length=` across repo |
-| v16 `/desk` navigation & app switcher configured | **PARTIALLY VERIFIED** | `app_home`, `add_to_apps_screen` (with SVG logo), `has_app_permission()` unit-tested against v16.62.2 `apps.py`/`boot.py` contracts; `app_logo_url` intentionally **not** declared (would replace the site-wide desk logo on a single-app bench); no `Dock` record shipped (header switcher instead of rail); live `/desk` visual check pending Bench |
-| Security boundaries & permissions preserved | **PARTIALLY VERIFIED** | Permlevel-1 credentials verified in `test_doctype_interface.py`; all 12 `@frappe.whitelist` endpoints specify `methods=` and every browser caller uses an allowed verb; live RBAC test suite (`api/test_permissions.py`) pending Bench |
-| Existing offline automated tests + new v16 regression tests pass | **VERIFIED** | **79/79 PASS** on Python 3.11.2 + Node 22 **and** on CPython 3.14.10 + Node 24.23.0 (incl. `-X dev -W error`) |
+| v16 `/desk` navigation & app switcher configured | **VERIFIED (CI browser, 16.63.1)** | `app_home`, `add_to_apps_screen` (with SVG logo), `has_app_permission()` unit-tested against v16.62.2 `apps.py`/`boot.py` contracts; `app_logo_url` intentionally **not** declared (would replace the site-wide desk logo on a single-app bench); no `Dock` record shipped (header switcher instead of rail); live `/desk` visual check pending Bench |
+| Security boundaries & permissions preserved | **VERIFIED (CI bench, 16.63.1)** | Permlevel-1 credentials verified in `test_doctype_interface.py`; all 12 `@frappe.whitelist` endpoints specify `methods=` and every browser caller uses an allowed verb; live RBAC test suite (`api/test_permissions.py`) pending Bench |
+| Existing offline automated tests + new v16 regression tests pass | **VERIFIED** | 96 discovered offline: **81 PASS** + 15 modules that import `frappe` (run in CI instead); Python 3.11 and 3.14 |
 | All Python/JS/JSON/TOML/YAML files parse without errors | **VERIFIED** | 102 `.py` (3.11 and 3.14), 18 `.js` (Node 22 and 24), 46 `.json`, `pyproject.toml`, 3 YAML |
-| Full Frappe Bench integration suite (97 tests) on `v16.62.2` | **UNVERIFIED** | Requires live Bench (`v16.62.2`, Python 3.14, MariaDB 11.8, Redis) |
-| `bench migrate` & `bench build` on staging clone | **UNVERIFIED** | Requires live Bench (`v16.62.2`) |
-| Linters (`ruff`, `eslint`, `semgrep`, `pip-audit`) pass | **VERIFIED locally** (CI re-run pending) | `pre-commit run --all-files` green (12/12 hooks, after one-time `ruff format`/Prettier pass and excluding `public/vendor/`); Semgrep 0 ERROR (19 WARNING type-hint findings remain), `python.lang.correctness` 0; `pip-audit` 0 vulns |
-| Manual end-to-end browser verification on staging | **UNVERIFIED** | Pending deployment to staging site (`V16_TEST_REPORT.md` §6) |
+| Full Frappe Bench test suite on v16 | **VERIFIED (CI, Frappe 16.63.1)** | 177/177 pass (97 integration + 80 unit), Python 3.14, MariaDB 11.8 |
+| `bench migrate` & `bench build` (v15 → v16) | **VERIFIED on synthetic data (CI)**; production clone pending | `upgrade` job: v15 15.130.0 → v16 16.63.1, row counts identical, 0 unlogged patches, files intact |
+| Linters (`ruff`, `eslint`, `semgrep`, `pip-audit`) pass | **VERIFIED (CI + local)** | pre-commit 12/12; Semgrep 0 findings (all levels); pip-audit 0 vulns |
+| End-to-end browser verification | **VERIFIED automated (CI Chromium, en + ar)**; human visual review pending | `browser-smoke` artifact screenshots |
