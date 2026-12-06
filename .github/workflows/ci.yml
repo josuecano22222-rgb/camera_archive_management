@@ -236,14 +236,30 @@ jobs:
             if [ "$found" = "0" ]; then echo "::error title=Patch not logged::$patch"; patches_missing=$((patches_missing + 1)); fi
           done < "$GITHUB_WORKSPACE/camera_archive_management/patches.txt"
           centroids=$(q "$db16" "SELECT CONCAT(SUM(centroid_lat IS NOT NULL AND centroid_lat <> ''), '/', COUNT(*)) FROM \`tabGeo Boundary\`")
-          missing_files=""
-          while IFS=$'\t' read -r url private; do
-            [ -n "$url" ] || continue
-            base=~/bench16/sites/v16site/public
-            [ "$private" = "1" ] && base=~/bench16/sites/v16site
-            [ -f "$base$url" ] || missing_files="$missing_files $url"
-          done <<< "$(q "$db16" "SELECT DISTINCT file_url, is_private FROM tabFile WHERE file_url LIKE '%/files/%' AND IFNULL(is_folder,0)=0")"
-          echo "::notice title=File records vs disk::missing on disk after restore: [${missing_files}]"
+          # File rows whose bytes are absent on disk, on the v15 source site and after restore on v16.
+          missing_on() {
+            local db=$1 site=$2 out="" url private base
+            while IFS=$'\t' read -r url private; do
+              [ -n "$url" ] || continue
+              base="$site/public"
+              [ "$private" = "1" ] && base="$site"
+              [ -f "$base$url" ] || out="$out $url"
+            done <<< "$(q "$db" "SELECT DISTINCT file_url, is_private FROM tabFile WHERE file_url LIKE '%/files/%' AND IFNULL(is_folder,0)=0")"
+            echo "$out"
+          }
+          missing15=$(missing_on "$db15" ~/bench15/sites/v15site)
+          missing16=$(missing_on "$db16" ~/bench16/sites/v16site)
+          echo "::notice title=File records missing on disk::v15 source: [${missing15}] | v16 after restore: [${missing16}]"
+          details=""
+          for url in $(echo "$missing16" | tr ' ' '\n' | head -4); do
+            details="$details | $(q "$db16" "SELECT GROUP_CONCAT(CONCAT_WS(',', name, file_name, attached_to_doctype, attached_to_name, attached_to_field, content_hash) SEPARATOR ' ; ') FROM tabFile WHERE file_url='$url'")"
+          done
+          echo "::notice title=Missing-file File rows (sample)::${details}"
+          echo "::notice title=Public files on disk::v15=$(ls ~/bench15/sites/v15site/public/files | wc -l) v16=$(ls ~/bench16/sites/v16site/public/files | wc -l); v15 sample: $(ls ~/bench15/sites/v15site/public/files | grep -i demo | head -12 | tr '\n' ' ')"
+          if [ "$missing15" != "$missing16" ]; then
+            echo "::error title=Files lost in backup/restore::v15 [${missing15}] vs v16 [${missing16}]"
+            failures=$((failures + 1))
+          fi
           echo "::notice title=v16 schema checks::Geo Boundary centroids=${centroids} non-creation sort_field=[${non_creation}] CAM Geo Settings DocPerm rows=${geo_perms} Number Cards=${cards} unlogged patches=${patches_missing}"
           echo "::notice title=Versions::v15 bench: ${V15_VERSION} | v16 bench: ${V16_VERSION}"
           [ -z "$non_creation" ] || [ "$non_creation" = "NULL" ] || failures=$((failures + 1))
