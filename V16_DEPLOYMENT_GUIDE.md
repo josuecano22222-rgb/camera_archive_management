@@ -155,3 +155,19 @@ Complete all browser checks listed in **`V16_TEST_REPORT.md` §6**, and monitor:
 - Tile cache response headers (`X-CAM-Tile-Cache: HIT|MISS|STALE`) and absence of `X-CAM-Tile-Write: FAILED`.
 - `Vehicle Movement Timeline` report response times after N+1 query batching.
 - MariaDB slow query log for any queries previously relying on the automatic `modified` index on the 14 DocTypes (`sort_field` is now `creation`).
+
+### 7.1 Automated evidence bundle
+
+`.github/scripts/collect_v16_results.sh` gathers versions, optional migrate/build/test logs (JUnit XML when `unittest-xml-reporting` is installed), read-only DB integrity checks (patch log, row counts for all 13 app DocTypes, sort-field/DocPerm/Number Card contracts, Geo Boundary centroid coverage, `File` rows missing on disk, recent Error Log titles), pre-commit, server log tails, an optional Playwright browser smoke (en + ar) and, with `--gh`, PR checks plus the CI `browser-smoke` artifact. It writes `SUMMARY.md` and a `.tar.gz`. Output passes through a redaction filter; review the archive before sharing it.
+
+```bash
+# Read-only collection
+apps/camera_archive_management/.github/scripts/collect_v16_results.sh --bench . --site <staging_site> --gh
+
+# Full staging run (migrates, builds, runs tests, browser smoke)
+export SMOKE_PASSWORD='<Administrator password>'
+apps/camera_archive_management/.github/scripts/collect_v16_results.sh --bench . --site <staging_site> \
+  --migrate --build --run-tests --smoke http://127.0.0.1:8000 --gh
+```
+
+The same browser smoke runs in CI (`upgrade` job) against a v15 → v16 migrated demo site.

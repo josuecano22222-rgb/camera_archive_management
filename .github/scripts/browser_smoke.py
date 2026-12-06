@@ -24,6 +24,8 @@ BASE = os.environ.get("SMOKE_BASE_URL", "http://127.0.0.1:8000")
 SITE = os.environ.get("SMOKE_SITE", "v16site")
 BENCH = os.environ.get("SMOKE_BENCH", str(Path.home() / "bench16"))
 OUT = Path(os.environ.get("SMOKE_OUT", "browser-smoke"))
+USER = os.environ.get("SMOKE_USER", "Administrator")
+PASSWORD = os.environ.get("SMOKE_PASSWORD", "admin")
 OUT.mkdir(parents=True, exist_ok=True)
 
 # Socket.IO is not started in CI; its reconnect noise is not an app problem.
@@ -138,7 +140,7 @@ def run_pass(browser, label: str, checks) -> None:
 		),
 	)
 
-	login = context.request.post(f"{BASE}/api/method/login", form={"usr": "Administrator", "pwd": "admin"})
+	login = context.request.post(f"{BASE}/api/method/login", form={"usr": USER, "pwd": PASSWORD})
 	if not login.ok:
 		fail(f"[{label}] Login failed", f"{login.status} {login.text()[:500]}")
 		context.close()
@@ -269,32 +271,42 @@ def arabic_checks(page: Page) -> None:
 		shot(page, "12-report-camera-coverage-ar")
 
 
-def set_language(lang: str) -> None:
-	subprocess.run(
-		[
-			"bench",
-			"--site",
-			SITE,
-			"execute",
-			"frappe.db.set_value",
-			"--args",
-			json.dumps(["User", "Administrator", "language", lang]),
-		],
-		cwd=BENCH,
-		check=True,
+def _bench(*args: str) -> str:
+	result = subprocess.run(
+		["bench", "--site", SITE, *args], cwd=BENCH, check=True, capture_output=True, text=True
 	)
-	subprocess.run(["bench", "--site", SITE, "clear-cache"], cwd=BENCH, check=True)
+	return result.stdout
+
+
+def get_language() -> str | None:
+	"""Current desk language of the smoke user, so a run against a real site restores it."""
+	out = _bench("execute", "frappe.db.get_value", "--args", json.dumps(["User", USER, "language"]))
+	lines = [line.strip() for line in out.splitlines() if line.strip()]
+	if not lines:
+		return None
+	try:
+		return json.loads(lines[-1])
+	except json.JSONDecodeError:
+		return lines[-1].strip('"')
+
+
+def set_language(lang: str | None) -> None:
+	_bench("execute", "frappe.db.set_value", "--args", json.dumps(["User", USER, "language", lang]))
+	_bench("clear-cache")
 
 
 def main() -> int:
 	with sync_playwright() as pw:
 		browser = pw.chromium.launch()
-		run_pass(browser, "en", english_checks)
-		set_language("ar")
+		original_language = get_language()
 		try:
+			if original_language not in (None, "", "en"):
+				set_language("en")
+			run_pass(browser, "en", english_checks)
+			set_language("ar")
 			run_pass(browser, "ar", arabic_checks)
 		finally:
-			set_language("en")
+			set_language(original_language or "en")
 		browser.close()
 	summary = f"{len(failures)} failure(s), {len(notices)} notice(s)"
 	if failures:
