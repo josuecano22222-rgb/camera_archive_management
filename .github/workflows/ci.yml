@@ -97,3 +97,124 @@ jobs:
             echo "::error title=Too few tests::Expected at least 150 app tests, discovered ${total}"
             exit 1
           fi
+
+  upgrade:
+    runs-on: ubuntu-latest
+    name: v15 to v16 upgrade (bench migrate)
+    env:
+      # Last Frappe v15 release of this app (documented rollback target in V16_ROLLBACK_GUIDE.md).
+      V15_BASELINE_REF: fca9add00fec4d9708e22ab889f6b288366813e1
+    services:
+      redis-cache:
+        image: redis:alpine
+        ports:
+          - 13000:6379
+      redis-queue:
+        image: redis:alpine
+        ports:
+          - 11000:6379
+      mariadb:
+        image: mariadb:11.8
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mariadb-admin ping"
+          --health-interval=5s
+          --health-timeout=2s
+          --health-retries=3
+
+    steps:
+      - name: Checkout app
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python 3.11 (v15) and 3.14 (v16)
+        uses: actions/setup-python@v6
+        with:
+          python-version: |
+            3.11
+            3.14
+
+      - name: Set up Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+
+      - name: Install MariaDB client and bench
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mariadb-client jq
+          printf "[client]\nskip-ssl\n" > ~/.my.cnf
+          pip install frappe-bench
+          mariadb --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL character_set_server = 'utf8mb4'"
+          mariadb --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL collation_server = 'utf8mb4_unicode_ci'"
+
+      - name: Build a v15 site with the v15 app and demo data
+        run: |
+          bench init --frappe-branch version-15 --skip-redis-config-generation --skip-assets --python "$(which python3.11)" ~/bench15
+          git clone "$GITHUB_WORKSPACE" "$RUNNER_TEMP/app-v15"
+          git -C "$RUNNER_TEMP/app-v15" checkout -B v15-baseline "$V15_BASELINE_REF"
+          cd ~/bench15
+          bench get-app camera_archive_management "$RUNNER_TEMP/app-v15"
+          bench new-site --db-root-password root --admin-password admin v15site
+          bench --site v15site install-app camera_archive_management
+          bench --site v15site set-config -p camera_archive_allow_demo_data true
+          demo=$(bench --site v15site execute camera_archive_management.setup.demo_data.create_demo_scenario)
+          echo "$demo"
+          echo "$demo" | grep -q '"created": true' || { echo "::error title=Demo data::v15 demo scenario was not created: $demo"; exit 1; }
+          bench --site v15site backup --with-files
+          echo "V15_VERSION=$(bench version | tr '\n' ' ')" >> "$GITHUB_ENV"
+
+      - name: Restore the v15 backup into a v16 bench and migrate
+        run: |
+          bench init --frappe-branch version-16 --skip-redis-config-generation --skip-assets --python "$(which python3.14)" ~/bench16
+          cd ~/bench16
+          bench get-app camera_archive_management "$GITHUB_WORKSPACE"
+          bench new-site --db-root-password root --admin-password admin v16site
+          backups=~/bench15/sites/v15site/private/backups
+          sql=$(ls -t "$backups"/*-database.sql.gz | head -1)
+          pub=$(ls -t "$backups"/*-files.tar | grep -v private | head -1)
+          priv=$(ls -t "$backups"/*-private-files.tar | head -1)
+          bench --site v16site restore "$sql" --with-public-files "$pub" --with-private-files "$priv" --db-root-password root
+          key=$(jq -r .encryption_key ~/bench15/sites/v15site/site_config.json)
+          bench --site v16site set-config encryption_key "$key"
+          bench --site v16site migrate
+          echo "V16_VERSION=$(bench version | tr '\n' ' ')" >> "$GITHUB_ENV"
+
+      - name: Verify data and v16 schema after migrate
+        run: |
+          q() { mariadb --host 127.0.0.1 --port 3306 -u root -proot -N -B "$1" -e "$2"; }
+          db15=$(jq -r .db_name ~/bench15/sites/v15site/site_config.json)
+          db16=$(jq -r .db_name ~/bench16/sites/v16site/site_config.json)
+          failures=0
+          tables=$(q "$db15" "SELECT CONCAT('tab', name) FROM tabDocType WHERE module='Camera Archive Management' AND issingle=0 ORDER BY name")
+          report=""
+          while IFS= read -r table; do
+            before=$(q "$db15" "SELECT COUNT(*) FROM \`$table\`")
+            after=$(q "$db16" "SELECT COUNT(*) FROM \`$table\`")
+            report="$report ${table#tab}=$before->$after"
+            if [ "$before" != "$after" ]; then
+              echo "::error title=Row count changed::$table: $before before, $after after migrate"
+              failures=$((failures + 1))
+            fi
+          done <<< "$tables"
+          echo "::notice title=Row counts v15 -> v16::$report"
+          non_creation=$(q "$db16" "SELECT GROUP_CONCAT(name) FROM tabDocType WHERE module='Camera Archive Management' AND IFNULL(sort_field,'') <> 'creation'")
+          geo_perms=$(q "$db16" "SELECT COUNT(*) FROM tabDocPerm WHERE parent='CAM Geo Settings'")
+          cards=$(q "$db16" "SELECT COUNT(*) FROM \`tabNumber Card\` WHERE module='Camera Archive Management'")
+          patches_missing=0
+          while IFS= read -r patch; do
+            case "$patch" in ""|\[*|\#*) continue ;; esac
+            found=$(q "$db16" "SELECT COUNT(*) FROM \`tabPatch Log\` WHERE patch='$patch'")
+            if [ "$found" = "0" ]; then echo "::error title=Patch not logged::$patch"; patches_missing=$((patches_missing + 1)); fi
+          done < "$GITHUB_WORKSPACE/camera_archive_management/patches.txt"
+          echo "::notice title=v16 schema checks::non-creation sort_field=[${non_creation}] CAM Geo Settings DocPerm rows=${geo_perms} Number Cards=${cards} unlogged patches=${patches_missing}"
+          echo "::notice title=Versions::v15 bench: ${V15_VERSION} | v16 bench: ${V16_VERSION}"
+          [ -z "$non_creation" ] || [ "$non_creation" = "NULL" ] || failures=$((failures + 1))
+          [ "$geo_perms" = "2" ] || failures=$((failures + 1))
+          [ "$cards" = "5" ] || failures=$((failures + 1))
+          [ "$patches_missing" = "0" ] || failures=$((failures + 1))
+          exit $((failures > 0))
