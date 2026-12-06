@@ -179,6 +179,45 @@ class TestFrappeV16StaticContracts(unittest.TestCase):
 		self.assertEqual(untranslated, [], "User-facing literals must be wrapped in _()")
 		self.assertEqual(sorted(missing_arabic), [], "Translatable Python strings missing from ar.csv")
 
+	def test_whitelisted_arguments_are_annotated_but_not_runtime_enforced(self):
+		"""Mirror Semgrep `missing-argument-type-hint` without changing v16 request coercion.
+
+		Frappe v16 `validate_argument_types` skips string annotations, so every module that
+		exposes whitelisted endpoints keeps `from __future__ import annotations`; the hints
+		document accepted payloads while the endpoint bodies keep doing explicit validation.
+		"""
+		missing, unguarded = [], []
+		for path in sorted(APP_ROOT.rglob("*.py")):
+			if path.name.startswith("test_"):
+				continue
+			tree = ast.parse(path.read_text(encoding="utf-8"))
+			rel = path.relative_to(REPO_ROOT)
+			whitelisted = [
+				node
+				for node in ast.walk(tree)
+				if isinstance(node, ast.FunctionDef)
+				and any("frappe.whitelist" in ast.unparse(dec) for dec in node.decorator_list)
+			]
+			if not whitelisted:
+				continue
+			has_future = any(
+				isinstance(n, ast.ImportFrom)
+				and n.module == "__future__"
+				and any(a.name == "annotations" for a in n.names)
+				for n in tree.body
+			)
+			if not has_future:
+				unguarded.append(str(rel))
+			for fn in whitelisted:
+				params = fn.args.posonlyargs + fn.args.args + fn.args.kwonlyargs
+				missing += [
+					f"{rel}:{fn.name}({p.arg})"
+					for p in params
+					if p.annotation is None and p.arg not in ("self", "cls")
+				]
+		self.assertEqual(missing, [], "Whitelisted arguments without type hints")
+		self.assertEqual(unguarded, [], "Whitelisted modules must keep `from __future__ import annotations`")
+
 	def test_arabic_translations_preserve_placeholders_and_are_unique(self):
 		import csv
 		import re

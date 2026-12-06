@@ -29,7 +29,13 @@ def _require_read_access(dataset: str | None) -> None:
 
 
 @frappe.whitelist(methods=["GET", "POST"])
-def resolve_coordinates(latitude=None, longitude=None, dataset=None, radius_m=None, allow_external=0):
+def resolve_coordinates(
+	latitude: str | float | None = None,
+	longitude: str | float | None = None,
+	dataset: str | None = None,
+	radius_m: str | int | None = None,
+	allow_external: bool | int | str | None = 0,
+):
 	"""Resolve one point locally; external lookup is opt-in both in settings and request."""
 	try:
 		lat, lon = validate_pair(latitude, longitude)
@@ -53,7 +59,9 @@ def resolve_coordinates(latitude=None, longitude=None, dataset=None, radius_m=No
 
 
 @frappe.whitelist(methods=["POST"])
-def queue_camera_resolution(camera_names, dataset=None, overwrite=0):
+def queue_camera_resolution(
+	camera_names: str | list[str], dataset: str | None = None, overwrite: bool | int | str | None = 0
+):
 	"""Enqueue a bounded bulk resolution job; only Geo Admin/System Manager may write matches."""
 	overwrite = _strict_flag(overwrite, "overwrite")
 	if not frappe.has_permission("CAM Geo Settings", "write"):
@@ -92,7 +100,7 @@ def queue_camera_resolution(camera_names, dataset=None, overwrite=0):
 
 
 @frappe.whitelist(methods=["POST"])
-def queue_geo_dataset_import(dataset_name):
+def queue_geo_dataset_import(dataset_name: str):
 	if not isinstance(dataset_name, str) or len(dataset_name) > 140:
 		frappe.throw(_("Invalid dataset name."), frappe.ValidationError)
 	if not frappe.has_permission("Geo Dataset", "write", dataset_name):

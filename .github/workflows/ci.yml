@@ -78,5 +78,22 @@ jobs:
         env:
           TYPE: server
         run: |
+          set -o pipefail
           bench --site test_site set-config allow_tests true
-          bench --site test_site run-tests --app camera_archive_management
+          log="$RUNNER_TEMP/run-tests.log"
+          status=0
+          bench --site test_site run-tests --app camera_archive_management 2>&1 | tee "$log" || status=$?
+          clean=$(sed 's/\x1b\[[0-9;]*m//g' "$log")
+          # Surface results as check-run annotations (readable via the GitHub API without log access).
+          total=$(printf '%s\n' "$clean" | awk '/Running [0-9]+ .* tests for camera_archive_management/ {for (i=1;i<=NF;i++) if ($i=="Running") s+=$(i+1)} END {print s+0}')
+          summary=$(printf '%s\n' "$clean" | { grep -E "Running [0-9]+ .* tests for|^Ran [0-9]+ tests|^(OK|FAILED)" || true; } | tr '\n' ' ')
+          echo "::notice title=App test summary::exit=${status} discovered=${total} ${summary}"
+          { printf '%s\n' "$clean" | grep -E "✖|^ ?(ERROR|FAIL) " || true; } | head -50 | while IFS= read -r line; do
+            echo "::error title=Test failure::${line}"
+          done
+          if [ "$status" -ne 0 ]; then exit "$status"; fi
+          # Guard against a green run that silently discovered nothing (expected: 177 tests).
+          if [ "$total" -lt 150 ]; then
+            echo "::error title=Too few tests::Expected at least 150 app tests, discovered ${total}"
+            exit 1
+          fi

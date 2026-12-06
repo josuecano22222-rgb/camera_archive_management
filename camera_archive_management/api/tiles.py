@@ -221,7 +221,7 @@ def _cache_only(private_path, layer: str, variant: str, z: int, x: int, y: int):
 
 @frappe.whitelist(methods=["GET"])
 @rate_limit(limit=1200, seconds=60)
-def tile(layer: str, variant: str, z, x, y):
+def tile(layer: str, variant: str, z: int | str, x: int | str, y: int | str):
 	"""Serve a Siraj cache tile or fetch an enabled provider tile on a cache miss."""
 	_authorize()
 	try:

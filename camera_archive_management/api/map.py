@@ -76,7 +76,9 @@ def has_app_permission() -> bool:
 
 
 @frappe.whitelist(methods=["GET", "POST"])
-def get_custom_map_coords(doctype: str, filters=None, type=None) -> dict:
+def get_custom_map_coords(
+	doctype: str, filters: str | dict | list | None = None, type: str | None = None
+) -> dict:
 	"""Return permission-filtered point markers for DocTypes with nonstandard coordinate fields."""
 	coordinate_fields = {
 		"Geo Boundary": ("centroid_lat", "centroid_lon"),
@@ -392,7 +394,7 @@ def map_payload(
 	event: str | None = None,
 	start: str | None = None,
 	end: str | None = None,
-	include_demo=0,
+	include_demo: bool | int | str | None = 0,
 	camera_status: str | None = None,
 	area: str | None = None,
 ) -> dict:

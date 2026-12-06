@@ -92,7 +92,11 @@ def get_layer(layer_id: str) -> dict:
 
 
 @frappe.whitelist(methods=["GET"])
-def get_country_profile(code: str | None = None, latitude=None, longitude=None) -> dict:
+def get_country_profile(
+	code: str | None = None,
+	latitude: str | float | None = None,
+	longitude: str | float | None = None,
+) -> dict:
 	"""Return the bundled profile for a country by ISO code or by coordinate."""
 	_require_map_reader()
 	if code is not None and (not isinstance(code, str) or not code.strip() or len(code) > 8):
@@ -186,7 +190,12 @@ def _custom_values(raw) -> dict:
 
 
 @frappe.whitelist(methods=["GET"])
-def get_country_choropleth(metric: str = "cameras", method: str = "quantile", classes=5, values=None) -> dict:
+def get_country_choropleth(
+	metric: str = "cameras",
+	method: str = "quantile",
+	classes: int | str = 5,
+	values: str | dict | None = None,
+) -> dict:
 	"""Aggregate a metric per country and classify it for choropleth rendering.
 
 	Metrics: ``cameras`` and ``movements`` join permission-filtered site data to
