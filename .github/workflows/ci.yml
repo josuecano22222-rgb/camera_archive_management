@@ -178,7 +178,7 @@ jobs:
           step bench get-app camera_archive_management "$RUNNER_TEMP/app-v15"
           step bench new-site --db-root-password root --admin-password admin v15site
           step bench --site v15site install-app camera_archive_management
-          step bench --site v15site set-config -p camera_archive_allow_demo_data true
+          step bench --site v15site set-config -p camera_archive_allow_demo_data True
           step bench --site v15site execute camera_archive_management.setup.demo_data.create_demo_scenario | tee "$RUNNER_TEMP/demo.out"
           grep -q '"created": true' "$RUNNER_TEMP/demo.out" || { echo "::error title=Demo data::v15 demo scenario was not created: $(tail -c 500 "$RUNNER_TEMP/demo.out")"; exit 1; }
           step bench --site v15site backup --with-files
