@@ -200,12 +200,11 @@ jobs:
           step bench new-site --db-root-password root --admin-password admin v16site
           backups=~/bench15/sites/v15site/private/backups
           sql=$(ls -t "$backups"/*-database.sql.gz | head -1)
-          pub=$(ls -t "$backups"/*-files.tar | grep -v private | head -1)
+          pub=$(ls -t "$backups"/*-files.tar | grep -v -- '-private-files\.tar$' | head -1)
           priv=$(ls -t "$backups"/*-private-files.tar | head -1)
           step bench --site v16site restore "$sql" --with-public-files "$pub" --with-private-files "$priv" --db-root-password root
           echo "::notice title=Backup archives::public=$(basename "$pub") members: $(tar tf "$pub" | head -3 | tr '\n' ' ') | private=$(basename "$priv") members: $(tar tf "$priv" | head -3 | tr '\n' ' ')"
-          landed=$(find ~/bench16 -name 'cam-map-v1-demo_camera_01_photo_1.png' -not -path '*/bench15/*' 2>/dev/null | head -3 | tr '\n' ' ')
-          echo "::notice title=Where restored public files landed::${landed:-nowhere}"
+          [ -n "$pub" ] && [ -n "$priv" ] || { echo "::error title=Backup archives::public or private files archive not found"; exit 1; }
           key=$(jq -r .encryption_key ~/bench15/sites/v15site/site_config.json)
           step bench --site v16site set-config encryption_key "$key"
           step bench --site v16site migrate
