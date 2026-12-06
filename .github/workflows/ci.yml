@@ -242,3 +242,37 @@ jobs:
           [ "$cards" = "5" ] || failures=$((failures + 1))
           [ "$patches_missing" = "0" ] || failures=$((failures + 1))
           exit $((failures > 0))
+
+      - name: Build assets and serve the migrated v16 site
+        working-directory: /home/runner/bench16
+        run: |
+          source "$RUNNER_TEMP/step.sh"
+          step bench build
+          bench use v16site
+          nohup bench --site v16site serve --port 8000 > "$RUNNER_TEMP/serve.log" 2>&1 &
+          for _ in $(seq 1 60); do
+            if curl -fsS -o /dev/null http://127.0.0.1:8000/api/method/ping; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:8000/api/method/ping
+
+      - name: Browser smoke test (Chromium, en + ar)
+        working-directory: /home/runner/bench16
+        env:
+          SMOKE_OUT: ${{ runner.temp }}/browser-smoke
+        run: |
+          python3.14 -m venv "$RUNNER_TEMP/pw"
+          "$RUNNER_TEMP/pw/bin/pip" install --quiet playwright
+          "$RUNNER_TEMP/pw/bin/python" -m playwright install --with-deps chromium > /dev/null
+          "$RUNNER_TEMP/pw/bin/python" "$GITHUB_WORKSPACE/.github/scripts/browser_smoke.py"
+
+      - name: Upload browser screenshots
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: browser-smoke
+          path: |
+            ${{ runner.temp }}/browser-smoke
+            ${{ runner.temp }}/serve.log
+          if-no-files-found: ignore
+
