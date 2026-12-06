@@ -248,6 +248,9 @@ jobs:
         run: |
           source "$RUNNER_TEMP/step.sh"
           step bench build
+          # Same as Frappe's own UI-test workflow: a fresh CI site never ran the setup wizard,
+          # and v16 redirects every desk route to it until setup is complete.
+          step bench --site v16site execute frappe.utils.install.complete_setup_wizard
           bench use v16site
           nohup bench --site v16site serve --port 8000 > "$RUNNER_TEMP/serve.log" 2>&1 &
           for _ in $(seq 1 60); do

@@ -40,12 +40,27 @@ def annotate(level: str, title: str, message: str) -> None:
 
 def fail(title: str, message: str) -> None:
 	failures.append(f"{title}: {message}")
-	annotate("error", title, message)
+	print(f"FAIL  {title}: {message}", flush=True)
 
 
 def note(title: str, message: str) -> None:
 	notices.append(f"{title}: {message}")
-	annotate("notice", title, message)
+	print(f"NOTE  {title}: {message}", flush=True)
+
+
+def emit_grouped(level: str, title: str, items: list[str], limit: int = 8) -> None:
+	"""GitHub keeps only 10 annotations per level and step, so pack results into chunks."""
+	chunks, current = [], ""
+	for item in items:
+		entry = "- " + item[:1200] + "\n"
+		if current and len(current) + len(entry) > 3200:
+			chunks.append(current)
+			current = ""
+		current += entry
+	if current:
+		chunks.append(current)
+	for index, chunk in enumerate(chunks[:limit], start=1):
+		annotate(level, f"{title} ({index}/{min(len(chunks), limit)})", chunk)
 
 
 def wait_for_desk(page: Page, timeout: int = 60000) -> None:
@@ -108,7 +123,8 @@ def run_pass(browser, label: str, checks) -> None:
 		"console",
 		lambda msg: (
 			console_errors.append(f"{msg.text} @ {msg.location.get('url', '')}")
-			if msg.type == "error" and not IGNORED_CONSOLE.search(msg.text)
+			if msg.type == "error"
+			and not IGNORED_CONSOLE.search(f"{msg.text} {msg.location.get('url', '')}")
 			else None
 		),
 	)
@@ -273,6 +289,9 @@ def main() -> int:
 			set_language("en")
 		browser.close()
 	summary = f"{len(failures)} failure(s), {len(notices)} notice(s)"
+	if failures:
+		emit_grouped("error", "Browser smoke failures", failures)
+	emit_grouped("notice", "Browser smoke results", notices)
 	annotate("error" if failures else "notice", "Browser smoke summary", summary)
 	(OUT / "summary.json").write_text(json.dumps({"failures": failures, "notices": notices}, indent=2))
 	return 1 if failures else 0
