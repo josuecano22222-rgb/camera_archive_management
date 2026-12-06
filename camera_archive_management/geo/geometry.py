@@ -44,7 +44,8 @@ def load_geometry(value: Any) -> dict:
 				not isinstance(position, list)
 				or len(position) < 2
 				or any(
-					not isinstance(value, int | float | Decimal) or isinstance(value, bool) for value in position[:2]
+					not isinstance(value, int | float | Decimal) or isinstance(value, bool)
+					for value in position[:2]
 				)
 				for position in ring
 			):
@@ -64,7 +65,9 @@ def load_geometry(value: Any) -> dict:
 	return geometry
 
 
-def geometry_bounds(value: Any) -> tuple[int | float | Decimal, int | float | Decimal, int | float | Decimal, int | float | Decimal]:
+def geometry_bounds(
+	value: Any,
+) -> tuple[int | float | Decimal, int | float | Decimal, int | float | Decimal, int | float | Decimal]:
 	geometry = load_geometry(value)
 	positions = list(_positions(geometry["coordinates"]))
 	longitudes = [p[0] for p in positions]

@@ -3,12 +3,12 @@ from __future__ import annotations
 from unittest.mock import patch
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 
 from camera_archive_management.setup import demo_data
 
 
-class TestDemoDataSafety(FrappeTestCase):
+class TestDemoDataSafety(IntegrationTestCase):
 	def test_disabled_flag_returns_a_clear_refusal_without_database_writes(self):
 		with (
 			patch.object(frappe, "conf", frappe._dict(camera_archive_allow_demo_data=False)),

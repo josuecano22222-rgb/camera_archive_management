@@ -3,12 +3,12 @@ from __future__ import annotations
 from unittest.mock import patch
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 
 from camera_archive_management.camera_archive_management.doctype.camera.camera import _gallery_items
 
 
-class TestCamera(FrappeTestCase):
+class TestCamera(IntegrationTestCase):
 	def test_gallery_requires_one_main_image_and_contiguous_order(self):
 		valid = [
 			{

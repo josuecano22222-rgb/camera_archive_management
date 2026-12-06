@@ -317,7 +317,7 @@ def classify(values: list, method: str = "quantile", classes: int = 5) -> dict:
 		breaks = []
 		for index in range(1, classes + 1):
 			position = (len(numbers) - 1) * index / classes
-			lower = int(math.floor(position))
+			lower = math.floor(position)
 			upper = min(lower + 1, len(numbers) - 1)
 			fraction = position - lower
 			breaks.append(numbers[lower] + (numbers[upper] - numbers[lower]) * fraction)

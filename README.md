@@ -2,7 +2,7 @@
 
 **العربية:** [دليل التهيئة والتوثيق باللغة العربية](camera_archive_management/docs/ar/onboarding/README.md)
 
-A Frappe v15 application for camera inventory, controlled image galleries, vehicle registers, motion-event review, and permission-aware geospatial operations.
+A Frappe v16 (tested baseline `v16.62.2`) application for camera inventory, controlled image galleries, vehicle registers, motion-event review, and permission-aware geospatial operations.
 
 ## New in 1.1.0
 
@@ -42,7 +42,7 @@ The core pack includes Natural Earth generalized world country outlines (1:110m,
 
 ## Installation
 
-Install from the release branch/tag appropriate to your Bench and supported Frappe v15 environment:
+Install from the release branch/tag appropriate to your Bench and supported Frappe v16 (`v16.62.2`, Python 3.14+, Node.js 24+) environment:
 
 ```bash
 cd ~/frappe-bench

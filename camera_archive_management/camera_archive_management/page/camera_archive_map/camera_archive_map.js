@@ -3,7 +3,10 @@ let cam_map_leaflet_promise;
 let cam_offline_db_promise;
 
 function require_map_leaflet_css() {
-	const href = new URL("/assets/camera_archive_management/vendor/leaflet/leaflet.css", window.location.origin).href;
+	const href = new URL(
+		"/assets/camera_archive_management/vendor/leaflet/leaflet.css",
+		window.location.origin
+	).href;
 	const existing = Array.from(document.querySelectorAll('link[rel="stylesheet"]')).find(
 		(link) => link.href === href
 	);
@@ -13,7 +16,8 @@ function require_map_leaflet_css() {
 		link.rel = "stylesheet";
 		link.href = href;
 		link.onload = resolve;
-		link.onerror = () => reject(new Error("The local Camera Archive Leaflet stylesheet did not load."));
+		link.onerror = () =>
+			reject(new Error("The local Camera Archive Leaflet stylesheet did not load."));
 		document.head.appendChild(link);
 	});
 }
@@ -24,32 +28,40 @@ function require_map_leaflet() {
 		const previous_leaflet = window.L;
 		cam_map_leaflet_promise = Promise.all([
 			require_map_leaflet_css(),
-			frappe.require("/assets/camera_archive_management/vendor/leaflet/leaflet.js")
-		]).then(() => {
-			const leaflet = window.L;
-			window.L = previous_leaflet;
-			if (!leaflet || typeof leaflet.map !== "function") {
-				throw new Error("The local Camera Archive Leaflet runtime did not load.");
-			}
-			cam_map_leaflet = leaflet;
-			return leaflet;
-		}).catch((error) => {
-			window.L = previous_leaflet;
-			cam_map_leaflet_promise = null;
-			throw error;
-		});
+			frappe.require("/assets/camera_archive_management/vendor/leaflet/leaflet.js"),
+		])
+			.then(() => {
+				const leaflet = window.L;
+				window.L = previous_leaflet;
+				if (!leaflet || typeof leaflet.map !== "function") {
+					throw new Error("The local Camera Archive Leaflet runtime did not load.");
+				}
+				cam_map_leaflet = leaflet;
+				return leaflet;
+			})
+			.catch((error) => {
+				window.L = previous_leaflet;
+				cam_map_leaflet_promise = null;
+				throw error;
+			});
 	}
 	return cam_map_leaflet_promise;
 }
 
 frappe.pages["camera-archive-map"].on_page_load = function (wrapper) {
-	require_map_leaflet().then((leaflet) => initialize_map_page(wrapper, leaflet)).catch((error) => {
-		frappe.msgprint({ title: __("Camera map"), message: error.message, indicator: "red" });
-	});
+	require_map_leaflet()
+		.then((leaflet) => initialize_map_page(wrapper, leaflet))
+		.catch((error) => {
+			frappe.msgprint({ title: __("Camera map"), message: error.message, indicator: "red" });
+		});
 };
 
 function initialize_map_page(wrapper, leaflet) {
-	const page = frappe.ui.make_app_page({ parent: wrapper, title: __("Camera Archive Map"), single_column: true });
+	const page = frappe.ui.make_app_page({
+		parent: wrapper,
+		title: __("Camera Archive Map"),
+		single_column: true,
+	});
 	page.cam_leaflet = leaflet;
 	page.set_primary_action(__("Refresh"), () => load_map(page, { force: true }), "refresh");
 	page.cam_map_options = Object.assign(
@@ -58,17 +70,29 @@ function initialize_map_page(wrapper, leaflet) {
 	);
 	page.cam_map_context = {
 		host: window.location.host,
-		origin: window.location.origin || `${window.location.protocol}//${window.location.host}`
+		origin: window.location.origin || `${window.location.protocol}//${window.location.host}`,
 	};
 	page.cam_offline_enabled = read_offline_opt_in(page);
 	const route_state = sync_route_filters_to_page(page, { force: true });
 	const host = page.main.get(0);
 	host.innerHTML = `
 		<div class="cam-map-toolbar">
-		<label>${__("Map view")} <select class="form-control cam-map-mode"><option value="movement">${__("Vehicle movements")}</option><option value="camera">${__("Camera locations")}</option></select></label>
-		<label>${__("Start date/time")} <input class="form-control cam-map-from" type="datetime-local"></label>
+		<label>${__("Map view")} <select class="form-control cam-map-mode"><option value="movement">${__(
+		"Vehicle movements"
+	)}</option><option value="camera">${__("Camera locations")}</option></select></label>
+		<label>${__(
+			"Start date/time"
+		)} <input class="form-control cam-map-from" type="datetime-local"></label>
 		<label>${__("End date/time")} <input class="form-control cam-map-to" type="datetime-local"></label>
-		<label>${__("Date range preset")} <select class="form-control cam-map-date-preset"><option value="custom">${__("Custom range")}</option><option value="24h">${__("Last 24 hours")}</option><option value="7d">${__("Last 7 days")}</option><option value="30d">${__("Last 30 days")}</option><option value="all">${__("All time")}</option></select></label>
+		<label>${__(
+			"Date range preset"
+		)} <select class="form-control cam-map-date-preset"><option value="custom">${__(
+		"Custom range"
+	)}</option><option value="24h">${__("Last 24 hours")}</option><option value="7d">${__(
+		"Last 7 days"
+	)}</option><option value="30d">${__("Last 30 days")}</option><option value="all">${__(
+		"All time"
+	)}</option></select></label>
 		<div class="cam-map-link-filter" data-cam-link="camera"></div>
 		<div class="cam-map-link-filter" data-cam-link="vehicle"></div>
 		<div class="cam-map-link-filter" data-cam-link="event"></div>
@@ -93,50 +117,100 @@ function initialize_map_page(wrapper, leaflet) {
 		</div>
 		<div class="cam-map-toolbox" role="toolbar" aria-label="${__("Map tools and layers")}">
 			<div class="cam-map-toolgroup">
-				<button class="btn btn-default cam-map-tool" data-tool="distance" type="button">${__("Measure distance")}</button>
-				<button class="btn btn-default cam-map-tool" data-tool="area" type="button">${__("Measure area")}</button>
+				<button class="btn btn-default cam-map-tool" data-tool="distance" type="button">${__(
+					"Measure distance"
+				)}</button>
+				<button class="btn btn-default cam-map-tool" data-tool="area" type="button">${__(
+					"Measure area"
+				)}</button>
 				<button class="btn btn-default cam-map-finish" type="button" disabled>${__("Finish")}</button>
 				<button class="btn btn-default cam-map-cancel-tool" type="button">${__("Clear tools")}</button>
 				<button class="btn btn-default cam-map-locate" type="button">${__("Locate me")}</button>
-				<button class="btn btn-default cam-map-copy-coords" type="button" disabled>${__("Copy coordinates")}</button>
+				<button class="btn btn-default cam-map-copy-coords" type="button" disabled>${__(
+					"Copy coordinates"
+				)}</button>
 				<button class="btn btn-default cam-ne-open" type="button">${__("Geography layers")}</button>
 			</div>
 			<div class="cam-map-toolgroup cam-map-layer-toggles">
 				<label><input type="checkbox" class="cam-map-show-cameras" checked> ${__("Cameras")}</label>
 				<label><input type="checkbox" class="cam-map-show-events" checked> ${__("Events")}</label>
 				<label><input type="checkbox" class="cam-map-show-tracks" checked> ${__("Movement tracks")}</label>
-				<label><input type="checkbox" class="cam-map-show-countries" checked> ${__("Country borders")}</label>
-				<label class="cam-map-demo-toggle"><input type="checkbox" class="cam-map-include-demo"> ${__("Include synthetic demo records")}</label>
-			<label class="cam-map-offline-toggle" title="${__("Stores the current filtered map snapshot, popup details and viewed images in this browser profile until cleared.")}"><input type="checkbox" class="cam-map-save-offline"> ${__("Save map snapshot, details and images offline")}</label>
-			<button class="btn btn-default btn-xs cam-map-show-saved" type="button" ${page.cam_offline_enabled ? "" : "disabled"}>${__("Show saved popup details")}</button>
-			<button class="btn btn-default btn-xs cam-map-clear-offline" type="button">${__("Clear offline data")}</button>
+				<label><input type="checkbox" class="cam-map-show-countries" checked> ${__(
+					"Country borders"
+				)}</label>
+				<label class="cam-map-demo-toggle"><input type="checkbox" class="cam-map-include-demo"> ${__(
+					"Include synthetic demo records"
+				)}</label>
+			<label class="cam-map-offline-toggle" title="${__(
+				"Stores the current filtered map snapshot, popup details and viewed images in this browser profile until cleared."
+			)}"><input type="checkbox" class="cam-map-save-offline"> ${__(
+		"Save map snapshot, details and images offline"
+	)}</label>
+			<button class="btn btn-default btn-xs cam-map-show-saved" type="button" ${
+				page.cam_offline_enabled ? "" : "disabled"
+			}>${__("Show saved popup details")}</button>
+			<button class="btn btn-default btn-xs cam-map-clear-offline" type="button">${__(
+				"Clear offline data"
+			)}</button>
 			<span class="cam-map-offline-status text-muted" aria-live="polite"></span>
 			</div>
-			<span class="cam-map-tool-status" aria-live="polite">${__("Click the map to inspect coordinates, or choose a measurement tool.")}</span>
+			<span class="cam-map-tool-status" aria-live="polite">${__(
+				"Click the map to inspect coordinates, or choose a measurement tool."
+			)}</span>
 			<div class="cam-map-playback">
-				<button class="btn btn-default cam-map-play" type="button" disabled aria-label="${__("Play movement timeline")}">▶</button>
-				<input class="cam-map-time" type="range" min="0" max="0" value="0" disabled aria-label="${__("Movement timeline")}">
+				<button class="btn btn-default cam-map-play" type="button" disabled aria-label="${__(
+					"Play movement timeline"
+				)}">▶</button>
+				<input class="cam-map-time" type="range" min="0" max="0" value="0" disabled aria-label="${__(
+					"Movement timeline"
+				)}">
 				<output class="cam-map-time-label">${__("No events")}</output>
 			</div>
 		</div>
 		<div class="cam-map-shell">
-			<div class="cam-map-canvas" role="application" aria-label="${__("Camera and vehicle movement map")}"></div>
+			<div class="cam-map-canvas" role="application" aria-label="${__(
+				"Camera and vehicle movement map"
+			)}"></div>
 			<aside class="cam-map-sidebar">
 				<section class="cam-map-insights" aria-label="${__("Map activity insights")}">
 					<div class="cam-map-insight-heading">
-						<div><span class="cam-map-eyebrow">${__("CAMERA ARCHIVE · FIELD INTELLIGENCE")}</span><h3>${__("Field pulse")}</h3></div>
+						<div><span class="cam-map-eyebrow">${__("CAMERA ARCHIVE · FIELD INTELLIGENCE")}</span><h3>${__(
+		"Field pulse"
+	)}</h3></div>
 						<span class="cam-map-window" data-insight-window></span>
 					</div>
 					<div class="cam-map-kpis">
-						<article class="cam-map-kpi cam-kpi-camera"><span>${__("Cameras in view")}</span><strong data-kpi-cameras>—</strong><small>${__("in this view")}</small></article>
-						<article class="cam-map-kpi cam-kpi-movement"><span>${__("Movements")}</span><strong data-kpi-movements>—</strong><small>${__("in selected window")}</small></article>
-						<article class="cam-map-kpi cam-kpi-vehicles"><span>${__("Vehicles tracked")}</span><strong data-kpi-vehicles>—</strong><small>${__("unique records")}</small></article>
+						<article class="cam-map-kpi cam-kpi-camera"><span>${__(
+							"Cameras in view"
+						)}</span><strong data-kpi-cameras>—</strong><small>${__(
+		"in this view"
+	)}</small></article>
+						<article class="cam-map-kpi cam-kpi-movement"><span>${__(
+							"Movements"
+						)}</span><strong data-kpi-movements>—</strong><small>${__(
+		"in selected window"
+	)}</small></article>
+						<article class="cam-map-kpi cam-kpi-vehicles"><span>${__(
+							"Vehicles tracked"
+						)}</span><strong data-kpi-vehicles>—</strong><small>${__(
+		"unique records"
+	)}</small></article>
 					</div>
-					<div class="cam-map-chart-heading"><strong>${__("Daily movement rhythm")}</strong><span>${__("latest 14 days")}</span></div>
-					<svg class="cam-map-activity-chart" viewBox="0 0 288 112" role="img" aria-label="${__("Daily camera movement activity chart")}"></svg>
+					<div class="cam-map-chart-heading"><strong>${__("Daily movement rhythm")}</strong><span>${__(
+		"latest 14 days"
+	)}</span></div>
+					<svg class="cam-map-activity-chart" viewBox="0 0 288 112" role="img" aria-label="${__(
+						"Daily camera movement activity chart"
+					)}"></svg>
 					<div class="cam-map-mix" aria-label="${__("Movement type breakdown")}">
-						<div class="cam-map-mix-bar" role="img" aria-label="${__("Movement type breakdown")}"><span class="cam-mix-entry"></span><span class="cam-mix-exit"></span><span class="cam-mix-other"></span></div>
-						<div class="cam-map-mix-legend"><span><i class="cam-dot-entry"></i>${__("Entry")}</span><span><i class="cam-dot-exit"></i>${__("Exit")}</span><span data-mix-counts></span></div>
+						<div class="cam-map-mix-bar" role="img" aria-label="${__(
+							"Movement type breakdown"
+						)}"><span class="cam-mix-entry"></span><span class="cam-mix-exit"></span><span class="cam-mix-other"></span></div>
+						<div class="cam-map-mix-legend"><span><i class="cam-dot-entry"></i>${__(
+							"Entry"
+						)}</span><span><i class="cam-dot-exit"></i>${__(
+		"Exit"
+	)}</span><span data-mix-counts></span></div>
 					</div>
 					<div class="cam-map-summary text-muted">${__("Loading cameras and movements…")}</div>
 				</section>
@@ -148,8 +222,15 @@ function initialize_map_page(wrapper, leaflet) {
 	const default_start_date = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
 	page.cam_map_mode = route_state.controls.view || page.cam_map_mode || "movement";
 	host.querySelector(".cam-map-mode").value = page.cam_map_mode;
-	host.querySelector(".cam-map-from").value = route_datetime_value(route_state.controls.start, local_datetime_value(default_start_date));
-	host.querySelector(".cam-map-to").value = route_datetime_value(route_state.controls.end, local_datetime_value(now), true);
+	host.querySelector(".cam-map-from").value = route_datetime_value(
+		route_state.controls.start,
+		local_datetime_value(default_start_date)
+	);
+	host.querySelector(".cam-map-to").value = route_datetime_value(
+		route_state.controls.end,
+		local_datetime_value(now),
+		true
+	);
 	initialize_map_link_controls(page);
 	set_map_link_value(page, "camera", page.cam_map_options.camera || "");
 	set_map_link_value(page, "vehicle", page.cam_map_options.vehicle || "");
@@ -181,14 +262,17 @@ function initialize_map_page(wrapper, leaflet) {
 		if (!page.cam_offline_enabled) {
 			await clear_offline_namespace(page);
 			page.cam_using_saved_details = false;
-			if (page.cam_current_map_data) render_map_payload(page, page.cam_current_map_data, { fit: false });
+			if (page.cam_current_map_data)
+				render_map_payload(page, page.cam_current_map_data, { fit: false });
 			update_filter_note(page);
 		} else if (navigator.onLine) {
 			load_map(page, { force: true });
 		}
 		set_offline_status(page);
 	});
-	host.querySelector(".cam-map-show-saved").addEventListener("click", () => show_cached_popup_details(page));
+	host.querySelector(".cam-map-show-saved").addEventListener("click", () =>
+		show_cached_popup_details(page)
+	);
 	host.querySelector(".cam-map-clear-offline").addEventListener("click", async () => {
 		page.cam_offline_enabled = false;
 		host.querySelector(".cam-map-save-offline").checked = false;
@@ -196,9 +280,13 @@ function initialize_map_page(wrapper, leaflet) {
 		write_offline_opt_in(page, false);
 		await clear_offline_namespace(page);
 		page.cam_using_saved_details = false;
-		if (page.cam_current_map_data) render_map_payload(page, page.cam_current_map_data, { fit: false });
+		if (page.cam_current_map_data)
+			render_map_payload(page, page.cam_current_map_data, { fit: false });
 		update_filter_note(page);
-		set_offline_status(page, __("Offline images and details cleared from this browser profile."));
+		set_offline_status(
+			page,
+			__("Offline images and details cleared from this browser profile.")
+		);
 	});
 	set_tile_status(page, __("Map tiles use the shared Siraj server cache."));
 	if (!page.cam_network_listener) {
@@ -206,9 +294,16 @@ function initialize_map_page(wrapper, leaflet) {
 		page.cam_network_listener = () => {
 			const cameOnline = navigator.onLine && !page.cam_was_online;
 			page.cam_was_online = navigator.onLine;
-			set_tile_status(page, navigator.onLine
-				? __("Browser is online; missing tiles use the configured server provider when enabled.")
-				: __("Browser is offline; the Bench server must remain reachable to use cached tiles."));
+			set_tile_status(
+				page,
+				navigator.onLine
+					? __(
+							"Browser is online; missing tiles use the configured server provider when enabled."
+					  )
+					: __(
+							"Browser is offline; the Bench server must remain reachable to use cached tiles."
+					  )
+			);
 			set_offline_status(page);
 			update_tile_telemetry(page);
 			if (cameOnline) load_map(page, { force: true });
@@ -217,7 +312,9 @@ function initialize_map_page(wrapper, leaflet) {
 		window.addEventListener("offline", page.cam_network_listener);
 	}
 	update_filter_note(page);
-	page.cam_map = leaflet.map(host.querySelector(".cam-map-canvas"), { zoomControl: true }).setView([52.37, 4.90], 5);
+	page.cam_map = leaflet
+		.map(host.querySelector(".cam-map-canvas"), { zoomControl: true })
+		.setView([52.37, 4.9], 5);
 	if (!page.cam_map_route_listener && frappe.router?.on) {
 		page.cam_map_route_listener = () => {
 			const current_route = frappe.get_route() || [];
@@ -236,13 +333,22 @@ function initialize_map_page(wrapper, leaflet) {
 	page.cam_tracks = leaflet.featureGroup().addTo(page.cam_map);
 	page.cam_measurements = leaflet.featureGroup().addTo(page.cam_map);
 	page.cam_location_layer = leaflet.featureGroup().addTo(page.cam_map);
-	page.cam_country_layer = leaflet.geoJSON(null, {
-		style: () => ({ color: "#0f766e", weight: 1.4, opacity: 0.72, fillColor: "#14b8a6", fillOpacity: 0.025, dashArray: "3 3" }),
-		onEachFeature: (feature, layer) => {
-			const label = cam_archive_safe_text(feature.properties?.label);
-		if (label) layer.bindTooltip(label, { sticky: true, direction: "auto" });
-		}
-	}).addTo(page.cam_map);
+	page.cam_country_layer = leaflet
+		.geoJSON(null, {
+			style: () => ({
+				color: "#0f766e",
+				weight: 1.4,
+				opacity: 0.72,
+				fillColor: "#14b8a6",
+				fillOpacity: 0.025,
+				dashArray: "3 3",
+			}),
+			onEachFeature: (feature, layer) => {
+				const label = cam_archive_safe_text(feature.properties?.label);
+				if (label) layer.bindTooltip(label, { sticky: true, direction: "auto" });
+			},
+		})
+		.addTo(page.cam_map);
 	page.cam_tool_mode = null;
 	page.cam_measure_points = [];
 	page.cam_last_coordinate = null;
@@ -271,13 +377,25 @@ function initialize_map_page(wrapper, leaflet) {
 	host.querySelectorAll(".cam-map-tool").forEach((button) => {
 		button.addEventListener("click", () => start_map_measurement(page, button.dataset.tool));
 	});
-	host.querySelector(".cam-map-finish").addEventListener("click", () => finish_map_measurement(page));
-	host.querySelector(".cam-map-cancel-tool").addEventListener("click", () => clear_map_tools(page));
-	host.querySelector(".cam-map-copy-coords").addEventListener("click", () => copy_map_coordinates(page));
+	host.querySelector(".cam-map-finish").addEventListener("click", () =>
+		finish_map_measurement(page)
+	);
+	host.querySelector(".cam-map-cancel-tool").addEventListener("click", () =>
+		clear_map_tools(page)
+	);
+	host.querySelector(".cam-map-copy-coords").addEventListener("click", () =>
+		copy_map_coordinates(page)
+	);
 	host.querySelector(".cam-map-locate").addEventListener("click", () => locate_map_user(page));
-	host.querySelector(".cam-map-show-cameras").addEventListener("change", (event) => set_group_visibility(page, page.cam_camera_markers, event.target.checked));
-	host.querySelector(".cam-map-show-events").addEventListener("change", (event) => set_group_visibility(page, page.cam_event_markers, event.target.checked));
-	host.querySelector(".cam-map-show-tracks").addEventListener("change", (event) => set_group_visibility(page, page.cam_tracks, event.target.checked));
+	host.querySelector(".cam-map-show-cameras").addEventListener("change", (event) =>
+		set_group_visibility(page, page.cam_camera_markers, event.target.checked)
+	);
+	host.querySelector(".cam-map-show-events").addEventListener("change", (event) =>
+		set_group_visibility(page, page.cam_event_markers, event.target.checked)
+	);
+	host.querySelector(".cam-map-show-tracks").addEventListener("change", (event) =>
+		set_group_visibility(page, page.cam_tracks, event.target.checked)
+	);
 	host.querySelector(".cam-map-mode").addEventListener("change", () => {
 		page.cam_map_mode = host.querySelector(".cam-map-mode").value;
 		apply_map_mode(page);
@@ -285,12 +403,24 @@ function initialize_map_page(wrapper, leaflet) {
 		sync_page_route_to_controls(page);
 		update_filter_note(page);
 	});
-	host.querySelector(".cam-map-date-preset").addEventListener("change", (event) => apply_date_preset(page, event.target.value));
-	host.querySelector(".cam-map-show-countries").addEventListener("change", (event) => set_country_visibility(page, event.target.checked));
-	host.querySelector(".cam-map-time").addEventListener("input", () => render_movement_slice(page));
-	host.querySelector(".cam-map-play").addEventListener("click", () => toggle_movement_playback(page));
-	page.cam_map.on("dragstart", () => { page.cam_map_user_navigated = true; });
-	page.cam_map.on("zoomstart", () => { page.cam_map_user_navigated = true; });
+	host.querySelector(".cam-map-date-preset").addEventListener("change", (event) =>
+		apply_date_preset(page, event.target.value)
+	);
+	host.querySelector(".cam-map-show-countries").addEventListener("change", (event) =>
+		set_country_visibility(page, event.target.checked)
+	);
+	host.querySelector(".cam-map-time").addEventListener("input", () =>
+		render_movement_slice(page)
+	);
+	host.querySelector(".cam-map-play").addEventListener("click", () =>
+		toggle_movement_playback(page)
+	);
+	page.cam_map.on("dragstart", () => {
+		page.cam_map_user_navigated = true;
+	});
+	page.cam_map.on("zoomstart", () => {
+		page.cam_map_user_navigated = true;
+	});
 	page.cam_map.on("zoomend", () => {
 		update_tile_telemetry(page);
 		window.cam_natural_earth?.on_zoom(page);
@@ -344,9 +474,19 @@ frappe.pages["camera-archive-map"].on_page_show = function (wrapper) {
 	host.querySelector(".cam-map-mode").value = page.cam_map_mode;
 	apply_map_mode(page);
 	const now = new Date();
-	host.querySelector(".cam-map-from").value = route_datetime_value(route_state.controls.start, local_datetime_value(new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000)));
-	host.querySelector(".cam-map-to").value = route_datetime_value(route_state.controls.end, local_datetime_value(now), true);
-	host.querySelector(".cam-map-date-preset").value = !host.querySelector(".cam-map-from").value && !host.querySelector(".cam-map-to").value ? "all" : "custom";
+	host.querySelector(".cam-map-from").value = route_datetime_value(
+		route_state.controls.start,
+		local_datetime_value(new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000))
+	);
+	host.querySelector(".cam-map-to").value = route_datetime_value(
+		route_state.controls.end,
+		local_datetime_value(now),
+		true
+	);
+	host.querySelector(".cam-map-date-preset").value =
+		!host.querySelector(".cam-map-from").value && !host.querySelector(".cam-map-to").value
+			? "all"
+			: "custom";
 	if (["standard", "aerial", "hybrid"].includes(route_state.controls.layer)) {
 		host.querySelector(".cam-map-layer").value = route_state.controls.layer;
 	}
@@ -365,7 +505,9 @@ function clean_route_value(value) {
 
 function local_datetime_value(date) {
 	const pad = (value) => String(value).padStart(2, "0");
-	return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+	return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(
+		date.getHours()
+	)}:${pad(date.getMinutes())}`;
 }
 
 function route_datetime_value(value, fallback, end = false) {
@@ -393,7 +535,12 @@ function initialize_map_link_controls(page) {
 		const parent = page.main.get(0).querySelector(`[data-cam-link="${key}"]`);
 		const control = frappe.ui.form.make_control({
 			parent: $(parent),
-			df: { fieldtype: "Link", fieldname: `cam_map_${key}`, label: __(label), options: doctype },
+			df: {
+				fieldtype: "Link",
+				fieldname: `cam_map_${key}`,
+				label: __(label),
+				options: doctype,
+			},
 			render_input: true,
 		});
 		control.$input.addClass(`cam-map-${key}`);
@@ -432,7 +579,8 @@ function apply_date_preset(page, preset) {
 
 function apply_map_mode(page) {
 	const host = page.main.get(0);
-	const movementMode = (page.cam_map_mode || host.querySelector(".cam-map-mode")?.value) !== "camera";
+	const movementMode =
+		(page.cam_map_mode || host.querySelector(".cam-map-mode")?.value) !== "camera";
 	page.cam_map_mode = movementMode ? "movement" : "camera";
 	const cameras = host.querySelector(".cam-map-show-cameras");
 	const events = host.querySelector(".cam-map-show-events");
@@ -455,17 +603,22 @@ function fit_map_to_results(page) {
 		set_tool_status(page, __("There are no loaded map results to fit."));
 		return;
 	}
-	const rows = page.cam_map_mode === "camera"
-		? (page.cam_current_map_data.cameras || [])
-		: (page.cam_movement_data || []);
-	const positions = rows.map((row) => [Number(row.latitude), Number(row.longitude)])
+	const rows =
+		page.cam_map_mode === "camera"
+			? page.cam_current_map_data.cameras || []
+			: page.cam_movement_data || [];
+	const positions = rows
+		.map((row) => [Number(row.latitude), Number(row.longitude)])
 		.filter((point) => point.every(Number.isFinite));
 	if (!positions.length) {
 		set_tool_status(page, __("No results in this view have valid coordinates."));
 		return;
 	}
 	if (positions.length === 1) page.cam_map.setView(positions[0], 14);
-	else page.cam_map.fitBounds(page.cam_leaflet.latLngBounds(positions).pad(0.12), { maxZoom: 14 });
+	else
+		page.cam_map.fitBounds(page.cam_leaflet.latLngBounds(positions).pad(0.12), {
+			maxZoom: 14,
+		});
 	page.cam_map_user_navigated = false;
 	page.cam_map_auto_fitted = true;
 }
@@ -480,23 +633,28 @@ function sync_route_filters_to_page(page, { force = false } = {}) {
 		page.cam_map_route_values || {}
 	);
 	const route = frappe.get_route() || [];
-	const route_options = frappe.route_options && typeof frappe.route_options === "object"
-		? frappe.route_options
-		: {};
+	const route_options =
+		frappe.route_options && typeof frappe.route_options === "object"
+			? frappe.route_options
+			: {};
 	const from_route = {};
 	for (let i = 1; i < route.length; i += 2) {
 		const key = route[i];
 		if (key && CAM_MAP_ROUTE_KEYS.includes(key)) from_route[key] = route[i + 1] || null;
 	}
 	const has_route_filters = CAM_MAP_FILTER_KEYS.some((key) => Object.hasOwn(route_options, key));
-	const has_positional_filters = CAM_MAP_FILTER_KEYS.some((key) => Object.hasOwn(from_route, key));
+	const has_positional_filters = CAM_MAP_FILTER_KEYS.some((key) =>
+		Object.hasOwn(from_route, key)
+	);
 	const has_route_controls = ["start", "end", "layer", "view"].some(
 		(key) => Object.hasOwn(route_options, key) || Object.hasOwn(from_route, key)
 	);
 	const identity = JSON.stringify(route);
 	const route_changed = identity !== page.cam_map_route_identity;
 	const route_was_away = Boolean(page.cam_map_was_away);
-	const has_page_route_options = CAM_MAP_ROUTE_KEYS.some((key) => Object.hasOwn(route_options, key));
+	const has_page_route_options = CAM_MAP_ROUTE_KEYS.some((key) =>
+		Object.hasOwn(route_options, key)
+	);
 	let changed = route_changed || route_was_away || has_page_route_options || force;
 
 	if (has_route_filters || has_positional_filters) {
@@ -569,7 +727,9 @@ function read_filter_controls(page) {
 	page.cam_map_options.camera = clean_route_value(get_map_link_value(page, "camera"));
 	page.cam_map_options.vehicle = clean_route_value(get_map_link_value(page, "vehicle"));
 	page.cam_map_options.event = clean_route_value(get_map_link_value(page, "event"));
-	page.cam_map_options.camera_status = clean_route_value(host.querySelector(".cam-map-status").value);
+	page.cam_map_options.camera_status = clean_route_value(
+		host.querySelector(".cam-map-status").value
+	);
 	page.cam_map_options.area = clean_route_value(get_map_link_value(page, "area"));
 	page.cam_map_mode = host.querySelector(".cam-map-mode").value || "movement";
 }
@@ -581,7 +741,10 @@ function queue_map_reload(page) {
 
 function update_filter_note(page) {
 	if (page.cam_using_saved_details) {
-		if (page.$filter_note) page.$filter_note.text(__("Current filters are bypassed: showing only previously viewed saved records."));
+		if (page.$filter_note)
+			page.$filter_note.text(
+				__("Current filters are bypassed: showing only previously viewed saved records.")
+			);
 		return;
 	}
 	const { camera, vehicle, event, camera_status, area } = page.cam_map_options || {};
@@ -589,19 +752,29 @@ function update_filter_note(page) {
 	if (camera) parts.push(`${__("Camera")}: ${camera}`);
 	if (vehicle) parts.push(`${__("Vehicle")}: ${vehicle}`);
 	if (event) parts.push(`${__("Event")}: ${event}`);
-	if (camera_status) parts.push(`${__("Status")}: ${camera_status === "all" ? __("All statuses") : __(camera_status)}`);
+	if (camera_status)
+		parts.push(
+			`${__("Status")}: ${camera_status === "all" ? __("All statuses") : __(camera_status)}`
+		);
 	else parts.push(`${__("Status")}: ${camera ? __("not restricted") : __("Active (default)")}`);
 	if (area) parts.push(`${__("Area")}: ${area}`);
 	const host = page.main?.get(0);
 	const dateFrom = host?.querySelector(".cam-map-from")?.value;
 	const dateTo = host?.querySelector(".cam-map-to")?.value;
-	if (dateFrom || dateTo) parts.push(`${__("Date range")}: ${dateFrom || "…"} — ${dateTo || "…"}`);
-	parts.push(`${__("View")}: ${__(page.cam_map_mode === "camera" ? "Camera locations" : "Vehicle movements")}`);
+	if (dateFrom || dateTo)
+		parts.push(`${__("Date range")}: ${dateFrom || "…"} — ${dateTo || "…"}`);
+	parts.push(
+		`${__("View")}: ${__(
+			page.cam_map_mode === "camera" ? "Camera locations" : "Vehicle movements"
+		)}`
+	);
 	const layer = host?.querySelector(".cam-map-layer")?.value;
 	if (layer) parts.push(`${__("Basemap")}: ${layer}`);
 	const summary = parts.length
 		? `${__("Active filters")} — ${parts.join(" • ")}`
-		: __("Showing active cameras by default; no exact camera, vehicle, event, or area filter is active.");
+		: __(
+				"Showing active cameras by default; no exact camera, vehicle, event, or area filter is active."
+		  );
 	if (page.$filter_note) page.$filter_note.text(summary);
 }
 
@@ -644,7 +817,8 @@ function offline_db() {
 			const request = window.indexedDB.open(CAM_MAP_OFFLINE_DB, 1);
 			request.onupgradeneeded = () => {
 				for (const store of CAM_MAP_OFFLINE_STORES) {
-					if (!request.result.objectStoreNames.contains(store)) request.result.createObjectStore(store, { keyPath: "key" });
+					if (!request.result.objectStoreNames.contains(store))
+						request.result.createObjectStore(store, { keyPath: "key" });
 				}
 			};
 			request.onsuccess = () => {
@@ -669,56 +843,79 @@ function offline_db() {
 }
 
 function offline_get(store_name, key) {
-	return offline_db().then((db) => new Promise((resolve, reject) => {
-		const request = db.transaction(store_name, "readonly").objectStore(store_name).get(key);
-		request.onsuccess = () => resolve(request.result || null);
-		request.onerror = () => reject(request.error || new Error("Offline read failed"));
-	}));
+	return offline_db().then(
+		(db) =>
+			new Promise((resolve, reject) => {
+				const request = db
+					.transaction(store_name, "readonly")
+					.objectStore(store_name)
+					.get(key);
+				request.onsuccess = () => resolve(request.result || null);
+				request.onerror = () => reject(request.error || new Error("Offline read failed"));
+			})
+	);
 }
 
 function offline_put(store_name, record) {
-	return offline_db().then((db) => new Promise((resolve, reject) => {
-		const transaction = db.transaction(store_name, "readwrite");
-		transaction.objectStore(store_name).put(record);
-		transaction.oncomplete = () => resolve();
-		transaction.onerror = () => reject(transaction.error || new Error("Offline write failed"));
-		transaction.onabort = () => reject(transaction.error || new Error("Offline write aborted"));
-	}));
+	return offline_db().then(
+		(db) =>
+			new Promise((resolve, reject) => {
+				const transaction = db.transaction(store_name, "readwrite");
+				transaction.objectStore(store_name).put(record);
+				transaction.oncomplete = () => resolve();
+				transaction.onerror = () =>
+					reject(transaction.error || new Error("Offline write failed"));
+				transaction.onabort = () =>
+					reject(transaction.error || new Error("Offline write aborted"));
+			})
+	);
 }
 
 function offline_prune(store_name, namespace, keep, limit) {
-	return offline_db().then((db) => new Promise((resolve, reject) => {
-		const transaction = db.transaction(store_name, "readwrite");
-		const store = transaction.objectStore(store_name);
-		const request = store.getAll();
-		request.onsuccess = () => {
-			const rows = request.result.filter((row) => row.namespace === namespace).sort((a, b) => b.savedAt - a.savedAt);
-			let total = 0;
-			rows.forEach((row, index) => {
-				total += row.size || 0;
-				if (index >= keep || total > limit) store.delete(row.key);
-			});
-		};
-		request.onerror = () => reject(request.error || new Error("Offline cache cleanup failed"));
-		transaction.oncomplete = resolve;
-		transaction.onerror = () => reject(transaction.error || new Error("Offline cache cleanup failed"));
-	}));
+	return offline_db().then(
+		(db) =>
+			new Promise((resolve, reject) => {
+				const transaction = db.transaction(store_name, "readwrite");
+				const store = transaction.objectStore(store_name);
+				const request = store.getAll();
+				request.onsuccess = () => {
+					const rows = request.result
+						.filter((row) => row.namespace === namespace)
+						.sort((a, b) => b.savedAt - a.savedAt);
+					let total = 0;
+					rows.forEach((row, index) => {
+						total += row.size || 0;
+						if (index >= keep || total > limit) store.delete(row.key);
+					});
+				};
+				request.onerror = () =>
+					reject(request.error || new Error("Offline cache cleanup failed"));
+				transaction.oncomplete = resolve;
+				transaction.onerror = () =>
+					reject(transaction.error || new Error("Offline cache cleanup failed"));
+			})
+	);
 }
 
 function offline_clear_namespace(page) {
-	return offline_db().then((db) => new Promise((resolve, reject) => {
-		const namespace = offline_namespace(page);
-		const transaction = db.transaction(CAM_MAP_OFFLINE_STORES, "readwrite");
-		for (const store_name of CAM_MAP_OFFLINE_STORES) {
-			const store = transaction.objectStore(store_name);
-			const request = store.getAll();
-			request.onsuccess = () => request.result
-				.filter((row) => row.namespace === namespace)
-				.forEach((row) => store.delete(row.key));
-		}
-		transaction.oncomplete = resolve;
-		transaction.onerror = () => reject(transaction.error || new Error("Offline cache cleanup failed"));
-	}));
+	return offline_db().then(
+		(db) =>
+			new Promise((resolve, reject) => {
+				const namespace = offline_namespace(page);
+				const transaction = db.transaction(CAM_MAP_OFFLINE_STORES, "readwrite");
+				for (const store_name of CAM_MAP_OFFLINE_STORES) {
+					const store = transaction.objectStore(store_name);
+					const request = store.getAll();
+					request.onsuccess = () =>
+						request.result
+							.filter((row) => row.namespace === namespace)
+							.forEach((row) => store.delete(row.key));
+				}
+				transaction.oncomplete = resolve;
+				transaction.onerror = () =>
+					reject(transaction.error || new Error("Offline cache cleanup failed"));
+			})
+	);
 }
 
 async function clear_offline_namespace(page) {
@@ -734,7 +931,10 @@ async function clear_offline_namespace(page) {
 function stable_cache_signature(value) {
 	if (Array.isArray(value)) return `[${value.map(stable_cache_signature).join(",")}]`;
 	if (value && typeof value === "object") {
-		return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${stable_cache_signature(value[key])}`).join(",")}}`;
+		return `{${Object.keys(value)
+			.sort()
+			.map((key) => `${JSON.stringify(key)}:${stable_cache_signature(value[key])}`)
+			.join(",")}}`;
 	}
 	return JSON.stringify(value);
 }
@@ -749,9 +949,29 @@ function cache_map_snapshot(page, args, data) {
 		}
 		const namespace = offline_namespace(page);
 		const key = `${namespace}|snapshot|${stable_cache_signature(args)}`;
-		offline_put("snapshots", { key, namespace, signature: stable_cache_signature(args), args, data, savedAt: Date.now(), size: serialized.length })
-			.then(() => offline_prune("snapshots", namespace, CAM_MAP_OFFLINE_SNAPSHOT_LIMIT, CAM_MAP_OFFLINE_PAYLOAD_LIMIT * 2))
-			.catch(() => set_offline_status(page, __("Offline snapshot could not be saved; check browser storage.")));
+		offline_put("snapshots", {
+			key,
+			namespace,
+			signature: stable_cache_signature(args),
+			args,
+			data,
+			savedAt: Date.now(),
+			size: serialized.length,
+		})
+			.then(() =>
+				offline_prune(
+					"snapshots",
+					namespace,
+					CAM_MAP_OFFLINE_SNAPSHOT_LIMIT,
+					CAM_MAP_OFFLINE_PAYLOAD_LIMIT * 2
+				)
+			)
+			.catch(() =>
+				set_offline_status(
+					page,
+					__("Offline snapshot could not be saved; check browser storage.")
+				)
+			);
 	} catch (_error) {
 		set_offline_status(page, __("Offline snapshot could not be saved."));
 	}
@@ -760,7 +980,10 @@ function cache_map_snapshot(page, args, data) {
 async function read_map_snapshot(page, args) {
 	if (!page.cam_offline_enabled) return null;
 	try {
-		return await offline_get("snapshots", `${offline_namespace(page)}|snapshot|${stable_cache_signature(args)}`);
+		return await offline_get(
+			"snapshots",
+			`${offline_namespace(page)}|snapshot|${stable_cache_signature(args)}`
+		);
 	} catch (_error) {
 		return null;
 	}
@@ -771,10 +994,14 @@ async function offline_get_details(page) {
 		const db = await offline_db();
 		return await new Promise((resolve, reject) => {
 			const request = db.transaction("details", "readonly").objectStore("details").getAll();
-			request.onsuccess = () => resolve(request.result
-				.filter((row) => row.namespace === offline_namespace(page))
-				.sort((left, right) => right.savedAt - left.savedAt));
-			request.onerror = () => reject(request.error || new Error("Could not read saved popup details"));
+			request.onsuccess = () =>
+				resolve(
+					request.result
+						.filter((row) => row.namespace === offline_namespace(page))
+						.sort((left, right) => right.savedAt - left.savedAt)
+				);
+			request.onerror = () =>
+				reject(request.error || new Error("Could not read saved popup details"));
 		});
 	} catch (_error) {
 		return [];
@@ -797,40 +1024,70 @@ async function show_cached_popup_details(page) {
 	const data = { cameras, movements };
 	render_map_payload(page, data, { offline: true, savedAt: saved[0]?.savedAt || null });
 	update_filter_note(page);
-	set_offline_status(page, __("Showing previously viewed popup details only; these records are saved and may be stale."));
+	set_offline_status(
+		page,
+		__(
+			"Showing previously viewed popup details only; these records are saved and may be stale."
+		)
+	);
 }
 
 function cache_viewed_detail(page, kind, record) {
 	if (!page.cam_offline_enabled || !record) return;
 	const namespace = offline_namespace(page);
 	const key = `${namespace}|${kind}|${record.name}`;
-	offline_put("details", { key, namespace, kind, record, savedAt: Date.now(), size: JSON.stringify(record).length })
+	offline_put("details", {
+		key,
+		namespace,
+		kind,
+		record,
+		savedAt: Date.now(),
+		size: JSON.stringify(record).length,
+	})
 		.then(() => offline_prune("details", namespace, 80, CAM_MAP_OFFLINE_PAYLOAD_LIMIT))
-		.catch(() => set_offline_status(page, __("Viewed detail could not be saved for offline use.")));
+		.catch(() =>
+			set_offline_status(page, __("Viewed detail could not be saved for offline use."))
+		);
 }
 
 function set_offline_status(page, override) {
 	const status = page.main?.get(0)?.querySelector(".cam-map-offline-status");
 	if (!status) return;
-	status.textContent = override || (page.cam_offline_enabled
-		? (navigator.onLine
-			? __("Offline saving is enabled for this user on this browser profile.")
-			: __("Offline: showing only previously saved map details and images."))
-		: __("Offline saving is off; viewed imagery and details are not stored on this device."));
+	status.textContent =
+		override ||
+		(page.cam_offline_enabled
+			? navigator.onLine
+				? __("Offline saving is enabled for this user on this browser profile.")
+				: __("Offline: showing only previously saved map details and images.")
+			: __(
+					"Offline saving is off; viewed imagery and details are not stored on this device."
+			  ));
 }
 
 function show_image_unavailable(image, page) {
-	const unavailableMessage = navigator.onLine ? __("Image unavailable") : __("Not saved for offline use");
+	const unavailableMessage = navigator.onLine
+		? __("Image unavailable")
+		: __("Not saved for offline use");
 	if (image.classList.contains("cam-camera-card-image")) {
 		const avatar = image.closest(".cam-camera-card-avatar");
 		if (avatar) {
-			const initials = String(image.alt || "◉").trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
+			const initials = String(image.alt || "◉")
+				.trim()
+				.split(/\s+/)
+				.slice(0, 2)
+				.map((part) => part[0])
+				.join("")
+				.toUpperCase();
 			avatar.replaceChildren(node("span", "cam-camera-card-fallback", initials || "◉"));
 		}
 		if (page) set_offline_status(page);
 		return;
 	}
-	const unavailable = node("span", `${image.className} cam-image-unavailable`, unavailableMessage);
+	const unavailable = node(
+		"span",
+		`${image.className} cam-image-unavailable`,
+		unavailableMessage
+	);
 	unavailable.setAttribute("role", "img");
 	unavailable.setAttribute("aria-label", unavailable.textContent);
 	unavailable.title = unavailable.textContent;
@@ -846,10 +1103,13 @@ function enqueue_image_task(page, task) {
 		while (page.cam_image_active < 6 && page.cam_image_queue.length) {
 			const next = page.cam_image_queue.shift();
 			page.cam_image_active += 1;
-			Promise.resolve().then(next).catch(() => {}).finally(() => {
-				page.cam_image_active -= 1;
-				drain();
-			});
+			Promise.resolve()
+				.then(next)
+				.catch(() => {})
+				.finally(() => {
+					page.cam_image_active -= 1;
+					drain();
+				});
 		}
 	};
 	drain();
@@ -886,7 +1146,9 @@ function set_image_source(image, url, page) {
 		return false;
 	};
 	if (!navigator.onLine) {
-		loadCached().then((found) => { if (!found) show_image_unavailable(image, page); });
+		loadCached().then((found) => {
+			if (!found) show_image_unavailable(image, page);
+		});
 		return;
 	}
 	enqueue_image_task(page, async () => {
@@ -897,7 +1159,10 @@ function set_image_source(image, url, page) {
 		}
 		try {
 			const response = await fetch(url, { credentials: "same-origin", cache: "default" });
-			if (!response.ok || !(response.headers.get("content-type") || "").toLowerCase().startsWith("image/")) {
+			if (
+				!response.ok ||
+				!(response.headers.get("content-type") || "").toLowerCase().startsWith("image/")
+			) {
 				throw new Error("Image request failed");
 			}
 			const blob = await response.blob();
@@ -905,8 +1170,17 @@ function set_image_source(image, url, page) {
 			applyBlob(blob);
 			if (blob.size <= CAM_MAP_OFFLINE_IMAGE_LIMIT) {
 				const namespace = offline_namespace(page);
-				offline_put("images", { key: imageKey, namespace, url, blob, savedAt: Date.now(), size: blob.size })
-					.then(() => offline_prune("images", namespace, 80, CAM_MAP_OFFLINE_PAYLOAD_LIMIT * 3))
+				offline_put("images", {
+					key: imageKey,
+					namespace,
+					url,
+					blob,
+					savedAt: Date.now(),
+					size: blob.size,
+				})
+					.then(() =>
+						offline_prune("images", namespace, 80, CAM_MAP_OFFLINE_PAYLOAD_LIMIT * 3)
+					)
 					.catch(() => {});
 			}
 		} catch (_error) {
@@ -917,7 +1191,9 @@ function set_image_source(image, url, page) {
 
 function tile_template(layer, variant, context) {
 	const origin = context?.origin || pageOrigin();
-	return `${origin}/api/method/camera_archive_management.api.tiles.tile?layer=${encodeURIComponent(layer)}&variant=${encodeURIComponent(variant)}&z={z}&x={x}&y={y}`;
+	return `${origin}/api/method/camera_archive_management.api.tiles.tile?layer=${encodeURIComponent(
+		layer
+	)}&variant=${encodeURIComponent(variant)}&z={z}&x={x}&y={y}`;
 }
 
 function pageOrigin() {
@@ -932,22 +1208,31 @@ function set_tile_status(page, message) {
 
 function update_tile_telemetry(page) {
 	if (!page.cam_tile_telemetry || !page.cam_map) return;
-	const layerId = page.cam_selected_tile_layer || page.main.get(0).querySelector(".cam-map-layer")?.value || "—";
+	const layerId =
+		page.cam_selected_tile_layer ||
+		page.main.get(0).querySelector(".cam-map-layer")?.value ||
+		"—";
 	const config = page.cam_tile_config?.[layerId];
 	const zoom = page.cam_map.getZoom();
 	const nativeZoom = config?.maxZoom;
 	const minNativeZoom = config?.minZoom;
-	const zoomCue = Number.isFinite(nativeZoom) && Number.isFinite(minNativeZoom)
-		? (zoom > nativeZoom
-			? __("upscaled beyond native zoom {0}", [nativeZoom])
-			: __("native zoom range {0}–{1}", [minNativeZoom, nativeZoom]))
-		: __("native zoom limits unavailable");
-	const overlay = page.cam_overlay && page.cam_map.hasLayer(page.cam_overlay) ? __("overlay on") : __("overlay off");
+	const zoomCue =
+		Number.isFinite(nativeZoom) && Number.isFinite(minNativeZoom)
+			? zoom > nativeZoom
+				? __("upscaled beyond native zoom {0}", [nativeZoom])
+				: __("native zoom range {0}–{1}", [minNativeZoom, nativeZoom])
+			: __("native zoom limits unavailable");
+	const overlay =
+		page.cam_overlay && page.cam_map.hasLayer(page.cam_overlay)
+			? __("overlay on")
+			: __("overlay off");
 	const sourceMode = page.cam_tile_fetch_enabled
 		? __("shared cache plus configured provider")
 		: __("shared server cache only");
 	const layerName = config?.label || __("shared Siraj cache/provider");
-	page.cam_tile_telemetry.textContent = `${layerName} · ${__("tile source")}: ${sourceMode} · z${zoom} · ${zoomCue} · ${overlay}`;
+	page.cam_tile_telemetry.textContent = `${layerName} · ${__(
+		"tile source"
+	)}: ${sourceMode} · z${zoom} · ${zoomCue} · ${overlay}`;
 }
 
 function set_country_visibility(page, visible) {
@@ -958,33 +1243,47 @@ function set_country_visibility(page, visible) {
 async function load_country_boundaries(page) {
 	if (page.cam_country_data) return;
 	if (page.cam_country_request) return page.cam_country_request;
-	page.cam_country_request = frappe.call({
-		method: "camera_archive_management.api.map.get_core_country_boundaries",
-		type: "GET"
-	}).then((response) => {
-		page.cam_country_data = response.message || { type: "FeatureCollection", features: [] };
-		page.cam_country_layer.clearLayers();
-		page.cam_country_layer.addData(page.cam_country_data);
-		if (!page.cam_country_data.features.length) {
-			set_tool_status(page, __("No bundled country boundary data is available."));
-		}
-	}).catch((error) => {
-		page.cam_country_request = null;
-		const checkbox = page.main.get(0).querySelector(".cam-map-show-countries");
-		checkbox.checked = false;
-		set_group_visibility(page, page.cam_country_layer, false);
-		set_tool_status(page, error.message || __("Country boundaries could not be loaded."));
-	});
+	page.cam_country_request = frappe
+		.call({
+			method: "camera_archive_management.api.map.get_core_country_boundaries",
+			type: "GET",
+		})
+		.then((response) => {
+			page.cam_country_data = response.message || {
+				type: "FeatureCollection",
+				features: [],
+			};
+			page.cam_country_layer.clearLayers();
+			page.cam_country_layer.addData(page.cam_country_data);
+			if (!page.cam_country_data.features.length) {
+				set_tool_status(page, __("No bundled country boundary data is available."));
+			}
+		})
+		.catch((error) => {
+			page.cam_country_request = null;
+			const checkbox = page.main.get(0).querySelector(".cam-map-show-countries");
+			checkbox.checked = false;
+			set_group_visibility(page, page.cam_country_layer, false);
+			set_tool_status(page, error.message || __("Country boundaries could not be loaded."));
+		});
 	return page.cam_country_request;
 }
 
 async function load_tile_config(page) {
 	try {
-		const response = await frappe.call({ method: "camera_archive_management.api.tiles.config", type: "GET" });
+		const response = await frappe.call({
+			method: "camera_archive_management.api.tiles.config",
+			type: "GET",
+		});
 		const config = response.message || {};
 		const layers = Array.isArray(config.layers) ? config.layers : [];
 		if (!layers.length) {
-			set_tile_status(page, __("No enabled Siraj raster layers are available; cached camera markers remain visible."));
+			set_tile_status(
+				page,
+				__(
+					"No enabled Siraj raster layers are available; cached camera markers remain visible."
+				)
+			);
 			update_tile_telemetry(page);
 			return;
 		}
@@ -992,21 +1291,32 @@ async function load_tile_config(page) {
 		page.cam_tile_fetch_enabled = Boolean(config.fetch_enabled);
 		const select = page.main.get(0).querySelector(".cam-map-layer");
 		const current = select.value;
-		select.replaceChildren(...layers.map((layer) => {
-			const option = document.createElement("option");
-			option.value = layer.id;
-			option.textContent = cam_archive_safe_text(layer.label);
-			return option;
-		}));
+		select.replaceChildren(
+			...layers.map((layer) => {
+				const option = document.createElement("option");
+				option.value = layer.id;
+				option.textContent = cam_archive_safe_text(layer.label);
+				return option;
+			})
+		);
 		select.value = page.cam_tile_config[current] ? current : layers[0].id;
 		if (config.fetch_enabled) {
-			set_tile_status(page, __("Siraj online tile fetch and shared-cache writes are enabled."));
+			set_tile_status(
+				page,
+				__("Siraj online tile fetch and shared-cache writes are enabled.")
+			);
 		} else {
-			set_tile_status(page, __("Using the shared tile cache only; external fetching is disabled by settings."));
+			set_tile_status(
+				page,
+				__("Using the shared tile cache only; external fetching is disabled by settings.")
+			);
 		}
 		set_basemap(page);
 	} catch (error) {
-		set_tile_status(page, __("Tile settings could not be loaded; cached map tiles may still be available."));
+		set_tile_status(
+			page,
+			__("Tile settings could not be loaded; cached map tiles may still be available.")
+		);
 		update_tile_telemetry(page);
 	}
 }
@@ -1016,24 +1326,41 @@ function bind_tile_status(page, layer) {
 	layer.cam_status_bound = true;
 	layer.on("tileload", () => {
 		page.cam_tile_errors = Math.max(0, (page.cam_tile_errors || 0) - 1);
-		if (!page.cam_tile_errors) set_tile_status(page, __("Map tiles loaded from the shared server cache/provider."));
+		if (!page.cam_tile_errors)
+			set_tile_status(page, __("Map tiles loaded from the shared server cache/provider."));
 	});
 	layer.on("tileerror", () => {
 		page.cam_tile_errors = (page.cam_tile_errors || 0) + 1;
-		set_tile_status(page, page.cam_tile_fetch_enabled
-			? __("A tile is missing or unavailable; cached tiles remain usable and upstream retries are throttled.")
-			: __("This tile is not in the shared Siraj cache; online provider fetching is disabled. Camera and movement markers still work."));
+		set_tile_status(
+			page,
+			page.cam_tile_fetch_enabled
+				? __(
+						"A tile is missing or unavailable; cached tiles remain usable and upstream retries are throttled."
+				  )
+				: __(
+						"This tile is not in the shared Siraj cache; online provider fetching is disabled. Camera and movement markers still work."
+				  )
+		);
 	});
 	return layer;
 }
 
 function missing_tile_fallback(variant) {
-	const label = __("Tile unavailable").replace(/[&<>"']/g, (character) => ({
-		"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;",
-	}[character]));
-	const svg = variant === "overlay"
-		? '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"/>'
-		: `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#e8ece8"/><path d="M0 0H256V256H0Z" fill="none" stroke="#c7cfca"/><path d="M0 128H256M128 0V256" stroke="#d8ded9" stroke-width="1"/><text x="128" y="132" text-anchor="middle" fill="#64716a" font-family="sans-serif" font-size="12">${label}</text></svg>`;
+	const label = __("Tile unavailable").replace(
+		/[&<>"']/g,
+		(character) =>
+			({
+				"&": "&amp;",
+				"<": "&lt;",
+				">": "&gt;",
+				'"': "&quot;",
+				"'": "&apos;",
+			}[character])
+	);
+	const svg =
+		variant === "overlay"
+			? '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"/>'
+			: `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#e8ece8"/><path d="M0 0H256V256H0Z" fill="none" stroke="#c7cfca"/><path d="M0 128H256M128 0V256" stroke="#d8ded9" stroke-width="1"/><text x="128" y="132" text-anchor="middle" fill="#64716a" font-family="sans-serif" font-size="12">${label}</text></svg>`;
 	return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }
 
@@ -1053,18 +1380,36 @@ function set_basemap(page) {
 		if (map.hasLayer(layer)) map.removeLayer(layer);
 	});
 	if (page.cam_overlay && map.hasLayer(page.cam_overlay)) map.removeLayer(page.cam_overlay);
-	const base = page.cam_base_layers[selected] || bind_tile_status(page, leaflet.tileLayer(
-		tile_template(selected, "base", page.cam_map_context),
-		{ minZoom: config.minZoom, maxNativeZoom: config.maxZoom, maxZoom: 22, attribution: config.attribution, crossOrigin: false, errorTileUrl: missing_tile_fallback("base") }
-	));
+	const base =
+		page.cam_base_layers[selected] ||
+		bind_tile_status(
+			page,
+			leaflet.tileLayer(tile_template(selected, "base", page.cam_map_context), {
+				minZoom: config.minZoom,
+				maxNativeZoom: config.maxZoom,
+				maxZoom: 22,
+				attribution: config.attribution,
+				crossOrigin: false,
+				errorTileUrl: missing_tile_fallback("base"),
+			})
+		);
 	page.cam_base_layers[selected] = base;
 	base.addTo(map);
 	page.cam_selected_tile_layer = selected;
 	if (selected === "hybrid" && config.overlay !== false) {
-		page.cam_overlay = page.cam_overlay || bind_tile_status(page, leaflet.tileLayer(
-			tile_template("hybrid", "overlay", page.cam_map_context),
-			{ minZoom: config.minZoom, maxNativeZoom: config.maxZoom, maxZoom: 22, attribution: config.attribution, opacity: 1, errorTileUrl: missing_tile_fallback("overlay") }
-		));
+		page.cam_overlay =
+			page.cam_overlay ||
+			bind_tile_status(
+				page,
+				leaflet.tileLayer(tile_template("hybrid", "overlay", page.cam_map_context), {
+					minZoom: config.minZoom,
+					maxNativeZoom: config.maxZoom,
+					maxZoom: 22,
+					attribution: config.attribution,
+					opacity: 1,
+					errorTileUrl: missing_tile_fallback("overlay"),
+				})
+			);
 		page.cam_overlay.addTo(map);
 	}
 	update_tile_telemetry(page);
@@ -1086,9 +1431,12 @@ function start_map_measurement(page, mode) {
 	page.cam_measurements.clearLayers();
 	page.cam_map.doubleClickZoom.disable();
 	page.main.get(0).querySelector(".cam-map-finish").disabled = true;
-	set_tool_status(page, mode === "distance"
-		? __("Distance tool: click points along a route, then choose Finish.")
-		: __("Area tool: click polygon corners, then choose Finish."));
+	set_tool_status(
+		page,
+		mode === "distance"
+			? __("Distance tool: click points along a route, then choose Finish.")
+			: __("Area tool: click polygon corners, then choose Finish.")
+	);
 }
 
 function handle_map_click(page, latlng) {
@@ -1104,22 +1452,55 @@ function handle_map_click(page, latlng) {
 	page.cam_measurements.clearLayers();
 	if (page.cam_tool_mode === "distance") {
 		if (page.cam_measure_points.length >= 2) {
-			const distance = page.cam_measure_points.slice(1).reduce(
-				(total, point, index) => total + point.distanceTo(page.cam_measure_points[index]), 0
+			const distance = page.cam_measure_points
+				.slice(1)
+				.reduce(
+					(total, point, index) =>
+						total + point.distanceTo(page.cam_measure_points[index]),
+					0
+				);
+			leaflet
+				.polyline(page.cam_measure_points, {
+					color: "#0f766e",
+					weight: 4,
+					dashArray: "8 6",
+				})
+				.addTo(page.cam_measurements);
+			set_tool_status(
+				page,
+				__("{0} points · {1}", [page.cam_measure_points.length, format_distance(distance)])
 			);
-			leaflet.polyline(page.cam_measure_points, { color: "#0f766e", weight: 4, dashArray: "8 6" }).addTo(page.cam_measurements);
-			set_tool_status(page, __("{0} points · {1}", [page.cam_measure_points.length, format_distance(distance)]));
 		}
 	} else if (page.cam_measure_points.length >= 2) {
 		if (page.cam_measure_points.length >= 3) {
-			leaflet.polygon(page.cam_measure_points, { color: "#7c3aed", fillColor: "#8b5cf6", fillOpacity: 0.14, weight: 3 }).addTo(page.cam_measurements);
-			set_tool_status(page, __("{0} vertices · approximate area {1}", [page.cam_measure_points.length, format_area(spherical_polygon_area(page.cam_measure_points))]));
+			leaflet
+				.polygon(page.cam_measure_points, {
+					color: "#7c3aed",
+					fillColor: "#8b5cf6",
+					fillOpacity: 0.14,
+					weight: 3,
+				})
+				.addTo(page.cam_measurements);
+			set_tool_status(
+				page,
+				__("{0} vertices · approximate area {1}", [
+					page.cam_measure_points.length,
+					format_area(spherical_polygon_area(page.cam_measure_points)),
+				])
+			);
 		} else {
-			leaflet.polyline(page.cam_measure_points, { color: "#7c3aed", weight: 3, dashArray: "6 5" }).addTo(page.cam_measurements);
+			leaflet
+				.polyline(page.cam_measure_points, {
+					color: "#7c3aed",
+					weight: 3,
+					dashArray: "6 5",
+				})
+				.addTo(page.cam_measurements);
 			set_tool_status(page, __("Add at least one more corner to measure area."));
 		}
 	}
-	page.main.get(0).querySelector(".cam-map-finish").disabled = page.cam_measure_points.length < (page.cam_tool_mode === "distance" ? 2 : 3);
+	page.main.get(0).querySelector(".cam-map-finish").disabled =
+		page.cam_measure_points.length < (page.cam_tool_mode === "distance" ? 2 : 3);
 }
 
 function spherical_polygon_area(points) {
@@ -1129,10 +1510,12 @@ function spherical_polygon_area(points) {
 	for (let index = 0; index < points.length; index++) {
 		const current = points[index];
 		const next = points[(index + 1) % points.length];
-		const longitude_delta = (next.lng - current.lng) * Math.PI / 180;
-		total += longitude_delta * (2 + Math.sin(current.lat * Math.PI / 180) + Math.sin(next.lat * Math.PI / 180));
+		const longitude_delta = ((next.lng - current.lng) * Math.PI) / 180;
+		total +=
+			longitude_delta *
+			(2 + Math.sin((current.lat * Math.PI) / 180) + Math.sin((next.lat * Math.PI) / 180));
 	}
-	return Math.abs(total * radius * radius / 2);
+	return Math.abs((total * radius * radius) / 2);
 }
 
 function format_distance(meters) {
@@ -1150,8 +1533,20 @@ function finish_map_measurement(page) {
 	if (page.cam_tool_mode === "area" && page.cam_measure_points.length >= 3) {
 		const leaflet = page.cam_leaflet;
 		page.cam_measurements.clearLayers();
-		leaflet.polygon(page.cam_measure_points, { color: "#7c3aed", fillColor: "#8b5cf6", fillOpacity: 0.14, weight: 3 }).addTo(page.cam_measurements);
-		set_tool_status(page, __("Area measurement complete: {0}", [format_area(spherical_polygon_area(page.cam_measure_points))]));
+		leaflet
+			.polygon(page.cam_measure_points, {
+				color: "#7c3aed",
+				fillColor: "#8b5cf6",
+				fillOpacity: 0.14,
+				weight: 3,
+			})
+			.addTo(page.cam_measurements);
+		set_tool_status(
+			page,
+			__("Area measurement complete: {0}", [
+				format_area(spherical_polygon_area(page.cam_measure_points)),
+			])
+		);
 	} else if (page.cam_tool_mode === "distance" && page.cam_measure_points.length >= 2) {
 		let total = 0;
 		for (let index = 1; index < page.cam_measure_points.length; index++) {
@@ -1174,7 +1569,10 @@ function clear_map_tools(page) {
 	page.cam_location_layer.clearLayers();
 	page.cam_map.doubleClickZoom.enable();
 	page.main.get(0).querySelector(".cam-map-finish").disabled = true;
-	set_tool_status(page, __("Map tools cleared. Click the map to inspect coordinates, or choose a tool."));
+	set_tool_status(
+		page,
+		__("Map tools cleared. Click the map to inspect coordinates, or choose a tool.")
+	);
 }
 
 function update_coordinate_readout(page, latlng) {
@@ -1188,7 +1586,9 @@ function update_coordinate_readout(page, latlng) {
 
 async function copy_map_coordinates(page) {
 	if (!page.cam_last_coordinate) return;
-	const value = page.cam_last_coordinate_text || `${String(page.cam_last_coordinate.lat)}, ${String(page.cam_last_coordinate.lng)}`;
+	const value =
+		page.cam_last_coordinate_text ||
+		`${String(page.cam_last_coordinate.lat)}, ${String(page.cam_last_coordinate.lng)}`;
 	try {
 		await navigator.clipboard.writeText(value);
 		set_tool_status(page, __("Copied coordinates: {0}", [value]));
@@ -1203,18 +1603,42 @@ function locate_map_user(page) {
 		return;
 	}
 	set_tool_status(page, __("Waiting for browser location permission…"));
-	navigator.geolocation.getCurrentPosition((position) => {
-		const point = [position.coords.latitude, position.coords.longitude];
-		page.cam_location_layer.clearLayers();
-		page.cam_leaflet.circle(point, { radius: Math.max(5, position.coords.accuracy), color: "#2563eb", fillOpacity: 0.08 }).addTo(page.cam_location_layer);
-		page.cam_leaflet.circleMarker(point, { radius: 7, color: "#fff", weight: 3, fillColor: "#2563eb", fillOpacity: 1 }).addTo(page.cam_location_layer);
-		page.cam_map.setView(point, Math.max(page.cam_map.getZoom(), 15));
-		set_tool_status(page, __("Your browser-reported location is shown locally; it was not sent to the server."));
-	}, (error) => set_tool_status(page, error.message || __("Unable to access browser location.")), {
-		enableHighAccuracy: true,
-		timeout: 10000,
-		maximumAge: 30000
-	});
+	navigator.geolocation.getCurrentPosition(
+		(position) => {
+			const point = [position.coords.latitude, position.coords.longitude];
+			page.cam_location_layer.clearLayers();
+			page.cam_leaflet
+				.circle(point, {
+					radius: Math.max(5, position.coords.accuracy),
+					color: "#2563eb",
+					fillOpacity: 0.08,
+				})
+				.addTo(page.cam_location_layer);
+			page.cam_leaflet
+				.circleMarker(point, {
+					radius: 7,
+					color: "#fff",
+					weight: 3,
+					fillColor: "#2563eb",
+					fillOpacity: 1,
+				})
+				.addTo(page.cam_location_layer);
+			page.cam_map.setView(point, Math.max(page.cam_map.getZoom(), 15));
+			set_tool_status(
+				page,
+				__(
+					"Your browser-reported location is shown locally; it was not sent to the server."
+				)
+			);
+		},
+		(error) =>
+			set_tool_status(page, error.message || __("Unable to access browser location.")),
+		{
+			enableHighAccuracy: true,
+			timeout: 10000,
+			maximumAge: 30000,
+		}
+	);
 }
 
 function render_map_insights(page, cameras, movements) {
@@ -1240,7 +1664,10 @@ function render_map_insights(page, cameras, movements) {
 	const firstDay = requestedStart > chartStart ? requestedStart : chartStart;
 	const daySpan = Math.round((endDay - firstDay) / 86400000);
 	const days = Number.isFinite(daySpan) ? Math.max(1, Math.min(14, daySpan + 1)) : 1;
-	const dateKey = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+	const dateKey = (date) =>
+		`${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(
+			date.getDate()
+		).padStart(2, "0")}`;
 	const daily = new Map();
 	const series = [];
 	for (let index = 0; index < days; index += 1) {
@@ -1280,39 +1707,60 @@ function render_map_insights(page, cameras, movements) {
 			width,
 			height,
 			rx: 4,
-			class: index === series.length - 1 ? "cam-chart-bar cam-chart-bar-current" : "cam-chart-bar",
+			class:
+				index === series.length - 1
+					? "cam-chart-bar cam-chart-bar-current"
+					: "cam-chart-bar",
 		});
 		const title = makeSvg("title");
 		title.textContent = `${item.key}: ${item.count} ${__("movements")}`;
 		rect.append(title);
 		svg.append(rect);
 		if (index === 0 || index === series.length - 1 || index % 3 === 0) {
-			const tick = makeSvg("text", { x: x + width / 2, y: 101, "text-anchor": "middle", class: "cam-chart-tick" });
+			const tick = makeSvg("text", {
+				x: x + width / 2,
+				y: 101,
+				"text-anchor": "middle",
+				class: "cam-chart-tick",
+			});
 			tick.textContent = item.key.slice(5);
 			svg.append(tick);
 		}
 	});
 	const totalChart = series.reduce((sum, item) => sum + item.count, 0);
 	svg.setAttribute("aria-label", __("{0} movements in the chart window", [totalChart]));
-	insight.querySelector("[data-insight-window]").textContent = host.querySelector(".cam-map-include-demo").checked
+	insight.querySelector("[data-insight-window]").textContent = host.querySelector(
+		".cam-map-include-demo"
+	).checked
 		? __("DEMO INCLUDED")
 		: `${series[0].key.slice(5)} — ${series[series.length - 1].key.slice(5)}`;
-	const counts = movements.reduce((result, row) => {
-		const kind = String(row.motion_type || "").toLowerCase();
-		if (kind === "entry") result.entry += 1;
-		else if (kind === "exit") result.exit += 1;
-		else result.other += 1;
-		return result;
-	}, { entry: 0, exit: 0, other: 0 });
+	const counts = movements.reduce(
+		(result, row) => {
+			const kind = String(row.motion_type || "").toLowerCase();
+			if (kind === "entry") result.entry += 1;
+			else if (kind === "exit") result.exit += 1;
+			else result.other += 1;
+			return result;
+		},
+		{ entry: 0, exit: 0, other: 0 }
+	);
 	const total = movements.length || 1;
 	insight.querySelector(".cam-mix-entry").style.width = `${(counts.entry / total) * 100}%`;
 	insight.querySelector(".cam-mix-exit").style.width = `${(counts.exit / total) * 100}%`;
 	insight.querySelector(".cam-mix-other").style.width = `${(counts.other / total) * 100}%`;
-	insight.querySelector(".cam-map-mix-bar").setAttribute(
-		"aria-label",
-		__("Movement mix: {0} entries, {1} exits, {2} other", [counts.entry, counts.exit, counts.other])
-	);
-	insight.querySelector("[data-mix-counts]").textContent = `${__("Entry")}: ${counts.entry} · ${__("Exit")}: ${counts.exit} · ${__("Other")}: ${counts.other}`;
+	insight
+		.querySelector(".cam-map-mix-bar")
+		.setAttribute(
+			"aria-label",
+			__("Movement mix: {0} entries, {1} exits, {2} other", [
+				counts.entry,
+				counts.exit,
+				counts.other,
+			])
+		);
+	insight.querySelector("[data-mix-counts]").textContent = `${__("Entry")}: ${
+		counts.entry
+	} · ${__("Exit")}: ${counts.exit} · ${__("Other")}: ${counts.other}`;
 }
 
 function render_movement_slice(page) {
@@ -1332,7 +1780,10 @@ function render_movement_slice(page) {
 	const tracks = new Map();
 	for (const movement of rows) {
 		const point = [Number(movement.latitude), Number(movement.longitude)];
-		const marker = page.cam_leaflet.marker(point, { icon: vehicle_icon(movement, page.cam_leaflet, page), zIndexOffset: 500 });
+		const marker = page.cam_leaflet.marker(point, {
+			icon: vehicle_icon(movement, page.cam_leaflet, page),
+			zIndexOffset: 500,
+		});
 		marker.cam_record_name = movement.name;
 		marker.bindPopup(movement_popup(movement, page), { maxWidth: 300 });
 		marker.on("popupopen", () => cache_viewed_detail(page, "event", movement));
@@ -1345,21 +1796,40 @@ function render_movement_slice(page) {
 	}
 	for (const track of tracks.values()) {
 		if (track.points.length > 1) {
-			page.cam_leaflet.polyline(track.points, { color: "#f97316", weight: 3, opacity: 0.65 }).addTo(page.cam_tracks);
+			page.cam_leaflet
+				.polyline(track.points, { color: "#f97316", weight: 3, opacity: 0.65 })
+				.addTo(page.cam_tracks);
 		}
-		const endpoint = page.cam_leaflet.marker(track.points[track.points.length - 1], {
-			icon: vehicle_icon(track.latest, page.cam_leaflet, page),
-			zIndexOffset: 450,
-			interactive: false,
-		}).addTo(page.cam_tracks);
-		endpoint.getElement()?.setAttribute("aria-label", __("Latest position for {0}", [track.latest.vehicle_name || __("unidentified vehicle")]));
+		const endpoint = page.cam_leaflet
+			.marker(track.points[track.points.length - 1], {
+				icon: vehicle_icon(track.latest, page.cam_leaflet, page),
+				zIndexOffset: 450,
+				interactive: false,
+			})
+			.addTo(page.cam_tracks);
+		endpoint
+			.getElement()
+			?.setAttribute(
+				"aria-label",
+				__("Latest position for {0}", [
+					track.latest.vehicle_name || __("unidentified vehicle"),
+				])
+			);
 	}
 	page.main.get(0).querySelector(".cam-map-time-label").textContent = rows.length
-		? `${rows.length} / ${page.cam_movement_data.length} ${__("events")} · ${rows[rows.length - 1].detected_at}`
-		: (page.cam_movement_data.length ? __("Timeline at start") : __("No events"));
+		? `${rows.length} / ${page.cam_movement_data.length} ${__("events")} · ${
+				rows[rows.length - 1].detected_at
+		  }`
+		: page.cam_movement_data.length
+		? __("Timeline at start")
+		: __("No events");
 	const summary = page.main.get(0).querySelector(".cam-map-summary");
 	if (summary && page.cam_movement_data.length) {
-		summary.textContent = __("{0} cameras · showing {1} of {2} movements", [page.cam_camera_count || 0, rows.length, page.cam_movement_data.length]);
+		summary.textContent = __("{0} cameras · showing {1} of {2} movements", [
+			page.cam_camera_count || 0,
+			rows.length,
+			page.cam_movement_data.length,
+		]);
 	}
 }
 
@@ -1404,13 +1874,15 @@ function cam_archive_mount_icon_content(container, content) {
 	}
 	const element = cam_archive_dom_node(content);
 	if (!element || cam_archive_is_object_string(element.textContent || "")) return false;
-	if (element.nodeType === 1 && cam_archive_is_object_string(element.outerHTML || "")) return false;
+	if (element.nodeType === 1 && cam_archive_is_object_string(element.outerHTML || ""))
+		return false;
 	container.append(element.cloneNode(true));
 	return true;
 }
 
 function cam_archive_icon_html(content) {
-	if (typeof content === "string") return content.trim() && !cam_archive_is_object_string(content) ? content : "";
+	if (typeof content === "string")
+		return content.trim() && !cam_archive_is_object_string(content) ? content : "";
 	const element = cam_archive_dom_node(content);
 	if (!element) return "";
 	if (element.nodeType === 1 && typeof element.outerHTML === "string") {
@@ -1453,7 +1925,10 @@ function image_node(url, alt, class_name, page) {
 }
 
 function camera_icon(camera, leaflet, page, selected = false) {
-	return siraj_camera_pin_icon(camera, leaflet, page, selected) || camera_icon_fallback(camera, leaflet, page, selected);
+	return (
+		siraj_camera_pin_icon(camera, leaflet, page, selected) ||
+		camera_icon_fallback(camera, leaflet, page, selected)
+	);
 }
 
 function siraj_camera_pin_icon(camera, leaflet, page, selected = false) {
@@ -1462,12 +1937,25 @@ function siraj_camera_pin_icon(camera, leaflet, page, selected = false) {
 	const status = cam_archive_safe_text(camera.status).toLowerCase();
 	const label = cam_archive_safe_text(camera.label || camera.name) || __("Camera");
 	const color = window.sirajColours?.Camera || "#3577c0";
-	const ring = status === "active" ? "#16a34a" : status === "inactive" ? "#64748b" : status === "maintenance" ? "#f59e0b" : color;
+	const ring =
+		status === "active"
+			? "#16a34a"
+			: status === "inactive"
+			? "#64748b"
+			: status === "maintenance"
+			? "#f59e0b"
+			: color;
 	const host = document.createElement("div");
 	let pinMarkup;
 	try {
 		pinMarkup = window.sirajIcons.pin("Camera", color, size, {
-			state: selected ? "selected" : status === "active" ? "active" : status === "inactive" ? "inactive" : undefined,
+			state: selected
+				? "selected"
+				: status === "active"
+				? "active"
+				: status === "inactive"
+				? "inactive"
+				: undefined,
 			ring,
 			dot: false,
 		});
@@ -1483,12 +1971,14 @@ function siraj_camera_pin_icon(camera, leaflet, page, selected = false) {
 	if (camera.is_demo_record) pin.classList.add("cam-pin-demo");
 	body.replaceChildren(camera_pin_glyph());
 	const photos = Array.isArray(camera.photos) ? camera.photos : [];
-	const primary = photos.find((photo) => photo?.primary && photo.url)
-		|| photos.find((photo) => photo?.url);
+	const primary =
+		photos.find((photo) => photo?.primary && photo.url) || photos.find((photo) => photo?.url);
 	if (primary) {
 		const photo = image_node(primary.url, label, "cam-siraj-pin-photo", page);
 		if (photo) {
-			photo.addEventListener("error", () => photo.replaceWith(camera_pin_glyph()), { once: true });
+			photo.addEventListener("error", () => photo.replaceWith(camera_pin_glyph()), {
+				once: true,
+			});
 			body.replaceChildren(photo);
 		}
 	}
@@ -1511,24 +2001,35 @@ function camera_pin_glyph() {
 	const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
 	svg.setAttribute("viewBox", "0 0 24 24");
 	svg.setAttribute("aria-hidden", "true");
-	svg.innerHTML = '<path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/><path d="M18 10h.01"/>';
+	svg.innerHTML =
+		'<path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/><path d="M18 10h.01"/>';
 	return svg;
 }
 
 function camera_icon_fallback(camera, leaflet, page, selected = false) {
 	const statusValue = cam_archive_safe_text(camera.status);
-	const status = ["Active", "Inactive", "Maintenance"].includes(statusValue) ? statusValue.toLowerCase() : "unknown";
+	const status = ["Active", "Inactive", "Maintenance"].includes(statusValue)
+		? statusValue.toLowerCase()
+		: "unknown";
 	const label = cam_archive_safe_text(camera.label || camera.name) || __("Camera");
-	const shell = node("div", `cam-pin cam-camera-pin cam-camera-status-${status}${selected ? " cam-pin-selected" : ""}${camera.is_demo_record ? " cam-pin-demo" : ""}`);
+	const shell = node(
+		"div",
+		`cam-pin cam-camera-pin cam-camera-status-${status}${selected ? " cam-pin-selected" : ""}${
+			camera.is_demo_record ? " cam-pin-demo" : ""
+		}`
+	);
 	shell.setAttribute("aria-label", `${label} · ${statusValue || __("Unknown status")}`);
 	const photos = Array.isArray(camera.photos) ? camera.photos : [];
-	const primary = photos.find((photo) => photo?.primary && photo.url)
-		|| photos.find((photo) => photo?.url)
-		|| photos.find((photo) => photo?.primary)
-		|| photos[0];
+	const primary =
+		photos.find((photo) => photo?.primary && photo.url) ||
+		photos.find((photo) => photo?.url) ||
+		photos.find((photo) => photo?.primary) ||
+		photos[0];
 	const photo = primary?.url && image_node(primary.url, label, "cam-pin-image", page);
 	if (photo) {
-		photo.addEventListener("error", () => photo.replaceWith(camera_pin_initials(camera)), { once: true });
+		photo.addEventListener("error", () => photo.replaceWith(camera_pin_initials(camera)), {
+			once: true,
+		});
 		shell.append(photo);
 	} else {
 		const fallback = camera_pin_initials(camera);
@@ -1536,12 +2037,24 @@ function camera_icon_fallback(camera, leaflet, page, selected = false) {
 		shell.append(fallback);
 	}
 	if (photos.length > 1) shell.append(node("span", "cam-pin-count", photos.length));
-	return leaflet.divIcon({ className: "cam-leaflet-icon", html: cam_archive_icon_html(shell), iconSize: [48, 62], iconAnchor: [24, 62], popupAnchor: [0, -58] });
+	return leaflet.divIcon({
+		className: "cam-leaflet-icon",
+		html: cam_archive_icon_html(shell),
+		iconSize: [48, 62],
+		iconAnchor: [24, 62],
+		popupAnchor: [0, -58],
+	});
 }
 
 function camera_pin_initials(camera = {}) {
 	const label = cam_archive_safe_text(camera.label || camera.name) || "◉";
-	const initials = label.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
+	const initials = label
+		.trim()
+		.split(/\s+/)
+		.slice(0, 2)
+		.map((part) => part[0])
+		.join("")
+		.toUpperCase();
 	return node("span", "cam-pin-fallback", initials || "◉");
 }
 
@@ -1549,12 +2062,15 @@ function schedule_camera_popup_close(page, marker) {
 	clearTimeout(page.cam_camera_popup_timer);
 	page.cam_camera_popup_timer = window.setTimeout(() => {
 		const popupElement = marker.getPopup()?.getElement();
-		if (page.cam_pinned_camera_marker !== marker && !popupElement?.matches(":hover")) marker.closePopup();
+		if (page.cam_pinned_camera_marker !== marker && !popupElement?.matches(":hover"))
+			marker.closePopup();
 	}, 220);
 }
 
 function select_camera_marker(page, marker) {
-	const previous = page.cam_selected_camera_marker?.getElement()?.querySelector(".cam-camera-pin");
+	const previous = page.cam_selected_camera_marker
+		?.getElement()
+		?.querySelector(".cam-camera-pin");
 	if (previous) previous.classList.remove("is-selected", "cam-pin-selected");
 	page.cam_selected_camera_marker = marker;
 	const selected = marker.getElement()?.querySelector(".cam-camera-pin");
@@ -1562,19 +2078,31 @@ function select_camera_marker(page, marker) {
 		selected.classList.add("is-selected");
 		if (!selected.classList.contains("siraj-pin")) selected.classList.add("cam-pin-selected");
 	}
-	const camera = page.cam_current_map_data?.cameras?.find((row) => row.name === marker.cam_record_name);
+	const camera = page.cam_current_map_data?.cameras?.find(
+		(row) => row.name === marker.cam_record_name
+	);
 	if (camera) {
 		page.cam_last_coordinate_text = `${camera.latitude}, ${camera.longitude}`;
-		page.cam_last_coordinate = page.cam_leaflet.latLng(Number(camera.latitude), Number(camera.longitude));
+		page.cam_last_coordinate = page.cam_leaflet.latLng(
+			Number(camera.latitude),
+			Number(camera.longitude)
+		);
 		const copy = page.main.get(0).querySelector(".cam-map-copy-coords");
 		if (copy) copy.disabled = false;
-		set_tool_status(page, __("Selected camera coordinates: {0}, {1}", [cam_archive_safe_text(camera.latitude), cam_archive_safe_text(camera.longitude)]));
+		set_tool_status(
+			page,
+			__("Selected camera coordinates: {0}, {1}", [
+				cam_archive_safe_text(camera.latitude),
+				cam_archive_safe_text(camera.longitude),
+			])
+		);
 	}
 }
 
 function vehicle_icon(movement, leaflet, page) {
 	const kind = cam_archive_safe_text(movement?.motion_type).toLowerCase();
-	const vehicleName = cam_archive_safe_text(movement?.vehicle_name) || __("Unidentified vehicle");
+	const vehicleName =
+		cam_archive_safe_text(movement?.vehicle_name) || __("Unidentified vehicle");
 	const motionType = cam_archive_safe_text(movement?.motion_type) || __("Movement");
 	const eventMark = kind === "entry" ? "E" : kind === "exit" ? "X" : "•";
 	const shell = node("div", "cam-pin cam-vehicle-pin");
@@ -1584,11 +2112,22 @@ function vehicle_icon(movement, leaflet, page) {
 	if (image) shell.append(image);
 	else {
 		const point = node("span", "cam-map-user-location-point");
-		point.setAttribute("aria-label", __("No user-configured vehicle image; showing the saved movement point"));
+		point.setAttribute(
+			"aria-label",
+			__("No user-configured vehicle image; showing the saved movement point")
+		);
 		shell.append(point);
 	}
-	shell.append(node("span", `cam-vehicle-event-badge cam-vehicle-event-${kind || "other"}`, eventMark));
-	return leaflet.divIcon({ className: "cam-leaflet-icon", html: cam_archive_icon_html(shell), iconSize: [44, 44], iconAnchor: [22, 22], popupAnchor: [0, -22] });
+	shell.append(
+		node("span", `cam-vehicle-event-badge cam-vehicle-event-${kind || "other"}`, eventMark)
+	);
+	return leaflet.divIcon({
+		className: "cam-leaflet-icon",
+		html: cam_archive_icon_html(shell),
+		iconSize: [44, 44],
+		iconAnchor: [22, 22],
+		popupAnchor: [0, -22],
+	});
 }
 
 function add_popup_detail(root, label, value) {
@@ -1602,7 +2141,11 @@ function add_popup_detail(root, label, value) {
 function add_record_link(container, label, doctype, name, primary = false) {
 	const recordName = cam_archive_safe_text(name);
 	if (!recordName) return;
-	const button = node("button", `btn btn-xs ${primary ? "btn-primary" : "btn-default"}`, __(label));
+	const button = node(
+		"button",
+		`btn btn-xs ${primary ? "btn-primary" : "btn-default"}`,
+		__(label)
+	);
 	button.type = "button";
 	button.addEventListener("click", () => frappe.set_route("Form", doctype, recordName));
 	container.append(button);
@@ -1612,57 +2155,118 @@ function camera_detail_card(camera, page, galleryDetails, openEvents) {
 	const card = node("section", "cam-camera-detail-card");
 	const photos = Array.isArray(camera.photos) ? camera.photos : [];
 	const avatar = node("div", "cam-camera-card-avatar");
-	const primaryPhoto = photos.find((photo) => photo?.primary && photo.url)
-		|| photos.find((photo) => photo?.url);
-	const avatarImage = primaryPhoto && image_node(primaryPhoto.url, camera.label, "cam-camera-card-image", page);
+	const primaryPhoto =
+		photos.find((photo) => photo?.primary && photo.url) || photos.find((photo) => photo?.url);
+	const avatarImage =
+		primaryPhoto && image_node(primaryPhoto.url, camera.label, "cam-camera-card-image", page);
 	if (galleryDetails && photos.length) {
 		avatar.setAttribute("role", "button");
 		avatar.tabIndex = 0;
 		avatar.setAttribute("aria-label", __("View camera photo gallery"));
 		const showGallery = () => {
 			galleryDetails.open = true;
-			window.requestAnimationFrame(() => galleryDetails.querySelector(".cam-gallery-frame")?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
+			window.requestAnimationFrame(() =>
+				galleryDetails
+					.querySelector(".cam-gallery-frame")
+					?.scrollIntoView({ block: "nearest", behavior: "smooth" })
+			);
 		};
 		avatar.addEventListener("click", showGallery);
 		avatar.addEventListener("keydown", (event) => {
-			if (event.key === "Enter" || event.key === " ") { event.preventDefault(); showGallery(); }
+			if (event.key === "Enter" || event.key === " ") {
+				event.preventDefault();
+				showGallery();
+			}
 		});
 	} else {
 		avatar.setAttribute("aria-label", __("Camera image unavailable"));
 	}
 	if (avatarImage) avatar.append(avatarImage);
 	else {
-		const initials = (cam_archive_safe_text(camera.label || camera.name) || "◉").trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
+		const initials = (cam_archive_safe_text(camera.label || camera.name) || "◉")
+			.trim()
+			.split(/\s+/)
+			.slice(0, 2)
+			.map((part) => part[0])
+			.join("")
+			.toUpperCase();
 		avatar.append(node("span", "cam-camera-card-fallback", initials || "◉"));
 	}
 
 	const heading = node("header", "cam-camera-card-heading");
-	heading.append(node("strong", "cam-camera-card-title", cam_archive_safe_text(camera.label || camera.name) || __("Camera details")));
+	heading.append(
+		node(
+			"strong",
+			"cam-camera-card-title",
+			cam_archive_safe_text(camera.label || camera.name) || __("Camera details")
+		)
+	);
 	const meta = node("div", "cam-camera-card-meta");
-	meta.append(node("span", "cam-camera-card-subtitle", [camera.name, camera.camera_type].map(cam_archive_safe_text).filter(Boolean).join(" · ") || __("Camera details")));
+	meta.append(
+		node(
+			"span",
+			"cam-camera-card-subtitle",
+			[camera.name, camera.camera_type]
+				.map(cam_archive_safe_text)
+				.filter(Boolean)
+				.join(" · ") || __("Camera details")
+		)
+	);
 	const statusValue = cam_archive_safe_text(camera.status);
 	const status = statusValue || "unknown";
-	meta.append(node("span", `cam-camera-status-badge cam-camera-status-${status.toLowerCase()}`, statusValue ? __(statusValue) : __("Unknown status")));
+	meta.append(
+		node(
+			"span",
+			`cam-camera-status-badge cam-camera-status-${status.toLowerCase()}`,
+			statusValue ? __(statusValue) : __("Unknown status")
+		)
+	);
 	heading.append(meta);
-	if (camera.is_demo_record) heading.append(node("span", "cam-demo-badge", __("SYNTHETIC DEMO DATA")));
+	if (camera.is_demo_record)
+		heading.append(node("span", "cam-demo-badge", __("SYNTHETIC DEMO DATA")));
 	card.append(avatar, heading, node("hr", "cam-camera-card-divider"));
 
 	const sections = node("div", "cam-camera-card-sections");
 	const endpoint = cam_archive_safe_text(camera.ip_address)
-		? `${cam_archive_safe_text(camera.ip_address)}${cam_archive_safe_text(camera.port) ? `:${cam_archive_safe_text(camera.port)}` : ""}`
-		: cam_archive_safe_text(camera.port) ? __("Port {0}", [cam_archive_safe_text(camera.port)]) : "";
-	const areaSummary = [camera.area, camera.address, camera.geo_admin_area].map(cam_archive_safe_text).filter(Boolean).join(" · ");
-	const typeAndStatus = [camera.camera_type, camera.importance, camera.status, endpoint].map(cam_archive_safe_text).filter(Boolean).join(" · ");
-	const activitySummary = [__("{0} photos", [photos.length]), cam_archive_safe_text(camera.latest_activity) || __("No recent activity")].filter(Boolean).join(" · ");
+		? `${cam_archive_safe_text(camera.ip_address)}${
+				cam_archive_safe_text(camera.port) ? `:${cam_archive_safe_text(camera.port)}` : ""
+		  }`
+		: cam_archive_safe_text(camera.port)
+		? __("Port {0}", [cam_archive_safe_text(camera.port)])
+		: "";
+	const areaSummary = [camera.area, camera.address, camera.geo_admin_area]
+		.map(cam_archive_safe_text)
+		.filter(Boolean)
+		.join(" · ");
+	const typeAndStatus = [camera.camera_type, camera.importance, camera.status, endpoint]
+		.map(cam_archive_safe_text)
+		.filter(Boolean)
+		.join(" · ");
+	const activitySummary = [
+		__("{0} photos", [photos.length]),
+		cam_archive_safe_text(camera.latest_activity) || __("No recent activity"),
+	]
+		.filter(Boolean)
+		.join(" · ");
 	for (const [label, value, valueClass] of [
-		["Coordinates", `${cam_archive_safe_text(camera.latitude)}, ${cam_archive_safe_text(camera.longitude)}`, "cam-camera-card-coordinate"],
+		[
+			"Coordinates",
+			`${cam_archive_safe_text(camera.latitude)}, ${cam_archive_safe_text(
+				camera.longitude
+			)}`,
+			"cam-camera-card-coordinate",
+		],
 		["Camera Area", areaSummary, ""],
 		["Type & Status", typeAndStatus, ""],
 		["Gallery & Actions", activitySummary, ""],
 	]) {
 		const section = node("section", "cam-camera-card-section");
 		section.append(node("span", "cam-camera-card-label", __(label)));
-		const valueNode = node("strong", `cam-camera-card-value ${valueClass}`.trim(), value || __("Not recorded"));
+		const valueNode = node(
+			"strong",
+			`cam-camera-card-value ${valueClass}`.trim(),
+			value || __("Not recorded")
+		);
 		section.append(valueNode);
 		if (label === "Gallery & Actions") {
 			const actions = node("div", "cam-camera-card-actions");
@@ -1672,7 +2276,11 @@ function camera_detail_card(camera, page, galleryDetails, openEvents) {
 				galleryButton.type = "button";
 				galleryButton.addEventListener("click", () => {
 					galleryDetails.open = true;
-					window.requestAnimationFrame(() => galleryDetails.querySelector(".cam-gallery-frame")?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
+					window.requestAnimationFrame(() =>
+						galleryDetails
+							.querySelector(".cam-gallery-frame")
+							?.scrollIntoView({ block: "nearest", behavior: "smooth" })
+					);
 				});
 				actions.append(galleryButton);
 			}
@@ -1705,21 +2313,47 @@ function camera_popup(camera, page, movements) {
 		const caption = node("div", "cam-gallery-caption");
 		const controls = node("div", "cam-gallery-controls");
 		const count = node("span", "cam-gallery-count");
-		let index = Math.max(0, photos.findIndex((photo) => photo?.primary));
+		let index = Math.max(
+			0,
+			photos.findIndex((photo) => photo?.primary)
+		);
 		const update = () => {
 			const current = photos[index] || {};
-			const image = current.url ? image_node(current.url, current.caption || camera.label, "cam-gallery-image", page) : null;
-			if (image) image.addEventListener("error", () => image.replaceWith(node("span", "cam-image-unavailable", __("Image unavailable"))), { once: true });
-			frame.replaceChildren(image || node("span", "cam-image-unavailable", __("Image unavailable")));
+			const image = current.url
+				? image_node(
+						current.url,
+						current.caption || camera.label,
+						"cam-gallery-image",
+						page
+				  )
+				: null;
+			if (image)
+				image.addEventListener(
+					"error",
+					() =>
+						image.replaceWith(
+							node("span", "cam-image-unavailable", __("Image unavailable"))
+						),
+					{ once: true }
+				);
+			frame.replaceChildren(
+				image || node("span", "cam-image-unavailable", __("Image unavailable"))
+			);
 			caption.textContent = cam_archive_safe_text(current.caption || current.description);
 			count.textContent = `${index + 1} / ${photos.length}`;
 		};
 		if (photos.length > 1) {
-			for (const [text, delta, label] of [["‹", -1, "Previous photo"], ["›", 1, "Next photo"]]) {
+			for (const [text, delta, label] of [
+				["‹", -1, "Previous photo"],
+				["›", 1, "Next photo"],
+			]) {
 				const button = node("button", "btn btn-xs btn-default", text);
 				button.type = "button";
 				button.setAttribute("aria-label", __(label));
-				button.addEventListener("click", () => { index = (index + delta + photos.length) % photos.length; update(); });
+				button.addEventListener("click", () => {
+					index = (index + delta + photos.length) % photos.length;
+					update();
+				});
 				controls.append(button);
 			}
 		}
@@ -1731,7 +2365,9 @@ function camera_popup(camera, page, movements) {
 	const openEvents = () => {
 		const cameraName = cam_archive_safe_text(camera.name);
 		if (!cameraName) return;
-		frappe.route_options = Object.assign({}, frappe.route_options || {}, { camera: cameraName });
+		frappe.route_options = Object.assign({}, frappe.route_options || {}, {
+			camera: cameraName,
+		});
 		frappe.set_route("List", "Motion Event");
 	};
 	const card = camera_detail_card(camera, page, galleryDetails, openEvents);
@@ -1740,22 +2376,38 @@ function camera_popup(camera, page, movements) {
 	const more = node("details", "cam-popup-more-details");
 	more.append(node("summary", "", __("More camera details")));
 	append_archive_camera_info_group(more, "Camera identity", [
-		["Serial number", camera.serial_number], ["Camera number", camera.camera_number],
-		["Installation date", camera.installation_date], ["Field of view", camera.field_of_view],
+		["Serial number", camera.serial_number],
+		["Camera number", camera.camera_number],
+		["Installation date", camera.installation_date],
+		["Field of view", camera.field_of_view],
 	]);
 	append_archive_camera_info_group(more, "Geographic context", [
-		["Geographic area", camera.geo_admin_area], ["Boundary", camera.geo_boundary],
+		["Geographic area", camera.geo_admin_area],
+		["Boundary", camera.geo_boundary],
 	]);
 	append_archive_camera_info_group(more, "Coordinate quality", [
-		["Lookup source", camera.lookup_source], ["Lookup confidence", camera.lookup_confidence],
+		["Lookup source", camera.lookup_source],
+		["Lookup confidence", camera.lookup_confidence],
 		["Lookup ambiguous", camera.lookup_ambiguous ? __("Yes") : __("No")],
 		["Lookup resolved at", camera.lookup_resolved_at],
 	]);
-	if (cam_archive_safe_text(camera.description)) more.append(node("p", "cam-camera-card-description", camera.description));
-	const relatedEvents = (movements || []).filter((row) => row.camera === camera.name).slice(-5).reverse();
+	if (cam_archive_safe_text(camera.description))
+		more.append(node("p", "cam-camera-card-description", camera.description));
+	const relatedEvents = (movements || [])
+		.filter((row) => row.camera === camera.name)
+		.slice(-5)
+		.reverse();
 	if (relatedEvents.length) {
 		const eventList = node("div", "cam-camera-event-list");
-		for (const movement of relatedEvents) add_record_link(eventList, `${cam_archive_safe_text(movement.motion_type)} · ${cam_archive_safe_text(movement.detected_at)}`, "Motion Event", movement.name);
+		for (const movement of relatedEvents)
+			add_record_link(
+				eventList,
+				`${cam_archive_safe_text(movement.motion_type)} · ${cam_archive_safe_text(
+					movement.detected_at
+				)}`,
+				"Motion Event",
+				movement.name
+			);
 		more.append(node("h5", "cam-camera-more-heading", __("Recent motion events")), eventList);
 	}
 	const relatedActions = node("div", "cam-camera-card-actions cam-camera-related-actions");
@@ -1764,7 +2416,12 @@ function camera_popup(camera, page, movements) {
 	add_record_link(relatedActions, "Geographic area", "Geo Admin Area", camera.geo_admin_area);
 	add_record_link(relatedActions, "Boundary", "Geo Boundary", camera.geo_boundary);
 	if (relatedActions.childElementCount) more.append(relatedActions);
-	if (more.querySelector(".cam-card-info-group, .cam-camera-card-description, .cam-camera-event-list, .cam-camera-related-actions button")) card.append(more);
+	if (
+		more.querySelector(
+			".cam-card-info-group, .cam-camera-card-description, .cam-camera-event-list, .cam-camera-related-actions button"
+		)
+	)
+		card.append(more);
 
 	root.append(card);
 	page.cam_leaflet.DomEvent.disableClickPropagation(root);
@@ -1773,7 +2430,9 @@ function camera_popup(camera, page, movements) {
 }
 
 function append_archive_camera_info_group(parent, label, fields) {
-	const available = fields.filter(([, value]) => value !== undefined && value !== null && value !== "");
+	const available = fields.filter(
+		([, value]) => value !== undefined && value !== null && value !== ""
+	);
 	if (!available.length) return;
 	const group = node("section", "cam-card-info-group");
 	group.append(node("h5", "", __(label)));
@@ -1785,22 +2444,65 @@ function append_archive_camera_info_group(parent, label, fields) {
 
 function movement_popup(movement, page) {
 	const root = node("div", "cam-map-popup");
-	const vehicleImage = image_node(movement.vehicle_image, movement.vehicle_name, "cam-vehicle-preview", page);
+	const vehicleImage = image_node(
+		movement.vehicle_image,
+		movement.vehicle_name,
+		"cam-vehicle-preview",
+		page
+	);
 	if (vehicleImage) root.append(vehicleImage);
-	else root.append(node("span", "cam-vehicle-preview-fallback cam-popup-vehicle-fallback cam-map-user-location-point"));
-	root.append(node("h4", "", cam_archive_safe_text(movement.vehicle_name) || __("Unidentified vehicle")));
-	if (movement.is_demo_record) root.append(node("span", "cam-demo-badge", __("SYNTHETIC DEMO DATA")));
+	else
+		root.append(
+			node(
+				"span",
+				"cam-vehicle-preview-fallback cam-popup-vehicle-fallback cam-map-user-location-point"
+			)
+		);
+	root.append(
+		node("h4", "", cam_archive_safe_text(movement.vehicle_name) || __("Unidentified vehicle"))
+	);
+	if (movement.is_demo_record)
+		root.append(node("span", "cam-demo-badge", __("SYNTHETIC DEMO DATA")));
 	const details = node("dl", "cam-popup-details");
 	for (const [label, value] of [
-		["Movement type", movement.motion_type], ["Detected at", movement.detected_at],
-		["Vehicle number", movement.vehicle_number], ["Vehicle type", movement.vehicle_type], ["Vehicle status", movement.vehicle_status],
-		["Camera", movement.camera_name || movement.camera], ["Camera category", movement.camera_type], ["Camera area", movement.camera_area],
-		["Coordinate latitude snapshot", movement.latitude], ["Coordinate longitude snapshot", movement.longitude],
-		["Address snapshot", movement.address], ["Nearby cameras", (Array.isArray(movement.nearby_cameras) ? movement.nearby_cameras : []).map((item) => [item.camera, item.distance_m && `${cam_archive_safe_text(item.distance_m)} m`, item.bearing, item.area, item.camera_status, item.note].map(cam_archive_safe_text).filter(Boolean).join(" · ")).filter(Boolean).join(" | ")],
-		["Location source", movement.location_source], ["Location confidence", movement.location_confidence],
-		["Location ambiguous", movement.location_ambiguous ? __("Yes") : __("No")], ["Resolved at", movement.location_resolved_at],
-		["Importance", movement.importance], ["Notes", movement.notes],
-	]) add_popup_detail(details, label, value);
+		["Movement type", movement.motion_type],
+		["Detected at", movement.detected_at],
+		["Vehicle number", movement.vehicle_number],
+		["Vehicle type", movement.vehicle_type],
+		["Vehicle status", movement.vehicle_status],
+		["Camera", movement.camera_name || movement.camera],
+		["Camera category", movement.camera_type],
+		["Camera area", movement.camera_area],
+		["Coordinate latitude snapshot", movement.latitude],
+		["Coordinate longitude snapshot", movement.longitude],
+		["Address snapshot", movement.address],
+		[
+			"Nearby cameras",
+			(Array.isArray(movement.nearby_cameras) ? movement.nearby_cameras : [])
+				.map((item) =>
+					[
+						item.camera,
+						item.distance_m && `${cam_archive_safe_text(item.distance_m)} m`,
+						item.bearing,
+						item.area,
+						item.camera_status,
+						item.note,
+					]
+						.map(cam_archive_safe_text)
+						.filter(Boolean)
+						.join(" · ")
+				)
+				.filter(Boolean)
+				.join(" | "),
+		],
+		["Location source", movement.location_source],
+		["Location confidence", movement.location_confidence],
+		["Location ambiguous", movement.location_ambiguous ? __("Yes") : __("No")],
+		["Resolved at", movement.location_resolved_at],
+		["Importance", movement.importance],
+		["Notes", movement.notes],
+	])
+		add_popup_detail(details, label, value);
 	root.append(details);
 	const actions = node("div", "cam-popup-actions");
 	add_record_link(actions, "Open motion event", "Motion Event", movement.name, true);
@@ -1813,16 +2515,47 @@ function movement_popup(movement, page) {
 function add_movement_card(page, movement) {
 	const card = node("button", "cam-movement-card");
 	card.type = "button";
-	const image = image_node(movement.vehicle_image, movement.vehicle_name, "cam-movement-image", page);
-	card.append(image || node("span", "cam-movement-image cam-vehicle-preview-fallback cam-map-user-location-point"));
+	const image = image_node(
+		movement.vehicle_image,
+		movement.vehicle_name,
+		"cam-movement-image",
+		page
+	);
+	card.append(
+		image ||
+			node(
+				"span",
+				"cam-movement-image cam-vehicle-preview-fallback cam-map-user-location-point"
+			)
+	);
 	const text = node("span", "cam-movement-text");
-	text.append(node("strong", "", cam_archive_safe_text(movement.vehicle_name) || __("Unidentified vehicle")));
-	text.append(node("span", "", `${cam_archive_safe_text(movement.motion_type) || __("Movement")} · ${cam_archive_safe_text(movement.detected_at)}`));
-	if (cam_archive_safe_text(movement.vehicle_number)) text.append(node("span", "", movement.vehicle_number));
+	text.append(
+		node(
+			"strong",
+			"",
+			cam_archive_safe_text(movement.vehicle_name) || __("Unidentified vehicle")
+		)
+	);
+	text.append(
+		node(
+			"span",
+			"",
+			`${
+				cam_archive_safe_text(movement.motion_type) || __("Movement")
+			} · ${cam_archive_safe_text(movement.detected_at)}`
+		)
+	);
+	if (cam_archive_safe_text(movement.vehicle_number))
+		text.append(node("span", "", movement.vehicle_number));
 	card.append(text);
 	card.addEventListener("click", () => {
-		page.cam_map.setView([Number(movement.latitude), Number(movement.longitude)], Math.max(page.cam_map.getZoom(), 14));
-		const marker = page.cam_event_markers.getLayers().find((item) => item.cam_record_name === movement.name);
+		page.cam_map.setView(
+			[Number(movement.latitude), Number(movement.longitude)],
+			Math.max(page.cam_map.getZoom(), 14)
+		);
+		const marker = page.cam_event_markers
+			.getLayers()
+			.find((item) => item.cam_record_name === movement.name);
 		if (marker) marker.openPopup();
 	});
 	page.main.find(".cam-map-movement-list").append(card);
@@ -1840,15 +2573,25 @@ function render_map_payload(page, data, { offline = false, savedAt = null, fit =
 	page.cam_tracks.clearLayers();
 	host.querySelector(".cam-map-movement-list").replaceChildren();
 	page.cam_current_map_data = data;
-	page.cam_movement_data = (data.movements || []).slice().sort((left, right) =>
-		String(left.detected_at).localeCompare(String(right.detected_at)) || String(left.name).localeCompare(String(right.name))
-	);
+	page.cam_movement_data = (data.movements || [])
+		.slice()
+		.sort(
+			(left, right) =>
+				String(left.detected_at).localeCompare(String(right.detected_at)) ||
+				String(left.name).localeCompare(String(right.name))
+		);
 	for (const camera of data.cameras || []) {
-		const cameraMovements = page.cam_movement_data.filter((movement) => movement.camera === camera.name);
+		const cameraMovements = page.cam_movement_data.filter(
+			(movement) => movement.camera === camera.name
+		);
 		camera.movement_count = cameraMovements.length;
 		const latestMovement = cameraMovements[cameraMovements.length - 1];
-		camera.latest_activity = latestMovement ? [latestMovement.motion_type, latestMovement.detected_at].filter(Boolean).join(" · ") : "";
-		const marker = leaflet.marker([Number(camera.latitude), Number(camera.longitude)], { icon: camera_icon(camera, leaflet, page) });
+		camera.latest_activity = latestMovement
+			? [latestMovement.motion_type, latestMovement.detected_at].filter(Boolean).join(" · ")
+			: "";
+		const marker = leaflet.marker([Number(camera.latitude), Number(camera.longitude)], {
+			icon: camera_icon(camera, leaflet, page),
+		});
 		marker.cam_record_name = camera.name;
 		marker.on("click", (event) => {
 			page.cam_pinned_camera_marker = marker;
@@ -1862,14 +2605,29 @@ function render_map_payload(page, data, { offline = false, savedAt = null, fit =
 		});
 		marker.on("mouseout", () => schedule_camera_popup_close(page, marker));
 		marker.bindPopup(camera_popup(camera, page, page.cam_movement_data), {
-			maxWidth: 360, minWidth: 280, maxHeight: Math.max(120, Math.min(720, Math.floor(page.cam_map.getContainer().clientHeight * 0.76))), autoClose: true, closeOnClick: true, autoPan: true, autoPanPaddingTopLeft: [16, 72], autoPanPaddingBottomRight: [16, 20], keepInView: true,
+			maxWidth: 360,
+			minWidth: 280,
+			maxHeight: Math.max(
+				120,
+				Math.min(720, Math.floor(page.cam_map.getContainer().clientHeight * 0.76))
+			),
+			autoClose: true,
+			closeOnClick: true,
+			autoPan: true,
+			autoPanPaddingTopLeft: [16, 72],
+			autoPanPaddingBottomRight: [16, 20],
+			keepInView: true,
 		});
 		marker.on("popupopen", (event) => {
 			select_camera_marker(page, marker);
 			cache_viewed_detail(page, "camera", camera);
 			const popupElement = event.popup.getElement();
-			popupElement?.addEventListener("mouseenter", () => clearTimeout(page.cam_camera_popup_timer));
-			popupElement?.addEventListener("mouseleave", () => schedule_camera_popup_close(page, marker));
+			popupElement?.addEventListener("mouseenter", () =>
+				clearTimeout(page.cam_camera_popup_timer)
+			);
+			popupElement?.addEventListener("mouseleave", () =>
+				schedule_camera_popup_close(page, marker)
+			);
 		});
 		marker.on("popupclose", () => {
 			if (page.cam_pinned_camera_marker === marker) page.cam_pinned_camera_marker = null;
@@ -1893,18 +2651,35 @@ function render_map_payload(page, data, { offline = false, savedAt = null, fit =
 	}
 	render_movement_slice(page);
 	apply_map_mode(page);
-	const baseSummary = __("{0} cameras · {1} vehicle movements", [(data.cameras || []).length, page.cam_movement_data.length]);
+	const baseSummary = __("{0} cameras · {1} vehicle movements", [
+		(data.cameras || []).length,
+		page.cam_movement_data.length,
+	]);
 	summary.textContent = offline
-		? `${navigator.onLine ? __("SAVED SNAPSHOT (not live)") : __("OFFLINE CACHED SNAPSHOT")} · ${savedAt ? new Date(savedAt).toLocaleString() : ""} · ${baseSummary}`
+		? `${
+				navigator.onLine ? __("SAVED SNAPSHOT (not live)") : __("OFFLINE CACHED SNAPSHOT")
+		  } · ${savedAt ? new Date(savedAt).toLocaleString() : ""} · ${baseSummary}`
 		: baseSummary;
-	set_offline_status(page, offline
-		? (navigator.onLine
-			? __("Map service unavailable; showing saved data from {0}.", [savedAt ? new Date(savedAt).toLocaleString() : "—"])
-			: __("Offline: this saved snapshot is shown; imagery not saved in this browser is marked unavailable."))
-		: null);
+	set_offline_status(
+		page,
+		offline
+			? navigator.onLine
+				? __("Map service unavailable; showing saved data from {0}.", [
+						savedAt ? new Date(savedAt).toLocaleString() : "—",
+				  ])
+				: __(
+						"Offline: this saved snapshot is shown; imagery not saved in this browser is marked unavailable."
+				  )
+			: null
+	);
 	if (fit && !page.cam_map_auto_fitted && !page.cam_map_user_navigated) {
-		const rows = page.cam_map_mode === "camera" ? (data.cameras || []) : page.cam_movement_data;
-		if (rows.some((row) => Number.isFinite(Number(row.latitude)) && Number.isFinite(Number(row.longitude)))) {
+		const rows = page.cam_map_mode === "camera" ? data.cameras || [] : page.cam_movement_data;
+		if (
+			rows.some(
+				(row) =>
+					Number.isFinite(Number(row.latitude)) && Number.isFinite(Number(row.longitude))
+			)
+		) {
 			fit_map_to_results(page);
 		}
 	}
@@ -1925,17 +2700,22 @@ async function load_map(page, { force = false } = {}) {
 		area: page.cam_map_options.area || undefined,
 		start: map_datetime_arg(host.querySelector(".cam-map-from").value),
 		end: map_datetime_arg(host.querySelector(".cam-map-to").value),
-		include_demo: host.querySelector(".cam-map-include-demo").checked ? 1 : 0
+		include_demo: host.querySelector(".cam-map-include-demo").checked ? 1 : 0,
 	};
 	const signature = stable_cache_signature(args);
-	if (!force && signature === page.cam_last_request_signature && page.cam_current_map_data) return;
+	if (!force && signature === page.cam_last_request_signature && page.cam_current_map_data)
+		return;
 	if (signature === page.cam_inflight_signature) return;
 	const request_id = (page.cam_map_request_id || 0) + 1;
 	page.cam_map_request_id = request_id;
 	page.cam_inflight_signature = signature;
 	host.querySelector(".cam-map-summary").textContent = __("Loading cameras and movements…");
 	try {
-		const response = await frappe.call({ method: "camera_archive_management.api.map.map_payload", args, type: "GET" });
+		const response = await frappe.call({
+			method: "camera_archive_management.api.map.map_payload",
+			args,
+			type: "GET",
+		});
 		if (request_id !== page.cam_map_request_id) return;
 		const data = response.message || { cameras: [], movements: [] };
 		page.cam_last_request_signature = signature;
@@ -1946,7 +2726,11 @@ async function load_map(page, { force = false } = {}) {
 		const snapshot = await read_map_snapshot(page, args);
 		if (snapshot) {
 			if (!navigator.onLine) page.cam_last_request_signature = signature;
-			render_map_payload(page, snapshot.data, { offline: true, savedAt: snapshot.savedAt, fit: true });
+			render_map_payload(page, snapshot.data, {
+				offline: true,
+				savedAt: snapshot.savedAt,
+				fit: true,
+			});
 		} else {
 			page.cam_camera_markers.clearLayers();
 			page.cam_event_markers.clearLayers();
@@ -1961,11 +2745,23 @@ async function load_map(page, { force = false } = {}) {
 			slider.disabled = true;
 			host.querySelector(".cam-map-play").disabled = true;
 			render_map_insights(page, [], []);
-			host.querySelector(".cam-map-summary").textContent = __("No exact matching offline snapshot is available; uncached cameras and events are not shown.");
-			set_offline_status(page, navigator.onLine
-				? __("Map request failed; no matching saved snapshot is available.")
-				: __("Offline: no matching saved snapshot. Uncached map records are unavailable."));
-			if (navigator.onLine) frappe.msgprint({ title: __("Camera map"), message: error.message || __("Request failed"), indicator: "red" });
+			host.querySelector(".cam-map-summary").textContent = __(
+				"No exact matching offline snapshot is available; uncached cameras and events are not shown."
+			);
+			set_offline_status(
+				page,
+				navigator.onLine
+					? __("Map request failed; no matching saved snapshot is available.")
+					: __(
+							"Offline: no matching saved snapshot. Uncached map records are unavailable."
+					  )
+			);
+			if (navigator.onLine)
+				frappe.msgprint({
+					title: __("Camera map"),
+					message: error.message || __("Request failed"),
+					indicator: "red",
+				});
 		}
 	} finally {
 		if (request_id === page.cam_map_request_id) page.cam_inflight_signature = null;

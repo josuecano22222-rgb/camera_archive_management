@@ -13,7 +13,7 @@ concurrency:
 jobs:
   tests:
     runs-on: ubuntu-latest
-    name: Frappe v15 server tests
+    name: Frappe v16 server tests
     services:
       redis-cache:
         image: redis:alpine
@@ -24,7 +24,7 @@ jobs:
         ports:
           - 11000:6379
       mariadb:
-        image: mariadb:10.6
+        image: mariadb:11.8
         env:
           MYSQL_ROOT_PASSWORD: root
         ports:
@@ -37,17 +37,17 @@ jobs:
 
     steps:
       - name: Checkout app
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
-          python-version: "3.10"
+          python-version: "3.14"
 
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
-          node-version: "18"
+          node-version: "24"
 
       - name: Install MariaDB client
         run: |
@@ -55,10 +55,10 @@ jobs:
           sudo apt-get install -y mariadb-client
           printf "[client]\nskip-ssl\n" > ~/.my.cnf
 
-      - name: Initialize Frappe v15 Bench
+      - name: Initialize Frappe v16 Bench
         run: |
           pip install frappe-bench
-          bench init --frappe-branch version-15 --skip-redis-config-generation --skip-assets --python "$(which python)" ~/frappe-bench
+          bench init --frappe-branch version-16 --skip-redis-config-generation --skip-assets --python "$(which python)" ~/frappe-bench
           mariadb --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL character_set_server = 'utf8mb4'"
           mariadb --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL collation_server = 'utf8mb4_unicode_ci'"
 

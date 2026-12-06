@@ -7,11 +7,17 @@ frappe.listview_settings["Motion Event"] = {
 			frappe.set_route("camera-archive-map");
 		});
 	},
+	before_render() {
+		install_motion_event_map_override();
+	},
 };
 
 if (frappe.router?.on && !frappe.__camMotionMapPatchListener) {
 	frappe.__camMotionMapPatchListener = true;
-	frappe.router.on("change", () => window.setTimeout(install_motion_event_map_override, 0));
+	frappe.router.on("change", () => {
+		install_motion_event_map_override();
+		window.setTimeout(install_motion_event_map_override, 0);
+	});
 }
 
 function install_motion_event_map_override() {
@@ -19,8 +25,28 @@ function install_motion_event_map_override() {
 	if (!prototype || prototype.__cam_motion_cluster_override) return;
 	const original = prototype.render_map_data;
 	if (typeof original !== "function") return;
-	prototype.render_map_data = function () {
-		if (this.doctype !== "Motion Event" || !this.map || !window.L?.marker || !window.L?.divIcon) {
+	const originalSetup = prototype.setup_view;
+	if (typeof originalSetup === "function") {
+		prototype.setup_view = function () {
+			const ready = Promise.resolve(originalSetup.apply(this, arguments));
+			this.__camMapReady = ready;
+			return ready;
+		};
+	}
+	const originalRender = prototype.render;
+	if (typeof originalRender === "function") {
+		prototype.render = function () {
+			if (this.doctype !== "Motion Event") return originalRender.apply(this, arguments);
+			return render_custom_motion_event_map(this);
+		};
+	}
+	prototype.render_map_data = function (incomingFeatures) {
+		if (
+			this.doctype !== "Motion Event" ||
+			!this.map ||
+			!window.L?.marker ||
+			!window.L?.divIcon
+		) {
 			return original.apply(this, arguments);
 		}
 		const map = this.map;
@@ -30,10 +56,18 @@ function install_motion_event_map_override() {
 			if (map.hasLayer(previous.layer)) map.removeLayer(previous.layer);
 		}
 		if (this.markerLayer && map.hasLayer(this.markerLayer)) map.removeLayer(this.markerLayer);
-		const features = (this.coords?.features || []).filter((feature) => {
+		const rawFeatures = Array.isArray(incomingFeatures)
+			? incomingFeatures
+			: this.coords?.features || [];
+		const features = rawFeatures.filter((feature) => {
 			const coordinates = feature.geometry?.coordinates;
-			return feature.geometry?.type === "Point" && Array.isArray(coordinates) && coordinates.length >= 2
-				&& Number.isFinite(Number(coordinates[0])) && Number.isFinite(Number(coordinates[1]));
+			return (
+				feature.geometry?.type === "Point" &&
+				Array.isArray(coordinates) &&
+				coordinates.length >= 2 &&
+				Number.isFinite(Number(coordinates[0])) &&
+				Number.isFinite(Number(coordinates[1]))
+			);
 		});
 		const state = {
 			map,
@@ -52,16 +86,66 @@ function install_motion_event_map_override() {
 		this.markerLayer = state.layer;
 		state.render();
 		if (!this.__camMotionHasFit && features.length) {
-			const bounds = window.L.latLngBounds(features.map((feature) => {
-				const [longitude, latitude] = feature.geometry.coordinates;
-				return [Number(latitude), Number(longitude)];
-			}));
+			const bounds = window.L.latLngBounds(
+				features.map((feature) => {
+					const [longitude, latitude] = feature.geometry.coordinates;
+					return [Number(latitude), Number(longitude)];
+				})
+			);
 			if (bounds.isValid()) map.fitBounds(bounds.pad(0.12), { maxZoom: 15 });
 			this.__camMotionHasFit = true;
 		}
 	};
 	prototype.__cam_motion_cluster_override = true;
 }
+
+async function render_custom_motion_event_map(mapView) {
+	const requestId = (mapView.__camMotionMapRequestId || 0) + 1;
+	mapView.__camMotionMapRequestId = requestId;
+	const method =
+		mapView.settings?.get_coords_method ||
+		"camera_archive_management.api.map.get_custom_map_coords";
+	const filters =
+		typeof mapView.get_filters_for_args === "function" ? mapView.get_filters_for_args() : [];
+	await Promise.resolve(mapView.__camMapReady || mapView.load_lib);
+	const activeMap = mapView.map;
+	if (
+		mapView.__camMotionMapRequestId !== requestId ||
+		mapView.doctype !== "Motion Event" ||
+		!activeMap
+	) {
+		return;
+	}
+	let response;
+	try {
+		response = await frappe.call({
+			method,
+			type: "POST",
+			args: { doctype: mapView.doctype, filters },
+		});
+	} catch (_error) {
+		// frappe.call surfaces server/permission errors via Desk error handlers.
+		return;
+	}
+	if (
+		mapView.__camMotionMapRequestId !== requestId ||
+		mapView.doctype !== "Motion Event" ||
+		mapView.map !== activeMap
+	) {
+		return;
+	}
+	const payload = response?.message || { type: "FeatureCollection", features: [] };
+	const features = Array.isArray(payload.features) ? payload.features : [];
+	mapView.coords = payload;
+	mapView.render_map_data(features);
+	activeMap.invalidateSize?.();
+	if (mapView.$paging_area?.find) {
+		const left = mapView.$paging_area.find(".level-left");
+		if (!left.children().length) left.append("<div></div>");
+	}
+}
+
+install_motion_event_map_override();
 
 function render_motion_event_clusters(state) {
 	const { map, features, expanded, layer } = state;
@@ -75,27 +159,44 @@ function render_motion_event_clusters(state) {
 			layer.addLayer(make_motion_vehicle_marker(rows, cluster.center, vehicleTotals, state));
 			continue;
 		}
-		const clusterKey = rows.map((feature) => feature.properties?.name || "").sort().join("|");
+		const clusterKey = rows
+			.map((feature) => feature.properties?.name || "")
+			.sort()
+			.join("|");
 		if (expanded.has(clusterKey)) {
 			const vehicleGroups = group_motion_events_by_vehicle_and_camera(rows);
 			const originPoint = map.project(cluster.center, map.getZoom());
 			vehicleGroups.forEach((group, index) => {
 				const angle = (Math.PI * 2 * index) / vehicleGroups.length - Math.PI / 2;
 				const radius = 50 + Math.floor(index / 10) * 16;
-				const position = map.unproject(window.L.point(
-					originPoint.x + Math.cos(angle) * radius,
-					originPoint.y + Math.sin(angle) * radius
-				), map.getZoom());
-				const leg = window.L.polyline([cluster.center, position], { className: "cam-motion-spider-leg", color: "#64748b", weight: 1.5, opacity: 0.7, interactive: false });
+				const position = map.unproject(
+					window.L.point(
+						originPoint.x + Math.cos(angle) * radius,
+						originPoint.y + Math.sin(angle) * radius
+					),
+					map.getZoom()
+				);
+				const leg = window.L.polyline([cluster.center, position], {
+					className: "cam-motion-spider-leg",
+					color: "#64748b",
+					weight: 1.5,
+					opacity: 0.7,
+					interactive: false,
+				});
 				layer.addLayer(leg);
-				layer.addLayer(make_motion_vehicle_marker(group.rows, position, vehicleTotals, state));
+				layer.addLayer(
+					make_motion_vehicle_marker(group.rows, position, vehicleTotals, state)
+				);
 			});
 			continue;
 		}
 		const vehicleGroups = group_motion_events_by_vehicle_and_camera(rows);
 		const marker = window.L.marker(cluster.center, {
 			icon: motion_cluster_icon(rows),
-			title: __("{0} vehicle groups · {1} movements. Click to expand.", [vehicleGroups.length, rows.length]),
+			title: __("{0} vehicle groups · {1} movements. Click to expand.", [
+				vehicleGroups.length,
+				rows.length,
+			]),
 			keyboard: true,
 			camMotionClusterKey: clusterKey,
 		});
@@ -112,7 +213,11 @@ function cluster_motion_event_features(features, map, radius) {
 	const zoom = map.getZoom();
 	const points = features.map((feature, index) => {
 		const [longitude, latitude] = feature.geometry.coordinates;
-		return { feature, index, point: map.project(window.L.latLng(Number(latitude), Number(longitude)), zoom) };
+		return {
+			feature,
+			index,
+			point: map.project(window.L.latLng(Number(latitude), Number(longitude)), zoom),
+		};
 	});
 	const parents = points.map((point) => point.index);
 	const root = (index) => {
@@ -150,7 +255,10 @@ function cluster_motion_event_features(features, map, radius) {
 		groups.get(key).push(item);
 	}
 	return Array.from(groups.values(), (items) => {
-		const centerPoint = items.reduce((sum, item) => ({ x: sum.x + item.point.x, y: sum.y + item.point.y }), { x: 0, y: 0 });
+		const centerPoint = items.reduce(
+			(sum, item) => ({ x: sum.x + item.point.x, y: sum.y + item.point.y }),
+			{ x: 0, y: 0 }
+		);
 		centerPoint.x /= items.length;
 		centerPoint.y /= items.length;
 		return {
@@ -199,30 +307,42 @@ function make_motion_vehicle_marker(features, position, totals, state) {
 	};
 	const marker = window.L.marker(position, {
 		icon: motion_vehicle_icon(props, features.length),
-		title: `${safe_motion_text(props.vehicle_name) || __("Unidentified vehicle")} · ${features.length} ${__("at this camera")}`,
+		title: `${safe_motion_text(props.vehicle_name) || __("Unidentified vehicle")} · ${
+			features.length
+		} ${__("at this camera")}`,
 		keyboard: true,
 	});
-	marker.bindPopup(motion_vehicle_popup(group, totals.get(vehicleId) || features.length), { maxWidth: 320, minWidth: 240 });
+	marker.bindPopup(motion_vehicle_popup(group, totals.get(vehicleId) || features.length), {
+		maxWidth: 320,
+		minWidth: 240,
+	});
 	marker.on("click", (event) => event.originalEvent?.stopPropagation());
 	return marker;
 }
 
 function motion_cluster_icon(features) {
 	const props = { vehicle_name: __("Vehicle movements"), vehicle_image: "" };
-	return motion_siraj_vehicle_icon(props, features.length)
-		|| motion_unconfigured_location_icon(__("{0} movements", [features.length]));
+	return (
+		motion_siraj_vehicle_icon(props, features.length) ||
+		motion_unconfigured_location_icon(__("{0} movements", [features.length]))
+	);
 }
 
 function motion_vehicle_icon(props, countAtCamera) {
-	return motion_siraj_vehicle_icon(props, countAtCamera > 1 ? countAtCamera : null)
-		|| motion_unconfigured_location_icon(__("Saved movement point"));
+	return (
+		motion_siraj_vehicle_icon(props, countAtCamera > 1 ? countAtCamera : null) ||
+		motion_unconfigured_location_icon(__("Saved movement point"))
+	);
 }
 
 function motion_siraj_vehicle_icon(props, count) {
 	if (!window.sirajIcons?.pin || !window.L?.divIcon) return null;
 	const size = 32;
-	const color = window.sirajColours?.["CAM Vehicle"] || window.sirajColours?.Vehicle
-		|| window.sirajColours?.Camera || "#3577c0";
+	const color =
+		window.sirajColours?.["CAM Vehicle"] ||
+		window.sirajColours?.Vehicle ||
+		window.sirajColours?.Camera ||
+		"#3577c0";
 	let markup;
 	try {
 		markup = window.sirajIcons.pin("CAM Vehicle", color, size, { dot: false });
@@ -247,7 +367,10 @@ function motion_siraj_vehicle_icon(props, count) {
 	} else {
 		const point = document.createElement("span");
 		point.className = "cam-map-user-location-point";
-		point.setAttribute("aria-label", __("No user-configured vehicle image; showing the saved movement point"));
+		point.setAttribute(
+			"aria-label",
+			__("No user-configured vehicle image; showing the saved movement point")
+		);
 		body.replaceChildren(point);
 	}
 	if (count) {
@@ -269,13 +392,16 @@ function motion_siraj_vehicle_icon(props, count) {
 
 function motion_mount_siraj_pin(host, content) {
 	if (typeof content === "string") {
-		if (!content.trim() || /\[object (?:Object|[A-Za-z0-9_]*Element)\]/i.test(content)) return false;
+		if (!content.trim() || /\[object (?:Object|[A-Za-z0-9_]*Element)\]/i.test(content))
+			return false;
 		host.innerHTML = content;
 		return true;
 	}
-	const candidate = content?.jquery || typeof content?.length === "number" ? content[0] : content;
+	const candidate =
+		content?.jquery || typeof content?.length === "number" ? content[0] : content;
 	if (!candidate || ![1, 3, 11].includes(candidate.nodeType)) return false;
-	if (/\[object (?:Object|[A-Za-z0-9_]*Element)\]/i.test(candidate.textContent || "")) return false;
+	if (/\[object (?:Object|[A-Za-z0-9_]*Element)\]/i.test(candidate.textContent || ""))
+		return false;
 	host.append(candidate.cloneNode(true));
 	return true;
 }
@@ -313,7 +439,9 @@ function motion_vehicle_popup(group, totalMoves) {
 		open.type = "button";
 		open.className = "btn btn-xs btn-primary";
 		open.textContent = __("Open vehicle");
-		open.addEventListener("click", () => frappe.set_route("Form", "CAM Vehicle", group.vehicle));
+		open.addEventListener("click", () =>
+			frappe.set_route("Form", "CAM Vehicle", group.vehicle)
+		);
 		actions.append(open);
 		const events = document.createElement("button");
 		events.type = "button";
@@ -331,7 +459,9 @@ function motion_vehicle_popup(group, totalMoves) {
 }
 
 function safe_motion_image_url(value) {
-	return typeof value === "string" && /^\/(?:private\/)?files\/[A-Za-z0-9_./% -]+$/.test(value) ? value : "";
+	return typeof value === "string" && /^\/(?:private\/)?files\/[A-Za-z0-9_./% -]+$/.test(value)
+		? value
+		: "";
 }
 
 function safe_motion_text(value) {

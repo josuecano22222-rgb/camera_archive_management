@@ -6,6 +6,7 @@ import math
 from decimal import Decimal
 
 import frappe
+from frappe import _
 from frappe.query_builder.functions import Cast
 
 from camera_archive_management.geo.coordinates import validate_pair
@@ -27,12 +28,12 @@ def _settings() -> dict:
 
 def _get_dataset(dataset: str | None) -> str:
 	if dataset is not None and (not isinstance(dataset, str) or len(dataset) > 140):
-		frappe.throw("Invalid Geo Dataset name.", frappe.ValidationError)
+		frappe.throw(_("Invalid Geo Dataset name."), frappe.ValidationError)
 	name = dataset or _settings()["dataset"]
 	if not name:
-		frappe.throw("No active Geo Dataset is configured.", frappe.ValidationError)
+		frappe.throw(_("No active Geo Dataset is configured."), frappe.ValidationError)
 	if not frappe.db.exists("Geo Dataset", name):
-		frappe.throw("The requested Geo Dataset does not exist.", frappe.ValidationError)
+		frappe.throw(_("The requested Geo Dataset does not exist."), frappe.ValidationError)
 	return name
 
 
@@ -77,7 +78,7 @@ def _matched_boundaries(dataset: str, lat: Decimal, lon: Decimal) -> list[dict]:
 		filters={"parent": ["in", names], "geometry_role": "Resolution"},
 		fields=["parent", "geojson"],
 		order_by="parent asc, idx asc",
-		limit_page_length=MAX_BOUNDARIES,
+		limit=MAX_BOUNDARIES,
 	)
 	geometry_by_boundary = {}
 	for row in geometries:
@@ -101,7 +102,7 @@ def _boundary_ancestors(start_name: str | None) -> list[dict]:
 	chain = []
 	frontier = {start_name} if start_name else set()
 	seen = set()
-	for _ in range(MAX_HIERARCHY_DEPTH):
+	for _depth in range(MAX_HIERARCHY_DEPTH):
 		frontier -= seen
 		if not frontier:
 			break
@@ -110,7 +111,7 @@ def _boundary_ancestors(start_name: str | None) -> list[dict]:
 			filters={"name": ["in", sorted(frontier)]},
 			fields=["name", "boundary_code", "label", "level", "parent_boundary", "admin_area"],
 			order_by="level desc, name asc",
-			limit_page_length=len(frontier),
+			limit=len(frontier),
 		)
 		if not rows:
 			break
@@ -127,7 +128,7 @@ def _admin_area_ancestors(start_name: str | None) -> list[dict]:
 	chain = []
 	frontier = {start_name} if start_name else set()
 	seen = set()
-	for _ in range(MAX_HIERARCHY_DEPTH):
+	for _depth in range(MAX_HIERARCHY_DEPTH):
 		frontier -= seen
 		if not frontier:
 			break
@@ -136,7 +137,7 @@ def _admin_area_ancestors(start_name: str | None) -> list[dict]:
 			filters={"name": ["in", sorted(frontier)]},
 			fields=["name", "code", "label", "level", "parent_area", "dataset"],
 			order_by="level desc, name asc",
-			limit_page_length=len(frontier),
+			limit=len(frontier),
 		)
 		if not rows:
 			break
@@ -149,7 +150,9 @@ def _admin_area_ancestors(start_name: str | None) -> list[dict]:
 def _nearest_gazetteer(dataset: str, lat: Decimal, lon: Decimal, radius_m: int) -> dict | None:
 	lat_float, lon_float = float(lat), float(lon)
 	delta_lat = Decimal(str(radius_m / 110_574.0))
-	delta_lon = Decimal(str(min(180.0, radius_m / (111_320.0 * max(0.01, math.cos(math.radians(lat_float)))))))
+	delta_lon = Decimal(
+		str(min(180.0, radius_m / (111_320.0 * max(0.01, math.cos(math.radians(lat_float))))))
+	)
 	Place = frappe.qb.DocType("Geo Gazetteer Place")
 	place_lat = Cast(Place.latitude, "DECIMAL(65,30)")
 	place_lon = Cast(Place.longitude, "DECIMAL(65,30)")
@@ -209,17 +212,17 @@ def resolve_point(latitude, longitude, dataset: str | None = None, radius_m: int
 	except ValueError as exc:
 		frappe.throw(str(exc), frappe.ValidationError)
 	if lat_d is None or lon_d is None:
-		frappe.throw("Latitude and longitude are required.", frappe.ValidationError)
+		frappe.throw(_("Latitude and longitude are required."), frappe.ValidationError)
 	config = _settings()
 	dataset_name = _get_dataset(dataset)
 	if radius_m in (None, ""):
 		radius = config["radius_m"]
 	elif isinstance(radius_m, bool) or not str(radius_m).isdigit():
-		frappe.throw("Lookup radius must be a whole number of meters.", frappe.ValidationError)
+		frappe.throw(_("Lookup radius must be a whole number of meters."), frappe.ValidationError)
 	else:
 		radius = int(radius_m)
 	if not 1 <= radius <= 100_000:
-		frappe.throw("Lookup radius must be between 1 and 100000 meters.", frappe.ValidationError)
+		frappe.throw(_("Lookup radius must be between 1 and 100000 meters."), frappe.ValidationError)
 
 	matches = _matched_boundaries(dataset_name, lat_d, lon_d)
 	primary = matches[0] if matches else None

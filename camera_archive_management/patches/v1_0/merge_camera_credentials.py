@@ -11,6 +11,7 @@ ambiguous or undecryptable data aborts the migration instead of being discarded.
 from __future__ import annotations
 
 import frappe
+from frappe import _
 
 APP_NAME = "camera_archive_management"
 LEGACY_DOCTYPE = "Camera Credential"
@@ -54,7 +55,7 @@ def _credential_rows() -> list[dict]:
 		LEGACY_DOCTYPE,
 		fields=["name", "camera", "credential_label", "active", "username", "last_rotated_at", "notes"],
 		order_by="camera asc, name asc",
-		limit_page_length=0,
+		limit=0,
 	)
 
 
@@ -65,8 +66,9 @@ def _decrypted_secret(credential_doc, fieldname: str) -> str | None:
 	value = credential_doc.get_password(fieldname, raise_exception=False)
 	if not value:
 		frappe.throw(
-			f"Could not decrypt {fieldname} of Camera Credential {credential_doc.name}; "
-			"refusing to discard the stored secret.",
+			_(
+				"Could not decrypt {0} of Camera Credential {1}; refusing to discard the stored secret."
+			).format(fieldname, credential_doc.name),
 			frappe.ValidationError,
 		)
 	return value
@@ -80,20 +82,23 @@ def execute() -> None:
 		return
 	if legacy_meta and _doctype_app(LEGACY_DOCTYPE) != APP_NAME:
 		frappe.throw(
-			f"{LEGACY_DOCTYPE} is not owned by {APP_NAME}; refusing to modify it.",
+			_("{0} is not owned by {1}; refusing to modify it.").format(LEGACY_DOCTYPE, APP_NAME),
 			frappe.PermissionError,
 		)
 	if legacy_table and not legacy_meta:
 		frappe.throw(
-			f"{LEGACY_DOCTYPE} table exists without DocType metadata; refusing destructive cleanup.",
+			_("{0} table exists without DocType metadata; refusing destructive cleanup.").format(
+				LEGACY_DOCTYPE
+			),
 			frappe.ValidationError,
 		)
 
 	missing = [field for field in CREDENTIAL_FIELDS if not frappe.db.has_column("Camera", field)]
 	if missing:
 		frappe.throw(
-			f"Camera credential fields are not present after model sync ({', '.join(missing)}); "
-			"no credentials were migrated.",
+			_(
+				"Camera credential fields are not present after model sync ({0}); no credentials were migrated."
+			).format(", ".join(missing)),
 			frappe.ValidationError,
 		)
 
@@ -101,8 +106,9 @@ def execute() -> None:
 	for row in _credential_rows():
 		if row.camera in by_camera:
 			frappe.throw(
-				f"Multiple Camera Credential records exist for Camera {row.camera}; "
-				"resolve the duplicates before merging.",
+				_(
+					"Multiple Camera Credential records exist for Camera {0}; resolve the duplicates before merging."
+				).format(row.camera),
 				frappe.ValidationError,
 			)
 		by_camera[row.camera] = row
@@ -151,7 +157,7 @@ def execute() -> None:
 
 	if migrated + skipped != len(set(by_camera) | set(plaintext_by_camera)):
 		frappe.throw(
-			"Credential merge did not account for every source record; the legacy DocType was kept.",
+			_("Credential merge did not account for every source record; the legacy DocType was kept."),
 			frappe.ValidationError,
 		)
 

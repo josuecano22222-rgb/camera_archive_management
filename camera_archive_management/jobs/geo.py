@@ -6,6 +6,7 @@ import json
 from decimal import Decimal
 
 import frappe
+from frappe import _
 
 from camera_archive_management.geo.coordinates import validate_pair
 from camera_archive_management.geo.geometry import dumps_geojson, geometry_bounds, load_geometry
@@ -18,19 +19,19 @@ MAX_FEATURES = 5000
 def _private_file_content(file_url: str) -> bytes:
 	file_name = frappe.db.get_value("File", {"file_url": file_url}, "name")
 	if not file_name:
-		frappe.throw("GeoJSON source is not registered as a Frappe File.", frappe.ValidationError)
+		frappe.throw(_("GeoJSON source is not registered as a Frappe File."), frappe.ValidationError)
 	file_doc = frappe.get_doc("File", file_name)
 	if not file_doc.is_private:
-		frappe.throw("GeoJSON source must be a private Frappe File.", frappe.ValidationError)
+		frappe.throw(_("GeoJSON source must be a private Frappe File."), frappe.ValidationError)
 	if int(file_doc.file_size or 0) > MAX_GEOJSON_BYTES:
-		frappe.throw("GeoJSON file exceeds the 25 MiB import limit.", frappe.ValidationError)
+		frappe.throw(_("GeoJSON file exceeds the 25 MiB import limit."), frappe.ValidationError)
 	content = file_doc.get_content()
 	return content.encode("utf-8") if isinstance(content, str) else content
 
 
 def import_geo_dataset(dataset_name: str) -> None:
 	if not isinstance(dataset_name, str) or len(dataset_name) > 140:
-		frappe.throw("Invalid dataset name.", frappe.ValidationError)
+		frappe.throw(_("Invalid dataset name."), frappe.ValidationError)
 	dataset = frappe.get_doc("Geo Dataset", dataset_name)
 	if dataset.import_status == "Complete":
 		return
@@ -45,23 +46,25 @@ def import_geo_dataset(dataset_name: str) -> None:
 	try:
 		raw = _private_file_content(dataset.source_file)
 		if len(raw) > MAX_GEOJSON_BYTES:
-			frappe.throw("GeoJSON file exceeds the 25 MiB import limit.", frappe.ValidationError)
+			frappe.throw(_("GeoJSON file exceeds the 25 MiB import limit."), frappe.ValidationError)
 		try:
 			payload = json.loads(raw.decode("utf-8"), parse_float=Decimal)
 		except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-			frappe.throw(f"GeoJSON must be valid UTF-8 JSON: {exc}", frappe.ValidationError)
+			frappe.throw(_("GeoJSON must be valid UTF-8 JSON: {0}").format(str(exc)), frappe.ValidationError)
 		if not isinstance(payload, dict) or payload.get("type") != "FeatureCollection":
-			frappe.throw("Only GeoJSON FeatureCollection inputs are supported.", frappe.ValidationError)
+			frappe.throw(_("Only GeoJSON FeatureCollection inputs are supported."), frappe.ValidationError)
 		features = payload.get("features")
 		if not isinstance(features, list) or len(features) > MAX_FEATURES:
-			frappe.throw(f"GeoJSON must contain at most {MAX_FEATURES} features.", frappe.ValidationError)
+			frappe.throw(
+				_("GeoJSON must contain at most {0} features.").format(MAX_FEATURES), frappe.ValidationError
+			)
 
 		existing_rows = frappe.get_all(
 			"Geo Boundary",
 			filters={"dataset": dataset.name},
 			fields=["name", "boundary_code"],
 			order_by="boundary_code asc",
-			limit_page_length=MAX_FEATURES * 2,
+			limit=MAX_FEATURES * 2,
 		)
 		boundary_names = {row.boundary_code: row.name for row in existing_rows}
 		admin_area_rows = frappe.get_all(
@@ -69,17 +72,19 @@ def import_geo_dataset(dataset_name: str) -> None:
 			filters={"dataset": dataset.name},
 			fields=["name", "code"],
 			order_by="code asc",
-			limit_page_length=MAX_FEATURES * 2,
+			limit=MAX_FEATURES * 2,
 		)
 		admin_area_names = {row.code: row.name for row in admin_area_rows}
 		parsed_features = []
 		seen_codes = set()
 		for index, feature in enumerate(features):
 			if not isinstance(feature, dict) or feature.get("type") != "Feature":
-				frappe.throw(f"Feature {index} is not a GeoJSON Feature.", frappe.ValidationError)
+				frappe.throw(_("Feature {0} is not a GeoJSON Feature.").format(index), frappe.ValidationError)
 			properties = feature.get("properties") or {}
 			if not isinstance(properties, dict):
-				frappe.throw(f"Feature {index} properties must be an object.", frappe.ValidationError)
+				frappe.throw(
+					_("Feature {0} properties must be an object.").format(index), frappe.ValidationError
+				)
 			code = str(
 				properties.get("boundary_code") or properties.get("code") or feature.get("id") or ""
 			).strip()
@@ -87,11 +92,17 @@ def import_geo_dataset(dataset_name: str) -> None:
 			try:
 				level = int(properties.get("level"))
 			except (TypeError, ValueError):
-				frappe.throw(f"Feature {index} requires an integer level property.", frappe.ValidationError)
+				frappe.throw(
+					_("Feature {0} requires an integer level property.").format(index), frappe.ValidationError
+				)
 			if not code or len(code) > 140 or not label or len(label) > 140 or level < 0:
-				frappe.throw(f"Feature {index} has invalid code, label, or level.", frappe.ValidationError)
+				frappe.throw(
+					_("Feature {0} has invalid code, label, or level.").format(index), frappe.ValidationError
+				)
 			if code in seen_codes:
-				frappe.throw(f"Duplicate boundary code {code!r} in GeoJSON.", frappe.ValidationError)
+				frappe.throw(
+					_("Duplicate boundary code {0!r} in GeoJSON.").format(code), frappe.ValidationError
+				)
 			seen_codes.add(code)
 			geometry = load_geometry(feature.get("geometry"))
 			west, south, east, north = geometry_bounds(geometry)
@@ -99,7 +110,7 @@ def import_geo_dataset(dataset_name: str) -> None:
 			admin_area_code = properties.get("admin_area_code")
 			if admin_area_code and str(admin_area_code).strip() not in admin_area_names:
 				frappe.throw(
-					f"Unknown admin_area_code {admin_area_code!r} for boundary {code!r}.",
+					_("Unknown admin_area_code {0!r} for boundary {1!r}.").format(admin_area_code, code),
 					frappe.ValidationError,
 				)
 			parsed_features.append(
@@ -122,12 +133,14 @@ def import_geo_dataset(dataset_name: str) -> None:
 				parent_feature = feature_by_code.get(parent_code)
 				if parent_code not in boundary_names and not parent_feature:
 					frappe.throw(
-						f"Unknown parent_code {parent_code!r} for boundary {feature['code']!r}.",
+						_("Unknown parent_code {0!r} for boundary {1!r}.").format(
+							parent_code, feature["code"]
+						),
 						frappe.ValidationError,
 					)
 				if parent_feature and parent_feature["level"] >= feature["level"]:
 					frappe.throw(
-						"Parent boundary level must be lower than its child level.", frappe.ValidationError
+						_("Parent boundary level must be lower than its child level."), frappe.ValidationError
 					)
 
 		parsed_features.sort(key=lambda item: (item["level"], item["code"]))
@@ -195,9 +208,9 @@ def resolve_camera_batch(
 ) -> None:
 	"""Resolve up to 250 cameras and only update geographic links by explicit policy."""
 	if not isinstance(camera_names, list) or len(camera_names) > 250:
-		frappe.throw("Invalid camera batch size.", frappe.ValidationError)
+		frappe.throw(_("Invalid camera batch size."), frappe.ValidationError)
 	if not isinstance(requested_by, str) or not requested_by:
-		frappe.throw("Missing requesting user.", frappe.ValidationError)
+		frappe.throw(_("Missing requesting user."), frappe.ValidationError)
 	for name in camera_names:
 		if not frappe.db.exists("Camera", name):
 			continue

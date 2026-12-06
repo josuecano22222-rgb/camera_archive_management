@@ -102,7 +102,13 @@ class TestTileCache(unittest.TestCase):
 		self.assertEqual(tile_cache.parse_xyz("0", "0", "0"), (0, 0, 0))
 
 	def test_xyz_rejects_malformed_and_out_of_bounds(self):
-		for values in (("20", "0", "0"), ("5", "32", "0"), ("5", "0", "-1"), ("5", "1.0", "2"), (True, "0", "0")):
+		for values in (
+			("20", "0", "0"),
+			("5", "32", "0"),
+			("5", "0", "-1"),
+			("5", "1.0", "2"),
+			(True, "0", "0"),
+		):
 			with self.subTest(values=values), self.assertRaises(tile_cache.InvalidTile):
 				tile_cache.parse_xyz(*values)
 		with self.assertRaises(tile_cache.InvalidTile):
@@ -132,7 +138,9 @@ class TestTileCache(unittest.TestCase):
 		requests.get.assert_not_called()
 
 	def test_non_image_upstream_is_rejected_and_never_cached(self):
-		requests = self.requests_stub(return_value=FakeResponse(data=b"not an image", content_type="text/html"))
+		requests = self.requests_stub(
+			return_value=FakeResponse(data=b"not an image", content_type="text/html")
+		)
 		with patch.dict(sys.modules, {"requests": requests}):
 			with self.assertRaises(tile_cache.InvalidUpstreamTile):
 				self.get_tile()
@@ -140,8 +148,11 @@ class TestTileCache(unittest.TestCase):
 
 	def test_valid_upstream_tile_is_served_with_explicit_write_failure(self):
 		requests = self.requests_stub(return_value=FakeResponse())
-		with patch.dict(sys.modules, {"requests": requests}), patch.object(
-			tile_cache, "write_cached_tile", side_effect=tile_cache.TileStorageError("disk full")
+		with (
+			patch.dict(sys.modules, {"requests": requests}),
+			patch.object(
+				tile_cache, "write_cached_tile", side_effect=tile_cache.TileStorageError("disk full")
+			),
 		):
 			result = self.get_tile()
 		self.assertEqual(result.data, PNG)

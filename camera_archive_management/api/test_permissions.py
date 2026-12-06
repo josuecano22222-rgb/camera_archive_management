@@ -4,12 +4,12 @@ import json
 from unittest.mock import patch
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 
 from camera_archive_management.api import map as map_api
 
 
-class TestCameraCredentialsProtection(FrappeTestCase):
+class TestCameraCredentialsProtection(IntegrationTestCase):
 	"""Credentials merged into Camera stay System Manager-only at permlevel 1."""
 
 	def _camera_with_credentials(self):

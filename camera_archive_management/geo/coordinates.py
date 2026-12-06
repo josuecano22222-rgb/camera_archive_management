@@ -59,10 +59,14 @@ def _encode_json_exact(value: Any) -> str:
 	if isinstance(value, dict):
 		if not all(isinstance(key, str) for key in value):
 			raise ValueError("GeoJSON object keys must be strings")
-		return "{" + ",".join(
-			json.dumps(key, ensure_ascii=False) + ":" + _encode_json_exact(item)
-			for key, item in value.items()
-		) + "}"
+		return (
+			"{"
+			+ ",".join(
+				json.dumps(key, ensure_ascii=False) + ":" + _encode_json_exact(item)
+				for key, item in value.items()
+			)
+			+ "}"
+		)
 	raise ValueError("Unsupported GeoJSON value")
 
 
@@ -71,14 +75,18 @@ def point_feature_collection(latitude: Any, longitude: Any) -> str:
 	lat, lon = validate_pair(latitude, longitude)
 	if lat is None or lon is None:
 		raise ValueError("A point FeatureCollection requires latitude and longitude")
-	return _encode_json_exact({
-		"type": "FeatureCollection",
-		"features": [{
-			"type": "Feature",
-			"properties": {"point_type": "marker"},
-			"geometry": {"type": "Point", "coordinates": [lon, lat]},
-		}],
-	})
+	return _encode_json_exact(
+		{
+			"type": "FeatureCollection",
+			"features": [
+				{
+					"type": "Feature",
+					"properties": {"point_type": "marker"},
+					"geometry": {"type": "Point", "coordinates": [lon, lat]},
+				}
+			],
+		}
+	)
 
 
 def normalize_frappe_geolocation(value: Any) -> str:
@@ -94,11 +102,13 @@ def normalize_frappe_geolocation(value: Any) -> str:
 		raise ValueError("Location must be a GeoJSON object")
 	kind = payload.get("type")
 	if kind == "Point":
-		features = [{
-			"type": "Feature",
-			"properties": {"point_type": "marker"},
-			"geometry": payload,
-		}]
+		features = [
+			{
+				"type": "Feature",
+				"properties": {"point_type": "marker"},
+				"geometry": payload,
+			}
+		]
 	elif kind == "Feature":
 		features = [payload]
 	elif kind == "FeatureCollection":
@@ -140,7 +150,8 @@ def point_from_geojson(value: Any) -> tuple[Decimal, Decimal] | None:
 			raise ValueError("GeoJSON FeatureCollection requires a features array")
 		point_feature = next(
 			(
-				feature for feature in features
+				feature
+				for feature in features
 				if isinstance(feature, dict)
 				and isinstance(feature.get("geometry"), dict)
 				and feature["geometry"].get("type") == "Point"

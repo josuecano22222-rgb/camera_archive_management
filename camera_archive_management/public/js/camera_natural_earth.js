@@ -10,36 +10,75 @@
 	const COUNTRY_IDS = { "110m": "countries_110m", "50m": "countries_50m" };
 	const DETAIL_ZOOM = 5; // at/above this zoom, auto mode prefers 1:50m detail
 	const RAMP = ["#ffffb2", "#fed976", "#feb24c", "#fd8d3c", "#f03b20", "#bd0026"];
-	const NO_DATA_STYLE = { color: "#94a3b8", weight: 0.6, opacity: 0.7, fillColor: "#e2e8f0", fillOpacity: 0.08, dashArray: "2 3" };
+	const NO_DATA_STYLE = {
+		color: "#94a3b8",
+		weight: 0.6,
+		opacity: 0.7,
+		fillColor: "#e2e8f0",
+		fillOpacity: 0.08,
+		dashArray: "2 3",
+	};
 	const HIGHLIGHT = { color: "#f59e0b", weight: 3, opacity: 1, fillOpacity: 0.25 };
 	// Keys only; labels are translated at render time so this app-include bundle
 	// never depends on the translation helper being ready when it is evaluated.
 	const PROFILE_FIELDS = [
-		"name", "name_long", "capital", "continent", "region", "subregion",
-		"population_estimate", "gdp_million_usd", "area_km2", "economy", "income_group",
-		"type", "sovereign",
+		"name",
+		"name_long",
+		"capital",
+		"continent",
+		"region",
+		"subregion",
+		"population_estimate",
+		"gdp_million_usd",
+		"area_km2",
+		"economy",
+		"income_group",
+		"type",
+		"sovereign",
 	];
 	const PROFILE_LABELS = {
-		name: "Country", name_long: "Official name", capital: "Capital", continent: "Continent",
-		region: "Region", subregion: "Subregion", population_estimate: "Population (estimate)",
-		gdp_million_usd: "GDP, million USD (estimate)", area_km2: "Area, km² (approx.)",
-		economy: "Economy group", income_group: "Income group", type: "Entity type", sovereign: "Sovereign",
+		name: "Country",
+		name_long: "Official name",
+		capital: "Capital",
+		continent: "Continent",
+		region: "Region",
+		subregion: "Subregion",
+		population_estimate: "Population (estimate)",
+		gdp_million_usd: "GDP, million USD (estimate)",
+		area_km2: "Area, km² (approx.)",
+		economy: "Economy group",
+		income_group: "Income group",
+		type: "Entity type",
+		sovereign: "Sovereign",
 	};
 	const SKIP_VALUES = new Set(["", "-99", -99, "null", "None", null, undefined]);
 
 	function esc(value) {
-		return String(value ?? "").replace(/[&<>"']/g, (char) => ({
-			"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
-		})[char]);
+		return String(value ?? "").replace(
+			/[&<>"']/g,
+			(char) =>
+				({
+					"&": "&amp;",
+					"<": "&lt;",
+					">": "&gt;",
+					'"': "&quot;",
+					"'": "&#39;",
+				}[char])
+		);
 	}
 
 	function number(value) {
-		if (value === null || value === undefined || value === "" || Number.isNaN(Number(value))) return "—";
-		return new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format(Number(value));
+		if (value === null || value === undefined || value === "" || Number.isNaN(Number(value)))
+			return "—";
+		return new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format(
+			Number(value)
+		);
 	}
 
 	function call(method, args) {
-		return frappe.call({ method: API + method, type: "GET", args: args || {} }).then((response) => response.message);
+		return frappe
+			.call({ method: API + method, type: "GET", args: args || {} })
+			.then((response) => response.message);
 	}
 
 	function state(page) {
@@ -47,12 +86,14 @@
 	}
 
 	function is_arabic() {
-		const lang = (frappe.boot && frappe.boot.lang) || (frappe.session && frappe.session.lang) || "";
+		const lang =
+			(frappe.boot && frappe.boot.lang) || (frappe.session && frappe.session.lang) || "";
 		return String(lang).toLowerCase().startsWith("ar");
 	}
 
 	function localized_name(properties, fallback) {
-		if (is_arabic() && properties && !SKIP_VALUES.has(properties.NAME_AR)) return String(properties.NAME_AR);
+		if (is_arabic() && properties && !SKIP_VALUES.has(properties.NAME_AR))
+			return String(properties.NAME_AR);
 		return fallback;
 	}
 
@@ -66,7 +107,12 @@
 
 	function feature_label(spec, feature) {
 		const properties = feature.properties || {};
-		const value = properties[spec.name_field] || properties.NAME || properties.name || properties.ADMIN || properties.featurecla;
+		const value =
+			properties[spec.name_field] ||
+			properties.NAME ||
+			properties.name ||
+			properties.ADMIN ||
+			properties.featurecla;
 		const fallback = SKIP_VALUES.has(value) ? "" : String(value);
 		return localized_name(properties, fallback);
 	}
@@ -83,14 +129,18 @@
 		panel.innerHTML = `
 			<div class="cam-ne-head">
 				<strong>${__("Geography · Natural Earth")}</strong>
-				<button class="btn btn-default btn-xs cam-ne-close" type="button" aria-label="${__("Close geography panel")}">✕</button>
+				<button class="btn btn-default btn-xs cam-ne-close" type="button" aria-label="${__(
+					"Close geography panel"
+				)}">✕</button>
 			</div>
 			<div class="cam-ne-body">
 				<section class="cam-ne-section">
 					<h4>${__("Reference layers")}</h4>
 					<div class="cam-ne-country-row">
 						<label><input type="checkbox" class="cam-ne-countries"> ${__("Countries")}</label>
-						<select class="form-control input-xs cam-ne-country-scale" aria-label="${__("Country detail scale")}">
+						<select class="form-control input-xs cam-ne-country-scale" aria-label="${__(
+							"Country detail scale"
+						)}">
 							<option value="auto">${__("Auto detail by zoom")}</option>
 							<option value="110m">${__("1:110m overview")}</option>
 							<option value="50m">${__("1:50m detail")}</option>
@@ -117,10 +167,16 @@
 						</select></label>
 					</div>
 					<textarea class="form-control cam-ne-custom-values" rows="3" hidden
-						placeholder='{"NLD": 42, "FRA": 17.5}' aria-label="${__("Custom ISO country values as JSON")}"></textarea>
+						placeholder='{"NLD": 42, "FRA": 17.5}' aria-label="${__(
+							"Custom ISO country values as JSON"
+						)}"></textarea>
 					<div class="cam-ne-choropleth-actions">
-						<button class="btn btn-primary btn-xs cam-ne-choropleth-apply" type="button">${__("Apply theme")}</button>
-						<button class="btn btn-default btn-xs cam-ne-choropleth-clear" type="button">${__("Clear theme")}</button>
+						<button class="btn btn-primary btn-xs cam-ne-choropleth-apply" type="button">${__(
+							"Apply theme"
+						)}</button>
+						<button class="btn btn-default btn-xs cam-ne-choropleth-clear" type="button">${__(
+							"Clear theme"
+						)}</button>
 					</div>
 					<div class="cam-ne-legend" aria-live="polite"></div>
 					<p class="cam-ne-choropleth-note text-muted"></p>
@@ -128,7 +184,9 @@
 				<section class="cam-ne-section">
 					<h4>${__("Inspector")}</h4>
 					<div class="cam-ne-inspector">
-						<p class="text-muted">${__("Click a country, city, river, airport or any bundled feature — or click the map — to inspect it.")}</p>
+						<p class="text-muted">${__(
+							"Click a country, city, river, airport or any bundled feature — or click the map — to inspect it."
+						)}</p>
 					</div>
 				</section>
 			</div>
@@ -141,7 +199,9 @@
 			leaflet.DomEvent.disableClickPropagation(panel);
 			leaflet.DomEvent.disableScrollPropagation(panel);
 		}
-		panel.querySelector(".cam-ne-close").addEventListener("click", () => toggle_panel(page, false));
+		panel
+			.querySelector(".cam-ne-close")
+			.addEventListener("click", () => toggle_panel(page, false));
 		panel.querySelector(".cam-ne-countries").addEventListener("change", (event) => {
 			ne.country_enabled = event.target.checked;
 			sync_country_layer(page);
@@ -153,8 +213,12 @@
 		panel.querySelector(".cam-ne-metric").addEventListener("change", (event) => {
 			panel.querySelector(".cam-ne-custom-values").hidden = event.target.value !== "custom";
 		});
-		panel.querySelector(".cam-ne-choropleth-apply").addEventListener("click", () => apply_choropleth(page));
-		panel.querySelector(".cam-ne-choropleth-clear").addEventListener("click", () => clear_choropleth(page));
+		panel
+			.querySelector(".cam-ne-choropleth-apply")
+			.addEventListener("click", () => apply_choropleth(page));
+		panel
+			.querySelector(".cam-ne-choropleth-clear")
+			.addEventListener("click", () => clear_choropleth(page));
 	}
 
 	function toggle_panel(page, open) {
@@ -174,9 +238,13 @@
 			ne.specs = Object.fromEntries(catalog.layers.map((layer) => [layer.id, layer]));
 			render_layer_rows(page);
 			const foot = ne.panel.querySelector(".cam-ne-foot");
-			foot.textContent = `${__(catalog.license)} · ${__("revision")} ${String(catalog.revision).slice(0, 12)} · ${__(catalog.limitations)}`;
+			foot.textContent = `${__(catalog.license)} · ${__("revision")} ${String(
+				catalog.revision
+			).slice(0, 12)} · ${__(catalog.limitations)}`;
 		} catch (error) {
-			ne.panel.querySelector(".cam-ne-groups").innerHTML = `<p class="text-danger">${esc(error.message || __("Layer catalog could not be loaded."))}</p>`;
+			ne.panel.querySelector(".cam-ne-groups").innerHTML = `<p class="text-danger">${esc(
+				error.message || __("Layer catalog could not be loaded.")
+			)}</p>`;
 		}
 	}
 
@@ -185,7 +253,9 @@
 		const groups = ne.panel.querySelector(".cam-ne-groups");
 		groups.replaceChildren();
 		for (const category of ["cultural", "physical"]) {
-			const layers = ne.catalog.layers.filter((layer) => layer.category === category && layer.theme !== "countries");
+			const layers = ne.catalog.layers.filter(
+				(layer) => layer.category === category && layer.theme !== "countries"
+			);
 			if (!layers.length) continue;
 			const group = document.createElement("div");
 			group.className = "cam-ne-group";
@@ -200,7 +270,9 @@
 				checkbox.type = "checkbox";
 				checkbox.dataset.layer = spec.id;
 				checkbox.checked = ne.enabled.has(spec.id);
-				checkbox.addEventListener("change", (event) => set_layer_enabled(page, spec.id, event.target.checked));
+				checkbox.addEventListener("change", (event) =>
+					set_layer_enabled(page, spec.id, event.target.checked)
+				);
 				const label = document.createElement("span");
 				label.className = "cam-ne-row-label";
 				label.textContent = __(spec.label);
@@ -223,29 +295,32 @@
 		const ne = state(page);
 		if (ne.geojson[id]) return ne.geojson[id];
 		if (ne.pending[id]) return ne.pending[id];
-		ne.pending[id] = call("get_layer", { layer_id: id }).then((response) => {
-			const spec = response.layer;
-			const leaflet = page.cam_leaflet;
-			const layer = leaflet.geoJSON(response.geojson, {
-				style: (feature) => base_style(page, spec, feature),
-				pointToLayer: (feature, latlng) => leaflet.circleMarker(latlng, { ...spec.style }),
-				onEachFeature: (feature, child) => {
-					const label = feature_label(spec, feature);
-					if (label) child.bindTooltip(label, { sticky: true, direction: "auto" });
-					child.on("click", (event) => {
-						if (page.cam_tool_mode) return;
-						leaflet.DomEvent.stopPropagation(event);
-						inspect_feature(page, spec, feature, child);
-					});
-				},
+		ne.pending[id] = call("get_layer", { layer_id: id })
+			.then((response) => {
+				const spec = response.layer;
+				const leaflet = page.cam_leaflet;
+				const layer = leaflet.geoJSON(response.geojson, {
+					style: (feature) => base_style(page, spec, feature),
+					pointToLayer: (feature, latlng) =>
+						leaflet.circleMarker(latlng, { ...spec.style }),
+					onEachFeature: (feature, child) => {
+						const label = feature_label(spec, feature);
+						if (label) child.bindTooltip(label, { sticky: true, direction: "auto" });
+						child.on("click", (event) => {
+							if (page.cam_tool_mode) return;
+							leaflet.DomEvent.stopPropagation(event);
+							inspect_feature(page, spec, feature, child);
+						});
+					},
+				});
+				ne.geojson[id] = layer;
+				delete ne.pending[id];
+				return layer;
+			})
+			.catch((error) => {
+				delete ne.pending[id];
+				throw error;
 			});
-			ne.geojson[id] = layer;
-			delete ne.pending[id];
-			return layer;
-		}).catch((error) => {
-			delete ne.pending[id];
-			throw error;
-		});
 		return ne.pending[id];
 	}
 
@@ -256,7 +331,9 @@
 
 	function country_style(page, feature) {
 		const ne = state(page);
-		const spec = ne.specs?.countries_110m || { style: { color: "#0f766e", weight: 1.2, fillColor: "#14b8a6", fillOpacity: 0.04 } };
+		const spec = ne.specs?.countries_110m || {
+			style: { color: "#0f766e", weight: 1.2, fillColor: "#14b8a6", fillOpacity: 0.04 },
+		};
 		if (!ne.choropleth) return { ...spec.style };
 		const code = iso_code(feature.properties);
 		const value = ne.choropleth.values[code];
@@ -264,7 +341,10 @@
 		const breaks = ne.choropleth.classification.breaks;
 		let index = breaks.length - 1;
 		for (let position = 0; position < breaks.length; position++) {
-			if (value <= breaks[position]) { index = position; break; }
+			if (value <= breaks[position]) {
+				index = position;
+				break;
+			}
 		}
 		const color = RAMP[Math.min(index, RAMP.length - 1)];
 		return { color: "#78716c", weight: 0.7, opacity: 0.8, fillColor: color, fillOpacity: 0.6 };
@@ -282,7 +362,11 @@
 				ne.enabled.delete(id);
 				const checkbox = ne.panel.querySelector(`input[data-layer="${id}"]`);
 				if (checkbox) checkbox.checked = false;
-				frappe.msgprint({ title: __("Natural Earth"), message: error.message || __("Layer could not be loaded."), indicator: "red" });
+				frappe.msgprint({
+					title: __("Natural Earth"),
+					message: error.message || __("Layer could not be loaded."),
+					indicator: "red",
+				});
 			}
 		} else {
 			ne.enabled.delete(id);
@@ -340,7 +424,8 @@
 		const { child, spec, feature } = previous;
 		if (child.setStyle) {
 			child.setStyle(base_style(page, spec, feature));
-			if (spec.geometry === "point" && child.setRadius) child.setRadius(spec.style.radius || 3.5);
+			if (spec.geometry === "point" && child.setRadius)
+				child.setRadius(spec.style.radius || 3.5);
 		}
 		ne.highlight = null;
 	}
@@ -349,7 +434,8 @@
 		reset_highlight(page);
 		if (!child.setStyle) return;
 		child.setStyle({ ...HIGHLIGHT });
-		if (spec.geometry === "point" && child.setRadius) child.setRadius((spec.style.radius || 3.5) + 2.5);
+		if (spec.geometry === "point" && child.setRadius)
+			child.setRadius((spec.style.radius || 3.5) + 2.5);
 		if (child.bringToFront) child.bringToFront();
 		state(page).highlight = { child, spec, feature };
 	}
@@ -359,7 +445,12 @@
 		const rows = [];
 		for (const [key, value] of Object.entries(properties)) {
 			if (SKIP_VALUES.has(value) || typeof value === "object") continue;
-			if (/^(ADM0_A3_|FCLASS_|NAME_[A-Z]{2}$|MAPCOLOR|.*_LEN$|MIN_|MAX_|.*RANK|NE_ID|WOE_|WIKIDATA|GEONAMES|UN_|WB_|FIPS|ISO_N3|.*_EH$|BRK_|SU_|GU_|SUBUNIT|HOMEPART|TINY|TLC|POSTAL|LABEL|featurecla|scalerank)/.test(key)) continue;
+			if (
+				/^(ADM0_A3_|FCLASS_|NAME_[A-Z]{2}$|MAPCOLOR|.*_LEN$|MIN_|MAX_|.*RANK|NE_ID|WOE_|WIKIDATA|GEONAMES|UN_|WB_|FIPS|ISO_N3|.*_EH$|BRK_|SU_|GU_|SUBUNIT|HOMEPART|TINY|TLC|POSTAL|LABEL|featurecla|scalerank)/.test(
+					key
+				)
+			)
+				continue;
 			rows.push(`<tr><th>${esc(key)}</th><td>${esc(value)}</td></tr>`);
 			if (rows.length >= 16) break;
 		}
@@ -374,25 +465,37 @@
 		if (spec.theme === "countries") {
 			const code = iso_code(feature.properties);
 			inspector.innerHTML = `<p class="text-muted">${__("Loading country profile…")}</p>`;
-			call("get_country_profile", code ? { code } : {}).then((response) => {
-				render_country_card(page, response.profile, label, child);
-			}).catch(() => {
-				inspector.innerHTML = `<strong>${esc(label)}</strong>${properties_table(feature)}`;
-			});
+			call("get_country_profile", code ? { code } : {})
+				.then((response) => {
+					render_country_card(page, response.profile, label, child);
+				})
+				.catch(() => {
+					inspector.innerHTML = `<strong>${esc(label)}</strong>${properties_table(
+						feature
+					)}`;
+				});
 			return;
 		}
 		inspector.innerHTML = `
-			<div class="cam-ne-card-head"><strong>${esc(label)}</strong><span class="cam-ne-badge">${esc(spec.scale)} · ${esc(spec.geometry)}</span></div>
+			<div class="cam-ne-card-head"><strong>${esc(label)}</strong><span class="cam-ne-badge">${esc(
+			spec.scale
+		)} · ${esc(spec.geometry)}</span></div>
 			<p class="text-muted cam-ne-card-sub">${esc(__(spec.label))}</p>
 			${properties_table(feature)}
-			<button class="btn btn-default btn-xs cam-ne-zoom" type="button">${__("Zoom to feature")}</button>`;
+			<button class="btn btn-default btn-xs cam-ne-zoom" type="button">${__(
+				"Zoom to feature"
+			)}</button>`;
 		bind_zoom(page, inspector, child);
 	}
 
 	function render_country_card(page, profile, fallback_label, child) {
 		const inspector = state(page).panel.querySelector(".cam-ne-inspector");
 		if (!profile) {
-			inspector.innerHTML = `<strong>${esc(fallback_label)}</strong><p class="text-muted">${__("No bundled profile is available for this feature.")}</p>`;
+			inspector.innerHTML = `<strong>${esc(
+				fallback_label
+			)}</strong><p class="text-muted">${__(
+				"No bundled profile is available for this feature."
+			)}</p>`;
 			return;
 		}
 		const display_name = is_arabic() && profile.name_ar ? profile.name_ar : profile.name;
@@ -401,28 +504,45 @@
 			let value = profile[key];
 			if (key === "name") value = display_name;
 			if (key === "capital" && profile.capital) {
-				const capital_name = is_arabic() && profile.capital.name_ar ? profile.capital.name_ar : profile.capital.name;
-				value = `${capital_name}${profile.capital.admin1 ? " · " + profile.capital.admin1 : ""}`;
+				const capital_name =
+					is_arabic() && profile.capital.name_ar
+						? profile.capital.name_ar
+						: profile.capital.name;
+				value = `${capital_name}${
+					profile.capital.admin1 ? " · " + profile.capital.admin1 : ""
+				}`;
 			}
 			if (SKIP_VALUES.has(value)) return "";
-			if (["population_estimate", "gdp_million_usd", "area_km2"].includes(key)) value = number(value);
+			if (["population_estimate", "gdp_million_usd", "area_km2"].includes(key))
+				value = number(value);
 			return `<tr><th>${esc(label)}</th><td>${esc(value)}</td></tr>`;
 		}).join("");
 		const estimates = [profile.population_year, profile.gdp_year].filter(Boolean);
 		inspector.innerHTML = `
-			<div class="cam-ne-card-head"><strong>${esc(display_name)}</strong><span class="cam-ne-badge">${esc(profile.code)}</span></div>
+			<div class="cam-ne-card-head"><strong>${esc(
+				display_name
+			)}</strong><span class="cam-ne-badge">${esc(profile.code)}</span></div>
 			<table class="cam-ne-props">${rows}</table>
-			<p class="text-muted cam-ne-card-sub">${__("Bundled Natural Earth estimates")}${estimates.length ? " · " + esc([...new Set(estimates)].join("/")) : ""} · ${__("generalized boundaries, not legal or cadastral.")}</p>
-			<button class="btn btn-default btn-xs cam-ne-zoom" type="button">${__("Zoom to country")}</button>`;
+			<p class="text-muted cam-ne-card-sub">${__("Bundled Natural Earth estimates")}${
+			estimates.length ? " · " + esc([...new Set(estimates)].join("/")) : ""
+		} · ${__("generalized boundaries, not legal or cadastral.")}</p>
+			<button class="btn btn-default btn-xs cam-ne-zoom" type="button">${__(
+				"Zoom to country"
+			)}</button>`;
 		bind_zoom(page, inspector, child, profile);
 	}
 
 	function bind_zoom(page, inspector, child, profile) {
 		const button = inspector.querySelector(".cam-ne-zoom");
 		if (!button) return;
-		const label_point = profile && profile.label_latitude !== null && profile.label_longitude !== null
-			? [profile.label_latitude, profile.label_longitude] : null;
-		if (!child && !label_point) { button.remove(); return; }
+		const label_point =
+			profile && profile.label_latitude !== null && profile.label_longitude !== null
+				? [profile.label_latitude, profile.label_longitude]
+				: null;
+		if (!child && !label_point) {
+			button.remove();
+			return;
+		}
 		button.addEventListener("click", () => {
 			if (child && child.getBounds) {
 				page.cam_map.fitBounds(child.getBounds(), { maxZoom: 7, padding: [20, 20] });
@@ -438,13 +558,19 @@
 		const ne = state(page);
 		if (!ne?.open || !ne.catalog) return;
 		const inspector = ne.panel.querySelector(".cam-ne-inspector");
-		call("get_country_profile", { latitude: latlng.lat, longitude: latlng.lng }).then((response) => {
-			if (response.profile) {
-				render_country_card(page, response.profile, response.profile.name, null);
-			} else {
-				inspector.innerHTML = `<p class="text-muted">${__("No country at this point — open ocean or outside the bundled coverage.")}</p>`;
-			}
-		}).catch(() => { /* keep previous inspector content */ });
+		call("get_country_profile", { latitude: latlng.lat, longitude: latlng.lng })
+			.then((response) => {
+				if (response.profile) {
+					render_country_card(page, response.profile, response.profile.name, null);
+				} else {
+					inspector.innerHTML = `<p class="text-muted">${__(
+						"No country at this point — open ocean or outside the bundled coverage."
+					)}</p>`;
+				}
+			})
+			.catch(() => {
+				/* keep previous inspector content */
+			});
 	}
 
 	// ------------------------------------------------------------- choropleth
@@ -470,7 +596,8 @@
 			restyle_countries(page);
 			render_legend(page, result);
 			const parts = [__("Metric: {0}", [metric]), __("method: {0}", [method])];
-			if (result.meta.located_cameras !== undefined) parts.push(__("{0} located cameras", [number(result.meta.located_cameras)]));
+			if (result.meta.located_cameras !== undefined)
+				parts.push(__("{0} located cameras", [number(result.meta.located_cameras)]));
 			if (result.meta.truncated) parts.push(__("camera scan truncated at the safe limit"));
 			if (result.meta.note) parts.push(result.meta.note);
 			note.textContent = parts.join(" · ");

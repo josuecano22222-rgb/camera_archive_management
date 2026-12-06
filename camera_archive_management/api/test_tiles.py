@@ -8,7 +8,7 @@ from typing import ClassVar
 from unittest.mock import Mock, patch
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 
 from camera_archive_management.api import tiles
 from camera_archive_management.geo import tile_cache
@@ -18,7 +18,9 @@ _PNG = b"\x89PNG\r\n\x1a\n" + b"test-tile-payload"
 
 class _SirajCatalog:
 	_ENABLE_FLAG: ClassVar[dict[str, str]] = {
-		"standard": "enable_standard", "aerial": "enable_aerial", "hybrid": "enable_hybrid"
+		"standard": "enable_standard",
+		"aerial": "enable_aerial",
+		"hybrid": "enable_hybrid",
 	}
 	LAYERS: ClassVar[dict[str, dict[str, object]]] = {
 		"standard": {
@@ -37,7 +39,7 @@ class _SirajCatalog:
 		return SimpleNamespace(allow_fetch=True, enable_standard=True, cache_days=90)
 
 
-class TestTileEndpoints(FrappeTestCase):
+class TestTileEndpoints(IntegrationTestCase):
 	def setUp(self):
 		super().setUp()
 		self.original_user = frappe.session.user

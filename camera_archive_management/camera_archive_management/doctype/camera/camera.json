@@ -480,7 +480,7 @@
  ],
  "row_format": "Dynamic",
  "search_fields": "camera_name,serial_number,camera_number",
- "sort_field": "modified",
+ "sort_field": "creation",
  "sort_order": "DESC",
  "states": [],
  "title_field": "camera_name",

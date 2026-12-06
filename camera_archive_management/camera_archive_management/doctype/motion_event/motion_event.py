@@ -4,6 +4,7 @@ import json
 import math
 
 import frappe
+from frappe import _
 from frappe.model.document import Document
 from frappe.query_builder.functions import Cast
 from frappe.utils import get_datetime, now_datetime
@@ -36,20 +37,20 @@ class MotionEvent(Document):
 			):
 				if self.get(field) != previous.get(field):
 					frappe.throw(
-						"Motion Event camera/location snapshots are immutable.", frappe.PermissionError
+						_("Motion Event camera/location snapshots are immutable."), frappe.PermissionError
 					)
 		try:
 			validate_pair(self.latitude_snapshot, self.longitude_snapshot)
 		except ValueError as exc:
 			frappe.throw(str(exc), frappe.ValidationError)
 		if self.detected_at and get_datetime(self.detected_at) > now_datetime():
-			frappe.throw("Motion Event detection time cannot be in the future.", frappe.ValidationError)
+			frappe.throw(_("Motion Event detection time cannot be in the future."), frappe.ValidationError)
 		if self.detected_at and not self.camera:
-			frappe.throw("A Motion Event requires a Camera.", frappe.ValidationError)
+			frappe.throw(_("A Motion Event requires a Camera."), frappe.ValidationError)
 
 	def before_submit(self) -> None:
 		if not self.camera or not self.detected_at or not self.motion_type:
-			frappe.throw("Camera, event time, and motion type are required before submission.")
+			frappe.throw(_("Camera, event time, and motion type are required before submission."))
 
 	def _snapshot_camera_context(self) -> None:
 		if not self.camera:
@@ -71,7 +72,7 @@ class MotionEvent(Document):
 		]
 		camera = frappe.db.get_value("Camera", self.camera, fields, as_dict=True)
 		if not camera:
-			frappe.throw("Selected Camera does not exist.", frappe.ValidationError)
+			frappe.throw(_("Selected Camera does not exist."), frappe.ValidationError)
 		mappings = {
 			"camera_name_snapshot": "camera_name",
 			"camera_type_snapshot": "camera_type",
@@ -88,9 +89,11 @@ class MotionEvent(Document):
 		for target, source in mappings.items():
 			self.set(target, camera.get(source))
 		if not self.importance:
-			self.importance = camera.get("importance") or frappe.db.get_single_value(
-				"CAM Geo Settings", "default_motion_importance"
-			) or "Medium"
+			self.importance = (
+				camera.get("importance")
+				or frappe.db.get_single_value("CAM Geo Settings", "default_motion_importance")
+				or "Medium"
+			)
 		value = camera.get("location")
 		self.location_snapshot = (
 			value if isinstance(value, str) else json.dumps(value, separators=(",", ":")) if value else None
@@ -172,7 +175,7 @@ class MotionEvent(Document):
 			},
 			fields=["camera", "note", "idx"],
 			order_by="idx asc",
-			limit_page_length=500,
+			limit=500,
 		)
 		incoming_rows = frappe.get_all(
 			"Camera Nearby Camera",
@@ -183,7 +186,7 @@ class MotionEvent(Document):
 			},
 			fields=["parent", "note", "idx"],
 			order_by="idx asc",
-			limit_page_length=500,
+			limit=500,
 		)
 		linked_notes: dict[str, str] = {}
 		for row in connected_rows:
@@ -198,17 +201,20 @@ class MotionEvent(Document):
 				filters={"name": ["in", sorted(linked_notes)]},
 				fields=["name", "area", "status", "latitude", "longitude"],
 				order_by="name asc",
-				limit_page_length=500,
+				limit=500,
 			)
 			for row in linked_cameras:
-				entry = cameras.get(row.name, {
-					"camera": row.name,
-					"distance_m": None,
-					"bearing_deg": None,
-					"bearing_compass": "",
-					"area": row.area,
-					"camera_status": row.status,
-				})
+				entry = cameras.get(
+					row.name,
+					{
+						"camera": row.name,
+						"distance_m": None,
+						"bearing_deg": None,
+						"bearing_compass": "",
+						"area": row.area,
+						"camera_status": row.status,
+					},
+				)
 				if entry["distance_m"] is None and lat is not None and lon is not None:
 					try:
 						target_lat, target_lon = float(row.latitude), float(row.longitude)
@@ -217,14 +223,16 @@ class MotionEvent(Document):
 					except (TypeError, ValueError):
 						pass
 					else:
-						entry.update({
-							"distance_m": round(distance, 1),
-							"bearing_deg": round(bearing, 1),
-							"bearing_compass": compass_8(bearing),
-						})
-			link_note = (linked_notes.get(row.name) or "").strip()
-			entry["note"] = "Configured connection" + (f": {link_note}" if link_note else "")
-			cameras[row.name] = entry
+						entry.update(
+							{
+								"distance_m": round(distance, 1),
+								"bearing_deg": round(bearing, 1),
+								"bearing_compass": compass_8(bearing),
+							}
+						)
+				link_note = (linked_notes.get(row.name) or "").strip()
+				entry["note"] = "Configured connection" + (f": {link_note}" if link_note else "")
+				cameras[row.name] = entry
 
 		for name in sorted(cameras):
 			self.append("nearby_cameras", cameras[name])

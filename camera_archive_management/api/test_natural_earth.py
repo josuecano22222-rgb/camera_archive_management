@@ -6,12 +6,12 @@ import json
 from unittest.mock import patch
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 
 from camera_archive_management.api import natural_earth as ne_api
 
 
-class TestNaturalEarthEndpoints(FrappeTestCase):
+class TestNaturalEarthEndpoints(IntegrationTestCase):
 	def setUp(self):
 		super().setUp()
 		self.original_user = frappe.session.user

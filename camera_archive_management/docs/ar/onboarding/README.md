@@ -4,7 +4,7 @@
 
 ## إظهار قائمة التهيئة
 
-يخفي Frappe v15 التهيئة عندما يكون الإعداد العام **Enable Onboarding** معطلاً. على System Manager فتح **System Settings** وتفعيل **Enable Onboarding** ثم الحفظ. يتعمد التطبيق عدم تغيير الإعداد العام عند التثبيت، لأن ذلك قد يُظهر مسارات تهيئة تابعة لتطبيقات أخرى أيضاً. أعد تحميل Desk وافتح `/app/camera-archive-management`.
+يخفي Frappe v16 التهيئة عندما يكون الإعداد العام **Enable Onboarding** معطلاً. على System Manager فتح **System Settings** وتفعيل **Enable Onboarding** ثم الحفظ. يتعمد التطبيق عدم تغيير الإعداد العام عند التثبيت، لأن ذلك قد يُظهر مسارات تهيئة تابعة لتطبيقات أخرى أيضاً. أعد تحميل Desk وافتح `/desk/camera-archive-management`.
 
 تظهر القائمة إلى System Manager وCAM Operator وCAM Archive Manager وCAM Geo Administrator. ويمكن لأدوار CAM Viewer وCAM Analyst للقراءة فقط استخدام مساحة العمل والبطاقات والمخططات والتقارير، لكن قائمة التهيئة كثيفة الإنشاء لا تعرض لهما. بعض الخطوات اختيارية لأن الصلاحيات موزعة عمداً بين المجال الجغرافي والتشغيلي. لا تمنح قائمة التهيئة صلاحيات. اطلب من System Manager إسناد الحد الأدنى من أدوار CAM اللازمة قبل البدء:
 

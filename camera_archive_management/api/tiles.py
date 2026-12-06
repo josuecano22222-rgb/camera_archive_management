@@ -9,6 +9,7 @@ import threading
 import time
 
 import frappe
+from frappe import _
 from frappe.rate_limiter import rate_limit
 from werkzeug.wrappers import Response
 
@@ -38,7 +39,7 @@ def _json_response(status: int, code: str, message: str, *, headers: dict | None
 
 def _authorize() -> None:
 	if frappe.session.user == "Guest" or not frappe.has_permission("Camera", "read"):
-		frappe.throw("Sign in with Camera read permission to access map tiles.", frappe.PermissionError)
+		frappe.throw(_("Sign in with Camera read permission to access map tiles."), frappe.PermissionError)
 
 
 def _siraj_module():
@@ -64,8 +65,11 @@ def _siraj_settings(tile_module):
 		return tile_module._settings()
 	except Exception as exc:
 		_log_throttled(
-			"siraj-settings-unavailable", 60, "warning",
-			"Siraj tile settings unavailable; external tile fetch is disabled (%s)", type(exc).__name__
+			"siraj-settings-unavailable",
+			60,
+			"warning",
+			"Siraj tile settings unavailable; external tile fetch is disabled (%s)",
+			type(exc).__name__,
 		)
 		return None
 
@@ -75,8 +79,11 @@ def _cam_settings():
 		return frappe.get_single("CAM Geo Settings")
 	except Exception as exc:
 		_log_throttled(
-			"cam-settings-unavailable", 60, "warning",
-			"CAM Geo Settings unavailable; external tile fetch is disabled (%s)", type(exc).__name__
+			"cam-settings-unavailable",
+			60,
+			"warning",
+			"CAM Geo Settings unavailable; external tile fetch is disabled (%s)",
+			type(exc).__name__,
 		)
 		return None
 
@@ -109,21 +116,23 @@ def _breaker_key(host: str) -> str:
 
 def _breaker_open(host: str) -> bool:
 	try:
-		return bool(frappe.cache().get_value(_breaker_key(host), shared=True))
+		return bool(frappe.cache.get_value(_breaker_key(host), shared=True))
 	except Exception:
 		return False
 
 
 def _open_breaker(host: str) -> None:
 	try:
-		frappe.cache().set_value(_breaker_key(host), 1, expires_in_sec=_BREAKER_SECONDS, shared=True)
+		frappe.cache.set_value(_breaker_key(host), 1, expires_in_sec=_BREAKER_SECONDS, shared=True)
 	except Exception:
 		# Cache outage must not prevent serving a valid tile or returning a
 		# bounded upstream failure; the explicit HTTP timeout remains in force.
 		pass
 
 
-def _log_upstream_failure(host: str, layer: str, variant: str, z: int, x: int, y: int, error: Exception) -> None:
+def _log_upstream_failure(
+	host: str, layer: str, variant: str, z: int, x: int, y: int, error: Exception
+) -> None:
 	_log_throttled(
 		f"upstream:{host}:{layer}:{variant}",
 		30,
@@ -155,7 +164,7 @@ def _enqueue_stale_refresh(layer: str, variant: str, z: int, x: int, y: int, hos
 	key = hashlib.sha256(f"{layer}/{variant}/{z}/{x}/{y}".encode()).hexdigest()
 	cooldown_key = f"cam_tile_refresh_cooldown:{key}"
 	try:
-		cache = frappe.cache()
+		cache = frappe.cache
 		if cache.get_value(cooldown_key, shared=True):
 			return
 		cache.set_value(cooldown_key, 1, expires_in_sec=_REFRESH_COOLDOWN_SECONDS, shared=True)
@@ -236,7 +245,9 @@ def tile(layer: str, variant: str, z, x, y):
 
 	cam_settings = _cam_settings()
 	allow_fetch = _online_allowed(cam_settings)
-	allow_write = bool(cam_settings and tile_cache._strict_true(getattr(cam_settings, "allow_tile_cache_write", False)))
+	allow_write = bool(
+		cam_settings and tile_cache._strict_true(getattr(cam_settings, "allow_tile_cache_write", False))
+	)
 	connect_timeout, read_timeout = _timeouts(cam_settings)
 	try:
 		host = tile_cache.provider_host(tile_module, layer, variant)
@@ -268,8 +279,11 @@ def tile(layer: str, variant: str, z, x, y):
 				x,
 				y,
 			)
-		if result.stale and allow_fetch and allow_write and tile_cache._strict_true(
-			getattr(siraj_settings, "allow_fetch", False)
+		if (
+			result.stale
+			and allow_fetch
+			and allow_write
+			and tile_cache._strict_true(getattr(siraj_settings, "allow_fetch", False))
 		):
 			_enqueue_stale_refresh(layer, variant, z, x, y, host)
 		return _tile_response(result)
@@ -291,7 +305,9 @@ def tile(layer: str, variant: str, z, x, y):
 			y,
 			type(exc).__name__,
 		)
-		return _json_response(503, "tile_service_unavailable", tile_cache.TileUpstreamUnavailable.public_message)
+		return _json_response(
+			503, "tile_service_unavailable", tile_cache.TileUpstreamUnavailable.public_message
+		)
 
 
 def refresh_stale_tile(layer: str, variant: str, z: int, x: int, y: int) -> None:

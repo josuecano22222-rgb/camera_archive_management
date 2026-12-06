@@ -67,13 +67,23 @@ class TestDocTypeInterfaceMetadata(unittest.TestCase):
 		data_readme = (data_dir / "README.md").read_text(encoding="utf-8")
 		self.assertIn("public domain", data_readme.lower())
 		self.assertIn("not cadastral", data_readme.lower())
-		self.assertIn("not legal boundaries or sovereignty", (Path(__file__).parents[1] / "setup" / "seed.py").read_text(encoding="utf-8").lower())
+		self.assertIn(
+			"not legal boundaries or sovereignty",
+			(Path(__file__).parents[1] / "setup" / "seed.py").read_text(encoding="utf-8").lower(),
+		)
 
 	def test_workspace_dashboard_has_charts_and_shortcuts_for_all_standalone_doctypes(self):
-		workspace_path = Path(__file__).parent / "workspace" / "camera_archive_management" / "camera_archive_management.json"
+		workspace_path = (
+			Path(__file__).parent
+			/ "workspace"
+			/ "camera_archive_management"
+			/ "camera_archive_management.json"
+		)
 		workspace = json.loads(workspace_path.read_text(encoding="utf-8"))
 		links = json.loads(workspace["content"])
-		workspace_link_names = {row.get("link_to") for row in workspace["links"] if row.get("link_type") == "DocType"}
+		workspace_link_names = {
+			row.get("link_to") for row in workspace["links"] if row.get("link_type") == "DocType"
+		}
 		standalone_doctypes = {
 			definition["name"]
 			for path in DOCTYPE_DIR.glob("*/*.json")
@@ -82,7 +92,9 @@ class TestDocTypeInterfaceMetadata(unittest.TestCase):
 		}
 		self.assertTrue(standalone_doctypes <= workspace_link_names)
 		self.assertNotIn("camera-archive-overview", {row.get("link_to") for row in workspace["shortcuts"]})
-		self.assertFalse(any(row.get("data", {}).get("shortcut_name") == "Camera Archive Overview" for row in links))
+		self.assertFalse(
+			any(row.get("data", {}).get("shortcut_name") == "Camera Archive Overview" for row in links)
+		)
 		self.assertFalse(any(row.get("link_to") == "camera-archive-overview" for row in workspace["links"]))
 		self.assertFalse((Path(__file__).parent / "page" / "camera_archive_overview").exists())
 		self.assertIn(
@@ -90,7 +102,9 @@ class TestDocTypeInterfaceMetadata(unittest.TestCase):
 			(Path(__file__).parents[1] / "patches.txt").read_text(encoding="utf-8"),
 		)
 		chart_names = {row["chart_name"] for row in workspace["charts"]}
-		chart_fixtures = json.loads((Path(__file__).parents[1] / "fixtures" / "dashboard_chart.json").read_text(encoding="utf-8"))
+		chart_fixtures = json.loads(
+			(Path(__file__).parents[1] / "fixtures" / "dashboard_chart.json").read_text(encoding="utf-8")
+		)
 		self.assertEqual(chart_names, {chart["chart_name"] for chart in chart_fixtures})
 		self.assertEqual(len(chart_names), 5)
 		for chart in chart_fixtures:
@@ -103,11 +117,15 @@ class TestDocTypeInterfaceMetadata(unittest.TestCase):
 		for path in definitions:
 			with self.subTest(doctype=path.parent.name):
 				definition = json.loads(path.read_text(encoding="utf-8"))
-				import_permissions = [perm for perm in definition.get("permissions", []) if perm.get("import")]
+				import_permissions = [
+					perm for perm in definition.get("permissions", []) if perm.get("import")
+				]
 				if import_permissions:
 					self.assertTrue(definition.get("allow_import"), "Import permission requires allow_import")
 					self.assertFalse(definition.get("issingle"), "Single DocTypes cannot be imported")
-					self.assertFalse(definition.get("istable"), "Child DocTypes are not independently imported")
+					self.assertFalse(
+						definition.get("istable"), "Child DocTypes are not independently imported"
+					)
 		self.assertTrue(self.load_doctype("camera").get("allow_import"))
 
 	def test_retired_archive_and_credential_doctypes_leave_no_trace(self):
@@ -170,7 +188,11 @@ class TestDocTypeInterfaceMetadata(unittest.TestCase):
 		camera = self.load_doctype("camera")
 		location_field = next(f for f in camera["fields"] if f["fieldname"] == "location")
 		self.assertEqual(location_field["fieldtype"], "Geolocation")
-		self.assertEqual(location_field["hidden"], 1, "Keep the Geolocation data field while avoiding a duplicate native map in the form")
+		self.assertEqual(
+			location_field["hidden"],
+			1,
+			"Keep the Geolocation data field while avoiding a duplicate native map in the form",
+		)
 		self.assertEqual(camera["image_field"], "primary_image")
 		map_script = Path(__file__).parent / "page" / "camera_archive_map" / "camera_archive_map.js"
 		self.assertIn("iconAnchor: [24, 62]", map_script.read_text(encoding="utf-8"))
@@ -257,32 +279,73 @@ class TestDocTypeInterfaceMetadata(unittest.TestCase):
 		self.assertIn("Coordinate quality", map_script_text)
 		self.assertIn("Photo gallery", map_script_text)
 		self.assertIn("append_archive_camera_info_group", map_script_text)
-		self.assertIn("cam-camera-gallery", (Path(__file__).parents[1] / "public" / "css" / "camera_archive.css").read_text(encoding="utf-8"))
-		camera_css = (Path(__file__).parents[1] / "public" / "css" / "camera_archive.css").read_text(encoding="utf-8")
+		self.assertIn(
+			"cam-camera-gallery",
+			(Path(__file__).parents[1] / "public" / "css" / "camera_archive.css").read_text(encoding="utf-8"),
+		)
+		camera_css = (Path(__file__).parents[1] / "public" / "css" / "camera_archive.css").read_text(
+			encoding="utf-8"
+		)
 		self.assertIn("cam-camera-detail-card", camera_css)
 		self.assertIn(".form-section.siraj-location-section .siraj-coord-group", camera_css)
 		self.assertIn("flex: 0 0 100%", camera_css)
-		map_css_text = (Path(__file__).parents[1] / "public" / "css" / "camera_archive.css").read_text(encoding="utf-8")
+		map_css_text = (Path(__file__).parents[1] / "public" / "css" / "camera_archive.css").read_text(
+			encoding="utf-8"
+		)
 		self.assertIn(".cam-camera-card-section", map_css_text)
 		self.assertIn(".cam-camera-card-coordinate", map_css_text)
 		self.assertIn("height: 128px", map_css_text)
 		for feature in (
-			"Measure distance", "Measure area", "Locate me", "Country borders", "cam-map-time", "include_demo",
-			"cam-map-activity-chart", "render_map_insights", "data-kpi-vehicles",
-			"cam-map-status", 'data-cam-link="area"', "camera_status", "has_page_route_options",
-			"CAM_MAP_OFFLINE_DB", "cache_map_snapshot", "cache_viewed_detail", "show_cached_popup_details",
-			"cam-map-save-offline", "cam-map-show-saved", "Not saved for offline use",
-			"maxNativeZoom", "update_tile_telemetry", "cam-map-tile-telemetry", "cam-camera-status-${status}",
-			"cam-pin-selected", "sync_page_route_to_controls", "Cameras in view", "Recent motion events",
-			"Coordinate latitude snapshot", "cam-map-fit", "Fit results", "fit_map_to_results(page)",
-			"cam_map_auto_fitted", "cam_map_user_navigated", "errorTileUrl", "missing_tile_fallback",
-			'cam-map-include-demo").addEventListener', "cam-camera-card-avatar", "cam-camera-card-meta",
-			"cam-camera-card-coordinate", "Gallery & Actions", "Type & Status", "cam-camera-gallery",
+			"Measure distance",
+			"Measure area",
+			"Locate me",
+			"Country borders",
+			"cam-map-time",
+			"include_demo",
+			"cam-map-activity-chart",
+			"render_map_insights",
+			"data-kpi-vehicles",
+			"cam-map-status",
+			'data-cam-link="area"',
+			"camera_status",
+			"has_page_route_options",
+			"CAM_MAP_OFFLINE_DB",
+			"cache_map_snapshot",
+			"cache_viewed_detail",
+			"show_cached_popup_details",
+			"cam-map-save-offline",
+			"cam-map-show-saved",
+			"Not saved for offline use",
+			"maxNativeZoom",
+			"update_tile_telemetry",
+			"cam-map-tile-telemetry",
+			"cam-camera-status-${status}",
+			"cam-pin-selected",
+			"sync_page_route_to_controls",
+			"Cameras in view",
+			"Recent motion events",
+			"Coordinate latitude snapshot",
+			"cam-map-fit",
+			"Fit results",
+			"fit_map_to_results(page)",
+			"cam_map_auto_fitted",
+			"cam_map_user_navigated",
+			"errorTileUrl",
+			"missing_tile_fallback",
+			'cam-map-include-demo").addEventListener',
+			"cam-camera-card-avatar",
+			"cam-camera-card-meta",
+			"cam-camera-card-coordinate",
+			"Gallery & Actions",
+			"Type & Status",
+			"cam-camera-gallery",
 			"show_image_unavailable",
 		):
 			self.assertIn(feature, map_script_text)
 
-		arabic_translations = (Path(__file__).parents[1] / "translations" / "ar.csv").read_text(encoding="utf-8")
+		arabic_translations = (Path(__file__).parents[1] / "translations" / "ar.csv").read_text(
+			encoding="utf-8"
+		)
 		self.assertIn("Fit results,احتواء النتائج", arabic_translations)
 		self.assertIn("Tile unavailable,المربع غير متاح", arabic_translations)
 		self.assertIn("Type & Status,النوع والحالة", arabic_translations)

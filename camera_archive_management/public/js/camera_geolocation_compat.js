@@ -24,18 +24,23 @@
 			const cssUrl = new URL(DRAW_CSS, window.location.origin).href;
 			const existing = Array.from(document.querySelectorAll('link[rel="stylesheet"]')).find(
 				(link) => link.href === cssUrl
-				);
-			const cssPromise = existing ? Promise.resolve() : new Promise((resolve, reject) => {
-				const link = document.createElement("link");
-				link.rel = "stylesheet";
-				link.href = DRAW_CSS;
-				link.onload = resolve;
-				link.onerror = () => reject(new Error("Frappe's Leaflet.Draw stylesheet failed to load."));
-				document.head.appendChild(link);
-			});
+			);
+			const cssPromise = existing
+				? Promise.resolve()
+				: new Promise((resolve, reject) => {
+						const link = document.createElement("link");
+						link.rel = "stylesheet";
+						link.href = DRAW_CSS;
+						link.onload = resolve;
+						link.onerror = () =>
+							reject(new Error("Frappe's Leaflet.Draw stylesheet failed to load."));
+						document.head.appendChild(link);
+				  });
 			drawAssetsPromise = Promise.all([frappe.require(DRAW_JS), cssPromise]).then(() => {
 				if (!window.L?.Control?.Draw) {
-					throw new Error("Frappe's Leaflet.Draw plugin did not attach to the active Leaflet instance.");
+					throw new Error(
+						"Frappe's Leaflet.Draw plugin did not attach to the active Leaflet instance."
+					);
 				}
 			});
 		}

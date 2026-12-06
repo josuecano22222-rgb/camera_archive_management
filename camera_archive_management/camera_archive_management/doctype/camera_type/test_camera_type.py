@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 
 
-class TestCameraType(FrappeTestCase):
+class TestCameraType(IntegrationTestCase):
 	def test_type_name_is_trimmed(self):
 		camera_type = frappe.get_doc({"doctype": "Camera Type", "type_name": "  Traffic Camera  "})
 		camera_type.validate()

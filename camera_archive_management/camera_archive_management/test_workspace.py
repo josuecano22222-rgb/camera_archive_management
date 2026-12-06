@@ -68,7 +68,9 @@ def _workspace_widgets_resolve():
 	assert len(block_ids) == len(set(block_ids)), "workspace content block IDs must be unique"
 	onboardings = _records("module_onboarding")
 	cards = _records("number_card")
-	charts = {row["chart_name"] for row in json.loads((ROOT / "fixtures" / "dashboard_chart.json").read_text())}
+	charts = {
+		row["chart_name"] for row in json.loads((ROOT / "fixtures" / "dashboard_chart.json").read_text())
+	}
 
 	blocks = [block for block in content if block.get("type") == "onboarding"]
 	assert len(blocks) == 1
@@ -76,14 +78,22 @@ def _workspace_widgets_resolve():
 	assert {row["number_card_name"] for row in workspace.get("number_cards", [])} == set(cards)
 	assert {row["chart_name"] for row in workspace.get("charts", [])} == charts
 
-	block_cards = {b.get("data", {}).get("number_card_name") for b in content if b.get("type") == "number_card"}
-	block_charts = {b.get("data", {}).get("chart_name") for b in content if b.get("type") == "chart"}
-	block_shortcuts = {
-		b.get("data", {}).get("shortcut_name") for b in content if b.get("type") == "shortcut"
+	block_cards = {
+		b.get("data", {}).get("number_card_name") for b in content if b.get("type") == "number_card"
 	}
+	block_charts = {b.get("data", {}).get("chart_name") for b in content if b.get("type") == "chart"}
+	block_shortcuts = {b.get("data", {}).get("shortcut_name") for b in content if b.get("type") == "shortcut"}
 	configured_shortcuts = {row.get("label") for row in workspace.get("shortcuts", [])}
-	assert block_cards == set(cards)
-	assert block_charts == charts
+	# Frappe's workspace block renderer (frappe/public/js/frappe/views/workspace/blocks/block.js
+	# ``make()``) resolves a content block by the child row ``label``, not by the linked record
+	# name; a block whose name matches no row label renders as an empty wrapper.
+	configured_card_labels = {row.get("label") for row in workspace.get("number_cards", [])}
+	configured_chart_labels = {row.get("label") for row in workspace.get("charts", [])}
+	assert block_cards == configured_card_labels
+	assert block_charts == configured_chart_labels, (
+		"workspace chart blocks must reference chart row labels",
+		sorted(block_charts - configured_chart_labels),
+	)
 	assert block_shortcuts == configured_shortcuts
 
 
@@ -110,7 +120,14 @@ def _onboarding_is_deep_and_valid():
 		step = steps[step_name]
 		assert step.get("title") and step.get("description"), step_name
 		action = step.get("action")
-		assert action in {"Create Entry", "Update Settings", "Show Form Tour", "View Report", "Go to Page", "Watch Video"}
+		assert action in {
+			"Create Entry",
+			"Update Settings",
+			"Show Form Tour",
+			"View Report",
+			"Go to Page",
+			"Watch Video",
+		}
 		if action == "Create Entry":
 			assert step.get("reference_document") in doctypes, step_name
 			assert step.get("show_full_form") == 1, f"{step_name} should expose the full form"
@@ -135,8 +152,18 @@ def _onboarding_data_fields_fit_frappe_limits():
 	for kind in ("module_onboarding", "onboarding_step", "number_card"):
 		for name, record in _records(kind).items():
 			for fieldname in (
-				"name", "title", "subtitle", "success_message", "documentation_url", "action_label",
-				"path", "reference_document", "reference_report", "report_description", "label", "module",
+				"name",
+				"title",
+				"subtitle",
+				"success_message",
+				"documentation_url",
+				"action_label",
+				"path",
+				"reference_document",
+				"reference_report",
+				"report_description",
+				"label",
+				"module",
 			):
 				value = record.get(fieldname)
 				if isinstance(value, str):
@@ -177,7 +204,9 @@ def _dashboard_charts_use_real_fields():
 def _workspace_sections_render():
 	workspace = _json(WORKSPACE_PATH)
 	breaks = {row["label"] for row in workspace.get("links", []) if row.get("type") == "Card Break"}
-	cards = {block.get("data", {}).get("card_name") for block in _content(workspace) if block.get("type") == "card"}
+	cards = {
+		block.get("data", {}).get("card_name") for block in _content(workspace) if block.get("type") == "card"
+	}
 	assert breaks == cards
 
 

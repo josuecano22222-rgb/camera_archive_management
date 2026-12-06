@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 import frappe
+from frappe import _
 from frappe.utils import add_to_date, now_datetime
 from frappe.utils.file_manager import save_file
 
@@ -69,7 +70,7 @@ def _demo_record_names(doctype: str) -> list[str]:
 			doctype,
 			filters={"demo_scenario": _SCENARIO},
 			pluck="name",
-			limit_page_length=0,
+			limit=0,
 		)
 	)
 	known_names = {
@@ -81,13 +82,9 @@ def _demo_record_names(doctype: str) -> list[str]:
 			doctype,
 			filters={"name": ["in", known_names]},
 			fields=["name", "description", "is_demo_record"],
-			limit_page_length=0,
+			limit=0,
 		)
-		names.update(
-			row.name
-			for row in rows
-			if row.is_demo_record or _SCENARIO in (row.description or "")
-		)
+		names.update(row.name for row in rows if row.is_demo_record or _SCENARIO in (row.description or ""))
 	return sorted(names)
 
 
@@ -103,21 +100,25 @@ def _existing_counts() -> dict[str, int]:
 
 def _attach_image(doctype: str, doc, path: Path, filename: str):
 	if not path.is_file():
-		frappe.throw(f"Bundled synthetic demo image is missing: {path.name}", frappe.ValidationError)
+		frappe.throw(
+			_("Bundled synthetic demo image is missing: {0}").format(path.name), frappe.ValidationError
+		)
 	return save_file(filename, path.read_bytes(), doctype, doc.name, is_private=0)
 
 
 def _create_vehicle_types() -> list:
 	created = []
 	for type_name, image_name in _VEHICLE_TYPES:
-		vehicle_type = frappe.get_doc({
-			"doctype": "Vehicle Type",
-			"type_name": type_name,
-			"description": f"Synthetic map-test classification for {_SCENARIO}; not operational reference data.",
-			"is_active": 1,
-			"is_demo_record": 1,
-			"demo_scenario": _SCENARIO,
-		})
+		vehicle_type = frappe.get_doc(
+			{
+				"doctype": "Vehicle Type",
+				"type_name": type_name,
+				"description": f"Synthetic map-test classification for {_SCENARIO}; not operational reference data.",
+				"is_active": 1,
+				"is_demo_record": 1,
+				"demo_scenario": _SCENARIO,
+			}
+		)
 		vehicle_type.insert(ignore_permissions=True)
 		image = _attach_image(
 			"Vehicle Type",
@@ -185,35 +186,39 @@ def create_demo_scenario() -> dict[str, int | str | bool]:
 	seed_core_reference_data()
 	areas = []
 	for area_name in _AREAS:
-		area = frappe.get_doc({
-			"doctype": "Camera Area",
-			"area_name": area_name,
-			"is_group": 0,
-			"description": f"Synthetic filter-test area for scenario {_SCENARIO}.",
-			"is_demo_record": 1,
-			"demo_scenario": _SCENARIO,
-		})
+		area = frappe.get_doc(
+			{
+				"doctype": "Camera Area",
+				"area_name": area_name,
+				"is_group": 0,
+				"description": f"Synthetic filter-test area for scenario {_SCENARIO}.",
+				"is_demo_record": 1,
+				"demo_scenario": _SCENARIO,
+			}
+		)
 		area.insert(ignore_permissions=True)
 		areas.append(area)
 
 	created_cameras = []
 	for index, (label, latitude, longitude, camera_type) in enumerate(_CAMERAS):
-		camera = frappe.get_doc({
-			"doctype": "Camera",
-			"naming_series": "CAM-.####",
-			"camera_name": f"DEMO · {label}",
-			"status": "Active",
-			"camera_type": camera_type,
-			"importance": ("High", "Medium", "Critical", "Low")[index % 4],
-			"area": areas[index % len(areas)].name,
-			"address": "SYNTHETIC DEMO DATA — fictional location; not a real camera or address.",
-			"latitude": latitude,
-			"longitude": longitude,
-			"location": point_feature_collection(latitude, longitude),
-			"description": f"Synthetic demonstration record in scenario {_SCENARIO}; safe to delete as a group.",
-			"is_demo_record": 1,
-			"demo_scenario": _SCENARIO,
-		})
+		camera = frappe.get_doc(
+			{
+				"doctype": "Camera",
+				"naming_series": "CAM-.####",
+				"camera_name": f"DEMO · {label}",
+				"status": "Active",
+				"camera_type": camera_type,
+				"importance": ("High", "Medium", "Critical", "Low")[index % 4],
+				"area": areas[index % len(areas)].name,
+				"address": "SYNTHETIC DEMO DATA — fictional location; not a real camera or address.",
+				"latitude": latitude,
+				"longitude": longitude,
+				"location": point_feature_collection(latitude, longitude),
+				"description": f"Synthetic demonstration record in scenario {_SCENARIO}; safe to delete as a group.",
+				"is_demo_record": 1,
+				"demo_scenario": _SCENARIO,
+			}
+		)
 		camera.insert(ignore_permissions=True)
 		first_index = index
 		second_index = (index + 5) % len(_CAMERAS)
@@ -226,13 +231,15 @@ def create_demo_scenario() -> dict[str, int | str | bool]:
 				asset,
 				f"{_SCENARIO.lower()}_camera_{index + 1:02d}_photo_{order + 1}.png",
 			)
-			gallery.append({
-				"url": file_doc.file_url,
-				"caption": f"Synthetic illustrated view {order + 1}: {label}",
-				"description": "Bundled fictional illustration; not a photograph or real surveillance footage.",
-				"is_primary": order == 0,
-				"sort_order": order,
-			})
+			gallery.append(
+				{
+					"url": file_doc.file_url,
+					"caption": f"Synthetic illustrated view {order + 1}: {label}",
+					"description": "Bundled fictional illustration; not a photograph or real surveillance footage.",
+					"is_primary": order == 0,
+					"sort_order": order,
+				}
+			)
 		camera.camera_photos_json = json.dumps(gallery, ensure_ascii=False, separators=(",", ":"))
 		camera.save(ignore_permissions=True)
 		created_cameras.append(camera)
@@ -241,17 +248,19 @@ def create_demo_scenario() -> dict[str, int | str | bool]:
 	created_vehicles = []
 	for index, (type_index, name, number, has_primary_image) in enumerate(_VEHICLES):
 		vehicle_type = created_types[type_index]
-		vehicle = frappe.get_doc({
-			"doctype": "CAM Vehicle",
-			"naming_series": "CAM-VEH-.####",
-			"vehicle_name": name,
-			"vehicle_number": number,
-			"vehicle_type": vehicle_type.name,
-			"status": "Active",
-			"description": f"Synthetic map replay asset from scenario {_SCENARIO}; not a real vehicle.",
-			"is_demo_record": 1,
-			"demo_scenario": _SCENARIO,
-		})
+		vehicle = frappe.get_doc(
+			{
+				"doctype": "CAM Vehicle",
+				"naming_series": "CAM-VEH-.####",
+				"vehicle_name": name,
+				"vehicle_number": number,
+				"vehicle_type": vehicle_type.name,
+				"status": "Active",
+				"description": f"Synthetic map replay asset from scenario {_SCENARIO}; not a real vehicle.",
+				"is_demo_record": 1,
+				"demo_scenario": _SCENARIO,
+			}
+		)
 		vehicle.insert(ignore_permissions=True)
 		if has_primary_image:
 			image_name = _VEHICLE_TYPES[type_index][1]
@@ -271,24 +280,28 @@ def create_demo_scenario() -> dict[str, int | str | bool]:
 	for vehicle_index, vehicle in enumerate(created_vehicles):
 		for step in range(9):
 			event_index = vehicle_index * 9 + step
-			camera_index = (vehicle_index * 2 + step * (1 + vehicle_index % 3) + step // 3) % len(created_cameras)
+			camera_index = (vehicle_index * 2 + step * (1 + vehicle_index % 3) + step // 3) % len(
+				created_cameras
+			)
 			camera = created_cameras[camera_index]
-			event = frappe.get_doc({
-				"doctype": "Motion Event",
-				"naming_series": "MOT-.#####",
-				"camera": camera.name,
-				"motion_type": "Entry" if step % 2 == 0 else "Exit",
-				"detected_at": add_to_date(base_time, minutes=-(71 - event_index) * 11),
-				"vehicle": vehicle.name,
-				"importance": ("Low", "Medium", "High", "Critical")[event_index % 4],
-				"notes": (
-					f"SYNTHETIC DEMO EVENT {event_index + 1:03d} — generated for map filters and route playback; "
-					"not an incident."
-				),
-				"nearby_cameras": _nearby_camera_context(camera, created_cameras),
-				"is_demo_record": 1,
-				"demo_scenario": _SCENARIO,
-			})
+			event = frappe.get_doc(
+				{
+					"doctype": "Motion Event",
+					"naming_series": "MOT-.#####",
+					"camera": camera.name,
+					"motion_type": "Entry" if step % 2 == 0 else "Exit",
+					"detected_at": add_to_date(base_time, minutes=-(71 - event_index) * 11),
+					"vehicle": vehicle.name,
+					"importance": ("Low", "Medium", "High", "Critical")[event_index % 4],
+					"notes": (
+						f"SYNTHETIC DEMO EVENT {event_index + 1:03d} — generated for map filters and route playback; "
+						"not an incident."
+					),
+					"nearby_cameras": _nearby_camera_context(camera, created_cameras),
+					"is_demo_record": 1,
+					"demo_scenario": _SCENARIO,
+				}
+			)
 			event.insert(ignore_permissions=True)
 			event_count += 1
 	return {
@@ -307,7 +320,7 @@ def _delete_attached_files(doctype: str, docname: str) -> None:
 		"File",
 		filters={"attached_to_doctype": doctype, "attached_to_name": docname},
 		pluck="name",
-		limit_page_length=0,
+		limit=0,
 	):
 		frappe.delete_doc("File", file_name, ignore_permissions=True, force=True)
 
