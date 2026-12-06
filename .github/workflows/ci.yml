@@ -145,6 +145,22 @@ jobs:
 
       - name: Install MariaDB client and bench
         run: |
+          # `step` echoes a command's output and, on failure, re-emits its last 40 lines as an
+          # error annotation so failures are readable through the check-runs API.
+          cat > "$RUNNER_TEMP/step.sh" <<'SH'
+          step() {
+            local log rc=0
+            log=$(mktemp)
+            "$@" >"$log" 2>&1 || rc=$?
+            cat "$log"
+            if [ "$rc" -ne 0 ]; then
+              local tail
+              tail=$(tail -n 40 "$log" | cut -c1-300 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+              echo "::error title=Failed (exit $rc): $1 $2 $3 $4::${tail}"
+            fi
+            return "$rc"
+          }
+          SH
           sudo apt-get update
           sudo apt-get install -y mariadb-client jq
           printf "[client]\nskip-ssl\n" > ~/.my.cnf
@@ -154,34 +170,35 @@ jobs:
 
       - name: Build a v15 site with the v15 app and demo data
         run: |
-          bench init --frappe-branch version-15 --skip-redis-config-generation --skip-assets --python "$(which python3.11)" ~/bench15
+          source "$RUNNER_TEMP/step.sh"
+          step bench init --frappe-branch version-15 --skip-redis-config-generation --skip-assets --python "$(which python3.11)" ~/bench15
           git clone "$GITHUB_WORKSPACE" "$RUNNER_TEMP/app-v15"
           git -C "$RUNNER_TEMP/app-v15" checkout -B v15-baseline "$V15_BASELINE_REF"
           cd ~/bench15
-          bench get-app camera_archive_management "$RUNNER_TEMP/app-v15"
-          bench new-site --db-root-password root --admin-password admin v15site
-          bench --site v15site install-app camera_archive_management
-          bench --site v15site set-config -p camera_archive_allow_demo_data true
-          demo=$(bench --site v15site execute camera_archive_management.setup.demo_data.create_demo_scenario)
-          echo "$demo"
-          echo "$demo" | grep -q '"created": true' || { echo "::error title=Demo data::v15 demo scenario was not created: $demo"; exit 1; }
-          bench --site v15site backup --with-files
+          step bench get-app camera_archive_management "$RUNNER_TEMP/app-v15"
+          step bench new-site --db-root-password root --admin-password admin v15site
+          step bench --site v15site install-app camera_archive_management
+          step bench --site v15site set-config -p camera_archive_allow_demo_data true
+          step bench --site v15site execute camera_archive_management.setup.demo_data.create_demo_scenario | tee "$RUNNER_TEMP/demo.out"
+          grep -q '"created": true' "$RUNNER_TEMP/demo.out" || { echo "::error title=Demo data::v15 demo scenario was not created: $(tail -c 500 "$RUNNER_TEMP/demo.out")"; exit 1; }
+          step bench --site v15site backup --with-files
           echo "V15_VERSION=$(bench version | tr '\n' ' ')" >> "$GITHUB_ENV"
 
       - name: Restore the v15 backup into a v16 bench and migrate
         run: |
-          bench init --frappe-branch version-16 --skip-redis-config-generation --skip-assets --python "$(which python3.14)" ~/bench16
+          source "$RUNNER_TEMP/step.sh"
+          step bench init --frappe-branch version-16 --skip-redis-config-generation --skip-assets --python "$(which python3.14)" ~/bench16
           cd ~/bench16
-          bench get-app camera_archive_management "$GITHUB_WORKSPACE"
-          bench new-site --db-root-password root --admin-password admin v16site
+          step bench get-app camera_archive_management "$GITHUB_WORKSPACE"
+          step bench new-site --db-root-password root --admin-password admin v16site
           backups=~/bench15/sites/v15site/private/backups
           sql=$(ls -t "$backups"/*-database.sql.gz | head -1)
           pub=$(ls -t "$backups"/*-files.tar | grep -v private | head -1)
           priv=$(ls -t "$backups"/*-private-files.tar | head -1)
-          bench --site v16site restore "$sql" --with-public-files "$pub" --with-private-files "$priv" --db-root-password root
+          step bench --site v16site restore "$sql" --with-public-files "$pub" --with-private-files "$priv" --db-root-password root
           key=$(jq -r .encryption_key ~/bench15/sites/v15site/site_config.json)
-          bench --site v16site set-config encryption_key "$key"
-          bench --site v16site migrate
+          step bench --site v16site set-config encryption_key "$key"
+          step bench --site v16site migrate
           echo "V16_VERSION=$(bench version | tr '\n' ' ')" >> "$GITHUB_ENV"
 
       - name: Verify data and v16 schema after migrate
