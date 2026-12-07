@@ -226,6 +226,13 @@ jobs:
           step bench --site v15site set-config -p camera_archive_allow_demo_data True
           step bench --site v15site execute camera_archive_management.setup.demo_data.create_demo_scenario | tee "$RUNNER_TEMP/demo.out"
           grep -q '"created": true' "$RUNNER_TEMP/demo.out" || { echo "::error title=Demo data::v15 demo scenario was not created: $(tail -c 500 "$RUNNER_TEMP/demo.out")"; exit 1; }
+          # An encrypted Camera credential written on v15. After the upgrade the v16 site must still
+          # decrypt it, which only works if the v15 encryption_key is carried over (deployment guide §4).
+          db15=$(jq -r .db_name sites/v15site/site_config.json)
+          cam=$(mariadb --host 127.0.0.1 --port 3306 -u root -proot -N -B "$db15" -e "SELECT name FROM tabCamera ORDER BY name LIMIT 1")
+          [ -n "$cam" ] || { echo "::error title=Encrypted credential::no Camera on the v15 site"; exit 1; }
+          step bench --site v15site execute frappe.utils.password.set_encrypted_password --args "['Camera', '${cam}', 'ci-v15-credential', 'password']"
+          echo "CI_CRED_CAMERA=${cam}" >> "$GITHUB_ENV"
           step bench --site v15site backup --with-files
           echo "V15_VERSION=$(bench version | tr '\n' ' ')" >> "$GITHUB_ENV"
 
@@ -247,9 +254,19 @@ jobs:
           step bench --site v16site restore "$sql" --with-public-files "$pub" --with-private-files "$priv" --db-root-password root
           echo "::notice title=Backup archives::public=$(basename "$pub") members: $(tar tf "$pub" | head -3 | tr '\n' ' ') | private=$(basename "$priv") members: $(tar tf "$priv" | head -3 | tr '\n' ' ')"
           [ -n "$pub" ] && [ -n "$priv" ] || { echo "::error title=Backup archives::public or private files archive not found"; exit 1; }
-          key=$(jq -r .encryption_key ~/bench15/sites/v15site/site_config.json)
+          # v15 creates encryption_key lazily on the first encryption. Never copy a missing key: jq would
+          # print "null" and the v16 site would get an invalid key ("Encryption key is in invalid format!").
+          key=$(jq -r '.encryption_key // empty' ~/bench15/sites/v15site/site_config.json)
+          [ -n "$key" ] || { echo "::error title=encryption_key::the v15 site has no encryption_key although it stores an encrypted credential"; exit 1; }
           step bench --site v16site set-config encryption_key "$key"
           step bench --site v16site migrate
+          # The v15 credential must decrypt on v16 with the carried-over key.
+          if bench --site v16site execute frappe.utils.password.get_decrypted_password --args "['Camera', '${CI_CRED_CAMERA}', 'password']" 2>&1 | grep -qx 'ci-v15-credential'; then
+            echo "::notice title=Encrypted credential::Camera ${CI_CRED_CAMERA} password written on v15 decrypts on v16 after migrate"
+          else
+            echo "::error title=Encrypted credential::Camera ${CI_CRED_CAMERA} password written on v15 does not decrypt on v16"
+            exit 1
+          fi
           echo "V16_VERSION=$(bench version | tr '\n' ' ')" >> "$GITHUB_ENV"
 
       - name: Verify data and v16 schema after migrate
