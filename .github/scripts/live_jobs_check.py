@@ -29,6 +29,12 @@ AUTH = f"token {os.environ['LIVE_API_KEY']}:{os.environ['LIVE_API_SECRET']}"
 SCHEDULED_METHOD = "camera_archive_management.tasks.reconcile.requeue_pending_work"
 
 
+class HTTPStatusError(RuntimeError):
+	def __init__(self, status: int, message: str):
+		super().__init__(message)
+		self.status = status
+
+
 def annotate(level: str, title: str, message: str) -> None:
 	print(f"::{level} title={title}::{message.replace('%', '%25').replace(chr(10), '%0A')[:3500]}", flush=True)
 
@@ -48,7 +54,7 @@ def call(method: str, path: str, *, params=None, data=None, body=None, content_t
 		with urllib.request.urlopen(request, timeout=60) as response:
 			raw = response.read()
 	except urllib.error.HTTPError as exc:
-		raise RuntimeError(f"{method} {path} -> HTTP {exc.code}: {exc.read()[:600]!r}") from exc
+		raise HTTPStatusError(exc.code, f"{method} {path} -> HTTP {exc.code}: {exc.read()[:600]!r}") from exc
 	return json.loads(raw) if raw else {}
 
 
@@ -142,11 +148,6 @@ def check_import() -> bool:
 	with_centroid = sum(1 for row in boundaries if row.get("centroid_lat") and row.get("centroid_lon"))
 	with_parent = sum(1 for row in boundaries if row.get("parent_boundary"))
 
-	for row in sorted(boundaries, key=lambda r: not r.get("parent_boundary")):
-		call("DELETE", resource("Geo Boundary", row["name"]))
-	call("DELETE", resource("Geo Dataset", dataset["name"]))
-	call("DELETE", resource("File", file_doc["name"]))
-
 	ok = status == "Complete" and len(boundaries) == 2 and with_centroid == 2 and with_parent == 1
 	annotate(
 		"notice" if ok else "error",
@@ -154,7 +155,24 @@ def check_import() -> bool:
 		f"status={status} after {elapsed}s; boundaries={len(boundaries)} with_centroid={with_centroid} "
 		f"with_parent={with_parent}; error={error or '-'}",
 	)
+
+	# Children first. Frappe attaches the upload to the dataset on save and deletes a document's
+	# attachments with it, so the File row is usually gone by the time it is reached.
+	for row in sorted(boundaries, key=lambda r: not r.get("parent_boundary")):
+		call("DELETE", resource("Geo Boundary", row["name"]))
+	call("DELETE", resource("Geo Dataset", dataset["name"]))
+	delete_if_exists("File", file_doc["name"])
 	return ok
+
+
+def delete_if_exists(doctype: str, name: str) -> None:
+	try:
+		call("GET", resource(doctype, name))
+	except HTTPStatusError as exc:
+		if exc.status == 404:
+			return
+		raise
+	call("DELETE", resource(doctype, name))
 
 
 def check_scheduled_job() -> bool:
