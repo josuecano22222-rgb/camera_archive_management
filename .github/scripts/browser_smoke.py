@@ -169,7 +169,7 @@ def english_checks(page: Page) -> None:
 		"""() => {
 			const e = (frappe.boot.app_data || []).find(a => a.app_name === 'camera_archive_management');
 			return e ? {on_apps_screen: e.on_apps_screen, app_route: e.app_route, logo: e.app_logo_url,
-				title: e.app_title} : null;
+				title: e.app_title, dock: (e.dock || []).map(d => `${d.link_type}:${d.link_to}`)} : null;
 		}"""
 	)
 	if not entry or not entry.get("on_apps_screen"):
@@ -179,6 +179,8 @@ def english_checks(page: Page) -> None:
 		note("App switcher", f"{entry}; logo HTTP {logo.status if logo else 'n/a'}")
 		if not logo or logo.status != 200:
 			fail("App logo", f"logo did not load: {entry.get('logo')}")
+	if entry and "Sidebar:Camera Archive Management" not in (entry.get("dock") or []):
+		fail("App dock", f"shipped dock entry missing from boot app_data: {entry.get('dock')}")
 	navbar_logo = page.evaluate("() => (document.querySelector('.navbar-brand img') || {}).src || ''")
 	note("Navbar logo (DEFECT-07: must stay the site/framework logo)", navbar_logo or "(none)")
 
@@ -205,9 +207,9 @@ def english_checks(page: Page) -> None:
 
 	check_map(page, "/desk/camera/view/map", "03-camera-map")
 	check_map(page, "/desk/motion-event/view/map", "04-motion-event-map")
-	# Seeded Natural Earth boundaries carry geometry but no centroid_lat/centroid_lon, so the
-	# Geo Boundary list map has no point markers by design; only the map container is required.
-	check_map(page, "/desk/geo-boundary/view/map", "05-geo-boundary-map", min_markers=0)
+	# backfill_geo_boundary_centroids / GeoBoundary.validate give every seeded Natural Earth
+	# boundary an interior label point, so the Geo Boundary list map must show markers.
+	check_map(page, "/desk/geo-boundary/view/map", "05-geo-boundary-map")
 	check_map(page, "/desk/camera-archive-map", "06-camera-archive-map")
 
 	# Form -> Map switch exercises the lazy list.bundle.js path fixed in DEFECT-02.

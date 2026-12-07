@@ -13,7 +13,20 @@ concurrency:
 jobs:
   tests:
     runs-on: ubuntu-latest
-    name: Frappe v16 server tests
+    name: Frappe v16 server tests (${{ matrix.frappe-ref }}${{ matrix.companion && format(' + {0}', matrix.companion) || '' }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Moving v16 maintenance branch: catches regressions from new v16 point releases.
+          - frappe-ref: version-16
+          # Exact release this migration targets (pyproject.toml frappe-tested-version).
+          - frappe-ref: v16.62.2
+          # Coexistence with the optional Siraj-Research companion (separate repository).
+          - frappe-ref: version-16
+            companion: siraj_research
+            companion-repo: https://github.com/josuecano22222-rgb/Siraj-Research
+            companion-ref: main
     services:
       redis-cache:
         image: redis:alpine
@@ -26,7 +39,7 @@ jobs:
       mariadb:
         image: mariadb:11.8
         env:
-          MYSQL_ROOT_PASSWORD: root
+          MARIADB_ROOT_PASSWORD: root
         ports:
           - 3306:3306
         options: >-
@@ -58,7 +71,7 @@ jobs:
       - name: Initialize Frappe v16 Bench
         run: |
           pip install frappe-bench
-          bench init --frappe-branch version-16 --skip-redis-config-generation --skip-assets --python "$(which python)" ~/frappe-bench
+          bench init --frappe-branch "${{ matrix.frappe-ref }}" --skip-redis-config-generation --skip-assets --python "$(which python)" ~/frappe-bench
           mariadb --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL character_set_server = 'utf8mb4'"
           mariadb --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL collation_server = 'utf8mb4_unicode_ci'"
 
@@ -72,6 +85,35 @@ jobs:
           bench new-site --db-root-password root --admin-password admin test_site
           bench --site test_site install-app camera_archive_management
           bench build --app camera_archive_management
+          echo "::notice title=Bench versions (${{ matrix.frappe-ref }})::$(bench version | tr '\n' ' ')"
+
+      - name: Install companion app ${{ matrix.companion }}
+        if: matrix.companion
+        working-directory: /home/runner/frappe-bench
+        env:
+          CI: "Yes"
+        run: |
+          set -o pipefail
+          log="$RUNNER_TEMP/companion.log"
+          bench set-config -g redis_cache redis://127.0.0.1:13000
+          bench set-config -g redis_queue redis://127.0.0.1:11000
+          status=0
+          {
+            bench get-app --branch "${{ matrix.companion-ref }}" "${{ matrix.companion-repo }}" &&
+            bench --site test_site install-app "${{ matrix.companion }}" &&
+            bench --site test_site migrate &&
+            bench build --app "${{ matrix.companion }}"
+          } 2>&1 | tee "$log" || status=$?
+          sha=$(git -C "apps/${{ matrix.companion }}" rev-parse --short HEAD 2>/dev/null || echo unknown)
+          if [ "$status" -ne 0 ]; then
+            tail=$(tail -n 40 "$log" | cut -c1-300 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            echo "::error title=${{ matrix.companion }} ${sha} does not install on Frappe ${{ matrix.frappe-ref }}::${tail}"
+            exit "$status"
+          fi
+          # What this app actually sees of the companion's private tile API.
+          probe=$(bench --site test_site execute camera_archive_management.api.tiles.companion_status 2>&1 | tail -n 1)
+          echo "::notice title=${{ matrix.companion }} ${sha} installed alongside camera_archive_management::${probe}"
+          printf '%s' "$probe" | grep -q '"contract_ok": true' || { echo "::error title=${{ matrix.companion }} tile contract::${probe}"; exit 1; }
 
       - name: Run app tests
         working-directory: /home/runner/frappe-bench
@@ -92,9 +134,9 @@ jobs:
             echo "::error title=Test failure::${line}"
           done
           if [ "$status" -ne 0 ]; then exit "$status"; fi
-          # Guard against a green run that silently discovered nothing (expected: 177 tests).
-          if [ "$total" -lt 150 ]; then
-            echo "::error title=Too few tests::Expected at least 150 app tests, discovered ${total}"
+          # Guard against a green run that silently discovered nothing.
+          if [ "$total" -lt 190 ]; then
+            echo "::error title=Too few tests::Expected at least 190 app tests, discovered ${total}"
             exit 1
           fi
 
@@ -116,7 +158,7 @@ jobs:
       mariadb:
         image: mariadb:11.8
         env:
-          MYSQL_ROOT_PASSWORD: root
+          MARIADB_ROOT_PASSWORD: root
         ports:
           - 3306:3306
         options: >-
@@ -268,6 +310,11 @@ jobs:
           [ "$geo_perms" = "2" ] || failures=$((failures + 1))
           [ "$cards" = "5" ] || failures=$((failures + 1))
           [ "$patches_missing" = "0" ] || failures=$((failures + 1))
+          # backfill_geo_boundary_centroids must give every seeded boundary a map position.
+          if [ "${centroids%/*}" != "${centroids#*/}" ] || [ "${centroids#*/}" = "0" ]; then
+            echo "::error title=Geo Boundary centroids::expected every boundary to have a centroid, got ${centroids}"
+            failures=$((failures + 1))
+          fi
           exit $((failures > 0))
 
       - name: Build assets and serve the migrated v16 site
@@ -285,6 +332,46 @@ jobs:
             sleep 2
           done
           curl -fsS http://127.0.0.1:8000/api/method/ping
+
+      - name: Workers, scheduler and REST API on the live site
+        working-directory: /home/runner/bench16
+        run: |
+          source "$RUNNER_TEMP/step.sh"
+          nohup bench worker --queue short,default,long > "$RUNNER_TEMP/worker.log" 2>&1 &
+          step bench --site v16site enable-scheduler
+          nohup bench schedule > "$RUNNER_TEMP/schedule.log" 2>&1 &
+          sleep 15
+          doctor=$(bench doctor 2>&1 | tail -n 20)
+          echo "$doctor"
+          echo "::notice title=bench doctor::$(printf '%s' "$doctor" | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+          printf '%s' "$doctor" | grep -Eq "Workers online: [1-9]" || { echo "::error title=bench doctor::no RQ worker online"; exit 1; }
+          # Throwaway CI site: API keys for Administrator, masked in the log.
+          keys=$(bench --site v16site execute frappe.core.doctype.user.user.generate_keys --args '["Administrator"]' | tail -n 1)
+          LIVE_API_KEY=$(printf '%s' "$keys" | jq -r .api_key)
+          LIVE_API_SECRET=$(printf '%s' "$keys" | jq -r .api_secret)
+          echo "::add-mask::${LIVE_API_SECRET}"
+          export LIVE_API_KEY LIVE_API_SECRET
+          python3.14 "$GITHUB_WORKSPACE/.github/scripts/live_jobs_check.py"
+          # REST API: guests are refused, authenticated users get JSON.
+          base=http://127.0.0.1:8000
+          guest=$(curl -s -o /dev/null -w '%{http_code}' "$base/api/method/camera_archive_management.api.tiles.config")
+          curl -fsS -c "$RUNNER_TEMP/cookies" -X POST "$base/api/method/login" -d usr=Administrator -d pwd=admin > /dev/null
+          config=$(curl -fsS -b "$RUNNER_TEMP/cookies" "$base/api/method/camera_archive_management.api.tiles.config")
+          coords=$(curl -fsS -b "$RUNNER_TEMP/cookies" -G "$base/api/method/camera_archive_management.api.map.get_custom_map_coords" --data-urlencode doctype="Geo Boundary")
+          features=$(printf '%s' "$coords" | jq '.message.features | length')
+          truncated=$(printf '%s' "$coords" | jq '.message.truncated')
+          echo "::notice title=REST API::guest tiles.config HTTP ${guest}; tiles.config layers=$(printf '%s' "$config" | jq -c '[.message.layers[].id]') fetch_enabled=$(printf '%s' "$config" | jq '.message.fetch_enabled'); Geo Boundary map features=${features} truncated=${truncated}"
+          [ "$guest" = "403" ] || { echo "::error title=REST API::guest call returned HTTP ${guest}, expected 403"; exit 1; }
+          [ "$features" -ge 177 ] || { echo "::error title=REST API::Geo Boundary map returned ${features} features, expected >= 177"; exit 1; }
+          # Framework jobs enqueued by the scheduler may log their own tracebacks; only tracebacks
+          # that pass through this app fail the step, the rest are reported.
+          tb=$(grep -h -A25 Traceback "$RUNNER_TEMP/worker.log" "$RUNNER_TEMP/schedule.log" || true)
+          if [ -n "$tb" ]; then
+            level=warning
+            printf '%s' "$tb" | grep -q camera_archive_management && level=error
+            echo "::${level} title=Worker/scheduler traceback::$(printf '%s\n' "$tb" | tail -n 40 | cut -c1-300 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+            [ "$level" = "warning" ] || exit 1
+          fi
 
       - name: Browser smoke test (Chromium, en + ar)
         working-directory: /home/runner/bench16
@@ -311,5 +398,7 @@ jobs:
           path: |
             ${{ runner.temp }}/browser-smoke
             ${{ runner.temp }}/serve.log
+            ${{ runner.temp }}/worker.log
+            ${{ runner.temp }}/schedule.log
           if-no-files-found: ignore
 
