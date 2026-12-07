@@ -84,6 +84,10 @@ class TestShippedSidebar(IntegrationTestCase):
 		).insert(ignore_permissions=True)
 		self.addCleanup(frappe.delete_doc, "User", user.name, force=True, ignore_permissions=True)
 
+		# The desk resolves a sidebar for the session user, and the item check reads the session
+		# (`frappe.desk.utils.is_item_allowed` passes everything for a session Administrator), so
+		# the viewer has to be the session user here, as it is on a real boot.
+		frappe.set_user(email)
 		labels = _labels(self._resolve(email))
 		for visible in (
 			"Home",
