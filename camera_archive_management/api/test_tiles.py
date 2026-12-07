@@ -38,6 +38,10 @@ class _SirajCatalog:
 	def _settings():
 		return SimpleNamespace(allow_fetch=True, enable_standard=True, cache_days=90)
 
+	@staticmethod
+	def _resolve_url(spec, settings, variant, z):
+		return spec["url"]
+
 
 class TestTileEndpoints(IntegrationTestCase):
 	def setUp(self):
@@ -147,3 +151,117 @@ class TestTileEndpoints(IntegrationTestCase):
 		self.assertEqual(response.headers["Retry-After"], str(tiles._BREAKER_SECONDS))
 		self.assertEqual(response.mimetype, "application/json")
 		self.assertEqual(json.loads(response.get_data(as_text=True))["error"], "tile_unavailable")
+
+
+class TestSirajCompanionFallback(IntegrationTestCase):
+	"""The map must keep working when Siraj-Research is absent, broken, or changes its private API."""
+
+	def setUp(self):
+		super().setUp()
+		self.original_user = frappe.session.user
+		frappe.set_user("Administrator")
+		self.addCleanup(frappe.set_user, self.original_user)
+		self.temp_dir = tempfile.TemporaryDirectory(prefix="cam-tile-fallback-test-")
+		self.addCleanup(self.temp_dir.cleanup)
+		previous = dict(tiles._LAST_FAILURE_LOG)
+		self.addCleanup(lambda: (tiles._LAST_FAILURE_LOG.clear(), tiles._LAST_FAILURE_LOG.update(previous)))
+		tiles._LAST_FAILURE_LOG.clear()
+		self.logger = Mock()
+		logger_patch = patch.object(tiles.frappe, "logger", return_value=self.logger)
+		logger_patch.start()
+		self.addCleanup(logger_patch.stop)
+
+	def _resolve(self, *, raises=None, returns=None):
+		"""Run only the real _siraj_module() against a fake import, so Frappe's own imports are untouched."""
+		with patch.object(tiles.importlib, "import_module", side_effect=raises, return_value=returns):
+			return tiles._siraj_module()
+
+	def test_absent_companion_is_silent_and_disables_remote_layers(self):
+		module = self._resolve(
+			raises=ModuleNotFoundError("No module named 'siraj_research'", name="siraj_research")
+		)
+		self.assertIsNone(module)
+		with (
+			patch.object(tiles, "_siraj_module", return_value=module),
+			patch.object(tiles, "_cam_settings", return_value=None),
+		):
+			result = tiles.config()
+		self.assertEqual(result["layers"], [])
+		self.assertFalse(result["fetch_enabled"])
+		self.logger.error.assert_not_called()
+
+	def test_incompatible_companion_import_degrades_and_is_logged(self):
+		for exc in (
+			ImportError("cannot import name 'removed_api' from 'frappe.utils'"),
+			ModuleNotFoundError("No module named 'some_dependency'", name="some_dependency"),
+		):
+			with self.subTest(exc=type(exc).__name__):
+				tiles._LAST_FAILURE_LOG.clear()
+				self.assertIsNone(self._resolve(raises=exc))
+		self.assertEqual(self.logger.error.call_count, 2)
+
+	def test_missing_private_contract_attribute_is_treated_as_absent(self):
+		for missing in tiles._SIRAJ_CONTRACT:
+			module = SimpleNamespace(
+				**{name: getattr(_SirajCatalog, name) for name in tiles._SIRAJ_CONTRACT if name != missing}
+			)
+			with self.subTest(missing=missing):
+				tiles._LAST_FAILURE_LOG.clear()
+				self.assertIsNone(self._resolve(returns=module))
+				self.assertIn(missing, self.logger.error.call_args.args[-1])
+		self.assertIs(self._resolve(returns=_SirajCatalog), _SirajCatalog)
+
+	def test_settings_failure_serves_cache_only(self):
+		class BrokenSettings(_SirajCatalog):
+			@staticmethod
+			def _settings():
+				raise frappe.DoesNotExistError("Geo Settings")
+
+		self.assertIs(self._resolve(returns=BrokenSettings), BrokenSettings)
+		with (
+			patch.object(frappe, "get_site_path", return_value=self.temp_dir.name),
+			patch.object(tiles, "_siraj_module", return_value=BrokenSettings),
+		):
+			self.assertIsNone(tiles._siraj_settings(BrokenSettings))
+			response = tiles.tile("standard", "base", "9", "305", "208")
+		self.assertEqual(response.status_code, 404)
+		self.assertEqual(json.loads(response.get_data(as_text=True))["error"], "tile_missing")
+
+	def test_layer_missing_from_catalog_is_skipped_not_a_server_error(self):
+		settings = SimpleNamespace(allow_fetch=True, enable_standard=True, enable_hybrid=True, cache_days=90)
+		with (
+			patch.object(frappe, "get_site_path", return_value=self.temp_dir.name),
+			patch.object(tiles, "_siraj_module", return_value=_SirajCatalog),
+			patch.object(tiles, "_siraj_settings", return_value=settings),
+			patch.object(tiles, "_cam_settings", return_value=None),
+		):
+			result = tiles.config()
+			response = tiles.tile("hybrid", "overlay", "9", "305", "208")
+			tiles.refresh_stale_tile("hybrid", "overlay", 9, 305, 208)
+		self.assertEqual([layer["id"] for layer in result["layers"]], ["standard"])
+		self.assertEqual(response.status_code, 404)
+
+	def test_companion_status_reports_names_only(self):
+		with (
+			patch.object(
+				tiles.frappe, "get_installed_apps", return_value=["frappe", "camera_archive_management"]
+			),
+			patch.object(
+				tiles.importlib,
+				"import_module",
+				side_effect=ModuleNotFoundError("No module named 'siraj_research'", name="siraj_research"),
+			),
+		):
+			absent = tiles.companion_status()
+		self.assertEqual(
+			(absent["installed"], absent["importable"], absent["contract_ok"]), (False, False, False)
+		)
+		with (
+			patch.object(tiles.frappe, "get_installed_apps", return_value=["frappe", "siraj_research"]),
+			patch.object(tiles.importlib, "import_module", return_value=_SirajCatalog),
+		):
+			present = tiles.companion_status()
+		self.assertTrue(present["contract_ok"])
+		self.assertTrue(present["settings_ok"])
+		self.assertEqual(present["layers"], ["standard"])
+		self.assertNotIn("allow_fetch", json.dumps(present))
