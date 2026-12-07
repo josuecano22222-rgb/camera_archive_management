@@ -346,9 +346,32 @@ jobs:
           echo "::notice title=bench doctor::$(printf '%s' "$doctor" | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
           printf '%s' "$doctor" | grep -Eq "Workers online: [1-9]" || { echo "::error title=bench doctor::no RQ worker online"; exit 1; }
           # Throwaway CI site: API keys for Administrator, masked in the log.
-          keys=$(bench --site v16site execute frappe.core.doctype.user.user.generate_keys --args '["Administrator"]' | tail -n 1)
-          LIVE_API_KEY=$(printf '%s' "$keys" | jq -r .api_key)
-          LIVE_API_SECRET=$(printf '%s' "$keys" | jq -r .api_secret)
+          # `bench execute` prints the return value as JSON, but bench/Frappe may print other lines
+          # around it, so pick the line that is the key dict instead of relying on its position.
+          bench --site v16site execute frappe.core.doctype.user.user.generate_keys --args '["Administrator"]' > "$RUNNER_TEMP/keys.out"
+          python3.14 - "$RUNNER_TEMP/keys.out" "$RUNNER_TEMP/keys.env" <<'PY'
+          import json, sys
+          found, other = None, []
+          for line in open(sys.argv[1], encoding="utf-8", errors="replace").read().splitlines():
+              try:
+                  value = json.loads(line)
+              except ValueError:
+                  value = None
+              if isinstance(value, dict) and value.get("api_key") and value.get("api_secret"):
+                  found = value
+              elif line.strip():
+                  other.append(line[:200])
+          if other:
+              print("::warning title=bench execute generate_keys::extra output: " + " | ".join(other[-10:]))
+          if not found:
+              print("::error title=bench execute generate_keys::no api_key/api_secret JSON line in the output")
+              sys.exit(1)
+          with open(sys.argv[2], "w", encoding="utf-8") as fh:
+              fh.write(f"{found['api_key']}\n{found['api_secret']}\n")
+          PY
+          LIVE_API_KEY=$(sed -n 1p "$RUNNER_TEMP/keys.env")
+          LIVE_API_SECRET=$(sed -n 2p "$RUNNER_TEMP/keys.env")
+          rm -f "$RUNNER_TEMP/keys.out" "$RUNNER_TEMP/keys.env"
           echo "::add-mask::${LIVE_API_SECRET}"
           export LIVE_API_KEY LIVE_API_SECRET
           python3.14 "$GITHUB_WORKSPACE/.github/scripts/live_jobs_check.py"
