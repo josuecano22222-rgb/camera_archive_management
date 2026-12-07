@@ -4,7 +4,7 @@ authors = [
     { name = "Camera Archive Management", email = "josuecano22222@gmail.com" }
 ]
 description = "Camera inventory, motion events, vehicle registers, and offline-capable geographic tools for Frappe."
-requires-python = ">=3.10"
+requires-python = ">=3.14"
 readme = "README.md"
 dynamic = ["version"]
 
@@ -22,10 +22,11 @@ build-backend = "flit_core.buildapi"
 # package_name = "~=1.1.0"
 
 # Frappe is provided by Bench and must not be re-resolved as a PyPI dependency:
-# the v15 checkout includes URL dependencies that uv cannot resolve transitively.
+# the v16 checkout includes URL dependencies that uv cannot resolve transitively.
 [tool.camera_archive_management]
-frappe-version = ">=15,<16"
-frappe-branch = "version-15"
+frappe-version = ">=16,<17"
+frappe-branch = "version-16"
+frappe-tested-version = "16.62.2"
 
 # These apt dependencies will be installed from Ubuntu repositories when you host your app on Frappe Cloud
 [deploy.dependencies.apt]
@@ -33,7 +34,7 @@ packages = []
 
 [tool.ruff]
 line-length = 110
-target-version = "py310"
+target-version = "py314"
 
 [tool.ruff.lint]
 select = [

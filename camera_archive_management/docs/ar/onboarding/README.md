@@ -4,7 +4,7 @@
 
 ## إظهار قائمة التهيئة
 
-يخفي Frappe v15 التهيئة عندما يكون الإعداد العام **Enable Onboarding** معطلاً. على System Manager فتح **System Settings** وتفعيل **Enable Onboarding** ثم الحفظ. يتعمد التطبيق عدم تغيير الإعداد العام عند التثبيت، لأن ذلك قد يُظهر مسارات تهيئة تابعة لتطبيقات أخرى أيضاً. أعد تحميل Desk وافتح `/app/camera-archive-management`.
+يخفي Frappe v16 التهيئة عندما يكون الإعداد العام **Enable Onboarding** معطلاً. على System Manager فتح **System Settings** وتفعيل **Enable Onboarding** ثم الحفظ. يتعمد التطبيق عدم تغيير الإعداد العام عند التثبيت، لأن ذلك قد يُظهر مسارات تهيئة تابعة لتطبيقات أخرى أيضاً. أعد تحميل Desk وافتح `/desk/camera-archive-management`.
 
 تظهر القائمة إلى System Manager وCAM Operator وCAM Archive Manager وCAM Geo Administrator. ويمكن لأدوار CAM Viewer وCAM Analyst للقراءة فقط استخدام مساحة العمل والبطاقات والمخططات والتقارير، لكن قائمة التهيئة كثيفة الإنشاء لا تعرض لهما. بعض الخطوات اختيارية لأن الصلاحيات موزعة عمداً بين المجال الجغرافي والتشغيلي. لا تمنح قائمة التهيئة صلاحيات. اطلب من System Manager إسناد الحد الأدنى من أدوار CAM اللازمة قبل البدء:
 
@@ -39,31 +39,28 @@
 
 ## أوامر تحديث وتحقق آمنة
 
-من مجلد Bench، حدّث فرع التطبيق الذي يتضمن هذه التغييرات، وأعد بناء الأصول، ونفذ الترحيل على موقع `frappe.com` وامسح ذاكرته المؤقتة. لا تنفذ ترحيلاً على موقع إنتاج دون النسخة الاحتياطية المعتادة وإجراء اعتماد التغيير.
+تتبع التحديثات الفرع `main` (وسوم الإصدارات `v2.x.y`). الإجراء الكامل، بما فيه شجرة العمل غير النظيفة والانتقال من الفرع التجريبي والتراجع، موجود في [docs/upgrading.md](../../../../docs/upgrading.md) (بالإنجليزية). باختصار، من مجلد Bench، بشجرة تطبيق نظيفة وبعد أخذ نسخة احتياطية:
 
 ```bash
-# من مجلد Bench. راجع git status --short أولاً واحفظ أي تغييرات محلية.
+cd ~/frappe-bench
+SITE=<your-site>
 APP=apps/camera_archive_management
-BRANCH=arena/8970c81a-camera-archive-management
-git -C "$APP" status --short
-git -C "$APP" fetch origin "$BRANCH"
-if git -C "$APP" show-ref --verify --quiet "refs/heads/$BRANCH"; then
-  git -C "$APP" switch "$BRANCH"
-else
-  git -C "$APP" switch --track -c "$BRANCH" "origin/$BRANCH"
-fi
-git -C "$APP" pull --ff-only origin "$BRANCH"
+REMOTE=$(git -C "$APP" remote | head -1)      # bench get-app يسميه upstream
+bench --site "$SITE" backup --with-files
+git -C "$APP" status --short                  # يجب أن يكون فارغاً؛ وإلا راجع upgrading.md §6
+git -C "$APP" fetch "$REMOTE" main --tags
+git -C "$APP" switch main 2>/dev/null || git -C "$APP" switch -c main --track "$REMOTE/main"
+git -C "$APP" merge --ff-only "$REMOTE/main"
+bench --site "$SITE" migrate
 bench build --app camera_archive_management
-bench --site frappe.com migrate
-bench --site frappe.com clear-cache
+bench --site "$SITE" clear-cache
 ```
 
-إذا لم يكن التطبيق مثبتاً إلا على موقع جديد، ثبّته قبل الترحيل (لا تكرر ذلك على موقع مثبت مسبقاً):
+على موقع جديد فقط، ثبّت التطبيق بدلاً من ذلك (لا تكرر `install-app` على موقع مثبت مسبقاً):
 
 ```bash
-bench --site frappe.com install-app camera_archive_management
-bench build --app camera_archive_management
-bench --site frappe.com migrate
+bench get-app --branch main https://github.com/josuecano22222-rgb/camera_archive_management
+bench --site "$SITE" install-app camera_archive_management
 ```
 
 للتحقق من ملفات JSON ومراجع مساحة العمل الثابتة دون موقع حي، شغّل الاختبارات من جذر المستودع:

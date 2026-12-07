@@ -3,15 +3,20 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import frappe
+from frappe import _
 
 from camera_archive_management.geo.coordinates import validate_pair
 from camera_archive_management.utils.files import is_safe_frappe_file_url
 
 MAX_CAMERAS = 500
 MAX_EVENTS = 2000
+# Upper bound for one list-view MapView request. The adapters fetch through this endpoint instead
+# of the paged list data, so the cap is independent of the list page size; crossing it is
+# reported to the client (``truncated``) rather than silently dropping records.
+MAX_MAP_FEATURES = 5000
 CORE_COUNTRY_DATASET_ID = "natural-earth-admin0-110m"
 MAX_CORE_COUNTRY_BOUNDARIES = 200
 
@@ -20,7 +25,7 @@ MAX_CORE_COUNTRY_BOUNDARIES = 200
 def get_core_country_boundaries() -> dict:
 	"""Return the bundled public-domain generalized country outlines for map context."""
 	if frappe.session.user == "Guest" or not frappe.has_permission("Camera", "read"):
-		frappe.throw("Sign in with Camera read permission to use the map.", frappe.PermissionError)
+		frappe.throw(_("Sign in with Camera read permission to use the map."), frappe.PermissionError)
 	dataset = frappe.db.get_value("Geo Dataset", {"dataset_id": CORE_COUNTRY_DATASET_ID}, "name")
 	if not dataset:
 		return {"type": "FeatureCollection", "features": []}
@@ -30,17 +35,23 @@ def get_core_country_boundaries() -> dict:
 		filters={"dataset": dataset},
 		fields=["name", "boundary_code", "label"],
 		order_by="label asc, name asc",
-		limit_page_length=MAX_CORE_COUNTRY_BOUNDARIES,
+		limit=MAX_CORE_COUNTRY_BOUNDARIES,
 	)
 	if len(rows) >= MAX_CORE_COUNTRY_BOUNDARIES:
-		frappe.throw("Bundled country boundary count exceeded its safe map payload limit.", frappe.ValidationError)
-	geometries = frappe.get_all(
-		"Geo Boundary Geometry",
-		filters={"parent": ["in", [row.name for row in rows]], "geometry_role": "Resolution"},
-		fields=["parent", "geojson"],
-		order_by="parent asc, idx asc",
-		limit_page_length=MAX_CORE_COUNTRY_BOUNDARIES,
-	) if rows else []
+		frappe.throw(
+			_("Bundled country boundary count exceeded its safe map payload limit."), frappe.ValidationError
+		)
+	geometries = (
+		frappe.get_all(
+			"Geo Boundary Geometry",
+			filters={"parent": ["in", [row.name for row in rows]], "geometry_role": "Resolution"},
+			fields=["parent", "geojson"],
+			order_by="parent asc, idx asc",
+			limit=MAX_CORE_COUNTRY_BOUNDARIES,
+		)
+		if rows
+		else []
+	)
 	geometry_by_boundary = {}
 	for row in geometries:
 		geometry_by_boundary.setdefault(row.parent, json.loads(row.geojson))
@@ -58,8 +69,20 @@ def get_core_country_boundaries() -> dict:
 	}
 
 
-@frappe.whitelist()
-def get_custom_map_coords(doctype: str, filters=None, type=None) -> dict:
+def has_app_permission() -> bool:
+	"""Return True if the active session may open Camera Archive Management from /desk."""
+	if not frappe.session.user or frappe.session.user == "Guest":
+		return False
+	return any(
+		bool(frappe.has_permission(doctype, "read", throw=False))
+		for doctype in ("Camera", "Motion Event", "CAM Vehicle", "Geo Dataset")
+	)
+
+
+@frappe.whitelist(methods=["GET", "POST"])
+def get_custom_map_coords(
+	doctype: str, filters: str | dict | list | None = None, type: str | None = None
+) -> dict:
 	"""Return permission-filtered point markers for DocTypes with nonstandard coordinate fields."""
 	coordinate_fields = {
 		"Geo Boundary": ("centroid_lat", "centroid_lon"),
@@ -67,36 +90,67 @@ def get_custom_map_coords(doctype: str, filters=None, type=None) -> dict:
 		"Camera": ("latitude", "longitude"),
 	}
 	if not isinstance(doctype, str) or doctype not in coordinate_fields:
-		frappe.throw("Map coordinates are not available for this DocType.", frappe.ValidationError)
+		frappe.throw(_("Map coordinates are not available for this DocType."), frappe.ValidationError)
 	if not frappe.has_permission(doctype, "read"):
-		frappe.throw("You do not have permission to read this DocType.", frappe.PermissionError)
+		frappe.throw(_("You do not have permission to read this DocType."), frappe.PermissionError)
 
 	if isinstance(filters, str):
 		filters = frappe.parse_json(filters)
 	if filters is not None and not isinstance(filters, (list, dict)):
-		frappe.throw("Map filters must be a list or object.", frappe.ValidationError)
+		frappe.throw(_("Map filters must be a list or object."), frappe.ValidationError)
 
 	latitude_field, longitude_field = coordinate_fields[doctype]
 	fields = ["name", latitude_field, longitude_field]
 	if doctype == "Camera":
-		fields.extend([
-			"camera_name", "status", "camera_type", "importance", "area", "serial_number", "camera_number",
-			"installation_date", "address", "ip_address", "port", "geo_admin_area", "geo_boundary", "field_of_view", "description",
-			"lookup_source", "lookup_confidence", "lookup_ambiguous", "lookup_resolved_at",
-			"camera_photos_json", "primary_image", "is_demo_record",
-		])
+		fields.extend(
+			[
+				"camera_name",
+				"status",
+				"camera_type",
+				"importance",
+				"area",
+				"serial_number",
+				"camera_number",
+				"installation_date",
+				"address",
+				"ip_address",
+				"port",
+				"geo_admin_area",
+				"geo_boundary",
+				"field_of_view",
+				"description",
+				"lookup_source",
+				"lookup_confidence",
+				"lookup_ambiguous",
+				"lookup_resolved_at",
+				"camera_photos_json",
+				"primary_image",
+				"is_demo_record",
+			]
+		)
 	elif doctype == "Motion Event":
-		fields.extend([
-			"camera", "camera_name_snapshot", "camera_type_snapshot", "camera_area_snapshot",
-			"motion_type", "detected_at", "vehicle", "is_demo_record",
-		])
+		fields.extend(
+			[
+				"camera",
+				"camera_name_snapshot",
+				"camera_type_snapshot",
+				"camera_area_snapshot",
+				"motion_type",
+				"detected_at",
+				"vehicle",
+				"is_demo_record",
+			]
+		)
 	rows = frappe.get_list(
 		doctype,
 		filters=filters or [],
 		fields=fields,
 		order_by="name asc",
-		limit_page_length=5000,
+		limit=MAX_MAP_FEATURES + 1,
 	)
+	truncated = len(rows) > MAX_MAP_FEATURES
+	rows = rows[:MAX_MAP_FEATURES]
+	skipped = 0
 	gallery_by_camera = {row.name: _camera_gallery(row) for row in rows} if doctype == "Camera" else {}
 	vehicles_by_name = {}
 	vehicle_type_images = {}
@@ -107,20 +161,25 @@ def get_custom_map_coords(doctype: str, filters=None, type=None) -> dict:
 			count_rows = frappe.get_list(
 				"Motion Event",
 				filters={"vehicle": ["in", vehicle_names]},
-				fields=["vehicle", "count(name) as total"],
+				fields=["vehicle", {"COUNT": "name", "as": "total"}],
 				group_by="vehicle",
-				limit_page_length=5000,
+				order_by="vehicle asc",
+				limit=5000,
 			)
 			vehicle_movement_totals = {row.vehicle: _safe_map_count(row.total) for row in count_rows}
 	if doctype == "Motion Event" and frappe.has_permission("CAM Vehicle", "read"):
 		vehicle_names = sorted({row.get("vehicle") for row in rows if row.get("vehicle")})
-		vehicle_rows = frappe.get_list(
-			"CAM Vehicle",
-			filters={"name": ["in", vehicle_names]},
-			fields=["name", "vehicle_name", "vehicle_type", "vehicle_number", "vehicle_image", "status"],
-			order_by="vehicle_name asc, name asc",
-			limit_page_length=5000,
-		) if vehicle_names else []
+		vehicle_rows = (
+			frappe.get_list(
+				"CAM Vehicle",
+				filters={"name": ["in", vehicle_names]},
+				fields=["name", "vehicle_name", "vehicle_type", "vehicle_number", "vehicle_image", "status"],
+				order_by="vehicle_name asc, name asc",
+				limit=5000,
+			)
+			if vehicle_names
+			else []
+		)
 		vehicles_by_name = {vehicle.name: vehicle for vehicle in vehicle_rows}
 		vehicle_types = sorted({row.vehicle_type for row in vehicle_rows if row.vehicle_type})
 		if vehicle_types and frappe.has_permission("Vehicle Type", "read"):
@@ -128,14 +187,11 @@ def get_custom_map_coords(doctype: str, filters=None, type=None) -> dict:
 				"Vehicle Type",
 				filters={"name": ["in", vehicle_types]},
 				fields=["name", "vehicle_type_image"],
-				limit_page_length=500,
+				order_by="name asc",
+				limit=500,
 			)
 			vehicle_type_images = {row.name: row.vehicle_type_image for row in type_rows}
-	all_urls = {
-		photo["url"]
-		for photos in gallery_by_camera.values()
-		for photo in photos
-	}
+	all_urls = {photo["url"] for photos in gallery_by_camera.values() for photo in photos}
 	for vehicle in vehicles_by_name.values():
 		if vehicle.vehicle_image:
 			all_urls.add(vehicle.vehicle_image)
@@ -147,80 +203,99 @@ def get_custom_map_coords(doctype: str, filters=None, type=None) -> dict:
 		try:
 			latitude, longitude = validate_pair(row.get(latitude_field), row.get(longitude_field))
 		except ValueError:
+			skipped += 1
 			continue
 		if latitude is None or longitude is None:
+			skipped += 1
 			continue
 		properties = {"name": row.name}
 		if doctype == "Camera":
 			photos = []
 			for photo in gallery_by_camera.get(row.name, []):
 				url = _clean_image_url(photo["url"], file_map)
-				photos.append({
-					"url": url,
-					"caption": photo.get("caption") or "",
-					"description": photo.get("description") or "",
-					"primary": bool(photo.get("is_primary")),
-					"unavailable": not bool(url),
-				})
-			properties.update({
-				"label": row.camera_name or row.name,
-				"status": row.status or "",
-				"is_demo_record": bool(row.is_demo_record),
-				"camera_type": row.camera_type or "",
-				"importance": row.importance or "",
-				"area": row.area or "",
-				"serial_number": row.serial_number or "",
-				"camera_number": row.camera_number or "",
-				"installation_date": str(row.installation_date) if row.installation_date else "",
-				"address": row.address or "",
-				"ip_address": row.ip_address or "",
-				"port": row.port or "",
-				"latitude": str(latitude),
-				"longitude": str(longitude),
-				"geo_admin_area": row.geo_admin_area or "",
-				"geo_boundary": row.geo_boundary or "",
-				"field_of_view": row.field_of_view or "",
-				"description": row.description or "",
-				"lookup_source": row.lookup_source or "",
-				"lookup_confidence": row.lookup_confidence,
-				"lookup_ambiguous": bool(row.lookup_ambiguous),
-				"lookup_resolved_at": str(row.lookup_resolved_at) if row.lookup_resolved_at else "",
-				"photos": photos,
-			})
+				photos.append(
+					{
+						"url": url,
+						"caption": photo.get("caption") or "",
+						"description": photo.get("description") or "",
+						"primary": bool(photo.get("is_primary")),
+						"unavailable": not bool(url),
+					}
+				)
+			properties.update(
+				{
+					"label": row.camera_name or row.name,
+					"status": row.status or "",
+					"is_demo_record": bool(row.is_demo_record),
+					"camera_type": row.camera_type or "",
+					"importance": row.importance or "",
+					"area": row.area or "",
+					"serial_number": row.serial_number or "",
+					"camera_number": row.camera_number or "",
+					"installation_date": str(row.installation_date) if row.installation_date else "",
+					"address": row.address or "",
+					"ip_address": row.ip_address or "",
+					"port": row.port or "",
+					"latitude": str(latitude),
+					"longitude": str(longitude),
+					"geo_admin_area": row.geo_admin_area or "",
+					"geo_boundary": row.geo_boundary or "",
+					"field_of_view": row.field_of_view or "",
+					"description": row.description or "",
+					"lookup_source": row.lookup_source or "",
+					"lookup_confidence": row.lookup_confidence,
+					"lookup_ambiguous": bool(row.lookup_ambiguous),
+					"lookup_resolved_at": str(row.lookup_resolved_at) if row.lookup_resolved_at else "",
+					"photos": photos,
+				}
+			)
 		elif doctype == "Motion Event":
 			vehicle = vehicles_by_name.get(row.get("vehicle"))
 			vehicle_image = _clean_image_url(vehicle.vehicle_image, file_map) if vehicle else None
-			vehicle_type_image = _clean_image_url(
-				vehicle_type_images.get(vehicle.vehicle_type), file_map
-			) if vehicle else None
-			properties.update({
-				"camera": row.get("camera") or "",
-				"camera_name": row.get("camera_name_snapshot") or row.get("camera") or "",
-				"camera_type": row.get("camera_type_snapshot") or "",
-				"camera_area": row.get("camera_area_snapshot") or "",
-				"motion_type": row.get("motion_type") or "",
-				"detected_at": str(row.get("detected_at") or ""),
-				"vehicle": row.get("vehicle") or "",
-				"vehicle_name": vehicle.vehicle_name if vehicle else (row.get("vehicle") or ""),
-				"vehicle_type": vehicle.vehicle_type if vehicle else "",
-				"vehicle_number": vehicle.vehicle_number if vehicle else "",
-				"vehicle_status": vehicle.status if vehicle else "",
-				"vehicle_image": vehicle_image or vehicle_type_image,
-				"vehicle_image_source": "vehicle" if vehicle_image else ("type" if vehicle_type_image else "fallback"),
-				"vehicle_movement_count": vehicle_movement_totals.get(row.get("vehicle"), 0),
-				"is_demo_record": bool(row.get("is_demo_record")),
-				"latitude": str(latitude),
-				"longitude": str(longitude),
-			})
-		features.append({
-			"type": "Feature",
-			"properties": properties,
-			"geometry": {
-				"type": "Point",
-				"coordinates": [float(longitude), float(latitude)],
-			},
-		})
-	return {"type": "FeatureCollection", "features": features}
+			vehicle_type_image = (
+				_clean_image_url(vehicle_type_images.get(vehicle.vehicle_type), file_map) if vehicle else None
+			)
+			properties.update(
+				{
+					"camera": row.get("camera") or "",
+					"camera_name": row.get("camera_name_snapshot") or row.get("camera") or "",
+					"camera_type": row.get("camera_type_snapshot") or "",
+					"camera_area": row.get("camera_area_snapshot") or "",
+					"motion_type": row.get("motion_type") or "",
+					"detected_at": str(row.get("detected_at") or ""),
+					"vehicle": row.get("vehicle") or "",
+					"vehicle_name": vehicle.vehicle_name if vehicle else (row.get("vehicle") or ""),
+					"vehicle_type": vehicle.vehicle_type if vehicle else "",
+					"vehicle_number": vehicle.vehicle_number if vehicle else "",
+					"vehicle_status": vehicle.status if vehicle else "",
+					"vehicle_image": vehicle_image or vehicle_type_image,
+					"vehicle_image_source": "vehicle"
+					if vehicle_image
+					else ("type" if vehicle_type_image else "fallback"),
+					"vehicle_movement_count": vehicle_movement_totals.get(row.get("vehicle"), 0),
+					"is_demo_record": bool(row.get("is_demo_record")),
+					"latitude": str(latitude),
+					"longitude": str(longitude),
+				}
+			)
+		features.append(
+			{
+				"type": "Feature",
+				"properties": properties,
+				"geometry": {
+					"type": "Point",
+					"coordinates": [float(longitude), float(latitude)],
+				},
+			}
+		)
+	return {
+		"type": "FeatureCollection",
+		"features": features,
+		# GeoJSON foreign members: Leaflet ignores them; the list adapters show a notice.
+		"truncated": truncated,
+		"limit": MAX_MAP_FEATURES,
+		"skipped": skipped,
+	}
 
 
 def _safe_map_count(value) -> int:
@@ -258,15 +333,16 @@ def _camera_gallery(row) -> list[dict]:
 		photos = []
 
 	valid = [
-		photo
-		for photo in photos
-		if isinstance(photo, dict)
-		and is_safe_frappe_file_url(photo.get("url"))
+		photo for photo in photos if isinstance(photo, dict) and is_safe_frappe_file_url(photo.get("url"))
 	]
-	if row.primary_image and is_safe_frappe_file_url(row.primary_image) and not any(
-		photo["url"] == row.primary_image for photo in valid
+	if (
+		row.primary_image
+		and is_safe_frappe_file_url(row.primary_image)
+		and not any(photo["url"] == row.primary_image for photo in valid)
 	):
-		valid.append({"url": row.primary_image, "caption": "", "description": "", "is_primary": True, "sort_order": -1})
+		valid.append(
+			{"url": row.primary_image, "caption": "", "description": "", "is_primary": True, "sort_order": -1}
+		)
 	return sorted(valid, key=_camera_photo_sort_key)
 
 
@@ -282,7 +358,7 @@ def _load_file_map(urls: set[str]) -> dict[str, list]:
 			filters={"file_url": ["in", ordered_urls[offset : offset + 500]]},
 			fields=["name", "file_url", "is_private"],
 			order_by="file_url asc, name asc",
-			limit_page_length=0,
+			limit=0,
 		)
 		for row in rows:
 			result.setdefault(row.file_url, []).append(row)
@@ -291,7 +367,7 @@ def _load_file_map(urls: set[str]) -> dict[str, list]:
 
 def _parse_map_datetime(value: str, *, end_of_day: bool = False) -> datetime:
 	if not isinstance(value, str) or not value or len(value) > 64:
-		frappe.throw("Map dates must be ISO date or datetime values.", frappe.ValidationError)
+		frappe.throw(_("Map dates must be ISO date or datetime values."), frappe.ValidationError)
 	try:
 		if len(value) == 10:
 			parsed = datetime.strptime(value, "%Y-%m-%d")
@@ -300,21 +376,26 @@ def _parse_map_datetime(value: str, *, end_of_day: bool = False) -> datetime:
 		else:
 			parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
 		if parsed.tzinfo is not None:
-			parsed = parsed.astimezone(timezone.utc).replace(tzinfo=None)
+			parsed = parsed.astimezone(UTC).replace(tzinfo=None)
 		return parsed.replace(microsecond=0)
 	except (TypeError, ValueError, OverflowError):
-		frappe.throw("Map dates must be valid ISO dates or datetimes.", frappe.ValidationError)
+		frappe.throw(_("Map dates must be valid ISO dates or datetimes."), frappe.ValidationError)
 
 
 def _date_filter(start: str | None, end: str | None) -> dict:
 	start_datetime = _parse_map_datetime(start) if start else None
 	end_datetime = _parse_map_datetime(end, end_of_day=True) if end else None
 	if start_datetime and end_datetime and end_datetime < start_datetime:
-		frappe.throw("end must be on or after start.", frappe.ValidationError)
+		frappe.throw(_("end must be on or after start."), frappe.ValidationError)
 	if start_datetime and end_datetime and end_datetime - start_datetime > timedelta(days=367):
-		frappe.throw("Map date range is limited to 367 days.", frappe.ValidationError)
+		frappe.throw(_("Map date range is limited to 367 days."), frappe.ValidationError)
 	if start_datetime and end_datetime:
-		return {"detected_at": ["between", [start_datetime.strftime("%Y-%m-%d %H:%M:%S"), end_datetime.strftime("%Y-%m-%d %H:%M:%S")]]}
+		return {
+			"detected_at": [
+				"between",
+				[start_datetime.strftime("%Y-%m-%d %H:%M:%S"), end_datetime.strftime("%Y-%m-%d %H:%M:%S")],
+			]
+		}
 	if start_datetime:
 		return {"detected_at": [">=", start_datetime.strftime("%Y-%m-%d %H:%M:%S")]}
 	if end_datetime:
@@ -329,18 +410,18 @@ def map_payload(
 	event: str | None = None,
 	start: str | None = None,
 	end: str | None = None,
-	include_demo=0,
+	include_demo: bool | int | str | None = 0,
 	camera_status: str | None = None,
 	area: str | None = None,
 ) -> dict:
 	"""Return bounded, permission-filtered camera photos and vehicle movements."""
 	if frappe.session.user == "Guest" or not frappe.has_permission("Camera", "read"):
-		frappe.throw("Sign in with Camera read permission to use the map.", frappe.PermissionError)
+		frappe.throw(_("Sign in with Camera read permission to use the map."), frappe.PermissionError)
 	for value, label in ((camera, "camera"), (vehicle, "vehicle"), (event, "event"), (area, "area")):
 		if value is not None and (not isinstance(value, str) or not value or len(value) > 140):
-			frappe.throw(f"Invalid {label} name.", frappe.ValidationError)
+			frappe.throw(_("Invalid {0} name.").format(label), frappe.ValidationError)
 	if camera_status not in (None, "", "all", "Active", "Inactive", "Maintenance"):
-		frappe.throw("Invalid camera status filter.", frappe.ValidationError)
+		frappe.throw(_("Invalid camera status filter."), frappe.ValidationError)
 	if camera_status == "":
 		camera_status = None
 	if include_demo in (True, 1, "1"):
@@ -348,7 +429,7 @@ def map_payload(
 	elif include_demo in (False, 0, "0", None, ""):
 		include_demo = False
 	else:
-		frappe.throw("include_demo must be 0 or 1.", frappe.ValidationError)
+		frappe.throw(_("include_demo must be 0 or 1."), frappe.ValidationError)
 
 	camera_filters = {"name": camera} if camera else {}
 	if camera_status and camera_status != "all":
@@ -363,13 +444,34 @@ def map_payload(
 		"Camera",
 		filters=camera_filters,
 		fields=[
-			"name", "camera_name", "status", "camera_type", "importance", "area", "serial_number",
-			"camera_number", "installation_date", "address", "ip_address", "port", "latitude", "longitude", "geo_admin_area",
-			"geo_boundary", "field_of_view", "description", "lookup_source", "lookup_confidence",
-			"lookup_ambiguous", "lookup_resolved_at", "camera_photos_json", "primary_image", "is_demo_record",
+			"name",
+			"camera_name",
+			"status",
+			"camera_type",
+			"importance",
+			"area",
+			"serial_number",
+			"camera_number",
+			"installation_date",
+			"address",
+			"ip_address",
+			"port",
+			"latitude",
+			"longitude",
+			"geo_admin_area",
+			"geo_boundary",
+			"field_of_view",
+			"description",
+			"lookup_source",
+			"lookup_confidence",
+			"lookup_ambiguous",
+			"lookup_resolved_at",
+			"camera_photos_json",
+			"primary_image",
+			"is_demo_record",
 		],
 		order_by="camera_name asc, name asc",
-		limit_page_length=MAX_CAMERAS,
+		limit=MAX_CAMERAS,
 	)
 	gallery_by_camera = {row.name: _camera_gallery(row) for row in camera_rows}
 
@@ -394,14 +496,28 @@ def map_payload(
 				"Motion Event",
 				filters=event_filters,
 				fields=[
-					"name", "camera", "camera_name_snapshot", "camera_type_snapshot", "camera_area_snapshot",
-					"geo_admin_area_snapshot", "location_source_snapshot", "location_confidence_snapshot",
-					"location_ambiguous_snapshot", "location_resolved_at_snapshot", "motion_type", "detected_at",
-					"vehicle", "latitude_snapshot", "longitude_snapshot", "address_snapshot", "importance", "notes",
+					"name",
+					"camera",
+					"camera_name_snapshot",
+					"camera_type_snapshot",
+					"camera_area_snapshot",
+					"geo_admin_area_snapshot",
+					"location_source_snapshot",
+					"location_confidence_snapshot",
+					"location_ambiguous_snapshot",
+					"location_resolved_at_snapshot",
+					"motion_type",
+					"detected_at",
+					"vehicle",
+					"latitude_snapshot",
+					"longitude_snapshot",
+					"address_snapshot",
+					"importance",
+					"notes",
 					"is_demo_record",
 				],
 				order_by="detected_at asc, name asc",
-				limit_page_length=MAX_EVENTS,
+				limit=MAX_EVENTS,
 			)
 
 	nearby_by_event: dict[str, list[dict]] = {}
@@ -411,50 +527,50 @@ def map_payload(
 			filters={"parent": ["in", [row.name for row in event_rows]]},
 			fields=["parent", "camera", "distance_m", "bearing_compass", "area", "camera_status", "note"],
 			order_by="parent asc, distance_m asc, idx asc",
-			limit_page_length=MAX_EVENTS * 20,
+			limit=MAX_EVENTS * 20,
 		)
 		for row in nearby_rows:
-			nearby_by_event.setdefault(row.parent, []).append({
-				"camera": row.camera or "",
-				"distance_m": str(row.distance_m) if row.distance_m is not None else "",
-				"bearing": row.bearing_compass or "",
-				"area": row.area or "",
-				"camera_status": row.camera_status or "",
-				"note": row.note or "",
-			})
+			nearby_by_event.setdefault(row.parent, []).append(
+				{
+					"camera": row.camera or "",
+					"distance_m": str(row.distance_m) if row.distance_m is not None else "",
+					"bearing": row.bearing_compass or "",
+					"area": row.area or "",
+					"camera_status": row.camera_status or "",
+					"note": row.note or "",
+				}
+			)
 
 	vehicle_names = sorted({row.vehicle for row in event_rows if row.vehicle})
+	can_read_vehicles = frappe.has_permission("CAM Vehicle", "read")
 	vehicles = (
 		frappe.get_list(
 			"CAM Vehicle",
 			filters={"name": ["in", vehicle_names]},
 			fields=["name", "vehicle_name", "vehicle_type", "vehicle_number", "vehicle_image", "status"],
 			order_by="vehicle_name asc, name asc",
-			limit_page_length=MAX_EVENTS,
+			limit=MAX_EVENTS,
 		)
-		if vehicle_names and frappe.has_permission("CAM Vehicle", "read")
+		if vehicle_names and can_read_vehicles
 		else []
 	)
 	vehicle_by_name = {row.name: row for row in vehicles}
 	type_names = sorted({row.vehicle_type for row in vehicles if row.vehicle_type})
+	can_read_vehicle_types = frappe.has_permission("Vehicle Type", "read")
 	vehicle_types = (
 		frappe.get_list(
 			"Vehicle Type",
 			filters={"name": ["in", type_names]},
 			fields=["name", "vehicle_type_image"],
 			order_by="name asc",
-			limit_page_length=500,
+			limit=500,
 		)
-		if type_names and frappe.has_permission("Vehicle Type", "read")
+		if type_names and can_read_vehicle_types
 		else []
 	)
 	type_images = {row.name: row.vehicle_type_image for row in vehicle_types}
 
-	all_urls = {
-		photo["url"]
-		for photos in gallery_by_camera.values()
-		for photo in photos
-	}
+	all_urls = {photo["url"] for photos in gallery_by_camera.values() for photo in photos}
 	all_urls.update(row.vehicle_image for row in vehicles if row.vehicle_image)
 	all_urls.update(image for image in type_images.values() if image)
 	file_map = _load_file_map(all_urls)
@@ -482,32 +598,34 @@ def map_payload(
 			continue
 		if lat is None or lon is None:
 			continue
-		cameras.append({
-			"name": row.name,
-			"label": row.camera_name or row.name,
-			"status": row.status,
-			"is_demo_record": bool(row.is_demo_record),
-			"camera_type": row.camera_type,
-			"importance": row.importance or "",
-			"area": row.area,
-			"serial_number": row.serial_number or "",
-			"camera_number": row.camera_number or "",
-			"installation_date": str(row.installation_date) if row.installation_date else "",
-			"address": row.address or "",
-			"ip_address": row.ip_address or "",
-			"port": row.port or "",
-			"latitude": str(lat),
-			"longitude": str(lon),
-			"geo_admin_area": row.geo_admin_area,
-			"geo_boundary": row.geo_boundary,
-			"field_of_view": row.field_of_view or "",
-			"description": row.description or "",
-			"lookup_source": row.lookup_source or "",
-			"lookup_confidence": row.lookup_confidence,
-			"lookup_ambiguous": bool(row.lookup_ambiguous),
-			"lookup_resolved_at": str(row.lookup_resolved_at) if row.lookup_resolved_at else "",
-			"photos": photos_by_camera.get(row.name, []),
-		})
+		cameras.append(
+			{
+				"name": row.name,
+				"label": row.camera_name or row.name,
+				"status": row.status,
+				"is_demo_record": bool(row.is_demo_record),
+				"camera_type": row.camera_type,
+				"importance": row.importance or "",
+				"area": row.area,
+				"serial_number": row.serial_number or "",
+				"camera_number": row.camera_number or "",
+				"installation_date": str(row.installation_date) if row.installation_date else "",
+				"address": row.address or "",
+				"ip_address": row.ip_address or "",
+				"port": row.port or "",
+				"latitude": str(lat),
+				"longitude": str(lon),
+				"geo_admin_area": row.geo_admin_area,
+				"geo_boundary": row.geo_boundary,
+				"field_of_view": row.field_of_view or "",
+				"description": row.description or "",
+				"lookup_source": row.lookup_source or "",
+				"lookup_confidence": row.lookup_confidence,
+				"lookup_ambiguous": bool(row.lookup_ambiguous),
+				"lookup_resolved_at": str(row.lookup_resolved_at) if row.lookup_resolved_at else "",
+				"photos": photos_by_camera.get(row.name, []),
+			}
+		)
 
 	movements = []
 	for event in event_rows:
@@ -523,34 +641,40 @@ def map_payload(
 		if vehicle:
 			vehicle_image = _clean_image_url(vehicle.vehicle_image, file_map)
 			vehicle_type_image = _clean_image_url(type_images.get(vehicle.vehicle_type), file_map)
-		movements.append({
-			"name": event.name,
-			"camera": event.camera,
-			"camera_name": event.get("camera_name_snapshot") or event.camera,
-			"camera_type": event.get("camera_type_snapshot") or "",
-			"camera_area": event.get("camera_area_snapshot") or "",
-			"geo_admin_area": event.get("geo_admin_area_snapshot") or "",
-			"location_source": event.get("location_source_snapshot") or "",
-			"location_confidence": event.get("location_confidence_snapshot"),
-			"location_ambiguous": bool(event.get("location_ambiguous_snapshot")),
-			"location_resolved_at": str(event.get("location_resolved_at_snapshot")) if event.get("location_resolved_at_snapshot") else "",
-			"motion_type": event.motion_type,
-			"is_demo_record": bool(event.is_demo_record),
-			"detected_at": str(event.detected_at),
-			"latitude": str(lat),
-			"longitude": str(lon),
-			"address": event.address_snapshot or "",
-			"importance": event.importance or "",
-			"notes": event.notes or "",
-			"vehicle": event.vehicle,
-			"vehicle_name": vehicle.vehicle_name if vehicle else event.vehicle,
-			"vehicle_number": vehicle.vehicle_number if vehicle else "",
-			"vehicle_type": vehicle.vehicle_type if vehicle else "",
-			"vehicle_status": vehicle.status if vehicle else "",
-			"vehicle_image": vehicle_image or vehicle_type_image,
-			"vehicle_image_source": "vehicle" if vehicle_image else ("type" if vehicle_type_image else "fallback"),
-			"nearby_cameras": nearby_by_event.get(event.name, []),
-		})
+		movements.append(
+			{
+				"name": event.name,
+				"camera": event.camera,
+				"camera_name": event.get("camera_name_snapshot") or event.camera,
+				"camera_type": event.get("camera_type_snapshot") or "",
+				"camera_area": event.get("camera_area_snapshot") or "",
+				"geo_admin_area": event.get("geo_admin_area_snapshot") or "",
+				"location_source": event.get("location_source_snapshot") or "",
+				"location_confidence": event.get("location_confidence_snapshot"),
+				"location_ambiguous": bool(event.get("location_ambiguous_snapshot")),
+				"location_resolved_at": str(event.get("location_resolved_at_snapshot"))
+				if event.get("location_resolved_at_snapshot")
+				else "",
+				"motion_type": event.motion_type,
+				"is_demo_record": bool(event.is_demo_record),
+				"detected_at": str(event.detected_at),
+				"latitude": str(lat),
+				"longitude": str(lon),
+				"address": event.address_snapshot or "",
+				"importance": event.importance or "",
+				"notes": event.notes or "",
+				"vehicle": event.vehicle,
+				"vehicle_name": vehicle.vehicle_name if vehicle else event.vehicle,
+				"vehicle_number": vehicle.vehicle_number if vehicle else "",
+				"vehicle_type": vehicle.vehicle_type if vehicle else "",
+				"vehicle_status": vehicle.status if vehicle else "",
+				"vehicle_image": vehicle_image or vehicle_type_image,
+				"vehicle_image_source": "vehicle"
+				if vehicle_image
+				else ("type" if vehicle_type_image else "fallback"),
+				"nearby_cameras": nearby_by_event.get(event.name, []),
+			}
+		)
 
 	return {
 		"cameras": cameras,

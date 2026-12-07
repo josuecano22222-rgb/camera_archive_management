@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import json
 import unittest
 from decimal import Decimal
+from pathlib import Path
 
 from camera_archive_management.geo.coordinates import (
 	normalize_frappe_geolocation,
@@ -16,6 +18,7 @@ from camera_archive_management.geo.geometry import (
 	dumps_geojson,
 	geometry_bounds,
 	haversine_m,
+	label_point,
 	point_in_geometry,
 )
 
@@ -39,7 +42,7 @@ class TestCoordinates(unittest.TestCase):
 		raw = (
 			'{"type":"FeatureCollection","features":[{"type":"Feature",'
 			'"properties":{},"geometry":{"type":"Point","coordinates":'
-			'[4.90000000000000000001,52.30000000000000000002]}}]}'
+			"[4.90000000000000000001,52.30000000000000000002]}}]}"
 		)
 		self.assertEqual(
 			point_from_geojson(raw),
@@ -90,13 +93,52 @@ class TestGeometry(unittest.TestCase):
 	def test_geojson_decimal_precision_is_not_rounded(self):
 		raw = (
 			'{"type":"Polygon","coordinates":[[['
-			'4.90000000000000000000000000000000000001,52.30000000000000000000000000000000000002],'
-			'[4.91,52.30],[4.92,52.31],'
-			'[4.90000000000000000000000000000000000001,52.30000000000000000000000000000000000002]]]}'
+			"4.90000000000000000000000000000000000001,52.30000000000000000000000000000000000002],"
+			"[4.91,52.30],[4.92,52.31],"
+			"[4.90000000000000000000000000000000000001,52.30000000000000000000000000000000000002]]]}"
 		)
 		saved = dumps_geojson(raw)
 		self.assertIn("4.90000000000000000000000000000000000001", saved)
 		self.assertIn("52.30000000000000000000000000000000000002", saved)
+
+	def test_label_point_is_inside_convex_concave_holed_and_multi_polygons(self):
+		square = {"type": "Polygon", "coordinates": [[[0, 0], [4, 0], [4, 4], [0, 4], [0, 0]]]}
+		self.assertEqual(label_point(square), (2.0, 2.0))
+		clockwise = {"type": "Polygon", "coordinates": [[[0, 0], [0, 4], [4, 4], [4, 0], [0, 0]]]}
+		self.assertEqual(label_point(clockwise), (2.0, 2.0))
+		u_shape = {
+			"type": "Polygon",
+			"coordinates": [[[0, 0], [10, 0], [10, 10], [8, 10], [8, 2], [2, 2], [2, 10], [0, 10], [0, 0]]],
+		}
+		donut = {
+			"type": "Polygon",
+			"coordinates": [
+				[[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]],
+				[[3, 3], [7, 3], [7, 7], [3, 7], [3, 3]],
+			],
+		}
+		for shape in (u_shape, donut):
+			lat, lon = label_point(shape)
+			self.assertTrue(point_in_geometry(lon, lat, shape), (shape, lat, lon))
+		multi = {
+			"type": "MultiPolygon",
+			"coordinates": [
+				[[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]],
+				[[[20, 20], [30, 20], [30, 30], [20, 30], [20, 20]]],
+			],
+		}
+		self.assertEqual(label_point(multi), (25.0, 25.0), "largest polygon carries the label")
+
+	def test_label_point_lies_inside_every_bundled_country(self):
+		path = Path(__file__).resolve().parents[1] / "data" / "natural_earth_admin0_countries.geojson"
+		features = json.loads(path.read_text(encoding="utf-8"))["features"]
+		self.assertEqual(len(features), 177)
+		outside = []
+		for feature in features:
+			lat, lon = label_point(feature["geometry"])
+			if not point_in_geometry(lon, lat, feature["geometry"]):
+				outside.append(feature["properties"]["boundary_code"])
+		self.assertEqual(outside, [])
 
 
 if __name__ == "__main__":

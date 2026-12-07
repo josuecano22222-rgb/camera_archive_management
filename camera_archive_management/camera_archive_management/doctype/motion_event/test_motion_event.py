@@ -1,11 +1,11 @@
 from __future__ import annotations
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 from frappe.utils import add_to_date, now_datetime
 
 
-class TestMotionEvent(FrappeTestCase):
+class TestMotionEvent(IntegrationTestCase):
 	def test_snapshots_camera_location_and_keeps_it_immutable(self):
 		camera = frappe.get_doc(
 			{
@@ -186,7 +186,9 @@ class TestMotionEvent(FrappeTestCase):
 				"detected_at": past,
 			}
 		).insert(ignore_permissions=True)
-		default_importance = frappe.db.get_single_value("CAM Geo Settings", "default_motion_importance") or "Medium"
+		default_importance = (
+			frappe.db.get_single_value("CAM Geo Settings", "default_motion_importance") or "Medium"
+		)
 		self.assertEqual(default_event.importance, default_importance)
 
 		future = frappe.get_doc(
@@ -201,3 +203,61 @@ class TestMotionEvent(FrappeTestCase):
 		with self.assertRaises(frappe.ValidationError):
 			future.insert(ignore_permissions=True)
 		self.assertFalse(frappe.db.exists("Motion Event", future.name))
+
+	def test_event_includes_multiple_connected_cameras_outside_radius(self):
+		settings = frappe.get_single("CAM Geo Settings")
+		settings.enable_nearby_camera_alerts = 1
+		settings.nearby_camera_radius = 100
+		settings.save(ignore_permissions=True)
+
+		source = frappe.get_doc(
+			{
+				"doctype": "Camera",
+				"naming_series": "CAM-.####",
+				"camera_name": "Multi-connected alert source camera",
+				"status": "Active",
+				"latitude": "-71.123",
+				"longitude": "-41.456",
+				"camera_photos_json": "[]",
+			}
+		).insert(ignore_permissions=True)
+		connected_a = frappe.get_doc(
+			{
+				"doctype": "Camera",
+				"naming_series": "CAM-.####",
+				"camera_name": "Multi-connected peer A",
+				"status": "Active",
+				"latitude": "-70.9",
+				"longitude": "-41.456",
+				"camera_photos_json": "[]",
+				"nearby_cameras": [{"camera": source.name, "note": "North approach"}],
+			}
+		).insert(ignore_permissions=True)
+		connected_b = frappe.get_doc(
+			{
+				"doctype": "Camera",
+				"naming_series": "CAM-.####",
+				"camera_name": "Multi-connected peer B",
+				"status": "Active",
+				"latitude": "-70.8",
+				"longitude": "-41.456",
+				"camera_photos_json": "[]",
+				"nearby_cameras": [{"camera": source.name, "note": "South approach"}],
+			}
+		).insert(ignore_permissions=True)
+
+		event = frappe.get_doc(
+			{
+				"doctype": "Motion Event",
+				"naming_series": "MOT-.#####",
+				"camera": source.name,
+				"motion_type": "Entry",
+				"detected_at": add_to_date(now_datetime(), days=-1),
+			}
+		).insert(ignore_permissions=True)
+
+		connected_rows = {row.camera: row for row in event.nearby_cameras}
+		self.assertIn(connected_a.name, connected_rows)
+		self.assertIn(connected_b.name, connected_rows)
+		self.assertEqual(connected_rows[connected_a.name].note, "Configured connection: North approach")
+		self.assertEqual(connected_rows[connected_b.name].note, "Configured connection: South approach")

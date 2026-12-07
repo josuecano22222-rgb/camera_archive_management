@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import frappe
+from frappe import _
 
 LEGACY_DOCTYPE = "Vehicle Camera"
 INTERMEDIATE_DOCTYPE = "Vehicle"
@@ -34,25 +35,27 @@ def execute() -> None:
 	target_table = bool(frappe.db.table_exists(TARGET_DOCTYPE))
 
 	if target_meta and _doctype_app(TARGET_DOCTYPE) != _APP_NAME:
-		frappe.throw("CAM Vehicle is already owned by another app; refusing to modify it.")
+		frappe.throw(_("CAM Vehicle is already owned by another app; refusing to modify it."))
 	if target_meta and legacy_meta:
-		frappe.throw("Both CAM Vehicle and legacy DocType metadata exist; resolve the conflict before migration.")
+		frappe.throw(
+			_("Both CAM Vehicle and legacy DocType metadata exist; resolve the conflict before migration.")
+		)
 	if target_meta and legacy_table and target_table:
-		frappe.throw("Both CAM Vehicle and legacy vehicle tables exist; no rows were merged or deleted.")
+		frappe.throw(_("Both CAM Vehicle and legacy vehicle tables exist; no rows were merged or deleted."))
 
 	# Vehicle was the DocType name used by an early, not-yet-released Phase 3
 	# iteration. Only rename it when its metadata belongs to this app. A foreign
 	# Vehicle DocType is intentionally left alone.
 	if intermediate_meta and _doctype_app(INTERMEDIATE_DOCTYPE) == _APP_NAME:
 		if target_meta or target_table:
-			frappe.throw("Cannot rename this app's Vehicle: CAM Vehicle already exists.")
+			frappe.throw(_("Cannot rename this app's Vehicle: CAM Vehicle already exists."))
 		_rename_metadata(INTERMEDIATE_DOCTYPE)
 		target_meta = True
 		target_table = bool(frappe.db.table_exists(TARGET_DOCTYPE))
 
 	if legacy_meta:
 		if target_meta or target_table:
-			frappe.throw("Cannot migrate Vehicle Camera: CAM Vehicle already exists.")
+			frappe.throw(_("Cannot migrate Vehicle Camera: CAM Vehicle already exists."))
 		_rename_metadata(LEGACY_DOCTYPE)
 		target_meta = True
 		target_table = bool(frappe.db.table_exists(TARGET_DOCTYPE))
@@ -62,10 +65,12 @@ def execute() -> None:
 			frappe.db.rename_table(LEGACY_DOCTYPE, TARGET_DOCTYPE)
 			target_table = True
 		elif target_table:
-			frappe.throw("Both legacy and target vehicle tables exist; no rows were merged or deleted.")
+			frappe.throw(_("Both legacy and target vehicle tables exist; no rows were merged or deleted."))
 		else:
 			frappe.throw(
-				"Vehicle Camera table exists without DocType metadata. Restore metadata or perform reviewed recovery."
+				_(
+					"Vehicle Camera table exists without DocType metadata. Restore metadata or perform reviewed recovery."
+				)
 			)
 
 	if target_meta and frappe.db.table_exists("File") and frappe.db.has_column("File", "attached_to_doctype"):

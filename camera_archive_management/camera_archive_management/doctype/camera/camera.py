@@ -4,6 +4,7 @@ import json
 from pathlib import PurePosixPath
 
 import frappe
+from frappe import _
 from frappe.model.document import Document
 
 from camera_archive_management.geo.coordinates import (
@@ -30,9 +31,9 @@ def _gallery_items(value) -> list[dict]:
 	try:
 		items = json.loads(value) if isinstance(value, str) else value
 	except (TypeError, json.JSONDecodeError):
-		frappe.throw("Camera image gallery data must be valid JSON.", frappe.ValidationError)
+		frappe.throw(_("Camera image gallery data must be valid JSON."), frappe.ValidationError)
 	if not isinstance(items, list):
-		frappe.throw("Camera gallery data must be a JSON array.", frappe.ValidationError)
+		frappe.throw(_("Camera gallery data must be a JSON array."), frappe.ValidationError)
 
 	result = []
 	seen_urls = set()
@@ -40,30 +41,37 @@ def _gallery_items(value) -> list[dict]:
 	primary_count = 0
 	for item in items:
 		if not isinstance(item, dict):
-			frappe.throw("Each camera gallery item must be an object.", frappe.ValidationError)
+			frappe.throw(_("Each camera gallery item must be an object."), frappe.ValidationError)
 		url = item.get("url")
 		if not is_safe_frappe_file_url(url):
-			frappe.throw("Camera images must use a safe local Frappe file URL.", frappe.ValidationError)
+			frappe.throw(_("Camera images must use a safe local Frappe file URL."), frappe.ValidationError)
 		if url in seen_urls:
-			frappe.throw("A camera image cannot appear more than once in its gallery.", frappe.ValidationError)
+			frappe.throw(
+				_("A camera image cannot appear more than once in its gallery."), frappe.ValidationError
+			)
 		seen_urls.add(url)
 
 		caption = item.get("caption") or ""
 		description = item.get("description") or ""
 		if not isinstance(caption, str) or len(caption) > MAX_PHOTO_CAPTION_LENGTH:
-			frappe.throw(f"Image captions must be at most {MAX_PHOTO_CAPTION_LENGTH} characters.", frappe.ValidationError)
+			frappe.throw(
+				_("Image captions must be at most {0} characters.").format(MAX_PHOTO_CAPTION_LENGTH),
+				frappe.ValidationError,
+			)
 		if not isinstance(description, str) or len(description) > MAX_PHOTO_DESCRIPTION_LENGTH:
 			frappe.throw(
-				f"Image descriptions must be at most {MAX_PHOTO_DESCRIPTION_LENGTH} characters.",
+				_("Image descriptions must be at most {0} characters.").format(MAX_PHOTO_DESCRIPTION_LENGTH),
 				frappe.ValidationError,
 			)
 
 		order = item.get("sort_order")
 		if isinstance(order, bool) or not isinstance(order, int) or order < 0:
-			frappe.throw("Every camera image requires a non-negative integer sort order.", frappe.ValidationError)
+			frappe.throw(
+				_("Every camera image requires a non-negative integer sort order."), frappe.ValidationError
+			)
 		is_primary = item.get("is_primary")
 		if not isinstance(is_primary, bool):
-			frappe.throw("The camera image main-image flag must be true or false.", frappe.ValidationError)
+			frappe.throw(_("The camera image main-image flag must be true or false."), frappe.ValidationError)
 		primary_count += int(is_primary)
 		orders.append(order)
 		result.append(
@@ -77,10 +85,15 @@ def _gallery_items(value) -> list[dict]:
 		)
 
 	if sorted(orders) != list(range(len(result))):
-		frappe.throw("Camera image order must be a unique, contiguous sequence starting at zero.", frappe.ValidationError)
+		frappe.throw(
+			_("Camera image order must be a unique, contiguous sequence starting at zero."),
+			frappe.ValidationError,
+		)
 	result.sort(key=lambda photo: photo["sort_order"])
 	if result and primary_count != 1:
-		frappe.throw("Choose exactly one main image for a camera with gallery images.", frappe.ValidationError)
+		frappe.throw(
+			_("Choose exactly one main image for a camera with gallery images."), frappe.ValidationError
+		)
 	return result
 
 
@@ -97,7 +110,7 @@ class Camera(Document):
 			self.latitude, self.longitude = str(point[0]), str(point[1])
 		elif point and (latitude != point[0] or longitude != point[1]):
 			frappe.throw(
-				"Camera Location point and latitude/longitude disagree. Update them together explicitly.",
+				_("Camera Location point and latitude/longitude disagree. Update them together explicitly."),
 				frappe.ValidationError,
 			)
 
@@ -107,20 +120,20 @@ class Camera(Document):
 			self.location = point_feature_collection(latitude, longitude)
 
 		if self.port and not 1 <= int(self.port) <= 65535:
-			frappe.throw("Port must be between 1 and 65535.", frappe.ValidationError)
+			frappe.throw(_("Port must be between 1 and 65535."), frappe.ValidationError)
 		self._validate_image_gallery()
 		self._validate_credentials()
 
 		nearby_names = [row.camera for row in self.nearby_cameras if row.camera]
 		if self.name in nearby_names or len(nearby_names) != len(set(nearby_names)):
 			frappe.throw(
-				"Nearby cameras must be unique and cannot include this camera.", frappe.ValidationError
+				_("Nearby cameras must be unique and cannot include this camera."), frappe.ValidationError
 			)
 
 		if self.area:
 			parent = frappe.db.get_value("Camera Area", self.area, "is_group")
 			if parent is None:
-				frappe.throw("Selected Camera Area does not exist.", frappe.ValidationError)
+				frappe.throw(_("Selected Camera Area does not exist."), frappe.ValidationError)
 
 	def _validate_credentials(self) -> None:
 		"""Storing credential details is optional, but a credential profile
@@ -131,7 +144,7 @@ class Camera(Document):
 		has_profile = any(self.get(field) for field in CREDENTIAL_PROFILE_FIELDS)
 		if has_profile and not has_value:
 			frappe.throw(
-				"At least one credential value (username, password, or secondary secret) is required.",
+				_("At least one credential value (username, password, or secondary secret) is required."),
 				frappe.ValidationError,
 			)
 
@@ -147,7 +160,8 @@ class Camera(Document):
 					"attached_to_name": self.name,
 				},
 				fields=["file_url", "file_name"],
-				limit_page_length=len(urls) * 2,
+				order_by="file_url asc, name asc",
+				limit=0,
 			)
 			files_by_url = {}
 			for file_doc in files:
@@ -156,13 +170,15 @@ class Camera(Document):
 				matches = files_by_url.get(photo["url"], [])
 				if len(matches) != 1:
 					frappe.throw(
-						"Every gallery image must be attached to this Camera as a Frappe File.",
+						_("Every gallery image must be attached to this Camera as a Frappe File."),
 						frappe.ValidationError,
 					)
 				file_doc = matches[0]
 				suffix = PurePosixPath(file_doc.file_name or "").suffix.lower()
 				if suffix not in _ALLOWED_IMAGE_SUFFIXES:
-					frappe.throw("Camera gallery files must be recognized image formats.", frappe.ValidationError)
+					frappe.throw(
+						_("Camera gallery files must be recognized image formats."), frappe.ValidationError
+					)
 
 		self.camera_photos_json = json.dumps(photos, ensure_ascii=False, separators=(",", ":"))
 		self.primary_image = next((photo["url"] for photo in photos if photo["is_primary"]), None)

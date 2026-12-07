@@ -4,6 +4,7 @@ import hashlib
 from decimal import Decimal
 
 import frappe
+from frappe import _
 from frappe.model.document import Document
 
 from camera_archive_management.geo.geometry import dumps_geojson, geometry_bounds, load_geometry
@@ -22,7 +23,9 @@ class GeoBoundaryGeometry(Document):
 		self.sha256 = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 		self.vertex_count = sum(1 for _ in _positions(geometry.get("coordinates")))
 		if self.srid and int(self.srid) != 4326:
-			frappe.throw("Spatial geometry must use WGS84 / EPSG:4326 (SRID 4326).", frappe.ValidationError)
+			frappe.throw(
+				_("Spatial geometry must use WGS84 / EPSG:4326 (SRID 4326)."), frappe.ValidationError
+			)
 
 
 def _positions(value):

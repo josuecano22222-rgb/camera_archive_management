@@ -1351,3 +1351,53 @@ revision,المراجعة
 {0} located cameras,{0} كاميرات محددة الموقع
 {0} movements,{0} حركات
 Cannot retire Archive Settings: legacy settings rows contain different Motion Event defaults. Consolidate them before retrying.,تعذّر إيقاف Archive Settings: صفوف الإعدادات القديمة تحتوي على قيم افتراضية مختلفة لـ Motion Event. وحّدها قبل إعادة المحاولة.
+Administrative Area,المنطقة الإدارية
+Ambiguous,غامض
+Confidence (0-1),درجة الثقة (0-1)
+Dataset ID {0} already belongs to a different source; refusing to replace it.,معرّف مجموعة البيانات {0} يخص مصدراً آخر بالفعل؛ يُرفض استبداله.
+GeoJSON must contain at most {0} features.,يجب أن يحتوي GeoJSON على {0} معلماً كحد أقصى.
+Image captions must be at most {0} characters.,يجب ألا يتجاوز تعليق الصورة {0} حرفاً.
+Image descriptions must be at most {0} characters.,يجب ألا يتجاوز وصف الصورة {0} حرفاً.
+Latitude (exact string),خط العرض (بدقة النص الأصلي)
+Location Source,مصدر الموقع
+Longitude (exact string),خط الطول (بدقة النص الأصلي)
+Resolved At,وقت تحديد الموقع
+Synthetic Demo,عرض اصطناعي
+{0} is not owned by {1}; refusing to modify it.,{0} ليست مملوكة لـ {1}؛ يُرفض تعديلها.
+{0} table exists without DocType metadata; refusing destructive cleanup.,الجدول {0} موجود بدون بيانات تعريف DocType؛ يُرفض التنظيف الإتلافي.
+Bundled synthetic demo image is missing: {0},صورة العرض الاصطناعية المضمّنة مفقودة: {0}
+Camera Photo {0} does not resolve to exactly one Frappe File; refusing migration.,صورة الكاميرا {0} لا تشير إلى ملف Frappe واحد بالضبط؛ يُرفض الترحيل.
+Camera Photo {0} has an unsafe file URL; refusing migration.,صورة الكاميرا {0} لها رابط ملف غير آمن؛ يُرفض الترحيل.
+Camera Photo {0} has metadata but no image; refusing to discard it.,صورة الكاميرا {0} لها بيانات وصفية بدون صورة؛ يُرفض تجاهلها.
+Camera Photo {0} is not a recognized image file.,صورة الكاميرا {0} ليست ملف صورة معروفاً.
+Camera credential fields are not present after model sync ({0}); no credentials were migrated.,حقول بيانات اعتماد الكاميرا غير موجودة بعد مزامنة النموذج ({0})؛ لم يتم ترحيل أي بيانات اعتماد.
+Camera {0} has duplicate image URLs; refusing to drop gallery rows.,الكاميرا {0} لها روابط صور مكررة؛ يُرفض حذف صفوف المعرض.
+Cannot install {0} dataset/code uniqueness constraint; resolve duplicates first: {1!r},تعذّر تثبيت قيد تفرّد مجموعة البيانات/الرمز لـ {0}؛ عالج التكرارات أولاً: {1!r}
+Cannot remove the archive DocTypes: {0}.{1} still references {2}. Remove that link first.,تعذّرت إزالة DocTypes الأرشيف: {0}.{1} لا يزال يشير إلى {2}. أزل هذا الرابط أولاً.
+Cannot remove {0}: {1}.{2} still references it.,تعذّرت إزالة {0}: {1}.{2} لا يزال يشير إليه.
+Could not decrypt {0} of Camera Credential {1}; refusing to discard the stored secret.,تعذّر فك تشفير {0} لبيانات اعتماد الكاميرا {1}؛ يُرفض تجاهل السر المخزّن.
+Could not inspect DocType schema {0}: {1},تعذّر فحص مخطط DocType {0}: {1}
+Dataset coverage has invalid WGS84 bounds: {0},نطاق تغطية مجموعة البيانات يحتوي على حدود WGS84 غير صالحة: {0}
+DocType name collision: {0!r} is already owned by app {1!r}. Rename the app DocType before migration; existing data was not modified.,تعارض في اسم DocType: {0!r} مملوك بالفعل للتطبيق {1!r}. أعد تسمية DocType التطبيق قبل الترحيل؛ لم يتم تعديل البيانات الحالية.
+Duplicate boundary code {0!r} in GeoJSON.,رمز حدود مكرر {0!r} في GeoJSON.
+"Feature {0} has invalid code, label, or level.",المعلم {0} له رمز أو تسمية أو مستوى غير صالح.
+Feature {0} is not a GeoJSON Feature.,المعلم {0} ليس معلماً من نوع GeoJSON Feature.
+Feature {0} properties must be an object.,يجب أن تكون خصائص المعلم {0} كائناً.
+Feature {0} requires an integer level property.,يتطلب المعلم {0} خاصية مستوى بعدد صحيح.
+Frappe File for Camera Photo {0} is linked elsewhere; refusing to reassign it.,ملف Frappe الخاص بصورة الكاميرا {0} مرتبط بمكان آخر؛ يُرفض إعادة تعيينه.
+GeoJSON must be valid UTF-8 JSON: {0},يجب أن يكون GeoJSON بصيغة JSON صالحة بترميز UTF-8: {0}
+Invalid {0} name.,اسم {0} غير صالح.
+"Migrated {0} of {1} Camera Photo rows; orphaned rows remain, so the table was kept.",تم ترحيل {0} من أصل {1} من صفوف صور الكاميرا؛ لا تزال هناك صفوف يتيمة، لذا تم الإبقاء على الجدول.
+Multiple Camera Credential records exist for Camera {0}; resolve the duplicates before merging.,توجد عدة سجلات بيانات اعتماد للكاميرا {0}؛ عالج التكرارات قبل الدمج.
+No write permission for Camera {0}.,لا توجد صلاحية كتابة للكاميرا {0}.
+Unexpected parent link on {0} {1}; refusing to drop the table.,رابط أصل غير متوقع في {0} {1}؛ يُرفض حذف الجدول.
+Unknown admin_area_code {0!r} for boundary {1!r}.,قيمة admin_area_code غير معروفة {0!r} للحدود {1!r}.
+Unknown parent_code {0!r} for boundary {1!r}.,قيمة parent_code غير معروفة {0!r} للحدود {1!r}.
+{0} File records still reference {1}; refusing to orphan them.,لا تزال {0} من سجلات الملفات تشير إلى {1}؛ يُرفض تركها يتيمة.
+{0} is missing expected columns ({1}); refusing to drop it.,{0} يفتقد أعمدة متوقعة ({1})؛ يُرفض حذفه.
+{0} is not owned by {1}; refusing to remove it.,{0} ليس مملوكاً لـ {1}؛ يُرفض إزالته.
+{0} must be 0 or 1.,يجب أن تكون قيمة {0} إما 0 أو 1.
+{0} must be between 1 and 5 seconds.,يجب أن تكون قيمة {0} بين 1 و 5 ثوانٍ.
+{0} must belong to the same dataset.,يجب أن ينتمي {0} إلى نفس مجموعة البيانات.
+The map shows the first {0} records. Narrow the filters to see the rest.,تعرض الخريطة أول {0} سجل. ضيّق عوامل التصفية لرؤية البقية.
+Setup,الإعدادات

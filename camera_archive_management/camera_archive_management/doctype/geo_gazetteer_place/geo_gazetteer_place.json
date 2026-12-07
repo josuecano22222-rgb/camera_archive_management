@@ -168,7 +168,7 @@
  "is_tree": 0,
  "track_changes": 1,
  "allow_rename": 1,
- "sort_field": "modified",
+ "sort_field": "creation",
  "sort_order": "DESC",
  "links": [],
  "autoname": "hash",

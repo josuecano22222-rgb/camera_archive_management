@@ -9,9 +9,26 @@ app_description = (
 )
 app_email = "josuecano22222@gmail.com"
 app_license = "mit"
+# Deliberately no ``app_logo_url`` hook: Frappe v16.62.2
+# ``navbar_settings.get_app_logo()`` returns the second ``app_logo_url`` entry when exactly
+# two apps are installed, which would replace the whole site's desk/navbar logo with this
+# app's icon. The apps-screen tile, sidebar header and change log all read the logo from
+# ``add_to_apps_screen`` below instead.
+app_home = "/desk/camera-archive-management"
 
-# Frappe v15 is the supported major version. Bench owns the actual framework checkout.
+# Frappe v16 (tested baseline v16.62.2) is the supported major version.
+# Bench owns the actual framework checkout.
 required_apps = []
+
+add_to_apps_screen = [
+	{
+		"name": "camera_archive_management",
+		"logo": "/assets/camera_archive_management/images/camera_archive_logo.svg",
+		"title": "Camera Archive Management",
+		"route": "/desk/camera-archive-management",
+		"has_permission": "camera_archive_management.api.map.has_app_permission",
+	}
+]
 
 # Role records are provisioned as app fixtures. System Manager is a built-in role.
 fixtures = [
@@ -33,11 +50,19 @@ fixtures = [
 	},
 	{
 		"dt": "Dashboard Chart",
-		"filters": [["chart_name", "in", [
-			"Camera Archive - Camera Status", "Camera Archive - Daily Movements",
-			"Camera Archive - Movement Direction", "Camera Archive - Vehicles by Type",
-			"Camera Archive - Cameras by Area",
-		]]],
+		"filters": [
+			[
+				"chart_name",
+				"in",
+				[
+					"Camera Archive - Camera Status",
+					"Camera Archive - Daily Movements",
+					"Camera Archive - Movement Direction",
+					"Camera Archive - Vehicles by Type",
+					"Camera Archive - Cameras by Area",
+				],
+			]
+		],
 	},
 ]
 
@@ -83,8 +108,9 @@ scheduler_events = {
 }
 
 # Install additive reference catalogs and the app-owned dashboard counters.
-# Number Card JSON is imported explicitly because Frappe v15 does not discover
-# Number Cards in third-party app module folders (the Siraj-Research pattern).
+# Number Card JSON is imported explicitly because Frappe v16 (verified against
+# v16.62.2 IMPORTABLE_DOCTYPES) does not discover Number Cards in third-party
+# app module folders (the Siraj-Research pattern).
 after_migrate = [
 	"camera_archive_management.setup.seed.seed_core_reference_data",
 	"camera_archive_management.setup.dashboard.sync_number_cards",

@@ -18,7 +18,7 @@ def execute() -> None:
 		"Camera",
 		fields=["name", "location", "latitude", "longitude"],
 		order_by="name asc",
-		limit_page_length=0,
+		limit=0,
 	)
 	updated = 0
 	for row in rows:

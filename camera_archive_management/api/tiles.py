@@ -7,8 +7,10 @@ import importlib
 import json
 import threading
 import time
+from collections.abc import Callable, Mapping
 
 import frappe
+from frappe import _
 from frappe.rate_limiter import rate_limit
 from werkzeug.wrappers import Response
 
@@ -38,25 +40,103 @@ def _json_response(status: int, code: str, message: str, *, headers: dict | None
 
 def _authorize() -> None:
 	if frappe.session.user == "Guest" or not frappe.has_permission("Camera", "read"):
-		frappe.throw("Sign in with Camera read permission to access map tiles.", frappe.PermissionError)
+		frappe.throw(_("Sign in with Camera read permission to access map tiles."), frappe.PermissionError)
+
+
+# Siraj-Research exposes no public tile API; these private module attributes are the whole
+# contract this app relies on. A Siraj build that lacks any of them is treated as absent.
+_SIRAJ_CONTRACT = {
+	"LAYERS": Mapping,
+	"_ENABLE_FLAG": Mapping,
+	"_settings": Callable,
+	"_resolve_url": Callable,
+}
+
+
+def _siraj_contract_gaps(module) -> list[str]:
+	return [
+		name for name, kind in _SIRAJ_CONTRACT.items() if not isinstance(getattr(module, name, None), kind)
+	]
 
 
 def _siraj_module():
+	"""Return Siraj's tile catalog module, or None so callers degrade to the local cache only."""
 	try:
-		return importlib.import_module("siraj_research.tile_cache")
+		module = importlib.import_module("siraj_research.tile_cache")
 	except ModuleNotFoundError as exc:
 		if exc.name == "siraj_research" or exc.name == "siraj_research.tile_cache":
 			return None
-		raise
+		_log_throttled(
+			"siraj-import-failed",
+			300,
+			"error",
+			"siraj_research.tile_cache could not be imported; tiles are served from the local cache only (%s: %s)",
+			type(exc).__name__,
+			exc.name,
+		)
+		return None
+	except ImportError as exc:
+		# An installed but incompatible Siraj build (for example one not yet ported to Frappe v16)
+		# must not take the camera map down with it.
+		_log_throttled(
+			"siraj-import-failed",
+			300,
+			"error",
+			"siraj_research.tile_cache could not be imported; tiles are served from the local cache only (%s)",
+			type(exc).__name__,
+		)
+		return None
+	gaps = _siraj_contract_gaps(module)
+	if gaps:
+		_log_throttled(
+			"siraj-contract-mismatch",
+			300,
+			"error",
+			"siraj_research.tile_cache lacks %s; tiles are served from the local cache only",
+			", ".join(gaps),
+		)
+		return None
+	return module
 
 
 def _log_throttled(key: str, interval: float, level: str, message: str, *args) -> None:
 	now = time.monotonic()
 	with _LOG_LOCK:
-		if now - _LAST_FAILURE_LOG.get(key, 0) < interval:
+		# The first failure for a key always logs. A default of 0 would compare against the
+		# monotonic clock's origin (system boot) and drop it on a host up for less than `interval`.
+		last = _LAST_FAILURE_LOG.get(key)
+		if last is not None and now - last < interval:
 			return
 		_LAST_FAILURE_LOG[key] = now
 	getattr(frappe.logger("camera_archive_management.tiles"), level)(message, *args)
+
+
+def companion_status() -> dict:
+	"""How the optional Siraj-Research companion resolves on this site (not a web endpoint).
+
+	Used by CI and the diagnostics bundle: ``bench --site <site> execute
+	camera_archive_management.api.tiles.companion_status``. Returns names only, never settings values.
+	"""
+	status = {
+		"installed": "siraj_research" in frappe.get_installed_apps(),
+		"importable": False,
+		"missing": [],
+		"contract_ok": False,
+		"settings_ok": False,
+		"layers": [],
+	}
+	try:
+		module = importlib.import_module("siraj_research.tile_cache")
+	except ImportError as exc:
+		status["import_error"] = type(exc).__name__
+		return status
+	status["importable"] = True
+	status["missing"] = _siraj_contract_gaps(module)
+	status["contract_ok"] = not status["missing"]
+	if status["contract_ok"]:
+		status["layers"] = sorted(layer for layer in _SUPPORTED_LAYERS if layer in module.LAYERS)
+		status["settings_ok"] = _siraj_settings(module) is not None
+	return status
 
 
 def _siraj_settings(tile_module):
@@ -64,8 +144,11 @@ def _siraj_settings(tile_module):
 		return tile_module._settings()
 	except Exception as exc:
 		_log_throttled(
-			"siraj-settings-unavailable", 60, "warning",
-			"Siraj tile settings unavailable; external tile fetch is disabled (%s)", type(exc).__name__
+			"siraj-settings-unavailable",
+			60,
+			"warning",
+			"Siraj tile settings unavailable; external tile fetch is disabled (%s)",
+			type(exc).__name__,
 		)
 		return None
 
@@ -75,8 +158,11 @@ def _cam_settings():
 		return frappe.get_single("CAM Geo Settings")
 	except Exception as exc:
 		_log_throttled(
-			"cam-settings-unavailable", 60, "warning",
-			"CAM Geo Settings unavailable; external tile fetch is disabled (%s)", type(exc).__name__
+			"cam-settings-unavailable",
+			60,
+			"warning",
+			"CAM Geo Settings unavailable; external tile fetch is disabled (%s)",
+			type(exc).__name__,
 		)
 		return None
 
@@ -109,21 +195,23 @@ def _breaker_key(host: str) -> str:
 
 def _breaker_open(host: str) -> bool:
 	try:
-		return bool(frappe.cache().get_value(_breaker_key(host), shared=True))
+		return bool(frappe.cache.get_value(_breaker_key(host), shared=True))
 	except Exception:
 		return False
 
 
 def _open_breaker(host: str) -> None:
 	try:
-		frappe.cache().set_value(_breaker_key(host), 1, expires_in_sec=_BREAKER_SECONDS, shared=True)
+		frappe.cache.set_value(_breaker_key(host), 1, expires_in_sec=_BREAKER_SECONDS, shared=True)
 	except Exception:
 		# Cache outage must not prevent serving a valid tile or returning a
 		# bounded upstream failure; the explicit HTTP timeout remains in force.
 		pass
 
 
-def _log_upstream_failure(host: str, layer: str, variant: str, z: int, x: int, y: int, error: Exception) -> None:
+def _log_upstream_failure(
+	host: str, layer: str, variant: str, z: int, x: int, y: int, error: Exception
+) -> None:
 	_log_throttled(
 		f"upstream:{host}:{layer}:{variant}",
 		30,
@@ -155,7 +243,7 @@ def _enqueue_stale_refresh(layer: str, variant: str, z: int, x: int, y: int, hos
 	key = hashlib.sha256(f"{layer}/{variant}/{z}/{x}/{y}".encode()).hexdigest()
 	cooldown_key = f"cam_tile_refresh_cooldown:{key}"
 	try:
-		cache = frappe.cache()
+		cache = frappe.cache
 		if cache.get_value(cooldown_key, shared=True):
 			return
 		cache.set_value(cooldown_key, 1, expires_in_sec=_REFRESH_COOLDOWN_SECONDS, shared=True)
@@ -212,7 +300,7 @@ def _cache_only(private_path, layer: str, variant: str, z: int, x: int, y: int):
 
 @frappe.whitelist(methods=["GET"])
 @rate_limit(limit=1200, seconds=60)
-def tile(layer: str, variant: str, z, x, y):
+def tile(layer: str, variant: str, z: int | str, x: int | str, y: int | str):
 	"""Serve a Siraj cache tile or fetch an enabled provider tile on a cache miss."""
 	_authorize()
 	try:
@@ -226,7 +314,7 @@ def tile(layer: str, variant: str, z, x, y):
 	siraj_settings = _siraj_settings(tile_module) if tile_module else None
 	if not _enabled_by_siraj(tile_module, siraj_settings, layer):
 		return _json_response(403, "layer_disabled", tile_cache.DisabledTileLayer.public_message)
-	if tile_module is None or siraj_settings is None:
+	if tile_module is None or siraj_settings is None or layer not in tile_module.LAYERS:
 		cached = _cache_only(private_path, layer, variant, z, x, y)
 		if isinstance(cached, tile_cache.TileCacheError):
 			return _json_response(cached.status_code, "cache_invalid", cached.public_message)
@@ -236,7 +324,9 @@ def tile(layer: str, variant: str, z, x, y):
 
 	cam_settings = _cam_settings()
 	allow_fetch = _online_allowed(cam_settings)
-	allow_write = bool(cam_settings and tile_cache._strict_true(getattr(cam_settings, "allow_tile_cache_write", False)))
+	allow_write = bool(
+		cam_settings and tile_cache._strict_true(getattr(cam_settings, "allow_tile_cache_write", False))
+	)
 	connect_timeout, read_timeout = _timeouts(cam_settings)
 	try:
 		host = tile_cache.provider_host(tile_module, layer, variant)
@@ -268,8 +358,11 @@ def tile(layer: str, variant: str, z, x, y):
 				x,
 				y,
 			)
-		if result.stale and allow_fetch and allow_write and tile_cache._strict_true(
-			getattr(siraj_settings, "allow_fetch", False)
+		if (
+			result.stale
+			and allow_fetch
+			and allow_write
+			and tile_cache._strict_true(getattr(siraj_settings, "allow_fetch", False))
 		):
 			_enqueue_stale_refresh(layer, variant, z, x, y, host)
 		return _tile_response(result)
@@ -291,7 +384,9 @@ def tile(layer: str, variant: str, z, x, y):
 			y,
 			type(exc).__name__,
 		)
-		return _json_response(503, "tile_service_unavailable", tile_cache.TileUpstreamUnavailable.public_message)
+		return _json_response(
+			503, "tile_service_unavailable", tile_cache.TileUpstreamUnavailable.public_message
+		)
 
 
 def refresh_stale_tile(layer: str, variant: str, z: int, x: int, y: int) -> None:
@@ -300,7 +395,7 @@ def refresh_stale_tile(layer: str, variant: str, z: int, x: int, y: int) -> None
 		layer, variant = tile_cache.validate_layer(layer, variant)
 		z, x, y = tile_cache.parse_xyz(z, x, y)
 		tile_module = _siraj_module()
-		if tile_module is None:
+		if tile_module is None or layer not in tile_module.LAYERS:
 			return
 		siraj_settings = _siraj_settings(tile_module)
 		cam_settings = _cam_settings()
@@ -358,7 +453,7 @@ def config():
 	layers = []
 	if tile_module and siraj_settings:
 		for layer in _SUPPORTED_LAYERS:
-			if not _enabled_by_siraj(tile_module, siraj_settings, layer):
+			if layer not in tile_module.LAYERS or not _enabled_by_siraj(tile_module, siraj_settings, layer):
 				continue
 			spec = tile_module.LAYERS[layer]
 			layers.append(

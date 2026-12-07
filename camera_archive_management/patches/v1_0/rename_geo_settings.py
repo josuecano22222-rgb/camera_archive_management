@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import frappe
+from frappe import _
 
 _APP_NAME = "camera_archive_management"
 _OLD_NAME = "Geo Settings"
@@ -17,7 +18,7 @@ def _doctype_app(doctype: str) -> str | None:
 def execute() -> None:
 	new_exists = bool(frappe.db.exists("DocType", _NEW_NAME))
 	if new_exists and _doctype_app(_NEW_NAME) != _APP_NAME:
-		frappe.throw("CAM Geo Settings is already owned by another app; refusing to modify it.")
+		frappe.throw(_("CAM Geo Settings is already owned by another app; refusing to modify it."))
 	if not frappe.db.exists("DocType", _OLD_NAME):
 		return
 
@@ -26,7 +27,9 @@ def execute() -> None:
 	if _doctype_app(_OLD_NAME) != _APP_NAME:
 		return
 	if new_exists:
-		frappe.throw("Both CAM Geo Settings and this app's legacy Geo Settings exist; resolve the conflict.")
+		frappe.throw(
+			_("Both CAM Geo Settings and this app's legacy Geo Settings exist; resolve the conflict.")
+		)
 
 	frappe.rename_doc(
 		"DocType",

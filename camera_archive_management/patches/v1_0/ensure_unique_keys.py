@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import frappe
+from frappe import _
 from frappe.query_builder.functions import Count
 
 
@@ -28,7 +29,9 @@ def execute() -> None:
 		duplicates = _duplicates(doctype, fields)
 		if duplicates:
 			frappe.throw(
-				f"Cannot install {doctype} dataset/code uniqueness constraint; resolve duplicates first: {duplicates!r}",
+				_(
+					"Cannot install {0} dataset/code uniqueness constraint; resolve duplicates first: {1!r}"
+				).format(doctype, duplicates),
 				frappe.ValidationError,
 			)
 		frappe.db.add_unique(doctype, fields, constraint_name=constraint)

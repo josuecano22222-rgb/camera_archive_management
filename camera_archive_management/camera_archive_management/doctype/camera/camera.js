@@ -3,18 +3,26 @@ frappe.ui.form.on("Camera", {
 		render_camera_gallery(frm);
 		render_credential_guard(frm);
 		if (frm.is_new()) return;
-		frm.add_custom_button(__("Open map"), () => {
-			frappe.route_options = { camera: frm.doc.name, view: "camera" };
-			frappe.set_route("camera-archive-map");
-		}, __("Camera Archive"));
+		frm.add_custom_button(
+			__("Open map"),
+			() => {
+				frappe.route_options = { camera: frm.doc.name, view: "camera" };
+				frappe.set_route("camera-archive-map");
+			},
+			__("Camera Archive")
+		);
 		if (can_manage_credentials(frm) && has_credential_values(frm)) {
-			frm.add_custom_button(__("Record rotation"), () => {
-				frm.set_value("last_rotated_at", frappe.datetime.now_datetime());
-				frappe.show_alert({
-					message: __("Rotation timestamp updated. Save the Camera to keep it."),
-					indicator: "green",
-				});
-			}, __("Access Credentials"));
+			frm.add_custom_button(
+				__("Record rotation"),
+				() => {
+					frm.set_value("last_rotated_at", frappe.datetime.now_datetime());
+					frappe.show_alert({
+						message: __("Rotation timestamp updated. Save the Camera to keep it."),
+						indicator: "green",
+					});
+				},
+				__("Access Credentials")
+			);
 		}
 	},
 });
@@ -48,7 +56,15 @@ function render_credential_guard(frm) {
 }
 
 const CAMERA_IMAGE_EXTENSIONS = new Set([
-	"avif", "bmp", "gif", "jpeg", "jpg", "png", "tif", "tiff", "webp",
+	"avif",
+	"bmp",
+	"gif",
+	"jpeg",
+	"jpg",
+	"png",
+	"tif",
+	"tiff",
+	"webp",
 ]);
 
 function read_camera_gallery(frm) {
@@ -67,7 +83,9 @@ function set_camera_gallery(frm, gallery) {
 	}
 	return frm
 		.set_value("camera_photos_json", JSON.stringify(gallery))
-		.then(() => frm.set_value("primary_image", gallery.find((photo) => photo.is_primary)?.url || ""))
+		.then(() =>
+			frm.set_value("primary_image", gallery.find((photo) => photo.is_primary)?.url || "")
+		)
 		.then(() => render_camera_gallery(frm));
 }
 
@@ -87,7 +105,12 @@ function render_camera_gallery(frm) {
 	wrapper.replaceChildren();
 
 	const gallery = read_camera_gallery(frm)
-		.filter((photo) => photo && typeof photo.url === "string" && /^\/(?:private\/)?files\//.test(photo.url))
+		.filter(
+			(photo) =>
+				photo &&
+				typeof photo.url === "string" &&
+				/^\/(?:private\/)?files\//.test(photo.url)
+		)
 		.sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
 	const can_write = Boolean(frm.perm?.[0]?.write);
 	const panel = document.createElement("div");
@@ -108,7 +131,10 @@ function render_camera_gallery(frm) {
 			"btn-primary",
 			() => {
 				if (frm.is_new()) {
-					frappe.show_alert({ message: __("Save the Camera before uploading images."), indicator: "orange" });
+					frappe.show_alert({
+						message: __("Save the Camera before uploading images."),
+						indicator: "orange",
+					});
 					return;
 				}
 				new frappe.ui.FileUploader({
@@ -121,21 +147,29 @@ function render_camera_gallery(frm) {
 						const file = file_doc?.message || file_doc;
 						const url = file?.file_url;
 						const extension = (file?.file_name || "").split(".").pop().toLowerCase();
-						if (!url || !/^\/(?:private\/)?files\//.test(url) || !CAMERA_IMAGE_EXTENSIONS.has(extension)) {
-						frappe.msgprint(__("Choose a supported image file (JPEG, PNG, WebP, GIF, TIFF, BMP, or AVIF)."));
-						return;
-					}
-					if (read_camera_gallery(frm).some((photo) => photo.url === url)) return;
-					const updated = read_camera_gallery(frm);
-					updated.push({
-						url,
-						caption: (file.file_name || "").replace(/\.[^.]+$/, ""),
-						description: "",
-						is_primary: updated.length === 0,
-						sort_order: updated.length,
-					});
-					set_camera_gallery(frm, updated);
-				},
+						if (
+							!url ||
+							!/^\/(?:private\/)?files\//.test(url) ||
+							!CAMERA_IMAGE_EXTENSIONS.has(extension)
+						) {
+							frappe.msgprint(
+								__(
+									"Choose a supported image file (JPEG, PNG, WebP, GIF, TIFF, BMP, or AVIF)."
+								)
+							);
+							return;
+						}
+						if (read_camera_gallery(frm).some((photo) => photo.url === url)) return;
+						const updated = read_camera_gallery(frm);
+						updated.push({
+							url,
+							caption: (file.file_name || "").replace(/\.[^.]+$/, ""),
+							description: "",
+							is_primary: updated.length === 0,
+							sort_order: updated.length,
+						});
+						set_camera_gallery(frm, updated);
+					},
 				});
 			},
 			frm.is_new()
@@ -148,7 +182,9 @@ function render_camera_gallery(frm) {
 	note.className = "text-muted cam-photo-gallery-note";
 	note.textContent = frm.is_new()
 		? __("Save the Camera before uploading images.")
-		: __("Gallery changes save with the Camera record. Removing an image here does not delete its Frappe File.");
+		: __(
+				"Gallery changes save with the Camera record. Removing an image here does not delete its Frappe File."
+		  );
 	panel.append(note);
 
 	const cards = document.createElement("div");
@@ -185,29 +221,58 @@ function render_camera_gallery(frm) {
 			const actions = document.createElement("div");
 			actions.className = "cam-photo-actions";
 			if (!photo.is_primary) {
-				actions.append(make_gallery_button(__("Make main"), "btn-default", () => {
-					const updated = read_camera_gallery(frm);
-					updated.forEach((item, item_index) => { item.is_primary = item_index === index; });
-					set_camera_gallery(frm, updated);
-				}));
+				actions.append(
+					make_gallery_button(__("Make main"), "btn-default", () => {
+						const updated = read_camera_gallery(frm);
+						updated.forEach((item, item_index) => {
+							item.is_primary = item_index === index;
+						});
+						set_camera_gallery(frm, updated);
+					})
+				);
 			}
-			actions.append(make_gallery_button("↑", "btn-default", () => {
-				if (index === 0) return;
-				const updated = read_camera_gallery(frm);
-				[updated[index - 1], updated[index]] = [updated[index], updated[index - 1]];
-				set_camera_gallery(frm, updated);
-			}, index === 0));
-			actions.append(make_gallery_button("↓", "btn-default", () => {
-				if (index >= gallery.length - 1) return;
-				const updated = read_camera_gallery(frm);
-				[updated[index], updated[index + 1]] = [updated[index + 1], updated[index]];
-				set_camera_gallery(frm, updated);
-			}, index >= gallery.length - 1));
-			actions.append(make_gallery_button(__("Remove"), "btn-danger", () => {
-				const updated = read_camera_gallery(frm).filter((_item, item_index) => item_index !== index);
-				if (updated.length && !updated.some((item) => item.is_primary)) updated[0].is_primary = true;
-				set_camera_gallery(frm, updated);
-			}));
+			actions.append(
+				make_gallery_button(
+					"↑",
+					"btn-default",
+					() => {
+						if (index === 0) return;
+						const updated = read_camera_gallery(frm);
+						[updated[index - 1], updated[index]] = [
+							updated[index],
+							updated[index - 1],
+						];
+						set_camera_gallery(frm, updated);
+					},
+					index === 0
+				)
+			);
+			actions.append(
+				make_gallery_button(
+					"↓",
+					"btn-default",
+					() => {
+						if (index >= gallery.length - 1) return;
+						const updated = read_camera_gallery(frm);
+						[updated[index], updated[index + 1]] = [
+							updated[index + 1],
+							updated[index],
+						];
+						set_camera_gallery(frm, updated);
+					},
+					index >= gallery.length - 1
+				)
+			);
+			actions.append(
+				make_gallery_button(__("Remove"), "btn-danger", () => {
+					const updated = read_camera_gallery(frm).filter(
+						(_item, item_index) => item_index !== index
+					);
+					if (updated.length && !updated.some((item) => item.is_primary))
+						updated[0].is_primary = true;
+					set_camera_gallery(frm, updated);
+				})
+			);
 			card.append(actions);
 		}
 		cards.append(card);

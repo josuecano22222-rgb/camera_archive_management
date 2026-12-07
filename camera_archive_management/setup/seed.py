@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 
 import frappe
+from frappe import _
 
 from camera_archive_management.geo.geometry import geometry_bounds
 
@@ -29,7 +30,7 @@ _COUNTRY_ATTRIBUTION = (
 
 def _seed_classifications() -> dict[str, int]:
 	if not _REFERENCE_PATH.is_file():
-		frappe.throw("The Camera Archive core reference catalog is missing.", frappe.ValidationError)
+		frappe.throw(_("The Camera Archive core reference catalog is missing."), frappe.ValidationError)
 	catalog = json.loads(_REFERENCE_PATH.read_text(encoding="utf-8"))
 	created = {"camera_types": 0, "vehicle_types": 0}
 	for doctype, key in (("Camera Type", "camera_types"), ("Vehicle Type", "vehicle_types")):
@@ -37,12 +38,14 @@ def _seed_classifications() -> dict[str, int]:
 			name = row["type_name"]
 			if frappe.db.exists(doctype, name):
 				continue
-			doc = frappe.get_doc({
-				"doctype": doctype,
-				"type_name": name,
-				"description": row["description"],
-				"is_active": 1,
-			})
+			doc = frappe.get_doc(
+				{
+					"doctype": doctype,
+					"type_name": name,
+					"description": row["description"],
+					"is_active": 1,
+				}
+			)
 			doc.insert(ignore_permissions=True)
 			created[key] += 1
 	return created
@@ -50,22 +53,26 @@ def _seed_classifications() -> dict[str, int]:
 
 def _seed_world_country_boundaries() -> dict[str, int]:
 	if not _COUNTRIES_PATH.is_file():
-		frappe.throw("The bundled Natural Earth core boundary dataset is missing.", frappe.ValidationError)
+		frappe.throw(_("The bundled Natural Earth core boundary dataset is missing."), frappe.ValidationError)
 	raw = _COUNTRIES_PATH.read_bytes()
 	if hashlib.sha256(raw).hexdigest() != _COUNTRY_DATA_SHA256:
-		frappe.throw("The bundled Natural Earth dataset failed its integrity check.", frappe.ValidationError)
+		frappe.throw(
+			_("The bundled Natural Earth dataset failed its integrity check."), frappe.ValidationError
+		)
 	payload = json.loads(raw.decode("utf-8"))
 	features = payload.get("features") if isinstance(payload, dict) else None
 	if not isinstance(features, list):
-		frappe.throw("The bundled Natural Earth core boundary dataset is invalid.", frappe.ValidationError)
+		frappe.throw(_("The bundled Natural Earth core boundary dataset is invalid."), frappe.ValidationError)
 	codes = []
 	for feature in features:
 		properties = feature.get("properties") if isinstance(feature, dict) else None
 		if not isinstance(properties, dict):
-			frappe.throw("The bundled Natural Earth core boundary dataset is invalid.", frappe.ValidationError)
+			frappe.throw(
+				_("The bundled Natural Earth core boundary dataset is invalid."), frappe.ValidationError
+			)
 		codes.append(properties.get("boundary_code"))
 	if len(features) != 177 or len(codes) != len(set(codes)) or any(not code for code in codes):
-		frappe.throw("The bundled Natural Earth core boundary dataset is invalid.", frappe.ValidationError)
+		frappe.throw(_("The bundled Natural Earth core boundary dataset is invalid."), frappe.ValidationError)
 
 	dataset_name = frappe.db.get_value("Geo Dataset", {"dataset_id": _COUNTRY_DATASET_ID}, "name")
 	created_dataset = 0
@@ -73,28 +80,32 @@ def _seed_world_country_boundaries() -> dict[str, int]:
 		dataset = frappe.get_doc("Geo Dataset", dataset_name)
 		if dataset.source != _COUNTRY_SOURCE or dataset.license_id != _COUNTRY_LICENSE:
 			frappe.throw(
-				f"Dataset ID {_COUNTRY_DATASET_ID} already belongs to a different source; refusing to replace it.",
+				_("Dataset ID {0} already belongs to a different source; refusing to replace it.").format(
+					_COUNTRY_DATASET_ID
+				),
 				frappe.ValidationError,
 			)
 	else:
-		dataset = frappe.get_doc({
-			"doctype": "Geo Dataset",
-			"dataset_id": _COUNTRY_DATASET_ID,
-			"label": "Natural Earth — World Countries (1:110m)",
-			"version": _COUNTRY_DATASET_VERSION,
-			"source": _COUNTRY_SOURCE,
-			"license_id": _COUNTRY_LICENSE,
-			"attribution": _COUNTRY_ATTRIBUTION,
-			"west": "-180",
-			"south": "-90",
-			"east": "180",
-			"north": "90",
-			"import_status": "Complete",
-			"import_progress": 100,
-			"feature_count": len(features),
-			"index_version": 1,
-			"last_imported_at": frappe.utils.now_datetime(),
-		})
+		dataset = frappe.get_doc(
+			{
+				"doctype": "Geo Dataset",
+				"dataset_id": _COUNTRY_DATASET_ID,
+				"label": "Natural Earth — World Countries (1:110m)",
+				"version": _COUNTRY_DATASET_VERSION,
+				"source": _COUNTRY_SOURCE,
+				"license_id": _COUNTRY_LICENSE,
+				"attribution": _COUNTRY_ATTRIBUTION,
+				"west": "-180",
+				"south": "-90",
+				"east": "180",
+				"north": "90",
+				"import_status": "Complete",
+				"import_progress": 100,
+				"feature_count": len(features),
+				"index_version": 1,
+				"last_imported_at": frappe.utils.now_datetime(),
+			}
+		)
 		dataset.flags.job_update = True
 		dataset.insert(ignore_permissions=True)
 		dataset_name = dataset.name
@@ -107,28 +118,32 @@ def _seed_world_country_boundaries() -> dict[str, int]:
 		label = properties.get("label")
 		geometry = feature.get("geometry")
 		if not isinstance(code, str) or not code or not isinstance(label, str) or not label:
-			frappe.throw("A bundled world boundary has no stable code or label.", frappe.ValidationError)
+			frappe.throw(_("A bundled world boundary has no stable code or label."), frappe.ValidationError)
 		if frappe.db.exists("Geo Boundary", {"dataset": dataset_name, "boundary_code": code}):
 			continue
 		west, south, east, north = geometry_bounds(geometry)
-		doc = frappe.get_doc({
-			"doctype": "Geo Boundary",
-			"dataset": dataset_name,
-			"boundary_code": code,
-			"label": label,
-			"level": 0,
-			"source_id": properties.get("source_id") or code,
-			"source_kind": "Imported",
-			"west": str(west),
-			"south": str(south),
-			"east": str(east),
-			"north": str(north),
-			"geometries": [{
-				"geometry_role": "Resolution",
-				"geojson": json.dumps(geometry, separators=(",", ":"), allow_nan=False),
-				"srid": 4326,
-			}],
-		})
+		doc = frappe.get_doc(
+			{
+				"doctype": "Geo Boundary",
+				"dataset": dataset_name,
+				"boundary_code": code,
+				"label": label,
+				"level": 0,
+				"source_id": properties.get("source_id") or code,
+				"source_kind": "Imported",
+				"west": str(west),
+				"south": str(south),
+				"east": str(east),
+				"north": str(north),
+				"geometries": [
+					{
+						"geometry_role": "Resolution",
+						"geojson": json.dumps(geometry, separators=(",", ":"), allow_nan=False),
+						"srid": 4326,
+					}
+				],
+			}
+		)
 		doc.flags.prevalidated_dataset_links = True
 		doc.flags.prevalidated_boundary_code = True
 		doc.insert(ignore_permissions=True)

@@ -29,7 +29,7 @@ rg -n --glob '*.py' --glob '*.js' --glob '*.md' \
   apps/siraj_research/siraj_research
 rg -n 'tile_cache_days|allow_tile_fetch|enable_.*standard|enable_.*aerial|enable_.*hybrid' \
   apps/siraj_research/siraj_research/doctype
-find sites/frappe.com/private/siraj_tile_cache -type f \
+find sites/<site>/private/siraj_tile_cache -type f \
   \( -path '*/standard/*/5/13/8.*' -o -path '*/aerial/*/5/13/8.*' \
      -o -path '*/hybrid/*/5/13/8.*' \) -print 2>/dev/null
 ```
@@ -62,9 +62,9 @@ find sites/frappe.com/private/siraj_tile_cache -type f \
 
 ```bash
 cd ~/frappe-bench
-bench --site frappe.com migrate
+bench --site <site> migrate
 bench build --app camera_archive_management
-bench --site frappe.com clear-cache
+bench --site <site> clear-cache
 bench restart
 ```
 
@@ -73,7 +73,7 @@ bench restart
 يمكن تطبيق منع طارئ على مستوى الموقع بالأمر:
 
 ```bash
-bench --site frappe.com set-config camera_archive_allow_online_tile_fetch false
+bench --site <site> set-config camera_archive_allow_online_tile_fetch false
 ```
 
 ## التحقق
@@ -95,4 +95,4 @@ fetch("/api/method/camera_archive_management.api.tiles.tile?layer=standard&varia
 
 يختبر هذا الطلب أيضاً الإحداثيات التي تجاوزت سابقاً مدقق الأرقام ذي الرقم أو الرقمين وتسببت باستجابات 417. يجب أن يعيد الإحداثي خارج النطاق مثل `z=9&x=512&y=0` استجابة JSON بحالة HTTP 400. للاختبار دون اتصال، اجلب البلاطة وخزنها أولاً، ثم عطّل الجلب عبر CAM (أو امنع وصول مضيف Bench إلى المزود)، واطلب البلاطة نفسها؛ ينبغي أن تظل استجابتها HTTP 200 من الذاكرة. أما بلاطة أخرى غير مخبأة أثناء انقطاع المنبع فينبغي أن تعيد 503 ضمن المهلة المحددة، مع تحذير محدود التكرار في سجل الخادم.
 
-اختبر تفويتات الذاكرة المتزامنة على بيئة مرحلية قبل الإنتاج؛ ينبغي أن ينتج عن قفل البلاطة طلب واحد للمزود لكل بلاطة مفقودة. للتحقق من رؤية Siraj للبلاطة نفسها، اطلب الطبقة المناظرة عبر `/api/method/siraj_research.tile_cache.tile` بمستخدم لديه صلاحية قراءة Place في Siraj، ثم تحقق من وجود الملف المطابق تحت `sites/frappe.com/private/siraj_tile_cache/`. لا تمسح الذاكرة المشتركة للاختبار؛ فالملفات في الشجرة نفسها تابعة إلى Siraj.
+اختبر تفويتات الذاكرة المتزامنة على بيئة مرحلية قبل الإنتاج؛ ينبغي أن ينتج عن قفل البلاطة طلب واحد للمزود لكل بلاطة مفقودة. للتحقق من رؤية Siraj للبلاطة نفسها، اطلب الطبقة المناظرة عبر `/api/method/siraj_research.tile_cache.tile` بمستخدم لديه صلاحية قراءة Place في Siraj، ثم تحقق من وجود الملف المطابق تحت `sites/<site>/private/siraj_tile_cache/`. لا تمسح الذاكرة المشتركة للاختبار؛ فالملفات في الشجرة نفسها تابعة إلى Siraj.

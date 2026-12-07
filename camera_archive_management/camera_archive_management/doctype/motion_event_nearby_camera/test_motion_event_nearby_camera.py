@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 
 
-class TestMotionEventNearbyCamera(FrappeTestCase):
+class TestMotionEventNearbyCamera(IntegrationTestCase):
 	def test_rejects_negative_distance(self):
 		row = frappe.get_doc({"doctype": "Motion Event Nearby Camera", "distance_m": -0.1})
 		with self.assertRaises(frappe.ValidationError):

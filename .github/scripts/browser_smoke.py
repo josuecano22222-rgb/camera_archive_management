@@ -1,0 +1,377 @@
+"""Headless browser smoke test for a running Frappe v16 site with the demo scenario.
+
+Used by the CI `upgrade` job after a v15 -> v16 `bench migrate`. Results are emitted
+as GitHub workflow-command annotations so they are readable from the check-run API,
+and screenshots are written to ``$SMOKE_OUT`` for the uploaded artifact.
+
+Hard failures: uncaught page errors originating from this app's assets, missing
+Leaflet containers on map views, empty maps, failing report, missing RTL direction.
+Everything else (console noise, widget counts) is reported as notices.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+from playwright.sync_api import Page, sync_playwright
+
+BASE = os.environ.get("SMOKE_BASE_URL", "http://127.0.0.1:8000")
+SITE = os.environ.get("SMOKE_SITE", "v16site")
+BENCH = os.environ.get("SMOKE_BENCH", str(Path.home() / "bench16"))
+OUT = Path(os.environ.get("SMOKE_OUT", "browser-smoke"))
+USER = os.environ.get("SMOKE_USER", "Administrator")
+PASSWORD = os.environ.get("SMOKE_PASSWORD", "admin")
+OUT.mkdir(parents=True, exist_ok=True)
+
+# Socket.IO is not started in CI; its reconnect noise is not an app problem.
+IGNORED_CONSOLE = re.compile(r"socket\.io|websocket|ERR_CONNECTION_REFUSED|favicon", re.I)
+
+failures: list[str] = []
+notices: list[str] = []
+
+
+def annotate(level: str, title: str, message: str) -> None:
+	message = message.replace("%", "%25").replace("\r", "").replace("\n", "%0A")
+	print(f"::{level} title={title}::{message[:3500]}", flush=True)
+
+
+def fail(title: str, message: str) -> None:
+	failures.append(f"{title}: {message}")
+	print(f"FAIL  {title}: {message}", flush=True)
+
+
+def note(title: str, message: str) -> None:
+	notices.append(f"{title}: {message}")
+	print(f"NOTE  {title}: {message}", flush=True)
+
+
+def emit_grouped(level: str, title: str, items: list[str], limit: int = 8) -> None:
+	"""GitHub keeps only 10 annotations per level and step, so pack results into chunks."""
+	chunks, current = [], ""
+	for item in items:
+		entry = "- " + item[:1200] + "\n"
+		if current and len(current) + len(entry) > 3200:
+			chunks.append(current)
+			current = ""
+		current += entry
+	if current:
+		chunks.append(current)
+	for index, chunk in enumerate(chunks[:limit], start=1):
+		annotate(level, f"{title} ({index}/{min(len(chunks), limit)})", chunk)
+
+
+def wait_for_desk(page: Page, timeout: int = 60000) -> None:
+	page.wait_for_function(
+		"() => window.frappe && frappe.boot && frappe.router && document.readyState === 'complete'",
+		timeout=timeout,
+	)
+
+
+def goto(page: Page, route: str) -> None:
+	page.goto(f"{BASE}{route}", wait_until="domcontentloaded")
+	wait_for_desk(page)
+	page.wait_for_timeout(1500)
+
+
+def shot(page: Page, name: str) -> None:
+	page.screenshot(path=str(OUT / f"{name}.png"), full_page=True)
+
+
+def map_state(page: Page) -> dict:
+	return page.evaluate(
+		"""() => {
+			const c = document.querySelectorAll('.leaflet-container');
+			const markers = document.querySelectorAll(
+				'.leaflet-marker-icon, .leaflet-overlay-pane path.leaflet-interactive, .marker-cluster'
+			);
+			return {containers: c.length, markers: markers.length};
+		}"""
+	)
+
+
+def check_map(page: Page, route: str, name: str, min_markers: int = 1) -> None:
+	try:
+		goto(page, route)
+		page.wait_for_selector(".leaflet-container", timeout=30000)
+		page.wait_for_function(
+			"""(min) => document.querySelectorAll(
+				'.leaflet-marker-icon, .leaflet-overlay-pane path.leaflet-interactive, .marker-cluster'
+			).length >= min""",
+			arg=min_markers,
+			timeout=30000,
+		)
+		state = map_state(page)
+		note(f"Map OK: {name}", f"{route} -> {json.dumps(state)}")
+	except Exception as exc:
+		state = map_state(page)
+		fail(f"Map failed: {name}", f"{route} -> {json.dumps(state)}; {type(exc).__name__}: {exc}")
+	finally:
+		shot(page, name)
+
+
+SIDEBAR_FILE = (
+	Path(__file__).resolve().parents[2]
+	/ "camera_archive_management"
+	/ "camera_archive_management"
+	/ "sidebar"
+	/ "camera_archive_management"
+	/ "camera_archive_management.json"
+)
+
+
+def check_sidebar(page: Page, name: str, expected: list[str]) -> None:
+	"""The module's shipped sidebar is what the desk boots and draws, in order and translated."""
+	try:
+		page.wait_for_selector(".body-sidebar .sidebar-items .sidebar-item-label", timeout=30000)
+		state = page.evaluate(
+			"""() => ({
+				boot: ((frappe.boot.module_sidebars || {})['Camera Archive Management'] || {items: []})
+					.items.map(i => i.label),
+				drawn: [...document.querySelectorAll('.body-sidebar .sidebar-items .sidebar-item-label')]
+					.map(e => e.textContent.trim()).filter(Boolean),
+			})"""
+		)
+	except Exception as exc:
+		fail(f"Sidebar ({name})", f"{type(exc).__name__}: {exc}")
+		return
+	finally:
+		shot(page, f"sidebar-{name}")
+	missing = [label for label in expected if label not in state["drawn"]]
+	if state["boot"] != expected:
+		fail(f"Sidebar ({name})", f"boot payload {state['boot']} != shipped {expected}")
+	elif missing:
+		fail(f"Sidebar ({name})", f"not drawn: {missing}; drawn={state['drawn']}")
+	else:
+		note(f"Sidebar ({name})", json.dumps(state["boot"], ensure_ascii=False))
+
+
+def run_pass(browser, label: str, checks) -> None:
+	context = browser.new_context(viewport={"width": 1440, "height": 900}, base_url=BASE)
+	page = context.new_page()
+	console_errors: list[str] = []
+	page_errors: list[str] = []
+	failed_requests: list[str] = []
+
+	page.on(
+		"console",
+		lambda msg: (
+			console_errors.append(f"{msg.text} @ {msg.location.get('url', '')}")
+			if msg.type == "error"
+			and not IGNORED_CONSOLE.search(f"{msg.text} {msg.location.get('url', '')}")
+			else None
+		),
+	)
+	page.on("pageerror", lambda err: page_errors.append(f"{err.name}: {err.message}\n{err.stack or ''}"))
+	page.on(
+		"response",
+		lambda resp: (
+			failed_requests.append(f"{resp.status} {resp.request.method} {resp.url}")
+			if resp.status >= 400 and resp.url.startswith(BASE) and "socket.io" not in resp.url
+			else None
+		),
+	)
+
+	login = context.request.post(f"{BASE}/api/method/login", form={"usr": USER, "pwd": PASSWORD})
+	if not login.ok:
+		fail(f"[{label}] Login failed", f"{login.status} {login.text()[:500]}")
+		context.close()
+		return
+
+	checks(page)
+
+	app_errors = [e for e in page_errors if "camera_archive" in e or "camera" in e.lower()]
+	if app_errors:
+		fail(f"[{label}] Uncaught JS errors from app code", "\n---\n".join(app_errors[:10]))
+	if page_errors and not app_errors:
+		note(f"[{label}] Uncaught JS errors (framework/other)", "\n---\n".join(page_errors[:10]))
+	if console_errors:
+		note(f"[{label}] Console errors ({len(console_errors)})", "\n".join(console_errors[:25]))
+	if failed_requests:
+		note(f"[{label}] HTTP >= 400 ({len(failed_requests)})", "\n".join(failed_requests[:25]))
+	if not (page_errors or console_errors or failed_requests):
+		note(f"[{label}] Clean", "no uncaught errors, console errors or failed same-origin requests")
+	context.close()
+
+
+def english_checks(page: Page) -> None:
+	goto(page, "/desk")
+	shot(page, "01-desk")
+	entry = page.evaluate(
+		"""() => {
+			const e = (frappe.boot.app_data || []).find(a => a.app_name === 'camera_archive_management');
+			return e ? {on_apps_screen: e.on_apps_screen, app_route: e.app_route, logo: e.app_logo_url,
+				title: e.app_title, dock: (e.dock || []).map(d => `${d.link_type}:${d.link_to}`)} : null;
+		}"""
+	)
+	if not entry or not entry.get("on_apps_screen"):
+		fail("App switcher", f"camera_archive_management not on the apps screen: {entry}")
+	else:
+		logo = page.request.get(f"{BASE}{entry['logo']}") if entry.get("logo") else None
+		note("App switcher", f"{entry}; logo HTTP {logo.status if logo else 'n/a'}")
+		if not logo or logo.status != 200:
+			fail("App logo", f"logo did not load: {entry.get('logo')}")
+	if entry and "Sidebar:Camera Archive Management" not in (entry.get("dock") or []):
+		fail("App dock", f"shipped dock entry missing from boot app_data: {entry.get('dock')}")
+	navbar_logo = page.evaluate("() => (document.querySelector('.navbar-brand img') || {}).src || ''")
+	note("Navbar logo (DEFECT-07: must stay the site/framework logo)", navbar_logo or "(none)")
+
+	goto(page, "/desk/camera-archive-management")
+	try:
+		page.wait_for_selector(".number-widget-box", timeout=30000)
+		page.wait_for_timeout(4000)
+	except Exception as exc:
+		fail("Workspace", f"number cards did not render: {exc}")
+	counts = page.evaluate(
+		"""() => ({
+			number_cards: document.querySelectorAll('.number-widget-box').length,
+			charts: document.querySelectorAll('.dashboard-widget-box').length,
+			chart_svgs: document.querySelectorAll('.dashboard-widget-box svg').length,
+			shortcuts: document.querySelectorAll('.shortcut-widget-box').length,
+		})"""
+	)
+	shot(page, "02-workspace")
+	note("Workspace widgets", json.dumps(counts))
+	if counts["number_cards"] < 5:
+		fail("Workspace number cards", f"expected 5, rendered {counts['number_cards']}")
+	if counts["charts"] < 5:
+		fail("Workspace charts (DEFECT-06)", f"expected 5 chart blocks, rendered {counts['charts']}")
+	shipped = [row["label"] for row in json.loads(SIDEBAR_FILE.read_text(encoding="utf-8"))["items"]]
+	check_sidebar(page, "en", shipped)
+
+	check_map(page, "/desk/camera/view/map", "03-camera-map")
+	check_map(page, "/desk/motion-event/view/map", "04-motion-event-map")
+	# backfill_geo_boundary_centroids / GeoBoundary.validate give every seeded Natural Earth
+	# boundary an interior label point, so the Geo Boundary list map must show markers.
+	check_map(page, "/desk/geo-boundary/view/map", "05-geo-boundary-map")
+	check_map(page, "/desk/camera-archive-map", "06-camera-archive-map")
+
+	# Form -> Map switch exercises the lazy list.bundle.js path fixed in DEFECT-02.
+	goto(page, "/desk/camera")
+	first = page.evaluate("() => frappe.db.get_list('Camera', {limit: 1}).then(r => r[0] && r[0].name)")
+	if first:
+		goto(page, f"/desk/camera/{first}")
+		shot(page, "07-camera-form")
+		check_map(page, "/desk/camera/view/map", "08-camera-map-after-form")
+
+	for report in ("Camera Coverage", "Geo Location Quality", "Vehicle Movement Timeline"):
+		name = "09-report-" + report.lower().replace(" ", "-")
+		try:
+			goto(page, f"/desk/query-report/{report}")
+			page.wait_for_function(
+				"() => frappe.query_report && frappe.query_report.data !== undefined", timeout=30000
+			)
+			page.wait_for_timeout(2500)
+			rows = page.evaluate("() => (frappe.query_report.data || []).length")
+			cols = page.evaluate("() => (frappe.query_report.columns || []).map(c => c.label)")
+			duplicates = sorted({c for c in cols if cols.count(c) > 1})
+			if duplicates:
+				fail(f"Report: {report}", f"duplicate column labels {duplicates} in {cols}")
+			elif rows < 1:
+				fail(f"Report: {report}", f"no rows on the demo dataset; columns={cols}")
+			else:
+				note(f"Report: {report}", f"rows={rows} columns={cols}")
+		except Exception as exc:
+			fail(f"Report: {report}", f"{type(exc).__name__}: {exc}")
+		finally:
+			shot(page, name)
+
+
+def arabic_checks(page: Page) -> None:
+	goto(page, "/desk/camera-archive-management")
+	page.wait_for_timeout(3000)
+	direction = page.evaluate(
+		"() => ({dir: document.documentElement.dir || document.body.dir, rtl: frappe.utils.is_rtl()})"
+	)
+	shot(page, "10-workspace-ar")
+	if not direction.get("rtl"):
+		fail("Arabic RTL", f"frappe.utils.is_rtl() is false: {direction}")
+	else:
+		note("Arabic RTL", json.dumps(direction))
+	# A smoke user with every permission gets the whole sidebar, so the order is the file's order
+	# with each label translated; these two prove the translation reached the drawn sidebar.
+	try:
+		page.wait_for_selector(".body-sidebar .sidebar-items .sidebar-item-label", timeout=30000)
+		drawn = page.evaluate(
+			"() => [...document.querySelectorAll('.body-sidebar .sidebar-items .sidebar-item-label')]"
+			".map(e => e.textContent.trim())"
+		)
+		wanted = ["خريطة أرشيف الكاميرات", "الإعدادات"]  # Camera Archive Map, Setup
+		absent = [label for label in wanted if label not in drawn]
+		if absent:
+			fail("Sidebar (ar)", f"{absent} not drawn; drawn={drawn}")
+		else:
+			note("Sidebar (ar)", json.dumps(drawn, ensure_ascii=False))
+	except Exception as exc:
+		fail("Sidebar (ar)", f"{type(exc).__name__}: {exc}")
+	check_map(page, "/desk/camera-archive-map", "11-camera-archive-map-ar")
+	try:
+		goto(page, "/desk/query-report/Camera Coverage")
+		page.wait_for_function(
+			"() => frappe.query_report && frappe.query_report.columns && frappe.query_report.columns.length",
+			timeout=30000,
+		)
+		labels = page.evaluate("() => frappe.query_report.columns.map(c => c.label)")
+		expected = "المنطقة الإدارية"  # "Administrative Area", wrapped in _() during the v16 migration
+		if expected in labels:
+			note("Arabic report labels", f"{labels}")
+		else:
+			fail("Arabic report labels", f"'{expected}' not in {labels}")
+	except Exception as exc:
+		fail("Arabic report labels", f"{type(exc).__name__}: {exc}")
+	finally:
+		shot(page, "12-report-camera-coverage-ar")
+
+
+def _bench(*args: str) -> str:
+	result = subprocess.run(
+		["bench", "--site", SITE, *args], cwd=BENCH, check=True, capture_output=True, text=True
+	)
+	return result.stdout
+
+
+def get_language() -> str | None:
+	"""Current desk language of the smoke user, so a run against a real site restores it."""
+	out = _bench("execute", "frappe.db.get_value", "--args", json.dumps(["User", USER, "language"]))
+	lines = [line.strip() for line in out.splitlines() if line.strip()]
+	if not lines:
+		return None
+	try:
+		return json.loads(lines[-1])
+	except json.JSONDecodeError:
+		return lines[-1].strip('"')
+
+
+def set_language(lang: str | None) -> None:
+	_bench("execute", "frappe.db.set_value", "--args", json.dumps(["User", USER, "language", lang]))
+	_bench("clear-cache")
+
+
+def main() -> int:
+	with sync_playwright() as pw:
+		browser = pw.chromium.launch()
+		original_language = get_language()
+		try:
+			if original_language not in (None, "", "en"):
+				set_language("en")
+			run_pass(browser, "en", english_checks)
+			set_language("ar")
+			run_pass(browser, "ar", arabic_checks)
+		finally:
+			set_language(original_language or "en")
+		browser.close()
+	summary = f"{len(failures)} failure(s), {len(notices)} notice(s)"
+	if failures:
+		emit_grouped("error", "Browser smoke failures", failures)
+	emit_grouped("notice", "Browser smoke results", notices)
+	annotate("error" if failures else "notice", "Browser smoke summary", summary)
+	(OUT / "summary.json").write_text(json.dumps({"failures": failures, "notices": notices}, indent=2))
+	return 1 if failures else 0
+
+
+if __name__ == "__main__":
+	sys.exit(main())

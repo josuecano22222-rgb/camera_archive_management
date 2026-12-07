@@ -150,7 +150,7 @@ python3 -m unittest camera_archive_management.geo.test_natural_earth camera_arch
 
 Run the full app suite on the site (see the deployment commands below).
 
-## 11. Deploying to `frappe.com`
+## 11. Deploying to a site
 
 This change adds bundled files, a read-only API, and two new global assets (`camera_natural_earth.js` and `camera_natural_earth.css`). It introduces **no DocType, schema, or patch changes**, so no data migration is required. Build the assets and clear caches so the new `app_include_js` / `app_include_css` entries are picked up.
 
@@ -162,10 +162,10 @@ git pull --ff-only
 git rev-parse HEAD   # confirm it matches the pushed commit
 
 cd ~/frappe-bench
-bench --site frappe.com backup --with-files
+bench --site <site> backup --with-files
 bench build --app camera_archive_management
-bench --site frappe.com clear-cache
-bench --site frappe.com clear-website-cache
+bench --site <site> clear-cache
+bench --site <site> clear-website-cache
 bench restart
 bench doctor
 ```
@@ -173,7 +173,7 @@ bench doctor
 `bench migrate` is harmless to run but not needed for this change. Then verify:
 
 ```bash
-bench --site frappe.com run-tests --app camera_archive_management
+bench --site <site> run-tests --app camera_archive_management
 ```
 
 Open **Camera Archive Map**, click **Geography layers**, enable a few cultural and physical layers, switch the country scale, click a country to inspect its profile, and apply a choropleth (e.g. *Cameras per country*). Confirm the legend, attribution, and integrity-checked layers render and that no external map API is contacted.

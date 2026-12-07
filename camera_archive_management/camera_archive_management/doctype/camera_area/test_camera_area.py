@@ -3,10 +3,10 @@ from __future__ import annotations
 from unittest.mock import patch
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 
 
-class TestCameraArea(FrappeTestCase):
+class TestCameraArea(IntegrationTestCase):
 	def test_rejects_self_as_parent(self):
 		area = frappe.get_doc(
 			{

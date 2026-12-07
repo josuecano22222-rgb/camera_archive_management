@@ -7,6 +7,7 @@ from collections import defaultdict
 from pathlib import PurePosixPath
 
 import frappe
+from frappe import _
 
 from camera_archive_management.utils.files import is_safe_frappe_file_url
 
@@ -28,12 +29,14 @@ def _assert_no_references() -> None:
 			field_doctype,
 			filters={"options": LEGACY_DOCTYPE},
 			fields=[owner_field, "fieldname"],
-			limit_page_length=0,
+			limit=0,
 		):
 			owner = field.get(owner_field)
 			if owner != LEGACY_DOCTYPE:
 				frappe.throw(
-					f"Cannot remove {LEGACY_DOCTYPE}: {owner}.{field.fieldname} still references it.",
+					_("Cannot remove {0}: {1}.{2} still references it.").format(
+						LEGACY_DOCTYPE, owner, field.fieldname
+					),
 					frappe.ValidationError,
 				)
 
@@ -44,8 +47,15 @@ def _file_map(urls: set[str]) -> dict[str, list]:
 	rows = frappe.get_all(
 		"File",
 		filters={"file_url": ["in", sorted(urls)]},
-		fields=["name", "file_url", "file_name", "attached_to_doctype", "attached_to_name", "attached_to_field"],
-		limit_page_length=0,
+		fields=[
+			"name",
+			"file_url",
+			"file_name",
+			"attached_to_doctype",
+			"attached_to_name",
+			"attached_to_field",
+		],
+		limit=0,
 	)
 	result = defaultdict(list)
 	for row in rows:
@@ -66,31 +76,47 @@ def execute() -> None:
 		return
 	if not legacy_meta:
 		frappe.throw(
-			f"{LEGACY_DOCTYPE} table exists without DocType metadata; refusing destructive cleanup.",
+			_("{0} table exists without DocType metadata; refusing destructive cleanup.").format(
+				LEGACY_DOCTYPE
+			),
 			frappe.ValidationError,
 		)
 	if _doctype_app(LEGACY_DOCTYPE) != APP_NAME:
 		frappe.throw(
-			f"{LEGACY_DOCTYPE} is not owned by {APP_NAME}; refusing to modify it.",
+			_("{0} is not owned by {1}; refusing to modify it.").format(LEGACY_DOCTYPE, APP_NAME),
 			frappe.PermissionError,
 		)
-	if not frappe.db.has_column("Camera", "camera_photos_json") or not frappe.db.has_column("Camera", "primary_image"):
-		frappe.throw("Camera gallery fields are not present after model sync; no images were migrated.")
+	if not frappe.db.has_column("Camera", "camera_photos_json") or not frappe.db.has_column(
+		"Camera", "primary_image"
+	):
+		frappe.throw(_("Camera gallery fields are not present after model sync; no images were migrated."))
 
 	_assert_no_references()
 
 	if legacy_table:
 		required_columns = {
-			"name", "parent", "parenttype", "parentfield", "idx", "image", "caption", "description",
-			"is_primary", "sort_order",
+			"name",
+			"parent",
+			"parenttype",
+			"parentfield",
+			"idx",
+			"image",
+			"caption",
+			"description",
+			"is_primary",
+			"sort_order",
 		}
-		missing = sorted(column for column in required_columns if not frappe.db.has_column(LEGACY_DOCTYPE, column))
+		missing = sorted(
+			column for column in required_columns if not frappe.db.has_column(LEGACY_DOCTYPE, column)
+		)
 		if missing:
 			frappe.throw(
-				f"{LEGACY_DOCTYPE} is missing expected columns ({', '.join(missing)}); refusing to drop it."
+				_("{0} is missing expected columns ({1}); refusing to drop it.").format(
+					LEGACY_DOCTYPE, ", ".join(missing)
+				)
 			)
 
-		camera_names = frappe.get_all("Camera", pluck="name", order_by="name asc", limit_page_length=0)
+		camera_names = frappe.get_all("Camera", pluck="name", order_by="name asc", limit=0)
 		total_rows = frappe.db.count(LEGACY_DOCTYPE)
 		migrated_rows = 0
 		for camera_batch in _chunks(camera_names, 100):
@@ -98,17 +124,27 @@ def execute() -> None:
 				LEGACY_DOCTYPE,
 				filters={"parent": ["in", camera_batch]},
 				fields=[
-					"name", "parent", "parenttype", "parentfield", "idx", "image", "caption", "description",
-					"is_primary", "sort_order",
+					"name",
+					"parent",
+					"parenttype",
+					"parentfield",
+					"idx",
+					"image",
+					"caption",
+					"description",
+					"is_primary",
+					"sort_order",
 				],
 				order_by="parent asc, sort_order asc, idx asc, name asc",
-				limit_page_length=0,
+				limit=0,
 			)
 			by_camera = defaultdict(list)
 			for row in rows:
 				if row.parenttype != "Camera" or row.parentfield != "camera_photos":
 					frappe.throw(
-						f"Unexpected parent link on {LEGACY_DOCTYPE} {row.name}; refusing to drop the table."
+						_("Unexpected parent link on {0} {1}; refusing to drop the table.").format(
+							LEGACY_DOCTYPE, row.name
+						)
 					)
 				by_camera[row.parent].append(row)
 
@@ -129,37 +165,45 @@ def execute() -> None:
 					if not row.image:
 						if row.caption or row.description or row.is_primary:
 							frappe.throw(
-								f"Camera Photo {row.name} has metadata but no image; refusing to discard it."
+								_(
+									"Camera Photo {0} has metadata but no image; refusing to discard it."
+								).format(row.name)
 							)
 						continue
 					if not is_safe_frappe_file_url(row.image):
-						frappe.throw(f"Camera Photo {row.name} has an unsafe file URL; refusing migration.")
+						frappe.throw(
+							_("Camera Photo {0} has an unsafe file URL; refusing migration.").format(row.name)
+						)
 					file_records = files_by_url.get(row.image, [])
 					if len(file_records) != 1:
 						frappe.throw(
-							f"Camera Photo {row.name} does not resolve to exactly one Frappe File; refusing migration."
+							_(
+								"Camera Photo {0} does not resolve to exactly one Frappe File; refusing migration."
+							).format(row.name)
 						)
 					file_doc = file_records[0]
 					suffix = PurePosixPath(file_doc.file_name or "").suffix.lower()
 					if suffix not in _ALLOWED_IMAGE_SUFFIXES:
-						frappe.throw(f"Camera Photo {row.name} is not a recognized image file.")
-					if file_doc.attached_to_doctype == LEGACY_DOCTYPE and file_doc.attached_to_name == row.name:
+						frappe.throw(_("Camera Photo {0} is not a recognized image file.").format(row.name))
+					if (
+						file_doc.attached_to_doctype == LEGACY_DOCTYPE
+						and file_doc.attached_to_name == row.name
+					):
 						frappe.db.set_value(
 							"File",
-						file_doc.name,
-						{
-							"attached_to_doctype": "Camera",
-							"attached_to_name": camera_name,
-							"attached_to_field": None,
-						},
-						update_modified=False,
-					)
-					elif (
-						file_doc.attached_to_doctype != "Camera"
-						or file_doc.attached_to_name != camera_name
-					):
+							file_doc.name,
+							{
+								"attached_to_doctype": "Camera",
+								"attached_to_name": camera_name,
+								"attached_to_field": None,
+							},
+							update_modified=False,
+						)
+					elif file_doc.attached_to_doctype != "Camera" or file_doc.attached_to_name != camera_name:
 						frappe.throw(
-							f"Frappe File for Camera Photo {row.name} is linked elsewhere; refusing to reassign it."
+							_(
+								"Frappe File for Camera Photo {0} is linked elsewhere; refusing to reassign it."
+							).format(row.name)
 						)
 					elif file_doc.attached_to_field:
 						frappe.db.set_value(
@@ -171,8 +215,8 @@ def execute() -> None:
 							"caption": row.caption or "",
 							"description": row.description or "",
 							"is_primary": bool(row.is_primary),
-						"sort_order": len(photos),
-						"_legacy_primary": bool(row.is_primary),
+							"sort_order": len(photos),
+							"_legacy_primary": bool(row.is_primary),
 						}
 					)
 
@@ -183,7 +227,11 @@ def execute() -> None:
 						photo["sort_order"] = index
 						photo["is_primary"] = index == primary_index
 					if len({photo["url"] for photo in photos}) != len(photos):
-						frappe.throw(f"Camera {camera_name} has duplicate image URLs; refusing to drop gallery rows.")
+						frappe.throw(
+							_("Camera {0} has duplicate image URLs; refusing to drop gallery rows.").format(
+								camera_name
+							)
+						)
 					primary_image = photos[primary_index]["url"]
 				else:
 					primary_image = None
@@ -200,18 +248,22 @@ def execute() -> None:
 
 		if migrated_rows != total_rows:
 			frappe.throw(
-				f"Migrated {migrated_rows} of {total_rows} Camera Photo rows; orphaned rows remain, so the table was kept."
+				_(
+					"Migrated {0} of {1} Camera Photo rows; orphaned rows remain, so the table was kept."
+				).format(migrated_rows, total_rows)
 			)
 
 	remaining_files = frappe.get_all(
 		"File",
 		filters={"attached_to_doctype": LEGACY_DOCTYPE},
 		fields=["name", "attached_to_name"],
-		limit_page_length=0,
+		limit=0,
 	)
 	if remaining_files:
 		frappe.throw(
-			f"{len(remaining_files)} File records still reference {LEGACY_DOCTYPE}; refusing to orphan them."
+			_("{0} File records still reference {1}; refusing to orphan them.").format(
+				len(remaining_files), LEGACY_DOCTYPE
+			)
 		)
 
 	_assert_no_references()

@@ -19,10 +19,10 @@ jobs:
     if: github.event_name == 'pull_request'
 
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
-          python-version: '3.10'
+          python-version: '3.14'
           cache: pip
       - uses: pre-commit/action@v3.0.0
 
@@ -32,21 +32,28 @@ jobs:
       - name: Run Semgrep rules
         run: |
           pip install semgrep
-          semgrep ci --config ./frappe-semgrep-rules/rules --config r/python.lang.correctness
+          status=0
+          semgrep ci --config ./frappe-semgrep-rules/rules --config r/python.lang.correctness \
+            --json --output "$RUNNER_TEMP/semgrep.json" || status=$?
+          # Findings as annotations, so they are readable through the check-runs API as well.
+          jq -r '.results[]? | "::error file=\(.path),line=\(.start.line),title=\(.check_id | split(".") | last)::\(.extra.message | gsub("\n"; " ") | .[0:600])"' \
+            "$RUNNER_TEMP/semgrep.json" | head -50 || true
+          echo "::notice title=Semgrep::exit=${status} findings=$(jq '.results | length' "$RUNNER_TEMP/semgrep.json" 2>/dev/null || echo '?')"
+          exit "$status"
 
   deps-vulnerable-check:
     name: 'Vulnerable Dependency Check'
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
-          python-version: '3.10'
+          python-version: '3.14'
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Cache pip
-        uses: actions/cache@v3
+        uses: actions/cache@v5
         with:
           path: ~/.cache/pip
           key: ${{ runner.os }}-pip-${{ hashFiles('**/*requirements.txt', '**/pyproject.toml', '**/setup.py') }}

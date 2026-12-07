@@ -1,0 +1,175 @@
+# Configuration reference
+
+Where settings live:
+
+| Place | What it controls | Who changes it |
+|---|---|---|
+| **CAM Geo Settings** (single DocType) | Spatial lookup, online geocoding, map tiles, motion-event defaults, nearby-camera alerts | CAM Geo Administrator, System Manager |
+| **Roles** (Role, User) | Who can read or change which records | System Manager |
+| `sites/<site>/site_config.json` | Per-site switches that must not be editable from the desk | Server operator (`bench set-config`) |
+| **Siraj Geo Settings** (from the optional Siraj-Research app) | Which raster tile layers exist and whether the server may fetch them | Siraj administrator |
+| **System Settings → Enable Onboarding** | Whether the setup checklist is shown | System Manager |
+| Desk customisation (sidebar editor, Manage Dock, workspace edit) | Navigation for a site or a single user | Workspace Manager / each user |
+
+---
+
+## 1. Defaults that matter
+
+A fresh installation does **not** contact any external service:
+
+- online geocoding is off (`enable_online_geocoder = 0`, provider *Disabled*).
+- online tile fetching and shared tile-cache writes are off.
+- no synthetic records exist (the demo needs `camera_archive_allow_demo_data`).
+- the only geographic data is the bundled Natural Earth 1:110m country outline set (public domain). It becomes the active dataset only when the site has none.
+
+## 2. Roles and permissions
+
+The app installs five roles (as fixtures). Assign the narrowest role that fits the job; System Manager keeps full access.
+
+| Role | Typical person | In short |
+|---|---|---|
+| **CAM Viewer** | Supervisor, auditor | Read-only access to cameras, events, vehicles and geography. Sees the map and reports. |
+| **CAM Operator** | Control-room operator | Creates and edits cameras, vehicles and events; can submit events. Cannot delete. |
+| **CAM Analyst** | Analyst | Reads records and geography for reports. |
+| **CAM Archive Manager** | Registry owner | Full control of cameras, areas, types, vehicles and events, including delete. |
+| **CAM Geo Administrator** | GIS administrator | Full control of datasets, admin areas, boundaries and gazetteer; edits CAM Geo Settings. |
+
+Permission matrix (level 0; R = read, W = write, C = create, D = delete, S = submit). It is generated from the DocType definitions:
+
+| DocType | Viewer | Operator | Analyst | Archive Manager | Geo Administrator | System Manager |
+|---|---|---|---|---|---|---|
+| Camera | R | RWC | R | RWCD | — | RWCD |
+| Camera Area | R | RWC | — | RWCD | — | RWCD |
+| Camera Type | — | RWC | — | RWCD | — | RWCD |
+| Motion Event (submittable) | R | RWCS | R | RWCD | — | RWCDS |
+| CAM Vehicle | R | RWC | R | RWCD | — | RWCD |
+| Vehicle Type | R | RWC | R | RWCD | — | RWCD |
+| Geo Dataset | R | — | R | — | RWCD | RWCD |
+| Geo Admin Area | R | — | R | — | RWCD | RWCD |
+| Geo Boundary | R | — | R | — | RWCD | RWCD |
+| Geo Gazetteer Place | R | — | R | — | RWCD | RWCD |
+| CAM Geo Settings | — | — | — | — | RW | RWCD |
+
+Rules worth knowing:
+
+- **Camera credentials** (tab *Access Credentials* on Camera) are permission level 1 and granted to **System Manager only**. Password fields are encrypted with the site's `encryption_key`. For every other role they are removed from forms, lists, reports, exports and API reads.
+- The **map, tiles and Natural Earth endpoints** require a signed-in user with **Camera read**. The apps-screen tile appears for anyone who can read Camera, Motion Event, CAM Vehicle or Geo Dataset.
+- **Reports** (Camera Coverage, Vehicle Movement Timeline, Geo Location Quality) are granted to Viewer, Analyst, Archive Manager, Geo Administrator and System Manager, and only show rows the user may read.
+- The **sidebar** hides any item the user cannot open; for example, a CAM Viewer does not see Camera Type or CAM Geo Settings.
+- Child tables (Camera Nearby Camera, Motion Event Nearby Camera, Geo Boundary Geometry) inherit the parent's permissions.
+
+Don't widen DocType permissions to "make a link work". Assign the role instead.
+
+## 3. CAM Geo Settings
+
+Open it from the sidebar (**CAM Geo Settings**, at the bottom) or `/desk/cam-geo-settings`.
+
+### 3.1 Local lookup
+
+| Field | Default | Meaning |
+|---|---|---|
+| Active Dataset | Natural Earth countries, when nothing else is active | Geo Dataset used for coordinate → area/boundary resolution. |
+| Default Search Radius (m) | 5000 | How far the gazetteer lookup searches around a point. |
+| Ambiguity Threshold (m) | 250 | Stored but **not applied in 2.0.0** (known issue). A lookup is flagged *ambiguous* when two or more boundaries at the finest matching level contain the point; the gazetteer always picks the nearest place within the search radius. |
+| Last Dataset Import | — | Set by the importer. |
+
+### 3.2 Online geocoding (opt-in)
+
+| Field | Default | Meaning |
+|---|---|---|
+| Enable Online Geocoder | off | Master switch for reverse geocoding by an external provider. |
+| Online Provider | Disabled | `Nominatim (OpenStreetMap)`. Respect its usage policy. |
+| Online User Agent | — | **Required** for Nominatim: a contact identifier (e.g. `cam-archive/2.0 (ops@example.com)`). |
+| Online Rate Limit Per Min | 30 | Client-side throttle. |
+| Online Cache Days | 30 | How long results are cached. |
+| Allow Online Setup | off | Lets setup tasks use the provider. |
+
+Even with the switch on, a single lookup only goes online when the caller asks for it explicitly (`allow_external=1`, POST only). Reverse geocoding sends coordinates to a third party: approve it in a privacy review first.
+
+### 3.3 Map tiles
+
+| Field | Default | Meaning |
+|---|---|---|
+| Enable Online Tile Fetch | off | Allow the server to fetch missing raster tiles from the provider. |
+| Allow Shared Tile Cache Writes | off | Persist fetched tiles to `private/siraj_tile_cache`. Also requires online fetch. |
+| Tile Connect / Read Timeout (s) | 2 / 3 | Provider timeouts; a circuit breaker backs off on repeated failures. |
+
+### 3.4 Motion events
+
+| Field | Default | Meaning |
+|---|---|---|
+| Default Motion Importance | Medium | Used when the event's camera has no importance. |
+| Enable Nearby Camera Alerts | on | On save/submit, show active cameras within the radius and cameras linked as *Nearby Cameras*. |
+| Nearby Camera Radius (m) | 500 | Radius for the alert and for the nearby-camera snapshot stored on the event. |
+
+## 4. `site_config.json` keys
+
+| Key | Type | Default | Effect |
+|---|---|---|---|
+| `camera_archive_allow_demo_data` | bool | absent (false) | Allows `setup.demo_data.create_demo_scenario` to run on this site. Leave it absent in production. |
+| `camera_archive_allow_online_tile_fetch` | bool | absent | **Deny-only** emergency switch. `false` blocks online tile fetching regardless of CAM Geo Settings. `true` cannot enable it; only the CAM setting can. |
+| `encryption_key` | string | created by Frappe | Decrypts camera Password fields. Back it up with the database; restore it after moving a site. |
+
+```bash
+bench --site <site> set-config camera_archive_allow_online_tile_fetch false --parse
+bench --site <site> set-config -- encryption_key '<key>'     # "--" because keys may start with "-"
+```
+
+## 5. Siraj-Research tile companion (optional)
+
+Siraj-Research owns the shared raster tile cache (`private/siraj_tile_cache`) and the provider catalogue. Camera Archive Management reads four attributes of `siraj_research…tile_cache`: `LAYERS`, `_ENABLE_FLAG`, `_settings` and `_resolve_url`.
+
+```mermaid
+flowchart TD
+  A[Browser: /api/method/…tiles.tile] --> B{Signed in with Camera read?}
+  B -- no --> X[403]
+  B -- yes --> C{Siraj installed and contract OK?}
+  C -- no --> D[Serve from shared cache only]
+  C -- yes --> E{Layer enabled in Siraj Geo Settings?}
+  E -- no --> Y[403 layer_disabled]
+  E -- yes --> F{Tile in cache?}
+  F -- yes --> G[Serve cached tile]
+  F -- no --> H{CAM online fetch on, Siraj allow fetch on,<br/>site_config not denying?}
+  H -- no --> Z[404 tile_missing<br/>map shows its placeholder tile]
+  H -- yes --> I[Fetch from provider; write cache only if<br/>Allow Shared Tile Cache Writes]
+```
+
+- **Absent or broken companion.** If Siraj is not installed, fails to import, or lacks part of the contract, the app treats it as absent. It logs this (throttled) and serves cached tiles only; nothing errors in the desk.
+- **Check it** with `bench --site <site> execute camera_archive_management.api.tiles.companion_status`. It reports installation and contract state and the layer names, never settings values.
+- **Tested with** Siraj-Research `v2.9.6` (CI matrix leg `version-16 + siraj_research`).
+
+Tile caching and offline storage are covered in depth in [camera_archive_management/docs/map-tile-cache.md](../camera_archive_management/docs/map-tile-cache.md) and [offline-storage.md](../camera_archive_management/docs/offline-storage.md).
+
+## 6. Limits built into the API
+
+| Limit | Value | Where |
+|---|---|---|
+| List-view map markers (Camera, Motion Event, Geo Boundary) | 5000 per request; the response says `truncated` and the UI shows an alert | `api.map.get_custom_map_coords` |
+| Archive map cameras / movements | 500 / 2000 | `api.map.map_payload` |
+| Bundled country outlines | 200 | `api.map.get_core_country_boundaries` |
+| Bulk camera resolution | 1–250 cameras per job, no duplicates | `api.spatial.queue_camera_resolution` |
+| Custom choropleth values | 300 ISO codes | `api.natural_earth.get_country_choropleth` |
+| Tile requests | 1200 / minute / user | `api.tiles.tile` (rate limited) |
+| Tile config requests | 60 / minute / user | `api.tiles.config` |
+
+## 7. Desk navigation
+
+- **Module sidebar.** Shipped by the app (layout in [user-guide.md §2](user-guide.md#2-navigating-the-desk)). The desk's **Manage Camera Archive Management Sidebar** dialog edits it in a layer, either *Just for me* or *For everyone*. Each layer is stored as a *Custom Sidebar* record that survives app updates. **Reset to Standard** drops all layers and returns to the shipped layout.
+- **Dock (desk rail).** The app adds one entry, *Camera Archive*. Users and administrators rearrange or hide it in **Manage Dock**.
+- **Workspace.** `Camera Archive Management` is a public workspace with the onboarding checklist, 5 number cards, 5 charts, 15 shortcuts and 4 link cards. Customise it in the desk like any Frappe workspace.
+- **Logo.** The apps screen uses `/assets/camera_archive_management/images/camera_archive_logo.svg`. The app intentionally does **not** set `app_logo_url`, which would replace the site-wide navbar logo.
+
+## 8. Language and right-to-left
+
+All user-facing strings ship in English and Arabic (`camera_archive_management/translations/ar.csv`). A user's language is set in **My Settings → Language**. With Arabic, the desk switches to right-to-left, including the map panels. Country and capital names on the map come from Natural Earth's `NAME_AR`.
+
+## 9. Background work and schedule
+
+| Job | Queue | Trigger |
+|---|---|---|
+| Geo Dataset import | `long` | Saving a dataset with status *Queued*, or `api.spatial.queue_geo_dataset_import` |
+| Bulk camera location resolution | `long` | `api.spatial.queue_camera_resolution` |
+| Re-enqueue stuck dataset imports (≤ 100 per run) | `long` | Daily scheduler (`tasks.reconcile.requeue_pending_work`) |
+| Refresh of a stale cached tile | `short` | Serving a stale cached tile (60 s cool-down per tile; skipped while the provider circuit breaker is open) |
+
+Jobs carry deterministic job IDs and `deduplicate=True`, so repeated clicks don't pile up work. The site's scheduler must be enabled (`bench --site <site> enable-scheduler`) for the daily job.

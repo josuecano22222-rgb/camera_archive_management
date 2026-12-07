@@ -3,7 +3,7 @@ from __future__ import annotations
 from unittest.mock import Mock, patch
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 
 from camera_archive_management.patches.v1_0 import (
 	assert_doctype_namespace,
@@ -18,7 +18,7 @@ from camera_archive_management.patches.v1_0 import (
 )
 
 
-class TestMigrationGuards(FrappeTestCase):
+class TestMigrationGuards(IntegrationTestCase):
 	def test_camera_geolocation_patch_wraps_legacy_point_for_native_map(self):
 		row = frappe._dict(
 			name="CAM-LEGACY-POINT",
@@ -426,6 +426,21 @@ class TestMigrationGuards(FrappeTestCase):
 			with self.assertRaises(frappe.ValidationError):
 				remove_archive_doctypes.execute()
 		delete_doc.assert_not_called()
+
+	def test_remove_archive_doctypes_reads_values_not_keys_from_legacy_row(self):
+		legacy_rows = [
+			{
+				"default_motion_importance": "High",
+				"enable_nearby_camera_alerts": 1,
+				"nearby_camera_radius": 250,
+			}
+		]
+		with (
+			patch.object(frappe.db, "table_exists", return_value=True),
+			patch.object(frappe.db, "get_table_columns", return_value=list(legacy_rows[0].keys())),
+			patch.object(frappe.db, "sql", side_effect=[[], legacy_rows]),
+		):
+			self.assertEqual(remove_archive_doctypes._motion_settings_values(), legacy_rows[0])
 
 	def test_absent_child_and_unique_tables_are_repeatable(self):
 		with (

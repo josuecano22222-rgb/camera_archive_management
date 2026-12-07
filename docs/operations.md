@@ -1,0 +1,162 @@
+# Operations runbook
+
+For people who keep a production site healthy. All commands are run from the bench directory (`cd ~/frappe-bench`) as the bench user, with `SITE=<your-site>`.
+
+---
+
+## 1. Health at a glance
+
+| Check | Command | Healthy |
+|---|---|---|
+| Processes | `sudo supervisorctl status` (or `systemctl list-units 'frappe-bench*'`) | web, `default`/`short`/`long` workers, schedule, redis all `RUNNING` |
+| Workers and queues | `bench doctor` | Workers online, no long backlog |
+| Pending jobs | `bench --site $SITE show-pending-jobs` | Few or none; no growing `long` queue |
+| Scheduler | `bench --site $SITE scheduler status` | enabled (not paused) |
+| Patches | `bench --site $SITE ready-for-migration` | ready |
+| App versions | `bench version` | `camera_archive_management 2.x.y`, `frappe 16.x` |
+| Tile companion | `bench --site $SITE execute camera_archive_management.api.tiles.companion_status` | `installed`, `contract_ok`, `settings_ok` true when Siraj is meant to be present; `layers` lists layer names |
+| Data quality | Report **Geo Location Quality** | No growth in cameras without coordinates or with ambiguous lookups |
+
+## 2. Processes, queues and logs
+
+```mermaid
+flowchart LR
+  U[Browser] -->|HTTPS| N[nginx]
+  N --> W[gunicorn<br/>web workers]
+  N --> S[socket.io]
+  W --> DB[(MariaDB)]
+  W --> RC[(redis cache)]
+  W -->|enqueue| RQ[(redis queue)]
+  RQ --> L[long worker<br/>dataset import · bulk resolution]
+  RQ --> SH[short worker<br/>stale tile refresh]
+  SC[scheduler] -->|daily| RQ
+  W --> FS[[sites/&lt;site&gt;/private<br/>files · siraj_tile_cache]]
+```
+
+| Work | Queue | Notes |
+|---|---|---|
+| Geo Dataset import | `long` | One job per dataset (`job_id` = dataset), deduplicated. Up to 25 MiB / 5000 features. |
+| Bulk camera location resolution | `long` | 1–250 cameras per job. |
+| Daily reconciliation (`requeue_pending_work`) | `long` | Re-queues up to 100 datasets stuck in *Queued*. |
+| Stale tile refresh | `short` | 60 s cool-down per tile; skipped while the provider circuit breaker is open. |
+
+**Logs** (Frappe writes each named logger to `logs/<name>.log` in the bench and in `sites/$SITE/logs/`):
+
+| Log file | Content |
+|---|---|
+| `camera_archive_management.geo.log` | Import failures, resolver warnings, geocoder throttling, centroid backfill |
+| `camera_archive_management.tiles.log` | Companion contract problems, provider errors and breaker state (throttled) |
+| `camera_archive_management.credentials.log` | Credential merge patch summary (no secret values) |
+| `worker.error.log`, `web.error.log`, `scheduler.error.log` | Process-level failures |
+
+Failed background jobs also appear in **RQ Job** and **Error Log** in the desk.
+
+## 3. Backups and restore
+
+### 3.1 What makes a complete backup
+
+| Part | How | Why |
+|---|---|---|
+| Database | `bench --site $SITE backup` | All records |
+| Public and private files | `--with-files` | Camera photos, vehicle images, GeoJSON sources |
+| `sites/$SITE/site_config.json` | Copy it (it is **not** in the backup tarballs) | `encryption_key` decrypts camera passwords; the deny-only tile switch and demo flag live here |
+| Shared tile cache (optional) | `sites/$SITE/private/siraj_tile_cache` is inside the private files backup | Can be refetched if online fetch is allowed; owned by Siraj |
+
+```bash
+bench --site $SITE backup --with-files --compress
+ls -1t sites/$SITE/private/backups | head -4
+cp sites/$SITE/site_config.json ~/secure-store/$SITE.site_config.$(date +%F).json   # protect like a password
+```
+
+Scheduled backups: `bench init` (unless `--no-backups`) or `bench setup backups` installs a cron entry that runs `bench --site all backup` every six hours, logging to `logs/backup.log`; it backs up the database only, not files (see [installation.md §12.4](installation.md#124-backups)). Copying the files **off the host** is your job: rsync, object storage or your backup system. Include the saved `site_config.json`.
+
+### 3.2 Restore drill (do it on staging every release)
+
+```bash
+B=sites/$SITE/private/backups/<timestamp>
+bench --site staging.local restore "$B-database.sql.gz" \
+      --with-public-files  "$B-files.tar" \
+      --with-private-files "$B-private-files.tar"
+bench --site staging.local set-config -- encryption_key "$(jq -r '.encryption_key // empty' ~/secure-store/$SITE.site_config.<date>.json)"
+bench --site staging.local migrate
+bench --site staging.local execute frappe.utils.password.get_decrypted_password \
+      --args '["Camera", "<a camera with credentials>", "password"]' >/dev/null && echo "credentials decrypt"
+```
+
+The last line prints only "credentials decrypt" on success. It confirms the key matches without showing a secret. Without the original `encryption_key`, the records restore fine but stored camera passwords are unrecoverable and must be re-entered.
+
+### 3.3 Retention and size
+
+Camera photos usually dominate the size of `private/files`; plan disk for photos and the tile cache. Dataset GeoJSON sources are kept as private files so imports can be re-run.
+
+## 4. Routine maintenance
+
+| Task | When | How |
+|---|---|---|
+| Apply app updates | Each release | [upgrading.md §4](upgrading.md#4-updating-within-2x) |
+| Review stuck imports | Weekly | Geo Dataset list filtered by *Import Status = Failed / Queued* |
+| Check location quality | Weekly | Report **Geo Location Quality** |
+| Rotate camera credentials | Your policy | Camera → *Access Credentials* → set *Last Rotated At* |
+| Restore drill | Each release / quarterly | §3.2 |
+| Remove demo data from non-test sites | If ever loaded | `bench --site $SITE execute camera_archive_management.setup.demo_data.delete_demo_scenario`, then remove `camera_archive_allow_demo_data` |
+
+## 5. Performance and scaling
+
+- **Faster geometry.** Install `shapely` (`bench pip install "shapely>=2,<3"`, the app's `geo` extra) to speed up point-in-polygon tests on large, detailed boundary sets. Without it, the built-in pure-Python test gives the same answers (holes and edges included), just slower. Candidates are pre-filtered by bounding box either way.
+- **Long queue.** Large imports run on the `long` worker. If imports and other apps' long jobs compete, add a worker: in `common_site_config.json` set `"background_workers": 2` (or define a dedicated queue), then `bench setup supervisor && sudo supervisorctl reread && sudo supervisorctl update`.
+- **Tiles.** Requests are rate-limited (1200/min/user) and served from the shared cache. Provider fetches use short timeouts (2 s / 3 s) and a circuit breaker, so a slow provider degrades to cached or placeholder tiles instead of tying up web workers.
+- **Map payloads** are bounded (500 cameras, 2000 movements, 5000 list-map markers) so a busy archive cannot produce unbounded responses. Narrow the filters to see more detail.
+- **Indexes.** Beyond Frappe's standard indexes (name, `modified`, link fields used as parents), the app does not add custom database indexes. On a very large archive, measure slow queries first (`bench --site $SITE mariadb` → `EXPLAIN`) and add an index with a site-level patch or a Customize Form *Index* checkbox.
+
+## 6. Diagnostics bundle
+
+The app ships a collector that produces a **sanitized** archive you can attach to an issue:
+
+```bash
+cd ~/frappe-bench
+bash apps/camera_archive_management/.github/scripts/collect_diagnostics.sh --bench . --site $SITE
+# → ./camera_archive_diagnostics.tar.gz and .sha256
+```
+
+It is read-only by default. Optional flags (use a staging site for anything that writes):
+
+| Flag | Effect |
+|---|---|
+| `--build` | `bench build --app camera_archive_management` |
+| `--migrate` | `bench --site SITE migrate` (changes the database) |
+| `--run-tests` | Full app test suite (creates test records; staging only) |
+| `--lint` | `pre-commit run --all-files` in the app checkout |
+| `--security` | semgrep with Frappe rules and pip-audit, if installed |
+| `--smoke URL` | Playwright Chromium smoke test in English and Arabic; needs `SMOKE_PASSWORD` in the environment |
+| `--out-dir DIR` | Where to write the archive |
+
+**Never collected:** `site_config.json` / `common_site_config.json` values, passwords, API keys, tokens, cookies, database dumps, uploaded files and document contents. Logs are redacted: credentials, the literal secret values from both config files, e-mail addresses and IP addresses are removed. Still open the archive and review it before sharing.
+
+## 7. Troubleshooting
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| App tile missing on the apps screen | User lacks read on Camera, Motion Event, CAM Vehicle and Geo Dataset | Assign a CAM role ([configuration.md §2](configuration.md#2-roles-and-permissions)) |
+| Sidebar items missing for a user | Expected: items are filtered by permission | Check the role; Administrator sees all |
+| Sidebar looks different from the shipped layout after update | A *Just for me* or *For everyone* Custom Sidebar layer overrides it | **Manage … Sidebar** → **Reset to Standard**, or keep your customisation |
+| Map shows country outlines but no street tiles | Siraj not installed, layer disabled, or online fetch off with an empty cache | `companion_status`; enable the layer in Siraj Geo Settings; see [configuration.md §5](configuration.md#5-siraj-research-tile-companion-optional) |
+| Tiles return 403 | Not signed in, or no Camera read | Sign in / assign role |
+| Tiles never fetch even though CAM setting is on | `camera_archive_allow_online_tile_fetch: false` in site_config, Siraj's own "allow fetch" off, or breaker open after provider errors | Check all three; see `camera_archive_management.tiles.log` |
+| Geo Dataset stuck in *Queued* | Long worker down or scheduler paused | `bench doctor`; start workers; the daily job re-queues it |
+| Import *Failed* with a feature index | Invalid GeoJSON at that feature (missing `level`, duplicate code, unknown `parent_code`, non-polygon) | Fix the file and set status to *Queued* again; nothing partial was stored |
+| Camera has no Geo Boundary after save | No active dataset covers that point, or coordinates swapped (lat/lon) | Check *Lookup Source* / confidence; correct coordinates; import finer data |
+| "Online geocoding" never used | Off by default; also needs the provider, a User Agent and an explicit `allow_external=1` POST | [configuration.md §3.2](configuration.md#32-online-geocoding-opt-in) |
+| Camera passwords blank after moving a site | `encryption_key` differs from the original | Restore the original key (§3.2) |
+| `bench migrate` refuses to start (redis_cache) | v16 requires `redis_cache` in `common_site_config.json` | `bench setup redis` or `bench set-config -g redis_cache redis://127.0.0.1:13000` |
+| "What's new" dialog not shown on first login | Frappe only shows change logs for versions newer than the user's last seen version | Expected; shown on later updates |
+| Arabic text shown left-to-right | Language set on the user, not the browser | My Settings → Language |
+
+If the table doesn't cover it, collect the bundle (§6) and open an issue.
+
+## 8. Incident checklist
+
+1. **Contain.** Put the site in maintenance if data is at risk: `bench --site $SITE set-maintenance-mode on`.
+2. **Preserve.** Take a fresh backup before changing anything (§3.1).
+3. **Diagnose.** Collect the bundle (§6); read the `camera_archive_management.*.log` files and the Error Log.
+4. **Decide.** Fix forward with a targeted patch, or roll back ([upgrading.md §8](upgrading.md#8-rolling-back), [V16 rollback guide](migration/v16/V16_ROLLBACK_GUIDE.md)).
+5. **Verify.** Run the checks in §1, then `set-maintenance-mode off`.

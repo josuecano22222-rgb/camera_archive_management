@@ -5,9 +5,13 @@ import subprocess
 import unittest
 from pathlib import Path
 
-MOTION_SCRIPT = Path(__file__).parent / "camera_archive_management" / "doctype" / "motion_event" / "motion_event_list.js"
+MOTION_SCRIPT = (
+	Path(__file__).parent / "camera_archive_management" / "doctype" / "motion_event" / "motion_event_list.js"
+)
 
-MOTION_FORM_SCRIPT = Path(__file__).parent / "camera_archive_management" / "doctype" / "motion_event" / "motion_event.js"
+MOTION_FORM_SCRIPT = (
+	Path(__file__).parent / "camera_archive_management" / "doctype" / "motion_event" / "motion_event.js"
+)
 
 NODE_NEARBY_ALERT_TEST = r"""
 const fs = require("node:fs");
@@ -102,7 +106,9 @@ assert.equal(context.api.count_motion_events_by_vehicle([{ properties: { vehicle
 class TestMotionMapClustering(unittest.TestCase):
 	@unittest.skipUnless(shutil.which("node"), "Node.js is needed to run motion clustering regression checks")
 	def test_map_clustering_expansion_groups_and_vehicle_totals(self):
-		subprocess.run(["node", "-e", NODE_CLUSTER_TEST, str(MOTION_SCRIPT)], check=True, capture_output=True, text=True)
+		subprocess.run(
+			["node", "-e", NODE_CLUSTER_TEST, str(MOTION_SCRIPT)], check=True, capture_output=True, text=True
+		)
 
 	@unittest.skipUnless(shutil.which("node"), "Node.js is needed to run nearby-camera alert checks")
 	def test_nearby_camera_alert_appears_after_save_and_submit(self):

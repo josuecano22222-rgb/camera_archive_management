@@ -1,10 +1,14 @@
 frappe.ui.form.on("Motion Event", {
 	refresh(frm) {
 		if (!frm.is_new()) {
-			frm.add_custom_button(__("Show movement on map"), () => {
-				frappe.route_options = { event: frm.doc.name, view: "movement" };
-				frappe.set_route("camera-archive-map");
-			}, __("Camera Archive"));
+			frm.add_custom_button(
+				__("Show movement on map"),
+				() => {
+					frappe.route_options = { event: frm.doc.name, view: "movement" };
+					frappe.set_route("camera-archive-map");
+				},
+				__("Camera Archive")
+			);
 		}
 		inherit_camera_importance(frm);
 		show_event_vehicle(frm);
@@ -24,7 +28,7 @@ frappe.ui.form.on("Motion Event", {
 	},
 	on_submit(frm) {
 		show_nearby_camera_alert(frm);
-	}
+	},
 });
 
 async function inherit_camera_importance(frm) {
@@ -36,7 +40,10 @@ async function inherit_camera_importance(frm) {
 	frm.__cam_importance_request = request;
 	try {
 		const result = await frappe.db.get_value("Camera", cameraName, "importance");
-		const configuredDefault = await frappe.db.get_single_value("CAM Geo Settings", "default_motion_importance");
+		const configuredDefault = await frappe.db.get_single_value(
+			"CAM Geo Settings",
+			"default_motion_importance"
+		);
 		if (frm.doc.camera !== cameraName || frm.__cam_importance_request !== request) return;
 		if (frm.doc.importance !== existingImportance && !frm.__cam_importance_inherited) return;
 		const importance = result?.message?.importance || configuredDefault || "Medium";
@@ -48,11 +55,15 @@ async function inherit_camera_importance(frm) {
 }
 
 function show_nearby_camera_alert(frm) {
-	const rows = (Array.isArray(frm.doc.nearby_cameras) ? frm.doc.nearby_cameras : []).filter((row) => row.camera);
+	const rows = (Array.isArray(frm.doc.nearby_cameras) ? frm.doc.nearby_cameras : []).filter(
+		(row) => row.camera
+	);
 	if (!rows.length) return;
 
 	const phase = frm.doc.docstatus === 1 ? __("submitted") : __("saved");
-	const signature = `${frm.doc.docstatus}:${rows.map((row) => `${row.camera}:${row.note || ""}`).join("|")}`;
+	const signature = `${frm.doc.docstatus}:${rows
+		.map((row) => `${row.camera}:${row.note || ""}`)
+		.join("|")}`;
 	if (frm.__camNearbyCameraAlerted === signature) return;
 	frm.__camNearbyCameraAlerted = signature;
 
@@ -76,7 +87,9 @@ function show_nearby_camera_alert(frm) {
 
 	frappe.msgprint({
 		title: __("Nearby camera alert"),
-		message: `<p>${__("Movement {0}. Other camera coverage is available for this location:", [phase])}</p><ul>${list.join("")}</ul>`,
+		message: `<p>${__("Movement {0}. Other camera coverage is available for this location:", [
+			phase,
+		])}</p><ul>${list.join("")}</ul>`,
 		indicator: "orange",
 	});
 }
@@ -90,7 +103,11 @@ async function show_event_vehicle(frm) {
 		const vehicle = await frappe.db.get_doc("CAM Vehicle", frm.doc.vehicle);
 		let image = vehicle.vehicle_image;
 		if (!image && vehicle.vehicle_type) {
-			const result = await frappe.db.get_value("Vehicle Type", vehicle.vehicle_type, "vehicle_type_image");
+			const result = await frappe.db.get_value(
+				"Vehicle Type",
+				vehicle.vehicle_type,
+				"vehicle_type_image"
+			);
 			image = result?.message?.vehicle_type_image;
 		}
 		if (image && /^\/(?:private\/)?files\//.test(image)) {

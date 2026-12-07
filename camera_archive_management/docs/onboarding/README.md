@@ -6,7 +6,7 @@ This guide follows the native Frappe **Module Onboarding → Onboarding Step** f
 
 ## Show the checklist
 
-Frappe v15 hides onboarding when the global **Enable Onboarding** setting is off. A System Manager should open **System Settings**, enable **Enable Onboarding**, and save. This app deliberately does not toggle that global setting during installation: doing so could also expose onboarding flows belonging to other apps. Reload Desk and open `/app/camera-archive-management`.
+Frappe v16 hides onboarding when the global **Enable Onboarding** setting is off. A System Manager should open **System Settings**, enable **Enable Onboarding**, and save. This app deliberately does not toggle that global setting during installation: doing so could also expose onboarding flows belonging to other apps. Reload Desk and open `/desk/camera-archive-management`.
 
 The checklist is shown to System Manager, CAM Operator, CAM Archive Manager, and CAM Geo Administrator. Read-only CAM Viewer and CAM Analyst roles still use the workspace, live cards, charts, and reports; the create-heavy setup checklist is not shown to them. Some steps are marked optional because permissions are intentionally split across geo and operations roles. The onboarding checklist does not grant permissions. Ask a System Manager to assign the minimum needed CAM roles before starting:
 
@@ -41,34 +41,31 @@ These are triage indicators, not evidence by themselves. A zero can mean no reco
 
 ## Safe update and verification commands
 
-From the Bench directory, update the app branch that carries these changes, rebuild assets, migrate the `frappe.com` site, and clear its cache. Do not run a migration against a production site without your normal backup and change-approval procedure.
+Updates track the `main` branch (release tags `v2.x.y`). The full procedure, including dirty working trees, the pre-release branch and rollback, is in [docs/upgrading.md](../../../docs/upgrading.md). In short, from the bench directory with a clean app tree and a fresh backup:
 
 ```bash
-# From your Bench directory. Review `git status --short` first and preserve local changes.
+cd ~/frappe-bench
+SITE=<your-site>
 APP=apps/camera_archive_management
-BRANCH=arena/8970c81a-camera-archive-management
-git -C "$APP" status --short
-git -C "$APP" fetch origin "$BRANCH"
-if git -C "$APP" show-ref --verify --quiet "refs/heads/$BRANCH"; then
-  git -C "$APP" switch "$BRANCH"
-else
-  git -C "$APP" switch --track -c "$BRANCH" "origin/$BRANCH"
-fi
-git -C "$APP" pull --ff-only origin "$BRANCH"
+REMOTE=$(git -C "$APP" remote | head -1)      # bench get-app names it "upstream"
+bench --site "$SITE" backup --with-files
+git -C "$APP" status --short                  # must be empty; otherwise see upgrading.md §6
+git -C "$APP" fetch "$REMOTE" main --tags
+git -C "$APP" switch main 2>/dev/null || git -C "$APP" switch -c main --track "$REMOTE/main"
+git -C "$APP" merge --ff-only "$REMOTE/main"
+bench --site "$SITE" migrate
 bench build --app camera_archive_management
-bench --site frappe.com migrate
-bench --site frappe.com clear-cache
+bench --site "$SITE" clear-cache
 ```
 
-For a fresh site only, install the app before migrating (do not repeat this on an already-installed site):
+For a fresh site, install instead (never repeat `install-app` on an installed site):
 
 ```bash
-bench --site frappe.com install-app camera_archive_management
-bench build --app camera_archive_management
-bench --site frappe.com migrate
+bench get-app --branch main https://github.com/josuecano22222-rgb/camera_archive_management
+bench --site "$SITE" install-app camera_archive_management
 ```
 
-To check the packaged JSON and static workspace references without a live site, run the app's tests from the repository root:
+To check the packaged JSON and static workspace references without a live site, run from the repository root:
 
 ```bash
 python -m unittest camera_archive_management.camera_archive_management.test_workspace -v

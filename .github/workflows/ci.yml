@@ -13,7 +13,21 @@ concurrency:
 jobs:
   tests:
     runs-on: ubuntu-latest
-    name: Frappe v15 server tests
+    name: Frappe v16 server tests (${{ matrix.frappe-ref }}${{ matrix.companion && format(' + {0}', matrix.companion) || '' }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Moving v16 maintenance branch: catches regressions from new v16 point releases.
+          - frappe-ref: version-16
+          # Exact release this migration targets (pyproject.toml frappe-tested-version).
+          - frappe-ref: v16.62.2
+          # Coexistence with the optional Siraj-Research companion (separate repository), pinned to
+          # its v16 release tag (v2.9.6 = 15a05e3, branch arena/528970d5-siraj-research).
+          - frappe-ref: version-16
+            companion: siraj_research
+            companion-repo: https://github.com/josuecano22222-rgb/Siraj-Research
+            companion-ref: v2.9.6
     services:
       redis-cache:
         image: redis:alpine
@@ -24,9 +38,9 @@ jobs:
         ports:
           - 11000:6379
       mariadb:
-        image: mariadb:10.6
+        image: mariadb:11.8
         env:
-          MYSQL_ROOT_PASSWORD: root
+          MARIADB_ROOT_PASSWORD: root
         ports:
           - 3306:3306
         options: >-
@@ -37,17 +51,17 @@ jobs:
 
     steps:
       - name: Checkout app
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
-          python-version: "3.10"
+          python-version: "3.14"
 
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
-          node-version: "18"
+          node-version: "24"
 
       - name: Install MariaDB client
         run: |
@@ -55,10 +69,10 @@ jobs:
           sudo apt-get install -y mariadb-client
           printf "[client]\nskip-ssl\n" > ~/.my.cnf
 
-      - name: Initialize Frappe v15 Bench
+      - name: Initialize Frappe v16 Bench
         run: |
           pip install frappe-bench
-          bench init --frappe-branch version-15 --skip-redis-config-generation --skip-assets --python "$(which python)" ~/frappe-bench
+          bench init --frappe-branch "${{ matrix.frappe-ref }}" --skip-redis-config-generation --skip-assets --python "$(which python)" ~/frappe-bench
           mariadb --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL character_set_server = 'utf8mb4'"
           mariadb --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL collation_server = 'utf8mb4_unicode_ci'"
 
@@ -72,11 +86,379 @@ jobs:
           bench new-site --db-root-password root --admin-password admin test_site
           bench --site test_site install-app camera_archive_management
           bench build --app camera_archive_management
+          echo "::notice title=Bench versions (${{ matrix.frappe-ref }})::$(bench version | tr '\n' ' ')"
+
+      - name: Install companion app ${{ matrix.companion }}
+        if: matrix.companion
+        working-directory: /home/runner/frappe-bench
+        env:
+          CI: "Yes"
+        run: |
+          set -o pipefail
+          log="$RUNNER_TEMP/companion.log"
+          bench set-config -g redis_cache redis://127.0.0.1:13000
+          bench set-config -g redis_queue redis://127.0.0.1:11000
+          status=0
+          {
+            bench get-app --branch "${{ matrix.companion-ref }}" "${{ matrix.companion-repo }}" &&
+            bench --site test_site install-app "${{ matrix.companion }}" &&
+            bench --site test_site migrate &&
+            bench build --app "${{ matrix.companion }}"
+          } 2>&1 | tee "$log" || status=$?
+          sha=$(git -C "apps/${{ matrix.companion }}" rev-parse --short HEAD 2>/dev/null || echo unknown)
+          if [ "$status" -ne 0 ]; then
+            tail=$(tail -n 40 "$log" | cut -c1-300 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            echo "::error title=${{ matrix.companion }} ${sha} does not install on Frappe ${{ matrix.frappe-ref }}::${tail}"
+            exit "$status"
+          fi
+          # What this app actually sees of the companion's private tile API.
+          probe=$(bench --site test_site execute camera_archive_management.api.tiles.companion_status 2>&1 | tail -n 1)
+          echo "::notice title=${{ matrix.companion }} ${sha} installed alongside camera_archive_management::${probe}"
+          printf '%s' "$probe" | grep -q '"contract_ok": true' || { echo "::error title=${{ matrix.companion }} tile contract::${probe}"; exit 1; }
 
       - name: Run app tests
         working-directory: /home/runner/frappe-bench
         env:
           TYPE: server
         run: |
+          set -o pipefail
           bench --site test_site set-config allow_tests true
-          bench --site test_site run-tests --app camera_archive_management
+          log="$RUNNER_TEMP/run-tests.log"
+          status=0
+          bench --site test_site run-tests --app camera_archive_management 2>&1 | tee "$log" || status=$?
+          clean=$(sed 's/\x1b\[[0-9;]*m//g' "$log")
+          # Surface results as check-run annotations (readable via the GitHub API without log access).
+          total=$(printf '%s\n' "$clean" | awk '/Running [0-9]+ .* tests for camera_archive_management/ {for (i=1;i<=NF;i++) if ($i=="Running") s+=$(i+1)} END {print s+0}')
+          summary=$(printf '%s\n' "$clean" | { grep -E "Running [0-9]+ .* tests for|^Ran [0-9]+ tests|^(OK|FAILED)" || true; } | tr '\n' ' ')
+          echo "::notice title=App test summary::exit=${status} discovered=${total} ${summary}"
+          { printf '%s\n' "$clean" | grep -E "✖|^ ?(ERROR|FAIL) " || true; } | head -50 | while IFS= read -r line; do
+            echo "::error title=Test failure::${line}"
+          done
+          if [ "$status" -ne 0 ]; then exit "$status"; fi
+          # Guard against a green run that silently discovered nothing.
+          if [ "$total" -lt 190 ]; then
+            echo "::error title=Too few tests::Expected at least 190 app tests, discovered ${total}"
+            exit 1
+          fi
+
+  upgrade:
+    runs-on: ubuntu-latest
+    name: v15 to v16 upgrade (bench migrate)
+    env:
+      # Last Frappe v15 release of this app (documented rollback target in docs/migration/v16/V16_ROLLBACK_GUIDE.md).
+      V15_BASELINE_REF: fca9add00fec4d9708e22ab889f6b288366813e1
+    services:
+      redis-cache:
+        image: redis:alpine
+        ports:
+          - 13000:6379
+      redis-queue:
+        image: redis:alpine
+        ports:
+          - 11000:6379
+      mariadb:
+        image: mariadb:11.8
+        env:
+          MARIADB_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mariadb-admin ping"
+          --health-interval=5s
+          --health-timeout=2s
+          --health-retries=3
+
+    steps:
+      - name: Checkout app
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python 3.11 (v15) and 3.14 (v16)
+        uses: actions/setup-python@v6
+        with:
+          python-version: |
+            3.11
+            3.14
+
+      - name: Set up Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+
+      - name: Install MariaDB client and bench
+        run: |
+          # `step` echoes a command's output and, on failure, re-emits its last 40 lines as an
+          # error annotation so failures are readable through the check-runs API.
+          cat > "$RUNNER_TEMP/step.sh" <<'SH'
+          step() {
+            local log rc=0
+            log=$(mktemp)
+            "$@" >"$log" 2>&1 || rc=$?
+            cat "$log"
+            if [ "$rc" -ne 0 ]; then
+              local tail
+              tail=$(tail -n 40 "$log" | cut -c1-300 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+              echo "::error title=Failed (exit $rc): $1 $2 $3 $4::${tail}"
+            fi
+            return "$rc"
+          }
+          SH
+          sudo apt-get update
+          sudo apt-get install -y mariadb-client jq
+          printf "[client]\nskip-ssl\n" > ~/.my.cnf
+          pip install frappe-bench
+          mariadb --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL character_set_server = 'utf8mb4'"
+          mariadb --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL collation_server = 'utf8mb4_unicode_ci'"
+
+      - name: Build a v15 site with the v15 app and demo data
+        run: |
+          source "$RUNNER_TEMP/step.sh"
+          step bench init --frappe-branch version-15 --skip-redis-config-generation --skip-assets --python "$(which python3.11)" ~/bench15
+          git clone "$GITHUB_WORKSPACE" "$RUNNER_TEMP/app-v15"
+          git -C "$RUNNER_TEMP/app-v15" checkout -B v15-baseline "$V15_BASELINE_REF"
+          cd ~/bench15
+          bench set-config -g redis_cache redis://127.0.0.1:13000
+          bench set-config -g redis_queue redis://127.0.0.1:11000
+          bench set-config -g redis_socketio redis://127.0.0.1:13000
+          step bench get-app camera_archive_management "$RUNNER_TEMP/app-v15"
+          step bench new-site --db-root-password root --admin-password admin v15site
+          step bench --site v15site install-app camera_archive_management
+          step bench --site v15site set-config -p camera_archive_allow_demo_data True
+          step bench --site v15site execute camera_archive_management.setup.demo_data.create_demo_scenario | tee "$RUNNER_TEMP/demo.out"
+          grep -q '"created": true' "$RUNNER_TEMP/demo.out" || { echo "::error title=Demo data::v15 demo scenario was not created: $(tail -c 500 "$RUNNER_TEMP/demo.out")"; exit 1; }
+          # An encrypted Camera credential written on v15. After the upgrade the v16 site must still
+          # decrypt it, which only works if the v15 encryption_key is carried over (deployment guide §4).
+          db15=$(jq -r .db_name sites/v15site/site_config.json)
+          cam=$(mariadb --host 127.0.0.1 --port 3306 -u root -proot -N -B "$db15" -e "SELECT name FROM tabCamera ORDER BY name LIMIT 1")
+          [ -n "$cam" ] || { echo "::error title=Encrypted credential::no Camera on the v15 site"; exit 1; }
+          step bench --site v15site execute frappe.utils.password.set_encrypted_password --args "['Camera', '${cam}', 'ci-v15-credential', 'password']"
+          echo "CI_CRED_CAMERA=${cam}" >> "$GITHUB_ENV"
+          step bench --site v15site backup --with-files
+          echo "V15_VERSION=$(bench version | tr '\n' ' ')" >> "$GITHUB_ENV"
+
+      - name: Restore the v15 backup into a v16 bench and migrate
+        run: |
+          source "$RUNNER_TEMP/step.sh"
+          step bench init --frappe-branch version-16 --skip-redis-config-generation --skip-assets --python "$(which python3.14)" ~/bench16
+          cd ~/bench16
+          # Point the bench at the job's Redis services (v16 migrate refuses to run without redis_cache).
+          bench set-config -g redis_cache redis://127.0.0.1:13000
+          bench set-config -g redis_queue redis://127.0.0.1:11000
+          bench set-config -g redis_socketio redis://127.0.0.1:13000
+          step bench get-app camera_archive_management "$GITHUB_WORKSPACE"
+          step bench new-site --db-root-password root --admin-password admin v16site
+          backups=~/bench15/sites/v15site/private/backups
+          sql=$(ls -t "$backups"/*-database.sql.gz | head -1)
+          pub=$(ls -t "$backups"/*-files.tar | grep -v -- '-private-files\.tar$' | head -1)
+          priv=$(ls -t "$backups"/*-private-files.tar | head -1)
+          step bench --site v16site restore "$sql" --with-public-files "$pub" --with-private-files "$priv" --db-root-password root
+          echo "::notice title=Backup archives::public=$(basename "$pub") members: $(tar tf "$pub" | head -3 | tr '\n' ' ') | private=$(basename "$priv") members: $(tar tf "$priv" | head -3 | tr '\n' ' ')"
+          [ -n "$pub" ] && [ -n "$priv" ] || { echo "::error title=Backup archives::public or private files archive not found"; exit 1; }
+          # v15 creates encryption_key lazily on the first encryption. Never copy a missing key: jq would
+          # print "null" and the v16 site would get an invalid key ("Encryption key is in invalid format!").
+          key=$(jq -r '.encryption_key // empty' ~/bench15/sites/v15site/site_config.json)
+          [ -n "$key" ] || { echo "::error title=encryption_key::the v15 site has no encryption_key although it stores an encrypted credential"; exit 1; }
+          # `--` ends option parsing: a Fernet key may start with "-" (URL-safe base64), which click
+          # would otherwise read as an option ("No such option: -8").
+          step bench --site v16site set-config -- encryption_key "$key"
+          step bench --site v16site migrate
+          # The v15 credential must decrypt on v16 with the carried-over key.
+          if bench --site v16site execute frappe.utils.password.get_decrypted_password --args "['Camera', '${CI_CRED_CAMERA}', 'password']" 2>&1 | grep -qx 'ci-v15-credential'; then
+            echo "::notice title=Encrypted credential::Camera ${CI_CRED_CAMERA} password written on v15 decrypts on v16 after migrate"
+          else
+            echo "::error title=Encrypted credential::Camera ${CI_CRED_CAMERA} password written on v15 does not decrypt on v16"
+            exit 1
+          fi
+          echo "V16_VERSION=$(bench version | tr '\n' ' ')" >> "$GITHUB_ENV"
+
+      - name: Verify data and v16 schema after migrate
+        run: |
+          q() { mariadb --host 127.0.0.1 --port 3306 -u root -proot -N -B "$1" -e "$2"; }
+          db15=$(jq -r .db_name ~/bench15/sites/v15site/site_config.json)
+          db16=$(jq -r .db_name ~/bench16/sites/v16site/site_config.json)
+          failures=0
+          tables=$(q "$db15" "SELECT CONCAT('tab', name) FROM tabDocType WHERE module='Camera Archive Management' AND issingle=0 ORDER BY name")
+          report=""
+          while IFS= read -r table; do
+            before=$(q "$db15" "SELECT COUNT(*) FROM \`$table\`")
+            after=$(q "$db16" "SELECT COUNT(*) FROM \`$table\`")
+            report="$report ${table#tab}=$before->$after"
+            if [ "$before" != "$after" ]; then
+              echo "::error title=Row count changed::$table: $before before, $after after migrate"
+              failures=$((failures + 1))
+            fi
+          done <<< "$tables"
+          echo "::notice title=Row counts v15 -> v16::$report"
+          non_creation=$(q "$db16" "SELECT GROUP_CONCAT(name) FROM tabDocType WHERE module='Camera Archive Management' AND IFNULL(sort_field,'') <> 'creation'")
+          geo_perms=$(q "$db16" "SELECT COUNT(*) FROM tabDocPerm WHERE parent='CAM Geo Settings'")
+          cards=$(q "$db16" "SELECT COUNT(*) FROM \`tabNumber Card\` WHERE module='Camera Archive Management'")
+          patches_missing=0
+          while IFS= read -r patch; do
+            case "$patch" in ""|\[*|\#*) continue ;; esac
+            found=$(q "$db16" "SELECT COUNT(*) FROM \`tabPatch Log\` WHERE patch='$patch'")
+            if [ "$found" = "0" ]; then echo "::error title=Patch not logged::$patch"; patches_missing=$((patches_missing + 1)); fi
+          done < "$GITHUB_WORKSPACE/camera_archive_management/patches.txt"
+          centroids=$(q "$db16" "SELECT CONCAT(SUM(centroid_lat IS NOT NULL AND centroid_lat <> ''), '/', COUNT(*)) FROM \`tabGeo Boundary\`")
+          # File rows whose bytes are absent on disk, on the v15 source site and after restore on v16.
+          missing_on() {
+            local db=$1 site=$2 out="" url private base
+            while IFS=$'\t' read -r url private; do
+              [ -n "$url" ] || continue
+              base="$site/public"
+              [ "$private" = "1" ] && base="$site"
+              [ -f "$base$url" ] || out="$out $url"
+            done <<< "$(q "$db" "SELECT DISTINCT file_url, is_private FROM tabFile WHERE file_url LIKE '%/files/%' AND IFNULL(is_folder,0)=0")"
+            echo "$out"
+          }
+          missing15=$(missing_on "$db15" ~/bench15/sites/v15site)
+          missing16=$(missing_on "$db16" ~/bench16/sites/v16site)
+          echo "::notice title=File records missing on disk::v15 source: [${missing15}] | v16 after restore: [${missing16}]"
+          details=""
+          for url in $(echo "$missing16" | tr ' ' '\n' | head -4); do
+            details="$details | $(q "$db16" "SELECT GROUP_CONCAT(CONCAT_WS(',', name, file_name, attached_to_doctype, attached_to_name, attached_to_field, content_hash) SEPARATOR ' ; ') FROM tabFile WHERE file_url='$url'")"
+          done
+          echo "::notice title=Missing-file File rows (sample)::${details}"
+          echo "::notice title=Public files on disk::v15=$(ls ~/bench15/sites/v15site/public/files | wc -l) v16=$(ls ~/bench16/sites/v16site/public/files | wc -l); v15 sample: $(ls ~/bench15/sites/v15site/public/files | grep -i demo | head -12 | tr '\n' ' ')"
+          if [ "$missing15" != "$missing16" ]; then
+            echo "::error title=Files lost in backup/restore::v15 [${missing15}] vs v16 [${missing16}]"
+            failures=$((failures + 1))
+          fi
+          echo "::notice title=v16 schema checks::Geo Boundary centroids=${centroids} non-creation sort_field=[${non_creation}] CAM Geo Settings DocPerm rows=${geo_perms} Number Cards=${cards} unlogged patches=${patches_missing}"
+          echo "::notice title=Versions::v15 bench: ${V15_VERSION} | v16 bench: ${V16_VERSION}"
+          [ -z "$non_creation" ] || [ "$non_creation" = "NULL" ] || failures=$((failures + 1))
+          [ "$geo_perms" = "2" ] || failures=$((failures + 1))
+          [ "$cards" = "5" ] || failures=$((failures + 1))
+          [ "$patches_missing" = "0" ] || failures=$((failures + 1))
+          # backfill_geo_boundary_centroids must give every seeded boundary a map position.
+          if [ "${centroids%/*}" != "${centroids#*/}" ] || [ "${centroids#*/}" = "0" ]; then
+            echo "::error title=Geo Boundary centroids::expected every boundary to have a centroid, got ${centroids}"
+            failures=$((failures + 1))
+          fi
+          exit $((failures > 0))
+
+      - name: Build assets and serve the migrated v16 site
+        working-directory: /home/runner/bench16
+        run: |
+          source "$RUNNER_TEMP/step.sh"
+          step bench build
+          # Same as Frappe's own UI-test workflow: a fresh CI site never ran the setup wizard,
+          # and v16 redirects every desk route to it until setup is complete.
+          step bench --site v16site execute frappe.utils.install.complete_setup_wizard
+          bench use v16site
+          nohup bench --site v16site serve --port 8000 > "$RUNNER_TEMP/serve.log" 2>&1 &
+          for _ in $(seq 1 60); do
+            if curl -fsS -o /dev/null http://127.0.0.1:8000/api/method/ping; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:8000/api/method/ping
+
+      - name: Workers, scheduler and REST API on the live site
+        working-directory: /home/runner/bench16
+        run: |
+          source "$RUNNER_TEMP/step.sh"
+          nohup bench worker --queue short,default,long > "$RUNNER_TEMP/worker.log" 2>&1 &
+          step bench --site v16site enable-scheduler
+          nohup bench schedule > "$RUNNER_TEMP/schedule.log" 2>&1 &
+          sleep 15
+          doctor=$(bench doctor 2>&1 | tail -n 20)
+          echo "$doctor"
+          echo "::notice title=bench doctor::$(printf '%s' "$doctor" | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+          printf '%s' "$doctor" | grep -Eq "Workers online: [1-9]" || { echo "::error title=bench doctor::no RQ worker online"; exit 1; }
+          # Throwaway CI site: API keys for Administrator, masked in the log.
+          # Preferred: the framework's own generate_keys. `bench execute` prints the return value as
+          # JSON, but other lines may surround it, so pick the line that is the key dict.
+          rc=0
+          bench --site v16site execute frappe.core.doctype.user.user.generate_keys --args '["Administrator"]' \
+            > "$RUNNER_TEMP/keys.out" 2> "$RUNNER_TEMP/keys.err" || rc=$?
+          if [ "$rc" -eq 0 ]; then
+            python3.14 - "$RUNNER_TEMP/keys.out" "$RUNNER_TEMP/keys.env" <<'PY' || rc=$?
+          import json, sys
+          found, other = None, []
+          for line in open(sys.argv[1], encoding="utf-8", errors="replace").read().splitlines():
+              try:
+                  value = json.loads(line)
+              except ValueError:
+                  value = None
+              if isinstance(value, dict) and value.get("api_key") and value.get("api_secret"):
+                  found = value
+              elif line.strip():
+                  other.append(line[:200])
+          if other:
+              print("::warning title=bench execute generate_keys::extra output: " + " | ".join(other[-10:]))
+          if not found:
+              print("::warning title=bench execute generate_keys::no api_key/api_secret JSON line in the output")
+              sys.exit(3)
+          with open(sys.argv[2], "w", encoding="utf-8") as fh:
+              fh.write(f"{found['api_key']}\n{found['api_secret']}\n")
+          PY
+          else
+            # Report why generate_keys failed (stderr carries no key material: the return value is
+            # only printed on success), then fall back to framework primitives that skip User.save().
+            echo "::warning title=bench execute generate_keys failed (exit ${rc})::$( { grep -v '^{' "$RUNNER_TEMP/keys.out"; cat "$RUNNER_TEMP/keys.err"; } | tail -n 40 | cut -c1-300 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+          fi
+          if [ "$rc" -ne 0 ]; then
+            key=$(openssl rand -hex 8)
+            secret=$(openssl rand -hex 16)
+            echo "::add-mask::${secret}"
+            step bench --site v16site execute frappe.db.set_value --args "['User', 'Administrator', 'api_key', '${key}']" --kwargs "{'update_modified': False}"
+            step bench --site v16site execute frappe.utils.password.set_encrypted_password --args "['User', 'Administrator', '${secret}', 'api_secret']"
+            printf '%s\n%s\n' "$key" "$secret" > "$RUNNER_TEMP/keys.env"
+            echo "::notice title=API keys::generate_keys unavailable (exit ${rc}); Administrator key pair set with frappe.db.set_value + set_encrypted_password"
+          fi
+          LIVE_API_KEY=$(sed -n 1p "$RUNNER_TEMP/keys.env")
+          LIVE_API_SECRET=$(sed -n 2p "$RUNNER_TEMP/keys.env")
+          rm -f "$RUNNER_TEMP/keys.out" "$RUNNER_TEMP/keys.err" "$RUNNER_TEMP/keys.env"
+          echo "::add-mask::${LIVE_API_SECRET}"
+          export LIVE_API_KEY LIVE_API_SECRET
+          python3.14 "$GITHUB_WORKSPACE/.github/scripts/live_jobs_check.py"
+          # REST API: guests are refused, authenticated users get JSON.
+          base=http://127.0.0.1:8000
+          guest=$(curl -s -o /dev/null -w '%{http_code}' "$base/api/method/camera_archive_management.api.tiles.config")
+          curl -fsS -c "$RUNNER_TEMP/cookies" -X POST "$base/api/method/login" -d usr=Administrator -d pwd=admin > /dev/null
+          config=$(curl -fsS -b "$RUNNER_TEMP/cookies" "$base/api/method/camera_archive_management.api.tiles.config")
+          coords=$(curl -fsS -b "$RUNNER_TEMP/cookies" -G "$base/api/method/camera_archive_management.api.map.get_custom_map_coords" --data-urlencode doctype="Geo Boundary")
+          features=$(printf '%s' "$coords" | jq '.message.features | length')
+          truncated=$(printf '%s' "$coords" | jq '.message.truncated')
+          echo "::notice title=REST API::guest tiles.config HTTP ${guest}; tiles.config layers=$(printf '%s' "$config" | jq -c '[.message.layers[].id]') fetch_enabled=$(printf '%s' "$config" | jq '.message.fetch_enabled'); Geo Boundary map features=${features} truncated=${truncated}"
+          [ "$guest" = "403" ] || { echo "::error title=REST API::guest call returned HTTP ${guest}, expected 403"; exit 1; }
+          [ "$features" -ge 177 ] || { echo "::error title=REST API::Geo Boundary map returned ${features} features, expected >= 177"; exit 1; }
+          # Framework jobs enqueued by the scheduler may log their own tracebacks; only tracebacks
+          # that pass through this app fail the step, the rest are reported.
+          tb=$(grep -h -A25 Traceback "$RUNNER_TEMP/worker.log" "$RUNNER_TEMP/schedule.log" || true)
+          if [ -n "$tb" ]; then
+            level=warning
+            printf '%s' "$tb" | grep -q camera_archive_management && level=error
+            echo "::${level} title=Worker/scheduler traceback::$(printf '%s\n' "$tb" | tail -n 40 | cut -c1-300 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+            [ "$level" = "warning" ] || exit 1
+          fi
+
+      - name: Browser smoke test (Chromium, en + ar)
+        working-directory: /home/runner/bench16
+        env:
+          SMOKE_OUT: ${{ runner.temp }}/browser-smoke
+        run: |
+          python3.14 -m venv "$RUNNER_TEMP/pw"
+          "$RUNNER_TEMP/pw/bin/pip" install --quiet playwright
+          "$RUNNER_TEMP/pw/bin/python" -m playwright install --with-deps chromium > /dev/null
+          status=0
+          "$RUNNER_TEMP/pw/bin/python" "$GITHUB_WORKSPACE/.github/scripts/browser_smoke.py" || status=$?
+          # Server-side tracebacks behind any 5xx seen by the browser.
+          if grep -q "Traceback" "$RUNNER_TEMP/serve.log"; then
+            tb=$(grep -n -A25 "Traceback" "$RUNNER_TEMP/serve.log" | tail -n 60 | cut -c1-300 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            echo "::warning title=Server traceback during browser smoke::${tb}"
+          fi
+          exit "$status"
+
+      - name: Upload browser screenshots
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: browser-smoke
+          path: |
+            ${{ runner.temp }}/browser-smoke
+            ${{ runner.temp }}/serve.log
+            ${{ runner.temp }}/worker.log
+            ${{ runner.temp }}/schedule.log
+          if-no-files-found: ignore
+

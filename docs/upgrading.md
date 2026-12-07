@@ -1,0 +1,219 @@
+# Upgrading and updating
+
+| You are on | Go to |
+|---|---|
+| App **1.x** on **Frappe v15** | [§2 Upgrade a v15 site to 2.0.0](#2-upgrade-a-frappe-v15-site-1x-to-200) |
+| The pre-release branch `arena/f866aff8-camera-archive-management` (v16 test installs before 2.0.0) | [§3 Move to `main`](#3-move-from-the-pre-release-branch-to-main) |
+| **2.x** on `main` | [§4 Routine update](#4-updating-within-2x) |
+| A clone that `bench get-app` made without `--branch`, or any clone on the wrong branch | [§5 Switch a clone to `main`](#5-switching-an-existing-clone-to-main) |
+| Uncommitted or local changes in `apps/camera_archive_management` | [§6 Local modifications](#6-local-modifications) |
+
+**Ground rules for every procedure below**
+
+- Run `bench` from the bench directory (`~/frappe-bench`), and `git` either inside `apps/camera_archive_management` or with `git -C`.
+- `bench get-app` names the remote **`upstream`**. The commands look it up with `git remote | head -1` instead of assuming `origin`.
+- Updates are fast-forward only (`git merge --ff-only`). Nothing here uses `git reset --hard`, `git clean` or force operations, so local work is never discarded silently.
+- Take a backup first: `bench --site <site> backup --with-files`, plus a copy of `sites/<site>/site_config.json` (it holds the `encryption_key` that decrypts camera credentials).
+
+```bash
+cd ~/frappe-bench
+APP=apps/camera_archive_management
+REMOTE=$(git -C "$APP" remote | head -1)
+SITE=<site>
+```
+
+---
+
+## 1. Version lines
+
+| App release | Frappe | Python | Node | Branch / tag |
+|---|---|---|---|---|
+| **2.0.0** | v16 (16.62.2, 16.63.1 tested) | 3.14 | 24+ | `main`, tag `v2.0.0` |
+| 1.1.0 | v15 | 3.10–3.12 | 18/20 | tag `v1.1.0` (last v15 release) |
+| 1.0.0 | v15 | 3.10–3.12 | 18/20 | tag `v1.0.0` |
+
+2.0.0 is a **major** release because it requires a Frappe v16 bench: the framework, Python and Node all move. The app's data model is unchanged apart from the additive changes listed in [CHANGELOG.md](../CHANGELOG.md#200--2026-12-04).
+
+## 2. Upgrade a Frappe v15 site (1.x) to 2.0.0
+
+A framework major upgrade is best done **side by side**: build a new v16 bench, restore a backup into it, and keep the v15 bench untouched as your rollback. This is the path the CI `upgrade` job runs on every change (the last v15 `main`, `fca9add` = `v1.1.0` plus one DocType-JSON commit → the current v16 code, with demo data, an encrypted credential, workers, scheduler, REST and browser checks).
+
+> On **1.0.0**? 1.1.0 contains destructive, fail-closed patches (archive retirement, credential merge). They also run when you jump straight to 2.0.0. Read [releases/v1.1.0-release-runbook.md](releases/v1.1.0-release-runbook.md) before you start.
+
+### 2.1 On the v15 bench
+
+```bash
+cd ~/frappe-bench-v15
+bench --site $SITE set-maintenance-mode on
+bench --site $SITE scheduler pause
+bench --site $SITE backup --with-files
+cp sites/$SITE/site_config.json ~/site_config.$SITE.json      # keep encryption_key
+bench version > ~/versions-before-upgrade.txt
+```
+
+### 2.2 Build the v16 bench
+
+Follow [installation.md](installation.md) §3–§7.1 (Python 3.14, Node 24, `bench init --frappe-branch version-16`), then:
+
+```bash
+cd ~/frappe-bench
+bench get-app --branch main https://github.com/josuecano22222-rgb/camera_archive_management.git
+# optional: bench get-app --branch v2.9.6 https://github.com/josuecano22222-rgb/Siraj-Research.git
+```
+
+Every other app on the v15 site also needs a v16-compatible release on the new bench.
+
+### 2.3 Restore and migrate
+
+```bash
+cd ~/frappe-bench
+bench new-site $SITE --db-root-password '<db-root>' --admin-password '<temporary>'
+bench --site $SITE restore ~/frappe-bench-v15/sites/$SITE/private/backups/<timestamp>-database.sql.gz \
+  --with-public-files  ~/frappe-bench-v15/sites/$SITE/private/backups/<timestamp>-files.tar \
+  --with-private-files ~/frappe-bench-v15/sites/$SITE/private/backups/<timestamp>-private-files.tar \
+  --db-root-password '<db-root>'
+# restore the original encryption key (keys can start with "-", hence the "--")
+bench --site $SITE set-config -- encryption_key "$(jq -r '.encryption_key // empty' ~/site_config.$SITE.json)"
+bench --site $SITE migrate
+bench build --app camera_archive_management
+bench --site $SITE clear-cache
+```
+
+`migrate` runs Frappe's v16 patches, syncs the app's DocTypes and then the app's patches. On a v15 → v16 upgrade, the patch of note is `backfill_geo_boundary_centroids`, which gives every Geo Boundary an interior label point so the Geo Boundary map view shows markers. Then the `after_migrate` hooks seed missing reference data and Number Cards, and Frappe imports the new **module sidebar** and **dock** entry.
+
+Copy any other custom `site_config.json` keys you rely on (for example `camera_archive_allow_online_tile_fetch`) from the saved file.
+
+### 2.4 Bring it online and verify
+
+```bash
+bench --site $SITE scheduler resume
+bench --site $SITE set-maintenance-mode off
+sudo "$(command -v bench)" setup production "$USER" --yes     # production only
+```
+
+Then run [§7 post-update checks](#7-post-update-checks). The full technical record of the v16 migration (compatibility analysis, test evidence, known issues) is in [migration/v16/](migration/v16/V16_DEPLOYMENT_GUIDE.md).
+
+## 3. Move from the pre-release branch to `main`
+
+Before 2.0.0, v16 installs tracked `arena/f866aff8-camera-archive-management`. That branch is merged into `main` and every one of its commits is in 2.0.0, so the move is a fast-forward:
+
+```bash
+cd ~/frappe-bench
+bench --site $SITE backup --with-files
+git -C "$APP" status --short                               # must be empty; otherwise §6 first
+git -C "$APP" remote set-branches --add "$REMOTE" main     # harmless if already tracked
+git -C "$APP" fetch "$REMOTE" main --tags
+git -C "$APP" switch main 2>/dev/null || git -C "$APP" switch -c main --track "$REMOTE/main"
+git -C "$APP" merge --ff-only "$REMOTE/main"
+git -C "$APP" describe --tags                              # v2.0.0 (or later)
+bench setup requirements --python
+bench --site $SITE migrate
+bench build --app camera_archive_management
+bench --site $SITE clear-cache
+bench restart
+```
+
+The old local branch can stay. Delete it once you are satisfied: `git -C "$APP" branch -d arena/f866aff8-camera-archive-management`.
+
+## 4. Updating within 2.x
+
+### 4.1 Tracking `main` (recommended)
+
+```bash
+cd ~/frappe-bench
+bench --site $SITE backup --with-files
+bench --site $SITE set-maintenance-mode on
+bench --site $SITE scheduler pause
+git -C "$APP" status --short                               # empty? otherwise §6 first
+git -C "$APP" fetch "$REMOTE" main --tags
+git -C "$APP" log --oneline HEAD.."$REMOTE/main"           # what is coming
+git -C "$APP" merge --ff-only "$REMOTE/main"
+bench setup requirements --python
+bench --site $SITE migrate
+bench build --app camera_archive_management
+bench --site $SITE clear-cache
+bench restart                                              # production: restarts supervisor/systemd processes
+bench --site $SITE scheduler resume
+bench --site $SITE set-maintenance-mode off
+```
+
+After the update, users see the release's *What's new* dialog the next time they open the desk.
+
+### 4.2 Pinned to a tag
+
+```bash
+git -C "$APP" fetch "$REMOTE" --tags
+git -C "$APP" tag -l 'v2.*' --sort=-v:refname | head -3
+git -C "$APP" switch --detach v2.0.1                       # the tag you want
+# then: bench setup requirements --python, migrate, build, clear-cache, restart (as in 4.1)
+```
+
+### 4.3 Several sites on one bench
+
+Code is shared and the database is per site. Update the code once, then migrate every site that has the app:
+
+```bash
+for s in $(ls -d sites/*/ | xargs -n1 basename); do
+  [ -f "sites/$s/site_config.json" ] || continue
+  bench --site "$s" list-apps 2>/dev/null | grep -q camera_archive_management && bench --site "$s" migrate
+done
+```
+
+## 5. Switching an existing clone to `main`
+
+`bench get-app` makes a shallow clone that tracks only the branch it cloned. To move such a clone to `main`:
+
+```bash
+cd ~/frappe-bench
+git -C "$APP" status --short                               # must be empty; otherwise §6
+git -C "$APP" remote set-branches --add "$REMOTE" main
+git -C "$APP" fetch "$REMOTE" main --tags
+git -C "$APP" switch main 2>/dev/null || git -C "$APP" switch -c main --track "$REMOTE/main"
+git -C "$APP" merge --ff-only "$REMOTE/main"
+bench setup requirements --python
+bench --site $SITE list-apps | grep -q camera_archive_management \
+  || bench --site $SITE install-app camera_archive_management
+bench --site $SITE migrate
+bench build --app camera_archive_management && bench --site $SITE clear-cache && bench restart
+```
+
+If `merge --ff-only` refuses, your local `main` has commits that are not upstream. Handle them as in §6.
+
+## 6. Local modifications
+
+Keep a copy of the changes, set them aside, update, then re-apply:
+
+```bash
+cd ~/frappe-bench/apps/camera_archive_management
+REMOTE=$(git remote | head -1)
+git status --short
+git diff > ~/camera_archive_local_$(date -u +%Y%m%dT%H%M%SZ).patch        # safety copy
+git stash push --include-untracked -m "local changes before update"
+git fetch "$REMOTE" main --tags
+git merge --ff-only "$REMOTE/main"
+#   local *commits* instead of uncommitted changes? use: git rebase "$REMOTE/main"
+git stash pop                    # resolve conflicts if any, then: git stash drop
+```
+
+Then continue with `bench setup requirements --python`, `migrate`, `build`, `clear-cache`, `restart` from the bench directory.
+
+Better still, don't edit the app in place. Use a **Custom Field**, **Property Setter**, **Client Script**, the desk's sidebar editor (stored as a `Custom Sidebar`) or a small custom app. Site-level customisations survive app updates.
+
+## 7. Post-update checks
+
+```bash
+cd ~/frappe-bench
+bench version | grep -E "^(frappe|camera_archive_management) "
+bench --site $SITE list-apps
+bench doctor                                                   # Workers online >= 1
+bench --site $SITE execute camera_archive_management.api.tiles.companion_status
+bench --site $SITE mariadb -e "SELECT SUM(IFNULL(centroid_lat,'')<>''), COUNT(*) FROM \`tabGeo Boundary\`"   # equal numbers
+```
+
+Open `/desk/camera-archive-management`, the Camera, Motion Event and Geo Boundary map views (`/desk/camera/view/map`, `/desk/motion-event/view/map`, `/desk/geo-boundary/view/map`) and `/desk/camera-archive-map`. If anything is wrong, collect the diagnostics bundle ([operations.md §6](operations.md#6-diagnostics-bundle)).
+
+## 8. Rolling back
+
+- **Code only** (no migrate yet): `git -C "$APP" switch --detach <previous tag or commit>`, then `bench build --app camera_archive_management && bench restart`.
+- **After migrate on v16**: restore the backup taken before the update (`bench --site $SITE restore …` with both file archives) and switch the code back as above.
+- **v15 → v16 upgrade**: switch traffic back to the untouched v15 bench. Details: [migration/v16/V16_ROLLBACK_GUIDE.md](migration/v16/V16_ROLLBACK_GUIDE.md).

@@ -12,7 +12,7 @@ def requeue_pending_work() -> None:
 		filters={"import_status": "Queued"},
 		fields=["name"],
 		order_by="modified asc, name asc",
-		limit_page_length=100,
+		limit=100,
 	)
 	for row in datasets:
 		frappe.enqueue(

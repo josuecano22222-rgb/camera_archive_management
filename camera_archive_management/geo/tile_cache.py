@@ -289,7 +289,9 @@ def _lock_directory(private_path: str | Path) -> Path:
 		raise TileStorageError("Tile lock directory is not safely contained") from exc
 
 
-def tile_lock(private_path: str | Path, layer: str, variant: str, z: int, x: int, y: int, timeout: float = 2.0):
+def tile_lock(
+	private_path: str | Path, layer: str, variant: str, z: int, x: int, y: int, timeout: float = 2.0
+):
 	"""Cross-process advisory lock keyed by one tile; returns False on timeout."""
 	import fcntl
 
@@ -397,7 +399,9 @@ def _fetch_image(
 		raise TileUpstreamUnavailable("Tile provider request failed or timed out") from exc
 
 
-def _cache_status(private_path: str | Path, layer: str, variant: str, z: int, x: int, y: int, cache_days: int):
+def _cache_status(
+	private_path: str | Path, layer: str, variant: str, z: int, x: int, y: int, cache_days: int
+):
 	result = read_cached_tile(private_path, layer, variant, z, x, y)
 	if result is None:
 		return None
@@ -446,7 +450,11 @@ def get_tile(
 	cached = _cache_status(private_path, layer, variant, z, x, y, cache_days)
 	if cached is not None and (not force_refresh or not cached.stale):
 		return cached
-	if not allow_online_fetch or not allow_cache_write or not _strict_true(getattr(siraj_settings, "allow_fetch", False)):
+	if (
+		not allow_online_fetch
+		or not allow_cache_write
+		or not _strict_true(getattr(siraj_settings, "allow_fetch", False))
+	):
 		raise TileNotFound()
 	if breaker_open:
 		raise TileUpstreamUnavailable()

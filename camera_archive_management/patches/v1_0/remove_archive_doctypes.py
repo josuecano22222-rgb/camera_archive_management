@@ -10,6 +10,7 @@ an external DocType still references a retired one.
 from __future__ import annotations
 
 import frappe
+from frappe import _
 
 APP_NAME = "camera_archive_management"
 RETIRED_DOCTYPES = ("Archive Asset", "Archive Ingest Batch", "Archive Settings")
@@ -37,7 +38,7 @@ def _assert_app_owned() -> None:
 	for doctype in RETIRED_DOCTYPES:
 		if frappe.db.exists("DocType", doctype) and _doctype_app(doctype) != APP_NAME:
 			frappe.throw(
-				f"{doctype} is not owned by {APP_NAME}; refusing to remove it.",
+				_("{0} is not owned by {1}; refusing to remove it.").format(doctype, APP_NAME),
 				frappe.PermissionError,
 			)
 
@@ -49,13 +50,14 @@ def _assert_no_external_references() -> None:
 			field_doctype,
 			filters={"options": ["in", RETIRED_DOCTYPES]},
 			fields=[owner_field, "fieldname", "options"],
-			limit_page_length=0,
+			limit=0,
 		):
 			owner = field.get(owner_field)
 			if owner not in RETIRED_DOCTYPES:
 				frappe.throw(
-					f"Cannot remove the archive DocTypes: {owner}.{field.fieldname} still references "
-					f"{field.options}. Remove that link first.",
+					_(
+						"Cannot remove the archive DocTypes: {0}.{1} still references {2}. Remove that link first."
+					).format(owner, field.fieldname, field.options),
 					frappe.ValidationError,
 				)
 
@@ -79,19 +81,25 @@ def _motion_settings_values() -> dict:
 		legacy_fields = [field for field in MOTION_SETTINGS_FIELDS if field in columns]
 		if legacy_fields:
 			selected = ", ".join(f"`{field}`" for field in legacy_fields)
-			legacy_rows = frappe.db.sql(
+			# Column names come only from the MOTION_SETTINGS_FIELDS allowlist intersected
+			# with the live table schema, so no user input reaches the query text.
+			legacy_rows = frappe.db.sql(  # nosemgrep: frappe-sql-format-injection
 				f"SELECT {selected} FROM `tabArchive Settings` ORDER BY `modified` ASC, `name` ASC",
 				as_dict=True,
 			)
 			signatures = {tuple(row.get(field) for field in legacy_fields) for row in legacy_rows}
 			if len(signatures) > 1:
 				frappe.throw(
-					"Cannot retire Archive Settings: legacy settings rows contain different Motion Event "
-					"defaults. Consolidate them before retrying.",
+					_(
+						"Cannot retire Archive Settings: legacy settings rows contain different Motion Event "
+						"defaults. Consolidate them before retrying."
+					),
 					frappe.ValidationError,
 				)
 			if legacy_rows:
-				for field, value in zip(legacy_fields, legacy_rows[0], strict=True):
+				first_row = legacy_rows[0]
+				for field in legacy_fields:
+					value = first_row.get(field)
 					if values.get(field) is None and value is not None:
 						values[field] = value
 	return {field: values[field] for field in MOTION_SETTINGS_FIELDS if values.get(field) is not None}

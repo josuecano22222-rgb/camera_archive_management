@@ -411,7 +411,7 @@ def main() -> None:
 				"sha256": hashlib.sha256(compact.encode("utf-8")).hexdigest(),
 			}
 		)
-		print(f"  {spec['id']:28s} {len(features):5d} features  {len(compact)/1024:8.1f} KB")
+		print(f"  {spec['id']:28s} {len(features):5d} features  {len(compact) / 1024:8.1f} KB")
 
 	catalog = {
 		"catalog_version": 1,

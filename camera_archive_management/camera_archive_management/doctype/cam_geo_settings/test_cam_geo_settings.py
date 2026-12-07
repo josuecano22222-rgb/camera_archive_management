@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 
 
-class TestCAMGeoSettings(FrappeTestCase):
+class TestCAMGeoSettings(IntegrationTestCase):
 	def test_tile_fetch_controls_default_off_and_timeouts_bounded(self):
 		settings = frappe.new_doc("CAM Geo Settings")
 		self.assertFalse(settings.enable_online_tile_fetch)
