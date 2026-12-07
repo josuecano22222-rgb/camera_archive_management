@@ -5,7 +5,7 @@
 ## Current verification boundary
 
 The repository tests can verify deterministic cache, controller, API and migration
-policy behavior. They cannot establish the state of the live `frappe.com` site,
+policy behavior. They cannot establish the state of a live production site,
 its installed Siraj source, provider terms, Supervisor/Nginx/Redis health, or the
 contents and ownership of `private/siraj_tile_cache`. Do not represent those
 items as verified until site operators collect and review the evidence below.

@@ -34,13 +34,14 @@
 
 ## تسلسل تحديث آمن
 
-في موقع `frappe.com` المثبت مسبقاً، اجلب فرع التطبيق المعتمد، وأعد بناء الأصول، ونفذ الترحيل وامسح الذاكرة المؤقتة. خذ النسخة الاحتياطية المعتادة لقاعدة البيانات والملفات واتبع موافقة التغيير قبل تحديث الإنتاج:
+خذ النسخة الاحتياطية المعتادة لقاعدة البيانات والملفات واتبع موافقة التغيير قبل تحديث الإنتاج. على موقع مثبت مسبقاً، حدّث إلى آخر `main` (تقديم سريع فقط)، ثم نفذ الترحيل وأعد بناء الأصول وامسح الذاكرة المؤقتة. الإجراء الكامل، بما فيه شجرة العمل غير النظيفة والتراجع، في [docs/upgrading.md](../../../../docs/upgrading.md#4-updating-within-2x):
 
 ```bash
-git -C apps/camera_archive_management pull origin arena/8970c81a-camera-archive-management
+APP=apps/camera_archive_management; REMOTE=$(git -C "$APP" remote | head -1)
+git -C "$APP" fetch "$REMOTE" main --tags && git -C "$APP" merge --ff-only "$REMOTE/main"
+bench --site <your-site> migrate
 bench build --app camera_archive_management
-bench --site frappe.com migrate
-bench --site frappe.com clear-cache
+bench --site <your-site> clear-cache
 ```
 
 يستورد الترحيل ملفات Number Card التابعة للتطبيق بطريقة قابلة لإعادة التشغيل، ويحدّث ملفات Dashboard Chart القياسية وسجلات التهيئة. تحقق من مساحة العمل وقائمة التهيئة في Desk بعد الترحيل. لا تشغّل `install-app` مرة أخرى على موقع مثبت عليه التطبيق.

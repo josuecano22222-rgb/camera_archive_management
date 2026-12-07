@@ -45,7 +45,7 @@ rg -n --glob '*.py' --glob '*.js' --glob '*.md' \
   apps/siraj_research/siraj_research
 rg -n 'tile_cache_days|allow_tile_fetch|enable_.*standard|enable_.*aerial|enable_.*hybrid' \
   apps/siraj_research/siraj_research/doctype
-find sites/frappe.com/private/siraj_tile_cache -type f \
+find sites/<site>/private/siraj_tile_cache -type f \
   \( -path '*/standard/*/5/13/8.*' -o -path '*/aerial/*/5/13/8.*' \
      -o -path '*/hybrid/*/5/13/8.*' \) -print 2>/dev/null
 ```
@@ -129,9 +129,9 @@ After pulling the app update, run:
 
 ```bash
 cd ~/frappe-bench
-bench --site frappe.com migrate
+bench --site <site> migrate
 bench build --app camera_archive_management
-bench --site frappe.com clear-cache
+bench --site <site> clear-cache
 bench restart
 ```
 
@@ -147,7 +147,7 @@ Camera readers.
 A site-wide emergency deny can be applied with:
 
 ```bash
-bench --site frappe.com set-config camera_archive_allow_online_tile_fetch false
+bench --site <site> set-config camera_archive_allow_online_tile_fetch false
 ```
 
 ## Verification
@@ -182,5 +182,5 @@ the per-tile lock should result in one provider request per missing tile. To
 verify Siraj sees the same tile, request the corresponding layer through
 `/api/method/siraj_research.tile_cache.tile` as a user with Siraj's Place read
 permission, then confirm the matching file exists under
-`sites/frappe.com/private/siraj_tile_cache/`. Do not purge the shared cache as a
+`sites/<site>/private/siraj_tile_cache/`. Do not purge the shared cache as a
 test; Siraj owns files in the same tree.

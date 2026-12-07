@@ -145,7 +145,7 @@ jobs:
     runs-on: ubuntu-latest
     name: v15 to v16 upgrade (bench migrate)
     env:
-      # Last Frappe v15 release of this app (documented rollback target in V16_ROLLBACK_GUIDE.md).
+      # Last Frappe v15 release of this app (documented rollback target in docs/migration/v16/V16_ROLLBACK_GUIDE.md).
       V15_BASELINE_REF: fca9add00fec4d9708e22ab889f6b288366813e1
     services:
       redis-cache:

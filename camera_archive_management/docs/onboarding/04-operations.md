@@ -34,13 +34,14 @@ A chart count is not an independent audit. Missing records, role-limited visibil
 
 ## Safe deployment sequence
 
-On an already-installed `frappe.com` site, pull the approved app branch, rebuild assets, migrate, and clear cache. Take the normal database/files backup and use change approval before production updates:
+Take the normal database/files backup and follow change approval before production updates. On an already-installed site, update to the latest `main` (fast-forward only), migrate, rebuild and clear cache. The full procedure, including dirty trees and rollback, is in [docs/upgrading.md](../../../docs/upgrading.md#4-updating-within-2x):
 
 ```bash
-git -C apps/camera_archive_management pull origin arena/8970c81a-camera-archive-management
+APP=apps/camera_archive_management; REMOTE=$(git -C "$APP" remote | head -1)
+git -C "$APP" fetch "$REMOTE" main --tags && git -C "$APP" merge --ff-only "$REMOTE/main"
+bench --site <your-site> migrate
 bench build --app camera_archive_management
-bench --site frappe.com migrate
-bench --site frappe.com clear-cache
+bench --site <your-site> clear-cache
 ```
 
 The migration imports app-owned Number Card JSON idempotently and refreshes standard Dashboard Chart fixtures and onboarding records. Validate the workspace and checklist in Desk after migration. Do not run `install-app` again on an already-installed site.

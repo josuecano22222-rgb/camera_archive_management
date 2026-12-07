@@ -194,12 +194,14 @@ The same browser smoke runs in CI (`upgrade` job) against a v15 → v16 migrated
 
 ## 8. Installing or Updating on a Bench
 
-These steps never discard local work: no `git reset --hard`, no `git clean`. The v16 code lives on branch `arena/f866aff8-camera-archive-management` (PR #3) until it is merged; `main` is still the v15 code (`fca9add`), so a plain `bench get-app <url>` installs the **wrong** version on a v16 bench.
+> **Superseded for day-to-day use** by [docs/installation.md](../../installation.md) (from-scratch install) and [docs/upgrading.md](../../upgrading.md) (updates, branch switches, rollback). This section is kept as part of the migration record and updated to the released state.
+
+These steps never discard local work: no `git reset --hard`, no `git clean`. Since release **2.0.0** (PR #3 merged), the v16 code is on **`main`** (tag `v2.0.0`). The last v15 release is tag `v1.1.0`. A bench that cloned the pre-release branch `arena/f866aff8-camera-archive-management` should move to `main` ([upgrading.md §3](../../upgrading.md#3-move-from-the-pre-release-branch-to-main)).
 
 Run every `bench` command from the bench directory (`~/frappe-bench`), not from inside `apps/…`. `bench get-app` names the remote `upstream`, not `origin`, so the commands below look the name up instead of assuming it.
 
 ```bash
-BRANCH=arena/f866aff8-camera-archive-management
+BRANCH=main                     # or pin a release: use the tag v2.0.0 with `git switch --detach v2.0.0`
 APP=~/frappe-bench/apps/camera_archive_management
 ```
 
@@ -214,9 +216,9 @@ bench --site <site> migrate          # runs after_migrate: reference data + Numb
 bench build --app camera_archive_management && bench --site <site> clear-cache && bench restart
 ```
 
-### 8.2 The app is already in `apps/` but on the wrong branch (for example `main` from a plain `get-app`)
+### 8.2 The app is already in `apps/` but on another branch (for example the pre-release branch)
 
-`bench get-app` makes a shallow clone that only tracks the default branch, so the v16 branch has to be added to the remote first.
+`bench get-app` makes a shallow clone that only tracks the branch it cloned, so `main` has to be added to the remote first.
 
 ```bash
 cd "$APP"
@@ -270,14 +272,14 @@ git stash pop                                      # resolve conflicts if any, t
 
 ```bash
 cd ~/frappe-bench
-bench version | grep -E "frappe|camera_archive_management"    # expect frappe 16.x and the branch above
+bench version | grep -E "frappe|camera_archive_management"    # expect frappe 16.x and camera_archive_management 2.x
 bench --site <site> list-apps                                  # camera_archive_management must be listed
 bench doctor --site <site>                                     # "Workers online" >= 1
 bench --site <site> execute camera_archive_management.api.tiles.companion_status   # Siraj contract, names only
 bench --site <site> mariadb -e "SELECT SUM(IFNULL(centroid_lat,'')<>''), COUNT(*) FROM \`tabGeo Boundary\`"   # equal
 ```
 
-Then open `/desk/camera-archive-management`, the Camera / Motion Event / Geo Boundary map views and `/desk/camera-archive-map`. If anything fails, roll back with `V16_ROLLBACK_GUIDE.md` and send the diagnostics bundle from §9.
+Then open `/desk/camera-archive-management`, the Camera / Motion Event / Geo Boundary map views and `/desk/camera-archive-map`. If anything fails, roll back with [`V16_ROLLBACK_GUIDE.md`](V16_ROLLBACK_GUIDE.md) and send the diagnostics bundle from §9.
 
 ---
 
