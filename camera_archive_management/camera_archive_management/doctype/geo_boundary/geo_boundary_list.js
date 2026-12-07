@@ -81,6 +81,7 @@ async function render_custom_geo_boundary_map(mapView) {
 	}));
 	mapView.coords = { ...payload, features };
 	mapView.render_map_data(features);
+	notify_geo_boundary_map_truncation(payload);
 	activeMap.invalidateSize?.();
 	if (mapView.$paging_area?.find) {
 		const left = mapView.$paging_area.find(".level-left");
@@ -89,3 +90,18 @@ async function render_custom_geo_boundary_map(mapView) {
 }
 
 install_geo_boundary_map_override();
+
+function notify_geo_boundary_map_truncation(payload) {
+	// The server caps one map request (see api/map.py MAX_MAP_FEATURES) and says so.
+	if (!payload?.truncated) return;
+	frappe.show_alert(
+		{
+			message: __(
+				"The map shows the first {0} records. Narrow the filters to see the rest.",
+				[payload.limit]
+			),
+			indicator: "orange",
+		},
+		8
+	);
+}

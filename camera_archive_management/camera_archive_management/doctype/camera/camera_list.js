@@ -156,6 +156,7 @@ async function render_custom_camera_map(mapView) {
 	const features = Array.isArray(payload.features) ? payload.features : [];
 	mapView.coords = payload;
 	mapView.render_map_data(features);
+	notify_camera_map_truncation(payload);
 	activeMap.invalidateSize?.();
 	if (mapView.$paging_area?.find) {
 		const left = mapView.$paging_area.find(".level-left");
@@ -798,4 +799,19 @@ function append_camera_gallery(camera = {}) {
 	gallery.append(frame, controls, caption);
 	update();
 	return gallery;
+}
+
+function notify_camera_map_truncation(payload) {
+	// The server caps one map request (see api/map.py MAX_MAP_FEATURES) and says so.
+	if (!payload?.truncated) return;
+	frappe.show_alert(
+		{
+			message: __(
+				"The map shows the first {0} records. Narrow the filters to see the rest.",
+				[payload.limit]
+			),
+			indicator: "orange",
+		},
+		8
+	);
 }

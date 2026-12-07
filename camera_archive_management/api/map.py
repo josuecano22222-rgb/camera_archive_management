@@ -13,6 +13,10 @@ from camera_archive_management.utils.files import is_safe_frappe_file_url
 
 MAX_CAMERAS = 500
 MAX_EVENTS = 2000
+# Upper bound for one list-view MapView request. The adapters fetch through this endpoint instead
+# of the paged list data, so the cap is independent of the list page size; crossing it is
+# reported to the client (``truncated``) rather than silently dropping records.
+MAX_MAP_FEATURES = 5000
 CORE_COUNTRY_DATASET_ID = "natural-earth-admin0-110m"
 MAX_CORE_COUNTRY_BOUNDARIES = 200
 
@@ -142,8 +146,11 @@ def get_custom_map_coords(
 		filters=filters or [],
 		fields=fields,
 		order_by="name asc",
-		limit=5000,
+		limit=MAX_MAP_FEATURES + 1,
 	)
+	truncated = len(rows) > MAX_MAP_FEATURES
+	rows = rows[:MAX_MAP_FEATURES]
+	skipped = 0
 	gallery_by_camera = {row.name: _camera_gallery(row) for row in rows} if doctype == "Camera" else {}
 	vehicles_by_name = {}
 	vehicle_type_images = {}
@@ -196,8 +203,10 @@ def get_custom_map_coords(
 		try:
 			latitude, longitude = validate_pair(row.get(latitude_field), row.get(longitude_field))
 		except ValueError:
+			skipped += 1
 			continue
 		if latitude is None or longitude is None:
+			skipped += 1
 			continue
 		properties = {"name": row.name}
 		if doctype == "Camera":
@@ -279,7 +288,14 @@ def get_custom_map_coords(
 				},
 			}
 		)
-	return {"type": "FeatureCollection", "features": features}
+	return {
+		"type": "FeatureCollection",
+		"features": features,
+		# GeoJSON foreign members: Leaflet ignores them; the list adapters show a notice.
+		"truncated": truncated,
+		"limit": MAX_MAP_FEATURES,
+		"skipped": skipped,
+	}
 
 
 def _safe_map_count(value) -> int:

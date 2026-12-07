@@ -89,6 +89,74 @@ class TestMapEndpoint(IntegrationTestCase):
 			get_list.call_args.kwargs["filters"], [["Geo Boundary", "label", "like", "%Central%"]]
 		)
 
+	def _boundary_rows(self, count, start=0):
+		return [
+			frappe._dict(name=f"BOUNDARY-{i:04d}", centroid_lat=f"{10 + i / 1000:.3f}", centroid_lon="20.5")
+			for i in range(start, start + count)
+		]
+
+	def test_custom_map_coords_empty_dataset_returns_empty_collection(self):
+		with (
+			patch.object(frappe, "has_permission", return_value=True),
+			patch.object(frappe, "get_list", return_value=[]),
+		):
+			result = map_api.get_custom_map_coords("Geo Boundary")
+		self.assertEqual(result["features"], [])
+		self.assertFalse(result["truncated"])
+		self.assertEqual(result["skipped"], 0)
+
+	def test_custom_map_coords_single_record(self):
+		with (
+			patch.object(frappe, "has_permission", return_value=True),
+			patch.object(frappe, "get_list", return_value=self._boundary_rows(1)),
+		):
+			result = map_api.get_custom_map_coords("Geo Boundary")
+		self.assertEqual([f["properties"]["name"] for f in result["features"]], ["BOUNDARY-0000"])
+		self.assertFalse(result["truncated"])
+
+	def test_custom_map_coords_is_not_bound_to_list_view_page_size(self):
+		# Frappe's list view pages 20 rows; the map must plot every permitted record.
+		rows = self._boundary_rows(57)
+		with (
+			patch.object(frappe, "has_permission", return_value=True),
+			patch.object(frappe, "get_list", return_value=rows) as get_list,
+		):
+			result = map_api.get_custom_map_coords("Geo Boundary")
+		self.assertEqual(len(result["features"]), 57)
+		self.assertEqual(get_list.call_args.kwargs["limit"], map_api.MAX_MAP_FEATURES + 1)
+		self.assertNotIn("page_length", get_list.call_args.kwargs)
+		self.assertFalse(result["truncated"])
+
+	def test_custom_map_coords_reports_truncation_instead_of_dropping_silently(self):
+		with (
+			patch.object(map_api, "MAX_MAP_FEATURES", 3),
+			patch.object(frappe, "has_permission", return_value=True),
+			patch.object(frappe, "get_list", return_value=self._boundary_rows(4)) as get_list,
+		):
+			result = map_api.get_custom_map_coords("Geo Boundary")
+		self.assertEqual(get_list.call_args.kwargs["limit"], 4)
+		self.assertEqual(len(result["features"]), 3)
+		self.assertTrue(result["truncated"])
+		self.assertEqual(result["limit"], 3)
+
+	def test_custom_map_coords_counts_missing_and_invalid_coordinates(self):
+		rows = [
+			*self._boundary_rows(2),
+			frappe._dict(name="NO-COORDS", centroid_lat=None, centroid_lon=None),
+			frappe._dict(name="HALF", centroid_lat="10", centroid_lon=""),
+			frappe._dict(name="OUT-OF-RANGE", centroid_lat="-90.5", centroid_lon="20"),
+			frappe._dict(name="NOT-A-NUMBER", centroid_lat="north", centroid_lon="20"),
+		]
+		with (
+			patch.object(frappe, "has_permission", return_value=True),
+			patch.object(frappe, "get_list", return_value=rows),
+		):
+			result = map_api.get_custom_map_coords("Geo Boundary")
+		self.assertEqual(
+			[f["properties"]["name"] for f in result["features"]], ["BOUNDARY-0000", "BOUNDARY-0001"]
+		)
+		self.assertEqual(result["skipped"], 4)
+
 	def test_custom_map_coords_returns_camera_details_and_exact_strings_for_native_map_view(self):
 		camera = frappe._dict(
 			name="CAM-MAP-1",
