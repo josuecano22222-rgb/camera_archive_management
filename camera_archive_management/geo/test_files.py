@@ -55,17 +55,33 @@ class TestPrivateSourceFileResolution(IntegrationTestCase):
 			self.assertEqual(resolve_private_source_file(first.file_url), first.name)
 
 	def test_row_attached_to_the_dataset_wins(self):
-		first = self._file()
-		dataset = self._dataset(first.file_url)
-		attached = self._file()
-		frappe.db.set_value(
+		# An older row with the same URL that belongs to another document. Saving the dataset makes
+		# Frappe create a new File attached to it (core attach_files_to_document on_update hook).
+		older = self._file(attached_to_doctype="User", attached_to_name="Administrator")
+		dataset = self._dataset(older.file_url)
+		attached = frappe.db.get_value(
 			"File",
-			attached.name,
-			{"attached_to_doctype": "Geo Dataset", "attached_to_name": dataset.name},
-			update_modified=False,
+			{
+				"file_url": older.file_url,
+				"is_private": 1,
+				"attached_to_doctype": "Geo Dataset",
+				"attached_to_name": dataset.name,
+			},
+			"name",
 		)
-		self.assertEqual(resolve_private_source_file(first.file_url, dataset.name), attached.name)
-		self.assertEqual(resolve_private_source_file(first.file_url), first.name)
+		self.assertTrue(attached, "Frappe should attach a File row to the dataset on save")
+		self.assertNotEqual(attached, older.name)
+		self.assertEqual(resolve_private_source_file(older.file_url, dataset.name), attached)
+		self.assertEqual(resolve_private_source_file(older.file_url), older.name)
+
+	def test_saving_a_dataset_attaches_the_original_upload(self):
+		upload = self._file()
+		dataset = self._dataset(upload.file_url)
+		self.assertEqual(
+			frappe.db.get_value("File", upload.name, ["attached_to_doctype", "attached_to_name"]),
+			("Geo Dataset", dataset.name),
+		)
+		self.assertEqual(resolve_private_source_file(upload.file_url, dataset.name), upload.name)
 
 	def test_public_rows_are_never_used_as_a_source(self):
 		public = self._file(is_private=0)
