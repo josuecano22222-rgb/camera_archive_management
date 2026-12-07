@@ -7,6 +7,7 @@ from frappe import _
 from frappe.model.document import Document
 
 from camera_archive_management.geo.coordinates import parse_coordinate
+from camera_archive_management.geo.files import resolve_private_source_file
 
 _DATASET_ID = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}$")
 
@@ -33,10 +34,7 @@ class GeoDataset(Document):
 				frappe.throw(
 					_("Dataset GeoJSON source must be a private Frappe attachment."), frappe.ValidationError
 				)
-			file_doc = frappe.db.get_value(
-				"File", {"file_url": self.source_file}, ["name", "is_private"], as_dict=True
-			)
-			if not file_doc or not file_doc.is_private:
+			if not resolve_private_source_file(self.source_file, self.name):
 				frappe.throw(
 					_("Dataset GeoJSON source must be a registered private File."), frappe.ValidationError
 				)

@@ -9,6 +9,7 @@ import frappe
 from frappe import _
 
 from camera_archive_management.geo.coordinates import validate_pair
+from camera_archive_management.geo.files import resolve_private_source_file
 from camera_archive_management.geo.geometry import dumps_geojson, geometry_bounds, load_geometry
 from camera_archive_management.geo.resolver import resolve_point
 
@@ -16,13 +17,13 @@ MAX_GEOJSON_BYTES = 25 * 1024 * 1024
 MAX_FEATURES = 5000
 
 
-def _private_file_content(file_url: str) -> bytes:
-	file_name = frappe.db.get_value("File", {"file_url": file_url}, "name")
+def _private_file_content(file_url: str, dataset_name: str | None = None) -> bytes:
+	file_name = resolve_private_source_file(file_url, dataset_name)
 	if not file_name:
+		if frappe.db.exists("File", {"file_url": file_url}):
+			frappe.throw(_("GeoJSON source must be a private Frappe File."), frappe.ValidationError)
 		frappe.throw(_("GeoJSON source is not registered as a Frappe File."), frappe.ValidationError)
 	file_doc = frappe.get_doc("File", file_name)
-	if not file_doc.is_private:
-		frappe.throw(_("GeoJSON source must be a private Frappe File."), frappe.ValidationError)
 	if int(file_doc.file_size or 0) > MAX_GEOJSON_BYTES:
 		frappe.throw(_("GeoJSON file exceeds the 25 MiB import limit."), frappe.ValidationError)
 	content = file_doc.get_content()
@@ -44,7 +45,7 @@ def import_geo_dataset(dataset_name: str) -> None:
 	savepoint = "cam_geo_import"
 	frappe.db.savepoint(savepoint)
 	try:
-		raw = _private_file_content(dataset.source_file)
+		raw = _private_file_content(dataset.source_file, dataset.name)
 		if len(raw) > MAX_GEOJSON_BYTES:
 			frappe.throw(_("GeoJSON file exceeds the 25 MiB import limit."), frappe.ValidationError)
 		try:
