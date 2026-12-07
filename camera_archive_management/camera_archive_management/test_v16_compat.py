@@ -81,6 +81,28 @@ class TestFrappeV16StaticContracts(unittest.TestCase):
 			hasattr(hooks, "app_logo_url"), "app_logo_url would override the site-wide desk logo"
 		)
 
+	def test_app_ships_a_v16_dock_for_its_module_sidebar(self):
+		# Frappe v16 imports `<app>/dock/<app>/<app>.json` (model/sync.py APP_ROOTED_DOCTYPES); without
+		# it the app has no rail entry. Same shape as the ERPNext/HRMS version-16 docks.
+		dock = json.loads(
+			(APP_ROOT / "dock" / "camera_archive_management" / "camera_archive_management.json").read_text(
+				encoding="utf-8"
+			)
+		)
+		self.assertEqual(
+			(dock["doctype"], dock["name"], dock["app"], dock["standard"], dock["user"]),
+			("Dock", "camera_archive_management", "camera_archive_management", 1, ""),
+		)
+		modules = [
+			line.strip() for line in (APP_ROOT / "modules.txt").read_text(encoding="utf-8").splitlines()
+		]
+		self.assertTrue(dock["items"])
+		for item in dock["items"]:
+			self.assertIn(item["link_type"], {"Sidebar", "Workspace", "URL"})
+			self.assertTrue(item["icon"].endswith("-soft") and item["title"], item)
+			if item["link_type"] == "Sidebar":
+				self.assertIn(item["link_to"], modules, "a Sidebar entry must name a Module Def")
+
 	def test_no_deprecated_frappe_test_case_or_cache_call_or_limit_page_length(self):
 		for path in sorted(APP_ROOT.rglob("*.py")):
 			if path.resolve() == THIS_FILE:
