@@ -22,11 +22,12 @@ jobs:
           - frappe-ref: version-16
           # Exact release this migration targets (pyproject.toml frappe-tested-version).
           - frappe-ref: v16.62.2
-          # Coexistence with the optional Siraj-Research companion (separate repository).
+          # Coexistence with the optional Siraj-Research companion (separate repository), pinned to
+          # its v16 release tag (v2.9.6 = 15a05e3, branch arena/528970d5-siraj-research).
           - frappe-ref: version-16
             companion: siraj_research
             companion-repo: https://github.com/josuecano22222-rgb/Siraj-Research
-            companion-ref: main
+            companion-ref: v2.9.6
     services:
       redis-cache:
         image: redis:alpine
