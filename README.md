@@ -68,6 +68,15 @@ bench --site <test-site> run-tests --app camera_archive_management
 
 Also validate Python and JavaScript syntax, build app assets, and review the data migration on a disposable copy before any production update.
 
+CI (`.github/workflows/ci.yml`) runs the bench suite on the exact `v16.62.2` tag, on `version-16`, and with Siraj-Research installed alongside, plus a v15 → v16 upgrade with live worker, scheduler, REST and browser checks. Update steps for existing installations are in [`V16_DEPLOYMENT_GUIDE.md`](V16_DEPLOYMENT_GUIDE.md) §8.
+
+To report a problem, generate the sanitized diagnostics bundle from the bench directory and attach `camera_archive_diagnostics.tar.gz` (see `V16_DEPLOYMENT_GUIDE.md` §9):
+
+```bash
+bash apps/camera_archive_management/.github/scripts/collect_diagnostics.sh --bench . --site <site-name>
+sha256sum -c camera_archive_diagnostics.tar.gz.sha256
+```
+
 ## Version
 
-The current release is **1.1.0** (`main`, tag `v1.1.0`). Upgrading from `v1.0.0` runs the destructive archive-retirement and credential-merge patches: **take a full backup first** and follow [`docs/v1.1.0-release-runbook.md`](docs/v1.1.0-release-runbook.md) (which references the patch-level detail in [`docs/v1.0.0-release-runbook.md`](docs/v1.0.0-release-runbook.md)). Sites already updated along the release branch only need the standard build/cache/restart verification. The full suite is 153 tests. No synthetic records are created automatically.
+The current release is **1.1.0** (`main`, tag `v1.1.0`). Upgrading from `v1.0.0` runs the destructive archive-retirement and credential-merge patches: **take a full backup first** and follow [`docs/v1.1.0-release-runbook.md`](docs/v1.1.0-release-runbook.md) (which references the patch-level detail in [`docs/v1.0.0-release-runbook.md`](docs/v1.0.0-release-runbook.md)). Sites already updated along the release branch only need the standard build/cache/restart verification. The v16 bench suite is 205 tests. No synthetic records are created automatically.

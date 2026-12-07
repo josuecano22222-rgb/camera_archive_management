@@ -12,7 +12,26 @@
 
 ## 0. Live Validation Executed in GitHub Actions (PR #3)
 
-Reference run: CI `47715872935` on `3142a4a` (both jobs green) plus Linters (green). Later commits re-run the same jobs; check with `gh pr checks 3`.
+### 0.1 Current results
+
+| Check | Where | Result |
+|---|---|---|
+| Bench suite on the **exact `v16.62.2` tag** (`5cd95b9`) | `tests` (matrix) | **205/205 PASS** (121 integration + 84 unit), CI run `47729062145` on `9144bcb` |
+| Bench suite on `version-16` (16.63.1) | `tests` (matrix) | **205/205 PASS** |
+| Bench suite with Siraj-Research `497eda3` installed | `tests` (matrix) | **205/205 PASS**; companion contract OK |
+| v15 → v16 migrate, data preservation, centroids | `upgrade` | row counts identical (13 DocTypes); 0 unlogged patches; centroids 177/177 |
+| Live worker / scheduler / REST | `upgrade` live step | worker import `Complete` (2 boundaries, centroids, parent); daily job log `Complete`; guest 403; map 177 features; v15-encrypted credential decrypts (`V16_KNOWN_ISSUES.md` §1.1) |
+| Browser smoke (Chromium, en + ar) | `upgrade` | 0 failures; Dock entry `Sidebar:Camera Archive Management`; navbar logo unchanged; maps Camera 12, Motion Event 8, **Geo Boundary 177** (was 0), archive map 177; workspace 5 cards / 5 charts / 15 shortcuts; reports 12 / 12 / 72 rows |
+| Linters | `linter.yml` run `47729062120` | pre-commit pass; Semgrep exit 0, 0 findings; pip-audit 0 |
+| Offline (no Frappe, Python 3.11.2 / Node 22.22.3) | sandbox | 102 discovered, **84 pass**, 18 modules need `frappe` (bench only) |
+
+New regression tests in this round: `api/test_map.py` (cap, truncation, empty, single, page size, missing/invalid coordinates), `geo/test_files.py` (6), `test_geo_boundary.py` (centroids, 4), `api/test_tiles.py` `TestSirajCompanionFallback` (7, including the first-failure-after-boot regression), `test_dock.py` (2), `test_v16_compat.py` (Dock contract).
+
+Failures found by CI in this round and fixed: the Siraj log throttle dropped the first failure on recently booted hosts (`6d0829a`); a `geo/test_files.py` case assumed the wrong `File` row because Frappe's core attach-on-save hook links the upload to the dataset (`ba25157`); in the upgrade harness, the v15 `encryption_key` copied as the string `null` (`74e6b44`), the live import check deleting an attachment Frappe had already removed (`32429a1`), and keys starting with `-` rejected by `bench set-config` (`9144bcb`).
+
+### 0.2 Earlier reference run
+
+Reference run: CI `47715872935` on `3142a4a` (both jobs green) plus Linters (green). The table below is that run, kept for history.
 
 | Check | Where | Result |
 |---|---|---|
@@ -30,6 +49,8 @@ Defects found by these live runs and fixed: the CI upgrade harness itself (Redis
 ---
 
 ## 1. Automated Tests Executed in Sandbox (Verified)
+
+> Historical table from the migration pass (81 offline tests at the time). The current offline result (102 discovered, 84 pass, 18 bench-only modules) is in §0.1.
 
 Command executed:
 ```bash
@@ -105,7 +126,7 @@ The following **15** `IntegrationTestCase` modules (**97** test methods, includi
 | `doctype/vehicle_type/test_vehicle_type.py` | 3 | Image propagation on update |
 | **Total (run in CI)** | **97** | Run via `bench --site <site> run-tests --app camera_archive_management` |
 
-*(Bench `run-tests` discovers **177** tests in CI: 97 integration + 80 unit; the offline sandbox count of 81 includes the 2 static tests added after that CI run plus Node harness tests.)*
+*(Bench `run-tests` now discovers **205** tests in CI: 121 integration + 84 unit. The offline sandbox runs 84 of the 102 discovered tests; the other 18 are bench-only modules.)*
 
 ---
 
@@ -134,7 +155,7 @@ bench --site <staging_site> migrate
 bench build --app camera_archive_management
 bench --site <staging_site> clear-cache
 
-# 3. Execute all server & unit tests with Python 3.14 (CI discovers 177)
+# 3. Execute all server & unit tests with Python 3.14 (CI discovers 205)
 bench --site <staging_site> set-config allow_tests true
 bench --site <staging_site> run-tests --app camera_archive_management
 

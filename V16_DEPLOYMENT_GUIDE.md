@@ -83,6 +83,8 @@ bench --site <site> restore /path/to/<timestamp>-database.sql.gz \
   --with-public-files /path/to/<timestamp>-files.tar \
   --with-private-files /path/to/<timestamp>-private-files.tar
 # Re-apply encryption_key and custom camera_archive_* keys from original site_config.json!
+key=$(jq -r '.encryption_key // empty' /path/to/original/site_config.json)
+[ -n "$key" ] && bench --site <site> set-config -- encryption_key "$key"   # `--`: keys may start with "-"
 
 # 4. Run database migrations & app patches
 #    Executes Frappe v16 patches, syncs 14 DocType schemas (sort_field -> creation,
@@ -104,6 +106,8 @@ bench --site <site> set-maintenance-mode off
 ```
 
 > **CRITICAL:** Verify `encryption_key` from the original `site_config.json` is preserved before booting or running `migrate`, otherwise encrypted `Camera` permlevel-1 `Password` fields (`password`, `secondary_secret` in `__Auth`) will fail to decrypt!
+>
+> Copy the key only if it exists. Frappe v15 creates `encryption_key` lazily, on the first encryption, so a site that never stored an encrypted value has none. Do not copy an empty value: for example `jq -r .encryption_key` prints `null`, and `bench set-config encryption_key null` leaves the site unable to encrypt anything ("Encryption key is in invalid format!"; found by the CI upgrade job). Use `jq -r '.encryption_key // empty'` and skip the step when the result is empty. Put `--` before the key name (`bench --site <site> set-config -- encryption_key "$key"`): a Fernet key is URL-safe base64 and can start with `-`, which the CLI otherwise rejects as an unknown option (`No such option: -8`, also found by CI). CI checks that a Camera password encrypted on v15 decrypts on v16 after migrate.
 
 ---
 
@@ -119,7 +123,7 @@ bench --site <site> set-maintenance-mode off
 
 Frappe `v16.62.2` retired `Workspace Sidebar` and replaced it with `Sidebar` (`frappe/desk/doctype/sidebar/`), automatically computing a module sidebar from the existing `Camera Archive Management` Workspace, DocTypes, Reports, and Page. No manual fixture is required for upgrade. If you later wish to customize sidebar grouping/icons, export a `Sidebar` JSON to `camera_archive_management/camera_archive_management/sidebar/` from a running v16.62.2 developer site.
 
-**Desk rail (`Dock`) and logo:** The app appears in the v16 apps screen / header app switcher via `add_to_apps_screen` (logo `/assets/camera_archive_management/images/camera_archive_logo.svg`). No `Dock` record is shipped, so the app is not pinned to the left desk rail by default. To pin it for all users, open **Manage Dock** on a v16 developer site, add the app, then use **Export to App** (this writes `camera_archive_management/dock/camera_archive_management/camera_archive_management.json`) and commit that file. `app_logo_url` is intentionally **not** declared: on a single-app bench it would replace the site-wide desk/navbar logo.
+**Desk rail (`Dock`) and logo:** The app ships a standard v16 `Dock` at `camera_archive_management/dock/camera_archive_management/camera_archive_management.json` with a single `Sidebar` entry for the `Camera Archive Management` module (icon `geo-pin-soft`). Frappe imports it on `install-app` and `bench migrate` (`frappe/model/sync.py` `APP_ROOTED_DOCTYPES`); the format matches the ERPNext/HRMS `version-16` docks, and `test_dock.py` checks it through the framework's own resolver (`get_app_entry_set`). Sites can still rearrange or hide it per site or per user in **Manage Dock**. The app also appears on the apps screen via `add_to_apps_screen` (logo `/assets/camera_archive_management/images/camera_archive_logo.svg`). `app_logo_url` is intentionally **not** declared: on a single-app bench it would replace the site-wide desk/navbar logo.
 
 **Translations:** Server messages and report column headers are now wrapped in `_()` and have Arabic rows in `translations/ar.csv`. After `bench migrate`, run `bench --site <site> clear-cache` so users with `language = ar` get the new strings.
 
@@ -171,3 +175,109 @@ apps/camera_archive_management/.github/scripts/collect_v16_results.sh --bench . 
 ```
 
 The same browser smoke runs in CI (`upgrade` job) against a v15 → v16 migrated demo site.
+
+---
+
+## 8. Updating an Existing Installation
+
+These steps never discard local work: there is no `git reset --hard` and no `git clean`. Replace `<branch>` with the branch you deploy (currently `arena/f866aff8-camera-archive-management`, or `main` after PR #3 is merged).
+
+### 8.1 Developer machine (your clone of the repository)
+
+```bash
+cd ~/src/camera_archive_management          # your clone, not the bench copy
+git status --short                          # 1. what is modified or untracked?
+git branch --show-current                   # 2. confirm the branch
+
+# Clean tree (status printed nothing):
+git fetch origin
+git pull --ff-only origin <branch>
+
+# Dirty tree: keep your changes in a named stash, update, then re-apply them
+git stash push --include-untracked -m "local work before update $(date -u +%F)"
+git fetch origin
+git pull --ff-only origin <branch>
+git stash pop                               # on conflicts: fix files, `git add`, then `git stash drop`
+
+# If --ff-only refuses because you have local commits, rebase them instead of resetting:
+git pull --rebase origin <branch>
+
+git log -1 --oneline                        # verify the commit you now have
+```
+
+### 8.2 Bench host (run from the bench directory, e.g. `~/frappe-bench`)
+
+```bash
+cd ~/frappe-bench
+git -C apps/camera_archive_management status --short       # dirty? see 8.3 first
+git -C apps/camera_archive_management branch --show-current
+
+bench --site <site> backup --with-files                     # always, before migrating
+bench --site <site> set-maintenance-mode on
+bench --site <site> scheduler pause
+
+# Clean bench copy:
+git -C apps/camera_archive_management fetch origin
+git -C apps/camera_archive_management pull --ff-only origin <branch>
+# (or: bench update --pull --apps camera_archive_management  -- also pulls only this app)
+
+bench setup requirements --python               # Python deps of all apps (shapely extra is optional)
+bench --site <site> migrate                     # runs patches, incl. backfill_geo_boundary_centroids
+bench build --app camera_archive_management
+bench --site <site> clear-cache
+bench restart                                   # or: sudo supervisorctl restart all / systemd units
+
+bench --site <site> scheduler resume
+bench --site <site> set-maintenance-mode off
+```
+
+### 8.3 Bench host with local modifications in `apps/camera_archive_management`
+
+```bash
+cd ~/frappe-bench/apps/camera_archive_management
+git status --short
+git diff > ~/camera_archive_local_changes_$(date -u +%Y%m%dT%H%M%SZ).patch   # keep a copy
+git stash push --include-untracked -m "bench-local changes before update"
+git fetch origin && git pull --ff-only origin <branch>
+git stash pop                                   # re-apply; resolve conflicts if any
+cd ../..                                        # back to the bench, continue with 8.2 from `bench setup requirements`
+```
+
+### 8.4 Post-update checks
+
+```bash
+bench version | grep -E "frappe|camera_archive_management"   # expect frappe 16.x, app 1.1.0
+bench --site <site> scheduler status
+bench doctor --site <site>                                    # "Workers online" must be >= 1
+bench --site <site> mariadb -e "SELECT SUM(IFNULL(centroid_lat,'')<>''), COUNT(*) FROM \`tabGeo Boundary\`"   # both numbers equal
+bench --site <site> execute camera_archive_management.api.tiles.companion_status                         # Siraj contract, names only
+curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8000/api/method/ping                          # 200
+```
+
+Then open `/desk/camera-archive-management`, the Camera / Motion Event / Geo Boundary map views and `/desk/camera-archive-map`. If anything fails, roll back with `V16_ROLLBACK_GUIDE.md` and send the diagnostics bundle from §9.
+
+---
+
+## 9. Diagnostics Bundle (`camera_archive_diagnostics.tar.gz`)
+
+`.github/scripts/collect_diagnostics.sh` writes `camera_archive_diagnostics.tar.gz` and `camera_archive_diagnostics.tar.gz.sha256` to the current directory. It is read-only unless you pass `--build`, `--migrate` or `--run-tests` (use `--run-tests` on staging only, because it creates test records).
+
+```bash
+cd ~/frappe-bench
+# Read-only: environment, app checkouts, DB aggregates, runtime, assets, sanitized logs
+bash apps/camera_archive_management/.github/scripts/collect_diagnostics.sh --bench . --site <site>
+
+# Staging, full: also build, run the test suite, pre-commit, semgrep/pip-audit and the browser smoke
+export SMOKE_PASSWORD='<Administrator password of the staging site>'
+bash apps/camera_archive_management/.github/scripts/collect_diagnostics.sh --bench . --site <staging_site> \
+  --build --run-tests --lint --security --smoke http://127.0.0.1:8000
+
+# Verify integrity before sending
+sha256sum -c camera_archive_diagnostics.tar.gz.sha256
+tar -tzf camera_archive_diagnostics.tar.gz | head
+```
+
+Contents: `SUMMARY.md` (every step with its exit code), `README.md`, `01-environment.txt` (OS, bench, Frappe/ERPNext/app versions, Python, Node, MariaDB, Redis, site-config **key names only**), `02-app.txt` (branch, commit, ahead/behind and dirty-file count of every app), `04-database.txt` (patch log, row counts, centroid coverage, duplicate DocPerms, workspace/cards/charts/dock, Error Log titles, failed scheduled jobs), `05-runtime.txt` (scheduler status, `bench doctor`, pending jobs, processes, ports, ping, Siraj companion status), `06-assets.txt`, optional `03-*`/`07-*` logs, `08-log-tails.txt`, and `MANIFEST.sha256`.
+
+Never included: the values in `site_config.json` / `common_site_config.json`, passwords, API keys, tokens, cookies, database dumps, uploaded files or document contents. Output is redacted for credential patterns, the literal secret values of both config files, credentialed URLs, private keys, e-mail addresses and IP addresses, and the bundle is scanned for any surviving secret value before it is packed. Review the files before you share them.
+
