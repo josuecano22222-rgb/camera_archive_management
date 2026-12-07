@@ -258,7 +258,9 @@ jobs:
           # print "null" and the v16 site would get an invalid key ("Encryption key is in invalid format!").
           key=$(jq -r '.encryption_key // empty' ~/bench15/sites/v15site/site_config.json)
           [ -n "$key" ] || { echo "::error title=encryption_key::the v15 site has no encryption_key although it stores an encrypted credential"; exit 1; }
-          step bench --site v16site set-config encryption_key "$key"
+          # `--` ends option parsing: a Fernet key may start with "-" (URL-safe base64), which click
+          # would otherwise read as an option ("No such option: -8").
+          step bench --site v16site set-config -- encryption_key "$key"
           step bench --site v16site migrate
           # The v15 credential must decrypt on v16 with the carried-over key.
           if bench --site v16site execute frappe.utils.password.get_decrypted_password --args "['Camera', '${CI_CRED_CAMERA}', 'password']" 2>&1 | grep -qx 'ci-v15-credential'; then
