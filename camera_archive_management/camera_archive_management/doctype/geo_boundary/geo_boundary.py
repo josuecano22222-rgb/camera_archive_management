@@ -5,7 +5,7 @@ from frappe import _
 from frappe.model.document import Document
 
 from camera_archive_management.geo.coordinates import parse_coordinate
-from camera_archive_management.geo.geometry import geometry_bounds
+from camera_archive_management.geo.geometry import geometry_bounds, label_point
 
 
 class GeoBoundary(Document):
@@ -54,6 +54,10 @@ class GeoBoundary(Document):
 			north = parse_coordinate(self.north, 90) if self.north not in (None, "") else geometry_north
 		except ValueError as exc:
 			frappe.throw(str(exc), frappe.ValidationError)
+		if self.centroid_lat in (None, "") and self.centroid_lon in (None, ""):
+			# A blank centroid used to leave the boundary off every point map; derive an
+			# interior label point from the resolution geometry. Explicit values are kept.
+			self.centroid_lat, self.centroid_lon = format_label_point(geometry)
 		if self.west in (None, ""):
 			self.west = str(geometry_west)
 		if self.south in (None, ""):
@@ -74,3 +78,9 @@ class GeoBoundary(Document):
 				_("Boundary longitude bounds must contain the full resolution geometry."),
 				frappe.ValidationError,
 			)
+
+
+def format_label_point(geometry: str | dict) -> tuple[str, str]:
+	"""Interior label point as Data-field strings, rounded to 6 decimals (about 0.1 m)."""
+	lat, lon = label_point(geometry)
+	return f"{lat:.6f}", f"{lon:.6f}"

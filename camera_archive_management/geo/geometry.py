@@ -6,6 +6,7 @@ import json
 import math
 from collections.abc import Iterable
 from decimal import Decimal
+from itertools import pairwise
 from typing import Any
 
 EARTH_RADIUS_M = 6_371_008.8
@@ -161,6 +162,62 @@ def point_in_geometry(lon: float, lat: float, value: Any) -> bool:
 	if geometry["type"] == "Polygon":
 		return _polygon_contains(lon, lat, geometry["coordinates"])
 	return any(_polygon_contains(lon, lat, polygon) for polygon in geometry["coordinates"])
+
+
+def _planar_ring_area_centroid(ring: list) -> tuple[float, float, float]:
+	"""Signed planar area and centroid of a closed lon/lat ring (shoelace formula)."""
+	points = [(float(p[0]), float(p[1])) for p in ring]
+	twice_area = cx = cy = 0.0
+	for (x1, y1), (x2, y2) in pairwise(points):
+		cross = x1 * y2 - x2 * y1
+		twice_area += cross
+		cx += (x1 + x2) * cross
+		cy += (y1 + y2) * cross
+	if abs(twice_area) < 1e-15:
+		xs, ys = zip(*points[:-1], strict=True)
+		return 0.0, sum(xs) / len(xs), sum(ys) / len(ys)
+	return twice_area / 2, cx / (3 * twice_area), cy / (3 * twice_area)
+
+
+def _scanline_interior_x(lat: float, rings: list) -> float | None:
+	"""Midpoint of the widest inside span of the horizontal line ``lat`` across ``rings``."""
+	crossings = []
+	for ring in rings:
+		points = [(float(p[0]), float(p[1])) for p in ring]
+		for (x1, y1), (x2, y2) in pairwise(points):
+			if (y1 <= lat < y2) or (y2 <= lat < y1):
+				crossings.append(x1 + (lat - y1) * (x2 - x1) / (y2 - y1))
+	crossings.sort()
+	spans = [(crossings[i], crossings[i + 1]) for i in range(0, len(crossings) - 1, 2)]
+	if not spans:
+		return None
+	left, right = max(spans, key=lambda span: span[1] - span[0])
+	return (left + right) / 2
+
+
+def label_point(value: Any) -> tuple[float, float]:
+	"""Return a ``(lat, lon)`` marker position that lies inside the boundary.
+
+	Uses the planar area centroid of the largest polygon when it falls inside that polygon,
+	otherwise (concave shapes, holes) an interior point on a horizontal scanline through the
+	centroid, the same idea as GEOS ``InteriorPointArea``. Pure Python on purpose: the result
+	must not depend on whether the optional Shapely extra is installed.
+	"""
+	geometry = load_geometry(value)
+	polygons = [geometry["coordinates"]] if geometry["type"] == "Polygon" else geometry["coordinates"]
+	rings = max(polygons, key=lambda polygon: abs(_planar_ring_area_centroid(polygon[0])[0]))
+	_area, lon, lat = _planar_ring_area_centroid(rings[0])
+	if _polygon_contains(lon, lat, rings):
+		return lat, lon
+	# Scanlines halfway between vertex latitudes never touch a vertex; try the ones nearest the
+	# centroid first so the point stays close to the visual centre.
+	latitudes = sorted({float(p[1]) for p in rings[0]})
+	midpoints = [(a + b) / 2 for a, b in pairwise(latitudes)]
+	for candidate in [lat, *sorted(midpoints, key=lambda mid: abs(mid - lat))]:
+		x = _scanline_interior_x(candidate, rings)
+		if x is not None and _polygon_contains(x, candidate, rings):
+			return candidate, x
+	return lat, lon
 
 
 def _ring_area_m2(ring: list) -> float:
