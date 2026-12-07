@@ -178,80 +178,89 @@ The same browser smoke runs in CI (`upgrade` job) against a v15 → v16 migrated
 
 ---
 
-## 8. Updating an Existing Installation
+## 8. Installing or Updating on a Bench
 
-These steps never discard local work: there is no `git reset --hard` and no `git clean`. Replace `<branch>` with the branch you deploy (currently `arena/f866aff8-camera-archive-management`, or `main` after PR #3 is merged).
+These steps never discard local work: no `git reset --hard`, no `git clean`. The v16 code lives on branch `arena/f866aff8-camera-archive-management` (PR #3) until it is merged; `main` is still the v15 code (`fca9add`), so a plain `bench get-app <url>` installs the **wrong** version on a v16 bench.
 
-### 8.1 Developer machine (your clone of the repository)
+Run every `bench` command from the bench directory (`~/frappe-bench`), not from inside `apps/…`. `bench get-app` names the remote `upstream`, not `origin`, so the commands below look the name up instead of assuming it.
 
 ```bash
-cd ~/src/camera_archive_management          # your clone, not the bench copy
-git status --short                          # 1. what is modified or untracked?
-git branch --show-current                   # 2. confirm the branch
-
-# Clean tree (status printed nothing):
-git fetch origin
-git pull --ff-only origin <branch>
-
-# Dirty tree: keep your changes in a named stash, update, then re-apply them
-git stash push --include-untracked -m "local work before update $(date -u +%F)"
-git fetch origin
-git pull --ff-only origin <branch>
-git stash pop                               # on conflicts: fix files, `git add`, then `git stash drop`
-
-# If --ff-only refuses because you have local commits, rebase them instead of resetting:
-git pull --rebase origin <branch>
-
-git log -1 --oneline                        # verify the commit you now have
+BRANCH=arena/f866aff8-camera-archive-management
+APP=~/frappe-bench/apps/camera_archive_management
 ```
 
-### 8.2 Bench host (run from the bench directory, e.g. `~/frappe-bench`)
+### 8.1 First install on a site
 
 ```bash
 cd ~/frappe-bench
-git -C apps/camera_archive_management status --short       # dirty? see 8.3 first
-git -C apps/camera_archive_management branch --show-current
+bench --site <site> backup --with-files
+bench get-app --branch "$BRANCH" https://github.com/josuecano22222-rgb/camera_archive_management.git
+bench --site <site> install-app camera_archive_management
+bench --site <site> migrate          # runs after_migrate: reference data + Number Cards
+bench build --app camera_archive_management && bench --site <site> clear-cache && bench restart
+```
 
-bench --site <site> backup --with-files                     # always, before migrating
+### 8.2 The app is already in `apps/` but on the wrong branch (for example `main` from a plain `get-app`)
+
+`bench get-app` makes a shallow clone that only tracks the default branch, so the v16 branch has to be added to the remote first.
+
+```bash
+cd "$APP"
+REMOTE=$(git remote | head -1)                     # "upstream" after bench get-app
+git status --short                                 # must be empty; otherwise use 8.4 first
+git remote set-branches --add "$REMOTE" "$BRANCH"
+git fetch "$REMOTE" "$BRANCH"
+git switch -c "$BRANCH" --track "$REMOTE/$BRANCH"  # if the branch already exists: git switch "$BRANCH"
+git log -1 --oneline
+cd ~/frappe-bench
+bench setup requirements --python
+bench --site <site> list-apps | grep -q camera_archive_management \
+  || bench --site <site> install-app camera_archive_management
+bench --site <site> migrate
+bench build --app camera_archive_management && bench --site <site> clear-cache && bench restart
+```
+
+### 8.3 Updating an installed app
+
+```bash
+cd ~/frappe-bench
+bench --site <site> backup --with-files
 bench --site <site> set-maintenance-mode on
 bench --site <site> scheduler pause
-
-# Clean bench copy:
-git -C apps/camera_archive_management fetch origin
-git -C apps/camera_archive_management pull --ff-only origin <branch>
-# (or: bench update --pull --apps camera_archive_management  -- also pulls only this app)
-
-bench setup requirements --python               # Python deps of all apps (shapely extra is optional)
-bench --site <site> migrate                     # runs patches, incl. backfill_geo_boundary_centroids
+REMOTE=$(git -C "$APP" remote | head -1)
+git -C "$APP" status --short                       # empty? otherwise 8.4 first
+git -C "$APP" fetch "$REMOTE" "$BRANCH"
+git -C "$APP" merge --ff-only "$REMOTE/$BRANCH"
+bench setup requirements --python
+bench --site <site> migrate                        # incl. backfill_geo_boundary_centroids
 bench build --app camera_archive_management
 bench --site <site> clear-cache
-bench restart                                   # or: sudo supervisorctl restart all / systemd units
-
+bench restart                                      # or supervisorctl / systemd
 bench --site <site> scheduler resume
 bench --site <site> set-maintenance-mode off
 ```
 
-### 8.3 Bench host with local modifications in `apps/camera_archive_management`
+### 8.4 Local modifications in the app directory, or a developer clone
 
 ```bash
-cd ~/frappe-bench/apps/camera_archive_management
-git status --short
+cd "$APP"                                          # or your own clone
+REMOTE=$(git remote | head -1)
 git diff > ~/camera_archive_local_changes_$(date -u +%Y%m%dT%H%M%SZ).patch   # keep a copy
-git stash push --include-untracked -m "bench-local changes before update"
-git fetch origin && git pull --ff-only origin <branch>
-git stash pop                                   # re-apply; resolve conflicts if any
-cd ../..                                        # back to the bench, continue with 8.2 from `bench setup requirements`
+git stash push --include-untracked -m "local changes before update"
+git fetch "$REMOTE" "$BRANCH" && git merge --ff-only "$REMOTE/$BRANCH"
+# local commits instead of uncommitted changes? use: git rebase "$REMOTE/$BRANCH"
+git stash pop                                      # resolve conflicts if any, then `git stash drop`
 ```
 
-### 8.4 Post-update checks
+### 8.5 Post-install / post-update checks
 
 ```bash
-bench version | grep -E "frappe|camera_archive_management"   # expect frappe 16.x, app 1.1.0
-bench --site <site> scheduler status
-bench doctor --site <site>                                    # "Workers online" must be >= 1
-bench --site <site> mariadb -e "SELECT SUM(IFNULL(centroid_lat,'')<>''), COUNT(*) FROM \`tabGeo Boundary\`"   # both numbers equal
-bench --site <site> execute camera_archive_management.api.tiles.companion_status                         # Siraj contract, names only
-curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8000/api/method/ping                          # 200
+cd ~/frappe-bench
+bench version | grep -E "frappe|camera_archive_management"    # expect frappe 16.x and the branch above
+bench --site <site> list-apps                                  # camera_archive_management must be listed
+bench doctor --site <site>                                     # "Workers online" >= 1
+bench --site <site> execute camera_archive_management.api.tiles.companion_status   # Siraj contract, names only
+bench --site <site> mariadb -e "SELECT SUM(IFNULL(centroid_lat,'')<>''), COUNT(*) FROM \`tabGeo Boundary\`"   # equal
 ```
 
 Then open `/desk/camera-archive-management`, the Camera / Motion Event / Geo Boundary map views and `/desk/camera-archive-map`. If anything fails, roll back with `V16_ROLLBACK_GUIDE.md` and send the diagnostics bundle from §9.

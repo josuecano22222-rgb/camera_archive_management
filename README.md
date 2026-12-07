@@ -68,7 +68,7 @@ bench --site <test-site> run-tests --app camera_archive_management
 
 Also validate Python and JavaScript syntax, build app assets, and review the data migration on a disposable copy before any production update.
 
-CI (`.github/workflows/ci.yml`) runs the bench suite on the exact `v16.62.2` tag, on `version-16`, and with Siraj-Research installed alongside, plus a v15 → v16 upgrade with live worker, scheduler, REST and browser checks. Update steps for existing installations are in [`V16_DEPLOYMENT_GUIDE.md`](V16_DEPLOYMENT_GUIDE.md) §8.
+CI (`.github/workflows/ci.yml`) runs the bench suite on the exact `v16.62.2` tag, on `version-16`, and with Siraj-Research installed alongside, plus a v15 → v16 upgrade with live worker, scheduler, REST and browser checks. Install and update steps are in [`V16_DEPLOYMENT_GUIDE.md`](V16_DEPLOYMENT_GUIDE.md) §8. Until PR #3 is merged, the v16 code is on branch `arena/f866aff8-camera-archive-management`; `main` is still the v15 release, so pass `--branch` to `bench get-app`.
 
 To report a problem, generate the sanitized diagnostics bundle from the bench directory and attach `camera_archive_diagnostics.tar.gz` (see `V16_DEPLOYMENT_GUIDE.md` §9):
 
