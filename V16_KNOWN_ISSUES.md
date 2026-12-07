@@ -12,9 +12,9 @@ Live checks run in GitHub Actions on PR #3 (`.github/workflows/ci.yml`). The `te
 
 | Leg | Frappe | Result (CI run `47729062145`, `9144bcb`) |
 |---|---|---|
-| `v16.62.2` | **16.62.2** (`5cd95b9`, the exact tag) | **205/205 pass** (121 integration + 84 unit) |
-| `version-16` | 16.63.1 (`042b589`) | **205/205 pass** |
-| `version-16 + siraj_research` | 16.63.1 + Siraj-Research `497eda3` | **205/205 pass**; `companion_status`: installed, importable, `contract_ok`, `settings_ok`, layers aerial/hybrid/standard |
+| `v16.62.2` | **16.62.2** (`5cd95b9`, the exact tag) | **220/220 pass** (126 integration + 94 unit) |
+| `version-16` | 16.63.1 (`042b589`) | **220/220 pass** |
+| `version-16 + siraj_research` | 16.63.1 + Siraj-Research `497eda3` | **220/220 pass**; `companion_status`: installed, importable, `contract_ok`, `settings_ok`, layers aerial/hybrid/standard |
 
 The job fails if fewer than 190 tests are discovered. Python 3.14, MariaDB 11.8 (`MARIADB_ROOT_PASSWORD`), Redis.
 
@@ -71,8 +71,9 @@ Found and fixed while making this step pass (all in the CI harness, not in the a
    - `.pre-commit-config.yaml` uses `mirrors-eslint v8.44.0` and `mirrors-prettier v2.7.1` with legacy `.eslintrc` (no root `package.json`). Still works in pre-commit today; plan an eventual upgrade to ESLint v9 flat config when updating JS tooling.
 6. **`ruff` pre-commit hook alias:**
    - `.pre-commit-config.yaml` uses `ruff-pre-commit v0.14.10` with `id: ruff` (valid alias for `ruff-check`). Future major versions of `ruff-pre-commit` may require renaming `id: ruff` to `id: ruff-check`.
-7. **Auto-computed `Sidebar` vs. curated JSON:**
-   - In `v16.62.2`, `Workspace Sidebar` is inert and replaced by `Sidebar` (`frappe/desk/doctype/sidebar/`). No sidebar JSON was hand-authored without a live v16 schema export; Frappe auto-computes the module sidebar cleanly. Optional curated ordering can be exported from a running v16.62.2 site later.
+7. **Module `Sidebar` — SHIPPED (`653d4cf`, `fcf3401`):**
+   - The computed v16 sidebar listed the first 15 DocTypes in creation order with no groups. The app now ships a grouped standard sidebar (`camera_archive_management/sidebar/camera_archive_management/camera_archive_management.json`; layout in `V16_DEPLOYMENT_GUIDE.md` §6). Written from the framework sources and the ERPNext/HRMS `version-16` files rather than **Export to App**, then verified: imported by migrate on 16.62.2 and 16.63.1, resolved per user and per language by the framework (`test_sidebar_sync.py`), and drawn in the browser on the v15 → v16 upgrade path in en and ar.
+   - The workspace's "Supporting & Spatial Records" card still links the three child tables; Frappe never lists child tables in a user's `can_read`, so the desk already hides those links (pre-existing, unchanged).
 8. **Indirect Python dependencies (`requests`, `Werkzeug`):**
    - Both are required by and bundled in `frappe@v16.62.2` (`requests~=2.33.0`, `Werkzeug==3.1.9`). Not duplicated in `pyproject.toml` to keep version ownership with Bench/Frappe.
 9. **`Dock` record (desk rail) — SHIPPED (`7d1a77b`):**
@@ -107,12 +108,12 @@ Found and fixed while making this step pass (all in the CI harness, not in the a
 | Criterion | Status | Evidence |
 |---|---|---|
 | Migration documentation deliverables | **VERIFIED** | `MIGRATION_DISCOVERY.md`, `V16_COMPATIBILITY_REPORT.md`, `V16_MIGRATION_PLAN.md`, `V16_MIGRATION_CHANGELOG.md`, `V16_TEST_REPORT.md`, `V16_DEPLOYMENT_GUIDE.md`, `V16_ROLLBACK_GUIDE.md`, `V16_KNOWN_ISSUES.md` |
-| Known v16.62.2 breaking changes fixed | **VERIFIED (CI on the exact tag)** | `GAP-01` `COUNT` dict syntax, `GAP-02` MapView adapters, `GAP-03` Python 3.14 / Node 24 / MariaDB 11.8 pins; 205/205 on `v16.62.2` |
+| Known v16.62.2 breaking changes fixed | **VERIFIED (CI on the exact tag)** | `GAP-01` `COUNT` dict syntax, `GAP-02` MapView adapters, `GAP-03` Python 3.14 / Node 24 / MariaDB 11.8 pins; 220/220 on `v16.62.2` (CI `47734682499`) |
 | v16 deprecations (v17 removal) eliminated | **VERIFIED** (static contract test) | 0 `FrappeTestCase`, 0 `frappe.cache()`, 0 `limit_page_length=` in app code |
 | `/desk` navigation, apps screen, Dock | **VERIFIED (CI browser, 16.63.1)** | `app_home`, `add_to_apps_screen` with logo, shipped Dock (§3.9); `app_logo_url` intentionally not declared |
 | Security boundaries & permissions preserved | **VERIFIED (CI bench)** | permlevel-1 credentials; all 12 whitelisted endpoints declare `methods=`; `api/test_permissions.py`; guest `tiles.config` refused live (§1.1) |
-| Full bench test suite on v16 | **VERIFIED (CI)** | 205/205 on 16.62.2, 16.63.1 and 16.63.1 + Siraj |
-| Offline tests (no Frappe) | **VERIFIED** | 102 discovered: 84 pass; the other 18 are bench-only modules that import `frappe` (run in CI) |
+| Full bench test suite on v16 | **VERIFIED (CI)** | 220/220 on 16.62.2, 16.63.1 and 16.63.1 + Siraj (CI `47734682499`) |
+| Offline tests (no Frappe) | **VERIFIED** | 113 discovered: 94 pass; the other 19 are bench-only modules that import `frappe` (run in CI) |
 | `bench migrate` & `bench build` (v15 → v16) | **VERIFIED on synthetic data (CI)**; production clone **NOT DONE** | `upgrade` job, row counts identical, centroids 177/177 |
 | Workers, scheduler, REST on a live site | **VERIFIED (CI, 16.63.1)** | §1.1: worker import, scheduled job log, guest 403, map 177 features, v15 credential decrypts |
 | Geospatial edge cases (empty, single, many, missing/invalid coords, > cap, restricted) | **VERIFIED (CI bench)** | `api/test_map.py`; cap `MAX_MAP_FEATURES=5000` with `truncated`/`skipped` and a user alert |

@@ -114,6 +114,7 @@
 6. **Recommended modification:**
    - Add a lightweight SVG app icon under `public/images/camera_archive_logo.svg`, referenced from `add_to_apps_screen[0]["logo"]` (**not** the global `app_logo_url` hook, which v16.62.2 `get_app_logo()` would use as the site-wide desk logo on a two-app bench), and configure `app_home = "/desk/camera-archive-management"` and `add_to_apps_screen` in `hooks.py` pointing to `/desk/camera-archive-management`, with a `has_permission` callable returning explicit `bool` (`True` if user is non-Guest and has read permission on `Camera`, `Motion Event`, `CAM Vehicle`, or `Geo Dataset`, else `False`).
    - Rely on v16.62.2's automatic computed `Sidebar` (do **not** ship deprecated `workspace_sidebar/` JSON) and document optional curated `<module>/sidebar/` authoring in `V16_DEPLOYMENT_GUIDE.md`.
+   - *Update (`653d4cf`):* a grouped standard `Sidebar` is now shipped under `<module>/sidebar/`, replacing the computed one (`V16_DEPLOYMENT_GUIDE.md` §6). No `workspace_sidebar/` JSON was added.
 7. **Potential side effects:** `hooks.py` must remain importable without `frappe` installed (asserted by `test_doctype_interface.py`); declaring `has_permission` as a dotted string keeps `hooks.py` pure-Python.
 8. **Testing requirements:** Verify `hooks.py` loads standalone (`test_doctype_interface.py`); verify `has_app_permission()` returns explicit `bool`; verify icon appears on `/desk` in live v16.62.2 Bench.
 

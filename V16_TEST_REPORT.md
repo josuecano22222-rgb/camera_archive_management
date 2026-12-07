@@ -16,14 +16,14 @@
 
 | Check | Where | Result |
 |---|---|---|
-| Bench suite on the **exact `v16.62.2` tag** (`5cd95b9`) | `tests` (matrix) | **205/205 PASS** (121 integration + 84 unit), CI run `47729062145` on `9144bcb` |
-| Bench suite on `version-16` (16.63.1) | `tests` (matrix) | **205/205 PASS** |
-| Bench suite with Siraj-Research `497eda3` installed | `tests` (matrix) | **205/205 PASS**; companion contract OK |
+| Bench suite on the **exact `v16.62.2` tag** (`5cd95b9`) | `tests` (matrix) | **220/220 PASS** (126 integration + 94 unit), CI run `47734682499` on `fcf3401` |
+| Bench suite on `version-16` (16.63.1) | `tests` (matrix) | **220/220 PASS** |
+| Bench suite with Siraj-Research v2.9.6 (`15a05e3`) installed | `tests` (matrix) | **220/220 PASS**; companion contract OK |
 | v15 → v16 migrate, data preservation, centroids | `upgrade` | row counts identical (13 DocTypes); 0 unlogged patches; centroids 177/177 |
 | Live worker / scheduler / REST | `upgrade` live step | worker import `Complete` (2 boundaries, centroids, parent); daily job log `Complete`; guest 403; map 177 features; v15-encrypted credential decrypts (`V16_KNOWN_ISSUES.md` §1.1) |
-| Browser smoke (Chromium, en + ar) | `upgrade` | 0 failures; Dock entry `Sidebar:Camera Archive Management`; navbar logo unchanged; maps Camera 12, Motion Event 8, **Geo Boundary 177** (was 0), archive map 177; workspace 5 cards / 5 charts / 15 shortcuts; reports 12 / 12 / 72 rows |
-| Linters | `linter.yml` run `47729062120` | pre-commit pass; Semgrep exit 0, 0 findings; pip-audit 0 |
-| Offline (no Frappe, Python 3.11.2 / Node 22.22.3) | sandbox | 102 discovered, **84 pass**, 18 modules need `frappe` (bench only) |
+| Browser smoke (Chromium, en + ar) | `upgrade` | 0 failures; module sidebar: boot payload equals the shipped file and is drawn (en), Arabic labels drawn (ar); Dock entry `Sidebar:Camera Archive Management`; navbar logo unchanged; maps Camera 12, Motion Event 8, **Geo Boundary 177** (was 0), archive map 177; workspace 5 cards / 5 charts / 15 shortcuts; reports 12 / 12 / 72 rows |
+| Linters | `linter.yml` run `47734682507` on `fcf3401` | pre-commit pass; Semgrep exit 0, 0 findings; Vulnerable Dependency Check (pip-audit) pass |
+| Offline (no Frappe, Python 3.11.2 / Node 22.22.3) | sandbox | 113 discovered, **94 pass**, 19 modules need `frappe` (bench only) |
 
 New regression tests in this round: `api/test_map.py` (cap, truncation, empty, single, page size, missing/invalid coordinates), `geo/test_files.py` (6), `test_geo_boundary.py` (centroids, 4), `api/test_tiles.py` `TestSirajCompanionFallback` (7, including the first-failure-after-boot regression), `test_dock.py` (2), `test_v16_compat.py` (Dock contract).
 
@@ -50,7 +50,7 @@ Defects found by these live runs and fixed: the CI upgrade harness itself (Redis
 
 ## 1. Automated Tests Executed in Sandbox (Verified)
 
-> Historical table from the migration pass (81 offline tests at the time). The current offline result (102 discovered, 84 pass, 18 bench-only modules) is in §0.1.
+> Historical table from the migration pass (81 offline tests at the time). The current offline result (113 discovered, 94 pass, 19 bench-only modules) is in §0.1.
 
 Command executed:
 ```bash
@@ -126,7 +126,7 @@ The following **15** `IntegrationTestCase` modules (**97** test methods, includi
 | `doctype/vehicle_type/test_vehicle_type.py` | 3 | Image propagation on update |
 | **Total (run in CI)** | **97** | Run via `bench --site <site> run-tests --app camera_archive_management` |
 
-*(Bench `run-tests` now discovers **205** tests in CI: 121 integration + 84 unit. The offline sandbox runs 84 of the 102 discovered tests; the other 18 are bench-only modules.)*
+*(Bench `run-tests` now discovers **220** tests in CI: 126 integration + 94 unit. The offline sandbox runs 94 of the 113 discovered tests; the other 19 are bench-only modules.)*
 
 ---
 
@@ -155,7 +155,7 @@ bench --site <staging_site> migrate
 bench build --app camera_archive_management
 bench --site <staging_site> clear-cache
 
-# 3. Execute all server & unit tests with Python 3.14 (CI discovers 205)
+# 3. Execute all server & unit tests with Python 3.14 (CI discovers 220)
 bench --site <staging_site> set-config allow_tests true
 bench --site <staging_site> run-tests --app camera_archive_management
 
@@ -171,7 +171,7 @@ PYTHONWARNINGS=default bench --site <staging_site> run-tests --app camera_archiv
 
 
 - [ ] `/desk` Apps screen displays **Camera Archive Management** SVG tile for authorized CAM roles and hides it for `Guest` / unauthorized users.
-- [x] Clicking tile routes to `/desk/camera-archive-management`; auto-computed v16 `Sidebar` exposes DocTypes, Reports, and Camera Archive Map.
+- [x] Clicking tile routes to `/desk/camera-archive-management`; the shipped, grouped v16 `Sidebar` exposes DocTypes, Reports, and Camera Archive Map (`V16_DEPLOYMENT_GUIDE.md` §6).
 - [x] All 5 Number Cards and 5 Dashboard Charts load values without JS console errors or HTTP 4xx/5xx.
 - [ ] Onboarding checklist (`Camera Archive Management Setup`) displays when `System Settings.enable_onboarding` is enabled.
 - [ ] `Camera` -> List / Image / **Map** view switcher: Map loads shared Siraj tiles (if configured), circular camera portrait pins, hover/click popups, photo gallery prev/next, filter refresh.

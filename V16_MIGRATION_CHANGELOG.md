@@ -110,3 +110,9 @@
 - **Diagnostics** (`096f985`): `.github/scripts/collect_diagnostics.sh` builds `camera_archive_diagnostics.tar.gz` with a checksum file, `MANIFEST.sha256`, and redaction plus a fail-closed secret scan (`V16_DEPLOYMENT_GUIDE.md` §9).
 - **Tests:** 205 bench tests (from 178), 84 offline.
 
+## 10. Grouped Module Sidebar
+
+- **Sidebar** (`653d4cf`, `fcf3401`): ships `camera_archive_management/sidebar/camera_archive_management/camera_archive_management.json`, a standard v16 `Sidebar` for the module, replacing the computed one (15 DocTypes in creation order, no groups). Layout: Home, Camera Archive Map, Camera, Motion Event, CAM Vehicle; *Map & Geographic Data*; *Reports* and *Setup* (start closed); CAM Geo Settings. No child tables. Legacy `type`/`link_type` columns so the same file imports on 16.62.2 and 16.63+. `ar.csv`: `Setup,الإعدادات` (Frappe's own wording).
+- **Tests:** `test_sidebar.py` (10, offline), `test_sidebar_sync.py` (5, bench: import, icons in the framework sprite, order, Arabic labels, CAM Viewer filtering), browser smoke sidebar checks (en, ar). A first CI run caught a test defect — the per-user check resolved while the session was still Administrator, which Frappe's `is_item_allowed` passes everything for — fixed in `fcf3401`.
+- **Totals:** 220 bench tests (126 integration + 94 unit), all passing on 16.62.2, 16.63.1 and 16.63.1 + Siraj-Research v2.9.6 (CI `47734682499`); offline 113 discovered, 94 pass, 19 bench-only.
+

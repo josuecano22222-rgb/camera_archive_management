@@ -119,9 +119,23 @@ bench --site <site> set-maintenance-mode off
 
 ---
 
-## 6. Optional Curated v16 `Sidebar`
+## 6. v16 `Sidebar` (shipped)
 
-Frappe `v16.62.2` retired `Workspace Sidebar` and replaced it with `Sidebar` (`frappe/desk/doctype/sidebar/`), automatically computing a module sidebar from the existing `Camera Archive Management` Workspace, DocTypes, Reports, and Page. No manual fixture is required for upgrade. If you later wish to customize sidebar grouping/icons, export a `Sidebar` JSON to `camera_archive_management/camera_archive_management/sidebar/` from a running v16.62.2 developer site.
+Frappe v16 replaced `Workspace Sidebar` with `Sidebar` (`frappe/desk/doctype/sidebar/`). Without a shipped one it computes a sidebar: the workspace, then the first 15 non-table DocTypes in creation order with a "N more not shown" row, then reports — no groups. The app therefore ships its own, standard sidebar at `camera_archive_management/camera_archive_management/sidebar/camera_archive_management/camera_archive_management.json` (module-rooted, the ERPNext/HRMS `version-16` layout). `bench migrate` / `install-app` import it.
+
+| Position | Items |
+|---|---|
+| Top | Home (workspace), Camera Archive Map, Camera, Motion Event, CAM Vehicle |
+| **Map & Geographic Data** (open) | Geo Boundary, Geo Admin Area, Geo Gazetteer Place, Geo Dataset |
+| **Reports** (starts closed) | Camera Coverage, Vehicle Movement Timeline, Geo Location Quality |
+| **Setup** (starts closed) | Camera Area, Camera Type, Vehicle Type |
+| Bottom | CAM Geo Settings |
+
+- Child tables (Camera Nearby Camera, Motion Event Nearby Camera, Geo Boundary Geometry) are left out: they have no list view of their own.
+- Each user only sees the items their roles allow (Frappe's own per-item check); e.g. a CAM Viewer does not get Camera Type or CAM Geo Settings. Labels are translated (Arabic in `translations/ar.csv`).
+- The rows use the `type` / `link_type` columns, which 16.62.2 imports and 16.63+ converts to `item_type` on import, so one file serves both.
+- To change it **for one site**, use the desk's sidebar editor (it stores a `Custom Sidebar`, which survives app updates). Editing the standard sidebar itself needs developer mode and is overwritten by the app's file on the next migrate.
+- Tests: `test_sidebar.py` (offline, 10), `test_sidebar_sync.py` (bench, 5), and the browser smoke (boot payload = shipped file; drawn in en and ar).
 
 **Desk rail (`Dock`) and logo:** The app ships a standard v16 `Dock` at `camera_archive_management/dock/camera_archive_management/camera_archive_management.json` with a single `Sidebar` entry for the `Camera Archive Management` module (icon `geo-pin-soft`). Frappe imports it on `install-app` and `bench migrate` (`frappe/model/sync.py` `APP_ROOTED_DOCTYPES`); the format matches the ERPNext/HRMS `version-16` docks, and `test_dock.py` checks it through the framework's own resolver (`get_app_entry_set`). Sites can still rearrange or hide it per site or per user in **Manage Dock**. The app also appears on the apps screen via `add_to_apps_screen` (logo `/assets/camera_archive_management/images/camera_archive_logo.svg`). `app_logo_url` is intentionally **not** declared: on a single-app bench it would replace the site-wide desk/navbar logo.
 
