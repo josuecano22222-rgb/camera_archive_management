@@ -59,16 +59,12 @@ def resource(doctype: str, name: str | None = None) -> str:
 
 def upload_private_file(filename: str, content: bytes) -> dict:
 	boundary = uuid.uuid4().hex
-	parts = [
-		f'--{boundary}\r\nContent-Disposition: form-data; name="is_private"\r\n\r\n1\r\n'.encode(),
-		(
-			f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{filename}"\r\n'
-			"Content-Type: application/geo+json\r\n\r\n"
-		).encode()
-		+ content
-		+ b"\r\n",
-		f"--{boundary}--\r\n".encode(),
-	]
+	private_part = f'--{boundary}\r\nContent-Disposition: form-data; name="is_private"\r\n\r\n1\r\n'
+	file_header = (
+		f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{filename}"\r\n'
+		+ "Content-Type: application/geo+json\r\n\r\n"
+	)
+	parts = [private_part.encode(), file_header.encode() + content + b"\r\n", f"--{boundary}--\r\n".encode()]
 	return call(
 		"POST",
 		"/api/method/upload_file",

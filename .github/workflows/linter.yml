@@ -32,7 +32,14 @@ jobs:
       - name: Run Semgrep rules
         run: |
           pip install semgrep
-          semgrep ci --config ./frappe-semgrep-rules/rules --config r/python.lang.correctness
+          status=0
+          semgrep ci --config ./frappe-semgrep-rules/rules --config r/python.lang.correctness \
+            --json --output "$RUNNER_TEMP/semgrep.json" || status=$?
+          # Findings as annotations, so they are readable through the check-runs API as well.
+          jq -r '.results[]? | "::error file=\(.path),line=\(.start.line),title=\(.check_id | split(".") | last)::\(.extra.message | gsub("\n"; " ") | .[0:600])"' \
+            "$RUNNER_TEMP/semgrep.json" | head -50 || true
+          echo "::notice title=Semgrep::exit=${status} findings=$(jq '.results | length' "$RUNNER_TEMP/semgrep.json" 2>/dev/null || echo '?')"
+          exit "$status"
 
   deps-vulnerable-check:
     name: 'Vulnerable Dependency Check'
