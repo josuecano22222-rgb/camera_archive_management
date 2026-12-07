@@ -1,0 +1,99 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import frappe
+from frappe.tests import IntegrationTestCase
+
+APP = "camera_archive_management"
+MODULE = "Camera Archive Management"
+SIDEBAR_PATH = (
+	Path(__file__).parent / "sidebar" / "camera_archive_management" / "camera_archive_management.json"
+)
+
+
+def _shipped_items() -> list[dict]:
+	return json.loads(SIDEBAR_PATH.read_text(encoding="utf-8"))["items"]
+
+
+def _labels(resolved) -> list[str]:
+	return [item["label"] for item in resolved.items]
+
+
+class TestShippedSidebar(IntegrationTestCase):
+	"""install/migrate imports the shipped sidebar, and the desk resolves it per user and language."""
+
+	def setUp(self):
+		original_user, original_lang = frappe.session.user, frappe.local.lang
+		self.addCleanup(setattr, frappe.local, "lang", original_lang)
+		self.addCleanup(frappe.set_user, original_user)
+		frappe.set_user("Administrator")
+		frappe.local.lang = "en"
+
+	def _resolve(self, user: str):
+		from frappe.desk.doctype.sidebar.sidebar import clear_computed_base_cache, resolve_sidebar
+
+		clear_computed_base_cache(MODULE)
+		return resolve_sidebar(MODULE, user)
+
+	def test_sidebar_is_imported_as_the_modules_standard_sidebar(self):
+		from frappe.desk.doctype.sidebar.sidebar import get_sidebar
+
+		doc = get_sidebar(MODULE)
+		self.assertIsNotNone(doc, "migrate did not import the shipped sidebar")
+		self.assertEqual((doc.name, doc.app, doc.standard), (MODULE, APP, 1))
+		self.assertEqual(
+			[(row.type, row.label, row.link_to) for row in doc.items],
+			[(row["type"], row["label"], row.get("link_to")) for row in _shipped_items()],
+		)
+
+	def test_icons_exist_in_the_framework_sprite(self):
+		sprite = Path(frappe.get_app_path("frappe", "public", "icons", "lucide", "icons.svg")).read_text(
+			encoding="utf-8"
+		)
+		icons = {row["icon"] for row in _shipped_items() if row.get("icon")}
+		icons.add(frappe.db.get_value("Sidebar", MODULE, "header_icon"))
+		missing = sorted(icon for icon in icons if f'id="icon-{icon}"' not in sprite)
+		self.assertEqual(missing, [])
+
+	def test_administrator_sees_the_whole_sidebar_in_order(self):
+		resolved = self._resolve("Administrator")
+		self.assertIsNotNone(resolved)
+		self.assertEqual(_labels(resolved), [row["label"] for row in _shipped_items()])
+		self.assertEqual(resolved.items[0]["link_type"], "Workspace")
+
+	def test_labels_are_translated_for_arabic_users(self):
+		frappe.local.lang = "ar"
+		labels = _labels(self._resolve("Administrator"))
+		self.assertIn("خريطة أرشيف الكاميرات", labels)
+		self.assertIn("الإعدادات", labels)
+		self.assertNotIn("Camera Archive Map", labels)
+
+	def test_items_are_filtered_by_the_users_permissions(self):
+		email = f"cam-sidebar-viewer-{frappe.generate_hash(length=8)}@example.invalid"
+		user = frappe.get_doc(
+			{
+				"doctype": "User",
+				"email": email,
+				"first_name": "Sidebar Viewer",
+				"send_welcome_email": 0,
+				"user_type": "System User",
+				"roles": [{"role": "CAM Viewer"}],
+			}
+		).insert(ignore_permissions=True)
+		self.addCleanup(frappe.delete_doc, "User", user.name, force=True, ignore_permissions=True)
+
+		labels = _labels(self._resolve(email))
+		for visible in (
+			"Home",
+			"Camera Archive Map",
+			"Camera",
+			"Motion Event",
+			"Geo Boundary",
+			"Camera Coverage",
+		):
+			self.assertIn(visible, labels)
+		# CAM Viewer has no permission on these, so the sidebar must not offer them.
+		for hidden in ("Camera Type", "CAM Geo Settings"):
+			self.assertNotIn(hidden, labels)

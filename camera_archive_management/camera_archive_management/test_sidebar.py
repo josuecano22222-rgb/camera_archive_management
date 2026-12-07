@@ -1,0 +1,181 @@
+"""Sidebar contract tests for the module's shipped Frappe v16 `Sidebar`.
+
+Without a shipped sidebar, v16 computes one: the workspace, then the first fifteen
+doctypes in creation order with a "N more not shown" row, then reports. That list
+mixes daily records with setup and has no groups. The app now ships its own sidebar,
+and these stdlib-only checks keep it complete, grouped, and importable on both
+16.62.x (legacy `type` / `link_type` columns only) and later 16.x (which converts
+those columns to `item_type` on import).
+"""
+
+from __future__ import annotations
+
+import csv
+import json
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+MODULE_DIR = ROOT / "camera_archive_management"
+MODULE = (ROOT / "modules.txt").read_text(encoding="utf-8").strip()
+SIDEBAR_PATH = MODULE_DIR / "sidebar" / "camera_archive_management" / "camera_archive_management.json"
+DOCK_PATH = ROOT / "dock" / "camera_archive_management" / "camera_archive_management.json"
+
+# Every column Sidebar Item has on 16.62.2. A row that also set the newer `item_type` /
+# `link_doctype` columns would not import on 16.62.2, so the file keeps to this set.
+LEGACY_ITEM_COLUMNS = {
+	"type",
+	"label",
+	"link_type",
+	"link_to",
+	"route",
+	"icon",
+	"child",
+	"indent",
+	"collapsible",
+	"keep_closed",
+	"url",
+	"show_arrow",
+	"filters",
+	"route_options",
+	"navigate_to_tab",
+	"open_in_new_tab",
+	"is_default_module",
+	"hidden",
+	"added",
+	"key",
+}
+
+EXPECTED_LAYOUT = [
+	("Link", "Home"),
+	("Link", "Camera Archive Map"),
+	("Link", "Camera"),
+	("Link", "Motion Event"),
+	("Link", "CAM Vehicle"),
+	("Section Break", "Map & Geographic Data"),
+	("Link", "Geo Boundary"),
+	("Link", "Geo Admin Area"),
+	("Link", "Geo Gazetteer Place"),
+	("Link", "Geo Dataset"),
+	("Section Break", "Reports"),
+	("Link", "Camera Coverage"),
+	("Link", "Vehicle Movement Timeline"),
+	("Link", "Geo Location Quality"),
+	("Section Break", "Setup"),
+	("Link", "Camera Area"),
+	("Link", "Camera Type"),
+	("Link", "Vehicle Type"),
+	("Link", "CAM Geo Settings"),
+]
+
+
+def _json(path: Path) -> dict:
+	return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _named(kind: str, key: str = "name") -> dict[str, dict]:
+	records = {}
+	for path in (MODULE_DIR / kind).glob("*/*.json"):
+		data = _json(path)
+		if data.get(key):
+			records[data[key]] = data
+	return records
+
+
+def _sidebar() -> dict:
+	return _json(SIDEBAR_PATH)
+
+
+def _links(sidebar: dict) -> list[dict]:
+	return [row for row in sidebar["items"] if row["type"] == "Link"]
+
+
+class SidebarContractTests(unittest.TestCase):
+	def test_sidebar_is_the_modules_standard_sidebar(self):
+		sidebar = _sidebar()
+		self.assertEqual(sidebar["doctype"], "Sidebar")
+		# The sidebar named after its module is the one that answers for it (`get_sidebar`).
+		self.assertEqual(sidebar["name"], MODULE)
+		self.assertEqual(sidebar["title"], MODULE)
+		self.assertEqual(sidebar["module"], MODULE)
+		self.assertEqual(sidebar["app"], "camera_archive_management")
+		self.assertEqual(sidebar["standard"], 1)
+		self.assertTrue(sidebar.get("header_icon"))
+
+	def test_layout_is_grouped_in_the_agreed_order(self):
+		self.assertEqual([(row["type"], row["label"]) for row in _sidebar()["items"]], EXPECTED_LAYOUT)
+
+	def test_rows_use_only_columns_every_v16_release_imports(self):
+		for row in _sidebar()["items"]:
+			self.assertLessEqual(set(row) - {"doctype", "name"}, LEGACY_ITEM_COLUMNS, row["label"])
+			self.assertIn(row["type"], {"Link", "Section Break"})
+
+	def test_every_link_resolves_to_a_shipped_record(self):
+		targets = {
+			"DocType": _named("doctype"),
+			"Report": _named("report"),
+			"Page": _named("page"),
+			"Workspace": _named("workspace"),
+		}
+		for row in _links(_sidebar()):
+			self.assertIn(row["link_type"], targets, row["label"])
+			self.assertIn(row["link_to"], targets[row["link_type"]], row["label"])
+
+	def test_home_opens_the_module_workspace(self):
+		first = _sidebar()["items"][0]
+		self.assertEqual(
+			(first["label"], first["link_type"], first["link_to"]), ("Home", "Workspace", MODULE)
+		)
+
+	def test_every_navigable_record_appears_exactly_once_and_no_child_tables(self):
+		doctypes = _named("doctype")
+		links = _links(_sidebar())
+		keys = [(row["link_type"], row["link_to"]) for row in links]
+		self.assertEqual(len(keys), len(set(keys)), "duplicate sidebar links")
+
+		linked_doctypes = {to for kind, to in keys if kind == "DocType"}
+		tables = {name for name, meta in doctypes.items() if meta.get("istable")}
+		self.assertFalse(linked_doctypes & tables, "child tables have no list view of their own")
+		self.assertEqual(linked_doctypes, set(doctypes) - tables)
+		self.assertEqual({to for kind, to in keys if kind == "Report"}, set(_named("report")))
+		self.assertEqual({to for kind, to in keys if kind == "Page"}, set(_named("page")))
+
+	def test_sections_nest_their_links_one_level_deep(self):
+		items = _sidebar()["items"]
+		in_section = False
+		for index, row in enumerate(items):
+			if row["type"] == "Section Break":
+				self.assertEqual(row["indent"], 1, row["label"])
+				self.assertEqual(row["child"], 0, row["label"])
+				self.assertTrue(row.get("icon"), row["label"])
+				following = items[index + 1] if index + 1 < len(items) else {}
+				self.assertEqual(following.get("child"), 1, f"{row['label']} is empty")
+				in_section = True
+			elif row["child"]:
+				self.assertTrue(in_section, f"{row['label']} is nested outside a section")
+			else:
+				# A top-level link closes the section before it.
+				in_section = False
+				self.assertTrue(row.get("icon"), row["label"])
+
+	def test_setup_and_reports_start_closed_and_geography_starts_open(self):
+		state = {
+			row["label"]: row["keep_closed"] for row in _sidebar()["items"] if row["type"] == "Section Break"
+		}
+		self.assertEqual(state, {"Map & Geographic Data": 0, "Reports": 1, "Setup": 1})
+
+	def test_every_label_has_an_arabic_translation(self):
+		with open(ROOT / "translations" / "ar.csv", encoding="utf-8") as handle:
+			arabic = {row[0]: row[1] for row in csv.reader(handle) if len(row) > 1}
+		missing = sorted(
+			row["label"] for row in _sidebar()["items"] if not arabic.get(row["label"], "").strip()
+		)
+		self.assertEqual(missing, [])
+
+	def test_dock_entry_opens_this_sidebar(self):
+		dock = _json(DOCK_PATH)
+		self.assertIn(("Sidebar", MODULE), [(row["link_type"], row["link_to"]) for row in dock["items"]])
+
+
+if __name__ == "__main__":
+	unittest.main()

@@ -114,6 +114,42 @@ def check_map(page: Page, route: str, name: str, min_markers: int = 1) -> None:
 		shot(page, name)
 
 
+SIDEBAR_FILE = (
+	Path(__file__).resolve().parents[2]
+	/ "camera_archive_management"
+	/ "camera_archive_management"
+	/ "sidebar"
+	/ "camera_archive_management"
+	/ "camera_archive_management.json"
+)
+
+
+def check_sidebar(page: Page, name: str, expected: list[str]) -> None:
+	"""The module's shipped sidebar is what the desk boots and draws, in order and translated."""
+	try:
+		page.wait_for_selector(".body-sidebar .sidebar-items .sidebar-item-label", timeout=30000)
+		state = page.evaluate(
+			"""() => ({
+				boot: ((frappe.boot.module_sidebars || {})['Camera Archive Management'] || {items: []})
+					.items.map(i => i.label),
+				drawn: [...document.querySelectorAll('.body-sidebar .sidebar-items .sidebar-item-label')]
+					.map(e => e.textContent.trim()).filter(Boolean),
+			})"""
+		)
+	except Exception as exc:
+		fail(f"Sidebar ({name})", f"{type(exc).__name__}: {exc}")
+		return
+	finally:
+		shot(page, f"sidebar-{name}")
+	missing = [label for label in expected if label not in state["drawn"]]
+	if state["boot"] != expected:
+		fail(f"Sidebar ({name})", f"boot payload {state['boot']} != shipped {expected}")
+	elif missing:
+		fail(f"Sidebar ({name})", f"not drawn: {missing}; drawn={state['drawn']}")
+	else:
+		note(f"Sidebar ({name})", json.dumps(state["boot"], ensure_ascii=False))
+
+
 def run_pass(browser, label: str, checks) -> None:
 	context = browser.new_context(viewport={"width": 1440, "height": 900}, base_url=BASE)
 	page = context.new_page()
@@ -204,6 +240,8 @@ def english_checks(page: Page) -> None:
 		fail("Workspace number cards", f"expected 5, rendered {counts['number_cards']}")
 	if counts["charts"] < 5:
 		fail("Workspace charts (DEFECT-06)", f"expected 5 chart blocks, rendered {counts['charts']}")
+	shipped = [row["label"] for row in json.loads(SIDEBAR_FILE.read_text(encoding="utf-8"))["items"]]
+	check_sidebar(page, "en", shipped)
 
 	check_map(page, "/desk/camera/view/map", "03-camera-map")
 	check_map(page, "/desk/motion-event/view/map", "04-motion-event-map")
@@ -254,6 +292,22 @@ def arabic_checks(page: Page) -> None:
 		fail("Arabic RTL", f"frappe.utils.is_rtl() is false: {direction}")
 	else:
 		note("Arabic RTL", json.dumps(direction))
+	# A smoke user with every permission gets the whole sidebar, so the order is the file's order
+	# with each label translated; these two prove the translation reached the drawn sidebar.
+	try:
+		page.wait_for_selector(".body-sidebar .sidebar-items .sidebar-item-label", timeout=30000)
+		drawn = page.evaluate(
+			"() => [...document.querySelectorAll('.body-sidebar .sidebar-items .sidebar-item-label')]"
+			".map(e => e.textContent.trim())"
+		)
+		wanted = ["خريطة أرشيف الكاميرات", "الإعدادات"]  # Camera Archive Map, Setup
+		absent = [label for label in wanted if label not in drawn]
+		if absent:
+			fail("Sidebar (ar)", f"{absent} not drawn; drawn={drawn}")
+		else:
+			note("Sidebar (ar)", json.dumps(drawn, ensure_ascii=False))
+	except Exception as exc:
+		fail("Sidebar (ar)", f"{type(exc).__name__}: {exc}")
 	check_map(page, "/desk/camera-archive-map", "11-camera-archive-map-ar")
 	try:
 		goto(page, "/desk/query-report/Camera Coverage")
