@@ -125,6 +125,19 @@ class TestTileEndpoints(IntegrationTestCase):
 			tiles._log_throttled("test-provider", 60, "warning", "simulated provider failure")
 		self.assertEqual(logger.warning.call_count, 2)
 
+	def test_first_failure_logs_even_right_after_boot(self):
+		previous = dict(tiles._LAST_FAILURE_LOG)
+		self.addCleanup(lambda: (tiles._LAST_FAILURE_LOG.clear(), tiles._LAST_FAILURE_LOG.update(previous)))
+		tiles._LAST_FAILURE_LOG.clear()
+		logger = Mock()
+		# time.monotonic() counts from boot; 12 s of uptime is less than the 300 s interval.
+		with (
+			patch.object(tiles.time, "monotonic", return_value=12.0),
+			patch.object(tiles.frappe, "logger", return_value=logger),
+		):
+			tiles._log_throttled("boot-test", 300, "error", "first failure")
+		logger.error.assert_called_once_with("first failure")
+
 	def test_upstream_failure_is_bounded_json_with_retry_after(self):
 		cam_settings = SimpleNamespace(
 			enable_online_tile_fetch=True,

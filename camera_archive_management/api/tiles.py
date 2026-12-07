@@ -102,7 +102,10 @@ def _siraj_module():
 def _log_throttled(key: str, interval: float, level: str, message: str, *args) -> None:
 	now = time.monotonic()
 	with _LOG_LOCK:
-		if now - _LAST_FAILURE_LOG.get(key, 0) < interval:
+		# The first failure for a key always logs. A default of 0 would compare against the
+		# monotonic clock's origin (system boot) and drop it on a host up for less than `interval`.
+		last = _LAST_FAILURE_LOG.get(key)
+		if last is not None and now - last < interval:
 			return
 		_LAST_FAILURE_LOG[key] = now
 	getattr(frappe.logger("camera_archive_management.tiles"), level)(message, *args)
