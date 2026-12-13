@@ -4,7 +4,6 @@
  "label": "Camera Archive Management",
  "title": "Camera Archive Management",
  "module": "Camera Archive Management",
- "app": "camera_archive_management",
  "type": "Workspace",
  "icon": "camera",
  "indicator_color": "blue",
