@@ -8,7 +8,7 @@
   {
    "added": 0,
    "hidden": 0,
-   "icon": "geo-pin-soft",
+   "icon": "system-monitor-soft",
    "link_to": "Camera Archive Management",
    "link_type": "Sidebar",
    "title": "Camera Archive"
@@ -16,7 +16,7 @@
   {
    "added": 0,
    "hidden": 0,
-   "icon": "map-soft",
+   "icon": "geo-pin-soft",
    "link_to": "Geographic Camera Management",
    "link_type": "Sidebar",
    "title": "Geographic Camera"
