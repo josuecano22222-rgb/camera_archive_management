@@ -1,0 +1,25 @@
+{
+ "add_total_row": 0,
+ "add_translate_data": 0,
+ "columns": [],
+ "disabled": 0,
+ "docstatus": 0,
+ "doctype": "Report",
+ "filters": [],
+ "is_standard": "Yes",
+ "json": "{\"filters\":[],\"fields\":[[\"name\",\"Motion Event\"],[\"detected_at\",\"Motion Event\"],[\"motion_type\",\"Motion Event\"],[\"camera\",\"Motion Event\"],[\"camera_name_snapshot\",\"Motion Event\"],[\"camera_area_snapshot\",\"Motion Event\"],[\"vehicle\",\"Motion Event\"],[\"importance\",\"Motion Event\"],[\"address_snapshot\",\"Motion Event\"],[\"location_ambiguous_snapshot\",\"Motion Event\"]],\"order_by\":\"`tabMotion Event`.`detected_at` desc\",\"add_totals_row\":0,\"page_length\":20,\"column_widths\":{\"name\":150,\"detected_at\":160,\"motion_type\":90,\"camera\":140,\"camera_name_snapshot\":180,\"camera_area_snapshot\":140,\"vehicle\":140,\"importance\":90,\"address_snapshot\":240,\"location_ambiguous_snapshot\":100},\"group_by\":null}",
+ "letter_head": null,
+ "module": "Camera Archive Management",
+ "name": "Motion Events Register",
+ "prepared_report": 0,
+ "ref_doctype": "Motion Event",
+ "report_name": "Motion Events Register",
+ "report_type": "Report Builder",
+ "roles": [
+  {"role": "CAM Viewer"},
+  {"role": "CAM Analyst"},
+  {"role": "CAM Archive Manager"},
+  {"role": "CAM Geo Administrator"},
+  {"role": "System Manager"}
+ ]
+}

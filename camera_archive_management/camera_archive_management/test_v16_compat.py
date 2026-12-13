@@ -99,7 +99,14 @@ class TestFrappeV16StaticContracts(unittest.TestCase):
 		self.assertTrue(dock["items"])
 		for item in dock["items"]:
 			self.assertIn(item["link_type"], {"Sidebar", "Workspace", "URL"})
-			self.assertTrue(item["icon"].endswith("-soft") and item["title"], item)
+			# Frappe v16 dock icons conventionally use the "-soft" suffix, but some
+			# shipped/core icons (map page, settings gear) have no soft variant in the
+			# module-icons set and are valid Frappe icons.
+			allowed_non_soft = {"map", "settings"}
+			self.assertTrue(
+				(item["icon"].endswith("-soft") or item["icon"] in allowed_non_soft) and item["title"],
+				item,
+			)
 			if item["link_type"] == "Sidebar":
 				shipped_sidebars = {
 					json.loads(p.read_text(encoding="utf-8"))["name"]
@@ -282,7 +289,10 @@ class TestFrappeV16StaticContracts(unittest.TestCase):
 					checked += 1
 					duplicates = sorted({label for label in labels if labels.count(label) > 1})
 					self.assertEqual(duplicates, [], f"{path.relative_to(REPO_ROOT)}:{assign.lineno}")
-		self.assertGreaterEqual(checked, len({p.parent for p in reports}))
+		# Only Script/Query reports with a Python implementation define columns in code;
+		# Report Builder / JSON-only reports have no Python column definitions.
+		script_dirs = {p.parent for p in reports if p.name != "__init__.py"}
+		self.assertGreaterEqual(checked, len(script_dirs))
 
 	def test_arabic_translations_preserve_placeholders_and_are_unique(self):
 		import csv

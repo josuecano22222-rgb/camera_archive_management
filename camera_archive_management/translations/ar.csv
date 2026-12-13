@@ -1409,3 +1409,56 @@ Geo Data & Settings,البيانات الجغرافية والإعدادات
 Reference Data,البيانات المرجعية
 Map,الخريطة
 Boundaries & Areas,الحدود والمناطق
+Camera & Fleet,الكاميرات والأسطول
+Movement & Vehicles,الحركة والمركبات
+Geographic & Area,الجغرافيا والمناطق
+Camera Fleet Summary,ملخص أسطول الكاميرات
+Camera Activity Report,تقرير نشاط الكاميرات
+Camera Master List,القائمة الرئيسية للكاميرات
+Vehicle Activity Report,تقرير نشاط المركبات
+Unidentified Movement Report,تقرير التحركات غير المعرّفة
+Motion Events Register,سجل أحداث الحركة
+Motion Event Log,سجل أحداث الحركة التفصيلي
+Area Security Overview,نظرة عامة على أمن المناطق
+Cameras & Fleet,الكاميرات والأسطول
+Ambiguous Location,موقع غامض
+Areas,المناطق
+Cameras Affected,الكاميرات المتأثرة
+Cameras Seen,الكاميرات المرصودة
+Cameras With Activity,الكاميرات ذات النشاط
+Coordinate Coverage %,نسبة تغطية الإحداثيات %
+Demo,تجريبي
+Demo Records,سجلات تجريبية
+End Date must not be earlier than Start Date.,يجب ألا يسبق تاريخ الانتهاء تاريخ البدء.
+Entries,عمليات الدخول
+Exits,عمليات الخروج
+Groups,المجموعات
+Has Coordinates,له إحداثيات
+Identified,مُعرَّف
+Last Address,آخر عنوان
+Last Camera,آخر كاميرا
+Last Event,آخر حدث
+Last Seen,آخر رصد
+Missing Admin Area,منطقة إدارية مفقودة
+Missing Coordinates,إحداثيات مفقودة
+Resolved,تم التحديد
+To Date must not be earlier than From Date.,يجب ألا يسبق تاريخ النهاية تاريخ البداية.
+Total Events,إجمالي الأحداث
+Unidentified,غير مُعرَّف
+Unidentified Events,أحداث غير مُعرَّفة
+Unidentified Movements,تحركات غير مُعرَّفة
+Unique Vehicles,مركبات فريدة
+Unknown,غير معروف
+Unspecified,غير محدد
+Vehicles With Activity,مركبات ذات نشاط
+With Admin Area,له منطقة إدارية
+With Coordinates,له إحداثيات
+Lookup Source / Provenance,مصدر البحث / الأصل
+Only Ambiguous,الغامضة فقط
+Only Missing Coordinates,المفقودة الإحداثيات فقط
+Only Missing Admin Area,المفقودة المنطقة الإدارية فقط
+Movement Type,نوع الحركة
+Group By,تجميع حسب
+Start Date,تاريخ البدء
+End Date,تاريخ الانتهاء
+Camera & Coverage,الكاميرات والتغطية

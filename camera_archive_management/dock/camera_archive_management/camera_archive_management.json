@@ -35,7 +35,7 @@
   },
   {
    "hidden": 0,
-   "icon": "sliders-soft",
+   "icon": "settings",
    "link_to": "Camera Archive Settings",
    "link_type": "Sidebar",
    "title": "Settings"

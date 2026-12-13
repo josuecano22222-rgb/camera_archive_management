@@ -10,20 +10,10 @@
  "disabled": 0,
  "prepared_report": 0,
  "roles": [
-  {
-   "role": "CAM Viewer"
-  },
-  {
-   "role": "CAM Analyst"
-  },
-  {
-   "role": "CAM Archive Manager"
-  },
-  {
-   "role": "CAM Geo Administrator"
-  },
-  {
-   "role": "System Manager"
-  }
+  {"role": "CAM Viewer"},
+  {"role": "CAM Analyst"},
+  {"role": "CAM Archive Manager"},
+  {"role": "CAM Geo Administrator"},
+  {"role": "System Manager"}
  ]
 }

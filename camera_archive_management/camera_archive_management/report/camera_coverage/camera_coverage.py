@@ -1,116 +1,130 @@
 from __future__ import annotations
 
-import json
-
 import frappe
 from frappe import _
 
 
+GROUP_BY_MAP = {
+	"Camera Area": "area",
+	"Camera Type": "camera_type",
+	"Status": "status",
+	"Lookup Source": "lookup_source",
+}
+
+
 def execute(filters=None):
 	filters = frappe._dict(filters or {})
+	group_label = filters.get("group_by") or "Camera Area"
+	group_field = GROUP_BY_MAP.get(group_label, "area")
+
 	conditions = {}
 	if filters.get("camera_area"):
 		conditions["area"] = filters.camera_area
+	if filters.get("camera_type"):
+		conditions["camera_type"] = filters.camera_type
 	if filters.get("status"):
 		conditions["status"] = filters.status
-	rows = frappe.get_list(
+	if filters.get("lookup_source"):
+		conditions["lookup_source"] = filters.lookup_source
+
+	cameras = frappe.get_list(
 		"Camera",
 		filters=conditions,
 		fields=[
 			"name",
 			"camera_name",
-			"status",
 			"camera_type",
+			"status",
 			"area",
-			"address",
+			"lookup_source",
 			"latitude",
 			"longitude",
-			"geo_admin_area",
-			"geo_boundary",
-			"lookup_source",
-			"lookup_confidence",
 			"lookup_ambiguous",
-			"lookup_resolved_at",
-			"camera_photos_json",
-			"is_demo_record",
 		],
 		order_by="camera_name asc, name asc",
-		limit=5000,
+		limit=10000,
 	)
-	photo_counts = {}
-	for row in rows:
-		try:
-			gallery = json.loads(row.camera_photos_json or "[]")
-		except (TypeError, json.JSONDecodeError):
-			gallery = []
-		photo_counts[row.name] = len(gallery) if isinstance(gallery, list) else 0
-	columns = [
-		{"fieldname": "name", "label": _("Camera"), "fieldtype": "Link", "options": "Camera", "width": 150},
-		{"fieldname": "camera_name", "label": _("Camera Name"), "fieldtype": "Data", "width": 200},
-		{"fieldname": "status", "label": _("Status"), "fieldtype": "Data", "width": 100},
-		{
-			"fieldname": "camera_type",
-			"label": _("Type"),
-			"fieldtype": "Link",
-			"options": "Camera Type",
-			"width": 130,
-		},
-		{
-			"fieldname": "area",
-			"label": _("Area"),
-			"fieldtype": "Link",
-			"options": "Camera Area",
-			"width": 130,
-		},
-		{"fieldname": "latitude", "label": _("Latitude (exact)"), "fieldtype": "Data", "width": 150},
-		{"fieldname": "longitude", "label": _("Longitude (exact)"), "fieldtype": "Data", "width": 150},
-		{"fieldname": "address", "label": _("Address"), "fieldtype": "Data", "width": 220},
-		{
-			"fieldname": "geo_admin_area",
-			"label": _("Administrative Area"),
-			"fieldtype": "Link",
-			"options": "Geo Admin Area",
-			"width": 170,
-		},
-		{
-			"fieldname": "geo_boundary",
-			"label": _("Boundary"),
-			"fieldtype": "Link",
-			"options": "Geo Boundary",
-			"width": 150,
-		},
-		{"fieldname": "photo_count", "label": _("Photos"), "fieldtype": "Int", "width": 70},
-		{"fieldname": "is_demo_record", "label": _("Synthetic Demo"), "fieldtype": "Check", "width": 100},
-		{"fieldname": "lookup_source", "label": _("Location Source"), "fieldtype": "Data", "width": 130},
-		{
-			"fieldname": "lookup_confidence",
-			"label": _("Confidence (0-1)"),
-			"fieldtype": "Float",
-			"width": 110,
-		},
-		{"fieldname": "lookup_ambiguous", "label": _("Ambiguous"), "fieldtype": "Check", "width": 90},
-		{"fieldname": "lookup_resolved_at", "label": _("Resolved At"), "fieldtype": "Datetime", "width": 150},
-	]
-	data = []
-	for row in rows:
-		data.append(
+
+	if filters.get("only_missing_coordinates"):
+		cameras = [c for c in cameras if c.get("latitude") is None or c.get("longitude") is None]
+
+	buckets = {}
+	for cam in cameras:
+		key = cam.get(group_field) or _("Unspecified")
+		row = buckets.setdefault(
+			key,
 			{
-				"name": row.name,
-				"camera_name": row.camera_name,
-				"status": row.status,
-				"camera_type": row.camera_type,
-				"area": row.area,
-				"latitude": row.latitude,
-				"longitude": row.longitude,
-				"address": row.address,
-				"geo_admin_area": row.geo_admin_area,
-				"geo_boundary": row.geo_boundary,
-				"photo_count": photo_counts.get(row.name, 0),
-				"is_demo_record": row.is_demo_record,
-				"lookup_source": row.lookup_source,
-				"lookup_confidence": row.lookup_confidence,
-				"lookup_ambiguous": row.lookup_ambiguous,
-				"lookup_resolved_at": row.lookup_resolved_at,
-			}
+				"group_value": key,
+				"total_cameras": 0,
+				"active": 0,
+				"inactive": 0,
+				"maintenance": 0,
+				"with_coordinates": 0,
+				"missing_coordinates": 0,
+				"ambiguous_location": 0,
+			},
 		)
-	return columns, data
+		row["total_cameras"] += 1
+		status = cam.get("status")
+		if status == "Active":
+			row["active"] += 1
+		elif status == "Inactive":
+			row["inactive"] += 1
+		elif status == "Maintenance":
+			row["maintenance"] += 1
+
+		if cam.get("latitude") is None or cam.get("longitude") is None:
+			row["missing_coordinates"] += 1
+		else:
+			row["with_coordinates"] += 1
+
+		if cam.get("lookup_ambiguous"):
+			row["ambiguous_location"] += 1
+
+	data = list(buckets.values())
+	data.sort(key=lambda r: (-r["total_cameras"], str(r["group_value"])))
+
+	# Percent coverage (coordinates completeness)
+	for row in data:
+		total = row["total_cameras"] or 1
+		row["coordinate_coverage_pct"] = round((row["with_coordinates"] / total) * 100, 1)
+
+	columns = [
+		{"fieldname": "group_value", "label": _(group_label), "fieldtype": "Data", "width": 220},
+		{"fieldname": "total_cameras", "label": _("Total Cameras"), "fieldtype": "Int", "width": 120},
+		{"fieldname": "active", "label": _("Active"), "fieldtype": "Int", "width": 90},
+		{"fieldname": "inactive", "label": _("Inactive"), "fieldtype": "Int", "width": 90},
+		{"fieldname": "maintenance", "label": _("Maintenance"), "fieldtype": "Int", "width": 100},
+		{"fieldname": "with_coordinates", "label": _("With Coordinates"), "fieldtype": "Int", "width": 130},
+		{"fieldname": "missing_coordinates", "label": _("Missing Coordinates"), "fieldtype": "Int", "width": 150},
+		{"fieldname": "ambiguous_location", "label": _("Ambiguous"), "fieldtype": "Int", "width": 100},
+		{"fieldname": "coordinate_coverage_pct", "label": _("Coordinate Coverage %"), "fieldtype": "Percent", "width": 160},
+	]
+
+	total_cameras = sum(r["total_cameras"] for r in data)
+	active = sum(r["active"] for r in data)
+	with_coords = sum(r["with_coordinates"] for r in data)
+	missing = sum(r["missing_coordinates"] for r in data)
+	report_summary = [
+		{"label": _("Groups"), "value": len(data), "indicator": "blue"},
+		{"label": _("Total Cameras"), "value": total_cameras, "indicator": "green"},
+		{"label": _("Active"), "value": active, "indicator": "green"},
+		{"label": _("With Coordinates"), "value": with_coords, "indicator": "blue"},
+		{"label": _("Missing Coordinates"), "value": missing, "indicator": "red" if missing else "green"},
+	]
+
+	chart = {
+		"data": {
+			"labels": [r["group_value"] for r in data[:15]],
+			"datasets": [
+				{"name": _("Active"), "values": [r["active"] for r in data[:15]]},
+				{"name": _("Inactive"), "values": [r["inactive"] for r in data[:15]]},
+				{"name": _("Maintenance"), "values": [r["maintenance"] for r in data[:15]]},
+			],
+		},
+		"type": "bar",
+		"colors": ["#16a34a", "#64748b", "#f59e0b"],
+		"barOptions": {"stacked": 1},
+	}
+
+	return columns, data, None, chart, report_summary

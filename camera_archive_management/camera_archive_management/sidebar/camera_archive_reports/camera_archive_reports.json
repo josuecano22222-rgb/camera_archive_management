@@ -1,113 +1,182 @@
 {
- "allowed_item_types": [
-  {
-   "item_type": "Workspace"
-  },
-  {
-   "item_type": "Page"
-  },
-  {
-   "item_type": "DocType"
-  },
-  {
-   "item_type": "Report"
-  },
-  {
-   "item_type": "Dashboard"
-  },
-  {
-   "item_type": "URL"
-  },
-  {
-   "item_type": "Section"
-  },
-  {
-   "item_type": "Spacer"
-  }
- ],
  "app": "camera_archive_management",
- "creation": "2026-12-04 12:00:00.000000",
+ "creation": "2026-04-12 17:21:25.960405",
  "docstatus": 0,
  "doctype": "Sidebar",
- "editor_roles": [
-  {
-   "role": "CAM Archive Manager"
-  },
-  {
-   "role": "System Manager"
-  }
- ],
- "header_icon": "chart-column",
+ "header_icon": "gantt-chart-soft",
  "idx": 0,
  "items": [
   {
-   "added": 0,
    "child": 0,
    "collapsible": 1,
-   "hidden": 0,
-   "icon": "chart-column",
    "indent": 1,
-   "is_default_module": 0,
    "keep_closed": 0,
-   "label": "Reports",
-   "open_in_new_tab": 0,
+   "label": "Camera & Fleet",
+   "link_type": "DocType",
    "show_arrow": 0,
-   "type": "Section Break"
+   "type": "Section Break",
+   "icon": "camera"
   },
   {
-   "added": 0,
    "child": 1,
-   "collapsible": 0,
-   "hidden": 0,
-   "icon": "",
+   "collapsible": 1,
+   "icon": "camera",
    "indent": 0,
-   "is_default_module": 0,
    "keep_closed": 0,
    "label": "Camera Coverage",
    "link_to": "Camera Coverage",
    "link_type": "Report",
-   "open_in_new_tab": 0,
    "show_arrow": 0,
    "type": "Link"
   },
   {
-   "added": 0,
    "child": 1,
-   "collapsible": 0,
-   "hidden": 0,
-   "icon": "",
+   "collapsible": 1,
+   "icon": "table",
    "indent": 0,
-   "is_default_module": 0,
+   "keep_closed": 0,
+   "label": "Camera Fleet Summary",
+   "link_to": "Camera Fleet Summary",
+   "link_type": "Report",
+   "show_arrow": 0,
+   "type": "Link"
+  },
+  {
+   "child": 1,
+   "collapsible": 1,
+   "icon": "activity",
+   "indent": 0,
+   "keep_closed": 0,
+   "label": "Camera Activity Report",
+   "link_to": "Camera Activity Report",
+   "link_type": "Report",
+   "show_arrow": 0,
+   "type": "Link"
+  },
+  {
+   "child": 1,
+   "collapsible": 1,
+   "icon": "list",
+   "indent": 0,
+   "keep_closed": 0,
+   "label": "Camera Master List",
+   "link_to": "Camera Master List",
+   "link_type": "Report",
+   "show_arrow": 0,
+   "type": "Link"
+  },
+  {
+   "child": 0,
+   "collapsible": 1,
+   "indent": 1,
+   "keep_closed": 0,
+   "label": "Movement & Vehicles",
+   "link_type": "DocType",
+   "show_arrow": 0,
+   "type": "Section Break",
+   "icon": "car"
+  },
+  {
+   "child": 1,
+   "collapsible": 1,
+   "icon": "car",
+   "indent": 0,
    "keep_closed": 0,
    "label": "Vehicle Movement Timeline",
    "link_to": "Vehicle Movement Timeline",
    "link_type": "Report",
-   "open_in_new_tab": 0,
    "show_arrow": 0,
    "type": "Link"
   },
   {
-   "added": 0,
    "child": 1,
-   "collapsible": 0,
-   "hidden": 0,
-   "icon": "",
+   "collapsible": 1,
+   "icon": "truck",
    "indent": 0,
-   "is_default_module": 0,
+   "keep_closed": 0,
+   "label": "Vehicle Activity Report",
+   "link_to": "Vehicle Activity Report",
+   "link_type": "Report",
+   "show_arrow": 0,
+   "type": "Link"
+  },
+  {
+   "child": 1,
+   "collapsible": 1,
+   "icon": "alert-circle",
+   "indent": 0,
+   "keep_closed": 0,
+   "label": "Unidentified Movement Report",
+   "link_to": "Unidentified Movement Report",
+   "link_type": "Report",
+   "show_arrow": 0,
+   "type": "Link"
+  },
+  {
+   "child": 1,
+   "collapsible": 1,
+   "icon": "file-text",
+   "indent": 0,
+   "keep_closed": 0,
+   "label": "Motion Events Register",
+   "link_to": "Motion Events Register",
+   "link_type": "Report",
+   "show_arrow": 0,
+   "type": "Link"
+  },
+  {
+   "child": 1,
+   "collapsible": 1,
+   "icon": "database",
+   "indent": 0,
+   "keep_closed": 0,
+   "label": "Motion Event Log",
+   "link_to": "Motion Event Log",
+   "link_type": "Report",
+   "show_arrow": 0,
+   "type": "Link"
+  },
+  {
+   "child": 0,
+   "collapsible": 1,
+   "indent": 1,
+   "keep_closed": 0,
+   "label": "Geographic & Area",
+   "link_type": "DocType",
+   "show_arrow": 0,
+   "type": "Section Break",
+   "icon": "map-pin"
+  },
+  {
+   "child": 1,
+   "collapsible": 1,
+   "icon": "map-pin",
+   "indent": 0,
+   "keep_closed": 0,
+   "label": "Area Security Overview",
+   "link_to": "Area Security Overview",
+   "link_type": "Report",
+   "show_arrow": 0,
+   "type": "Link"
+  },
+  {
+   "child": 1,
+   "collapsible": 1,
+   "icon": "map",
+   "indent": 0,
    "keep_closed": 0,
    "label": "Geo Location Quality",
    "link_to": "Geo Location Quality",
    "link_type": "Report",
-   "open_in_new_tab": 0,
    "show_arrow": 0,
    "type": "Link"
   }
  ],
- "modified": "2026-12-13 00:00:00.000000",
+ "modified": "2026-04-13 00:00:00.000000",
  "modified_by": "Administrator",
  "module": "Camera Archive Management",
  "name": "Camera Archive Reports",
  "owner": "Administrator",
  "standard": 1,
- "title": "Reports"
+ "title": "Camera Archive Reports"
 }
