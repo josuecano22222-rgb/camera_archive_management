@@ -914,15 +914,11 @@ Camera Nearby Camera,كاميرا قريبة من الكاميرا
 Geo Boundary Geometry,هندسة الحدود الجغرافية
 Motion Event Nearby Camera,كاميرا قريبة من حدث الحركة
 Camera Archive Management Setup,تهيئة إدارة أرشيف الكاميرات
-Camera Archive Management · Operational Control Room,إدارة أرشيف الكاميرات · مركز العمليات
 Camera Registry & Events,سجل الكاميرات والأحداث
-Explore the complete workspace,استكشف مساحة العمل كاملة
-Live operational pulse,المؤشرات التشغيلية المباشرة
 Map & Geographic Data,الخريطة والبيانات الجغرافية
 Quick actions,إجراءات سريعة
 Recorded Movements,الحركات المسجلة
 Registered Vehicles,المركبات المسجلة
-Supporting & Spatial Records,السجلات المساندة والمكانية
 Total Cameras,إجمالي الكاميرات
 Trends & coverage,الاتجاهات والتغطية
 Vehicle Movements,حركات المركبات
@@ -964,11 +960,18 @@ WGS84 longitude in decimal degrees.,خط الطول وفق WGS84 بالدرجا�
 CAM-.####,CAM-.####
 CAM-VEH-.####,CAM-VEH-.####
 MOT-.#####,MOT-.#####
-"<span class=""h4""><b>Camera Archive Management · Operational Control Room</b></span>","<span class=""h4""><b>إدارة أرشيف الكاميرات · مركز العمليات</b></span>"
-"<span class=""h4""><b>Explore the complete workspace</b></span>","<span class=""h4""><b>استكشف مساحة العمل كاملة</b></span>"
-"<span class=""h4""><b>Live operational pulse</b></span>","<span class=""h4""><b>المؤشرات التشغيلية المباشرة</b></span>"
 "<span class=""h4""><b>Quick actions</b></span>","<span class=""h4""><b>إجراءات سريعة</b></span>"
 "<span class=""h4""><b>Trends &amp; coverage</b></span>","<span class=""h4""><b>الاتجاهات والتغطية</b></span>"
+Operational pulse,النبض التشغيلي
+Live activity,النشاط المباشر
+Explore the workspace,استكشف مساحة العمل
+Cameras by area,الكاميرات حسب المنطقة
+Cameras Needing Attention,كاميرات تحتاج إلى انتباه
+Inactive & Maintenance Cameras,كاميرات غير نشطة وقيد الصيانة
+"<span class=""h4""><b>Camera Archive Management</b></span>","<span class=""h4""><b>إدارة أرشيف الكاميرات</b></span>"
+"<span class=""h4""><b>Operational pulse</b></span>","<span class=""h4""><b>النبض التشغيلي</b></span>"
+"<span class=""h4""><b>Live activity</b></span>","<span class=""h4""><b>النشاط المباشر</b></span>"
+"<span class=""h4""><b>Explore the workspace</b></span>","<span class=""h4""><b>استكشف مساحة العمل</b></span>"
 Daily movements,الحركات اليومية
 Movement direction,اتجاه الحركة
 Vehicles by type,المركبات حسب النوع
@@ -1079,7 +1082,7 @@ View coverage,اعرض التغطية
 Start with a small, authorized test dataset. Confirm the importer reports successful features, that the geometry renders in the map and bounds contain the expected region, and that parent/area links are coherent. Keep the bundled coarse world-country shapes clearly distinguished from authoritative operational boundaries.","يرتبط الحد بمجموعة بياناته، وقد يرتبط بحد أصل ومنطقة إدارية. استخدم رمز حد ثابتاً ومعرّف المصدر والتسمية والمستوى وتصنيف المصدر، وأدخل حدود الغرب والجنوب والشرق والشمال كاملة وصفوف هندسة WGS84 صالحة. لا تختزل متطلبات الترخيص أو مصدر البيانات عند إدخال الهندسة.
 
 ابدأ بمجموعة اختبار صغيرة ومصرح بها. تحقق من تسجيل المستورد للمعالم الناجحة، وظهور الهندسة على الخريطة، واحتواء الحدود للمنطقة المتوقعة، واتساق روابط الأصل والمنطقة. ميّز بوضوح الأشكال العامة لدول العالم المضمنة عن الحدود التشغيلية المعتمدة."
-"A practical home for camera inventory, geographic context, and vehicle observations. Follow the setup checklist from reference data to a verified movement; use the live counts and charts as signals, then inspect the underlying records. Map tiles and location services follow the site’s configured privacy and offline policy.",مساحة عملية لإدارة مخزون الكاميرات والسياق الجغرافي ورصد المركبات. اتبع قائمة الإعداد من البيانات المرجعية إلى حركة متحقق منها؛ واستخدم الأعداد والمخططات المباشرة كمؤشرات ثم افحص السجلات الأساسية. تخضع بلاطات الخريطة وخدمات الموقع لسياسة الخصوصية والعمل دون اتصال المهيأة للموقع.
+"Operational control room for camera inventory, motion intelligence, vehicle tracking, and local-first geographic context. Start with the setup checklist, monitor the live pulse, and drill into the records, reports, and map behind every signal.","غرفة تحكم تشغيلية لمخزون الكاميرات وبيانات الحركة وتتبع المركبات والسياق الجغرافي المحلي أولاً. ابدأ بقائمة الإعداد، وراقب النبض التشغيلي، ثم تعمّق في السجلات والتقارير والخريطة وراء كل مؤشر."
 Credential profile,ملف بيانات الاعتماد
 Credentials Active,بيانات الاعتماد نشطة
 Credential Notes,ملاحظات بيانات الاعتماد

@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- **"Cameras Needing Attention" number card** (Inactive or Maintenance) for at-a-glance fleet health on the workspace.
+- **Live count badges** on core DocType shortcuts (Camera, Motion Event, CAM Vehicle) via v16 `stats_filter`.
+
+### Changed
+
+- **Workspace redesigned for Frappe v16**: curated quick actions (8), a balanced six-card operational pulse, a clearer trends layout (daily movements full-width), live quick lists (recent motion events and cameras needing attention), and three focused domain cards that group child-table records with their parent domains.
+- Workspace Arabic translations updated; stale workspace references in user-facing docs cleaned up to match the current layout.
+
 ## [2.0.0] – 2026-12-04
 
 **Frappe v16 release.** This version runs on Frappe Framework v16 only. Frappe v15 sites stay on `v1.1.0` until they upgrade the framework; see [docs/upgrading.md §2](docs/upgrading.md#2-upgrade-a-frappe-v15-site-1x-to-200).

@@ -33,88 +33,10 @@
  "links": [
   {
    "type": "Card Break",
-   "label": "Map & Geographic Data",
-   "hidden": 0,
-   "onboard": 0,
-   "link_count": 0,
-   "is_query_report": 0
-  },
-  {
-   "type": "Link",
-   "label": "Camera Archive Map",
-   "link_to": "camera-archive-map",
-   "link_type": "Page",
-   "hidden": 0,
-   "onboard": 0,
-   "link_count": 0,
-   "is_query_report": false
-  },
-  {
-   "type": "Link",
-   "label": "Geo Dataset",
-   "link_to": "Geo Dataset",
-   "link_type": "DocType",
-   "hidden": 0,
-   "onboard": 0,
-   "link_count": 0,
-   "is_query_report": false
-  },
-  {
-   "type": "Link",
-   "label": "Geo Admin Area",
-   "link_to": "Geo Admin Area",
-   "link_type": "DocType",
-   "hidden": 0,
-   "onboard": 0,
-   "link_count": 0,
-   "is_query_report": false
-  },
-  {
-   "type": "Link",
-   "label": "Geo Boundary",
-   "link_to": "Geo Boundary",
-   "link_type": "DocType",
-   "hidden": 0,
-   "onboard": 0,
-   "link_count": 0,
-   "is_query_report": false
-  },
-  {
-   "type": "Link",
-   "label": "Geo Gazetteer Place",
-   "link_to": "Geo Gazetteer Place",
-   "link_type": "DocType",
-   "hidden": 0,
-   "onboard": 0,
-   "link_count": 0,
-   "is_query_report": false
-  },
-  {
-   "type": "Link",
-   "label": "CAM Geo Settings",
-   "link_to": "CAM Geo Settings",
-   "link_type": "DocType",
-   "hidden": 0,
-   "onboard": 0,
-   "link_count": 0,
-   "is_query_report": false
-  },
-  {
-   "type": "Link",
-   "label": "Geo Location Quality",
-   "link_to": "Geo Location Quality",
-   "link_type": "Report",
-   "hidden": 0,
-   "onboard": 0,
-   "link_count": 0,
-   "is_query_report": true
-  },
-  {
-   "type": "Card Break",
    "label": "Camera Registry & Events",
    "hidden": 0,
    "onboard": 0,
-   "link_count": 0,
+   "link_count": 7,
    "is_query_report": 0
   },
   {
@@ -125,27 +47,7 @@
    "hidden": 0,
    "onboard": 0,
    "link_count": 0,
-   "is_query_report": false
-  },
-  {
-   "type": "Link",
-   "label": "Camera Area",
-   "link_to": "Camera Area",
-   "link_type": "DocType",
-   "hidden": 0,
-   "onboard": 0,
-   "link_count": 0,
-   "is_query_report": false
-  },
-  {
-   "type": "Link",
-   "label": "Camera Type",
-   "link_to": "Camera Type",
-   "link_type": "DocType",
-   "hidden": 0,
-   "onboard": 0,
-   "link_count": 0,
-   "is_query_report": false
+   "is_query_report": 0
   },
   {
    "type": "Link",
@@ -155,21 +57,13 @@
    "hidden": 0,
    "onboard": 0,
    "link_count": 0,
-   "is_query_report": false
+   "is_query_report": 0
   },
   {
    "type": "Link",
-   "label": "Camera Coverage",
-   "link_to": "Camera Coverage",
-   "link_type": "Report",
-   "hidden": 0,
-   "onboard": 0,
-   "link_count": 0,
-   "is_query_report": true
-  },
-  {
-   "type": "Card Break",
-   "label": "Vehicle Movements",
+   "label": "Camera Area",
+   "link_to": "Camera Area",
+   "link_type": "DocType",
    "hidden": 0,
    "onboard": 0,
    "link_count": 0,
@@ -177,37 +71,9 @@
   },
   {
    "type": "Link",
-   "label": "CAM Vehicle",
-   "link_to": "CAM Vehicle",
+   "label": "Camera Type",
+   "link_to": "Camera Type",
    "link_type": "DocType",
-   "hidden": 0,
-   "onboard": 0,
-   "link_count": 0,
-   "is_query_report": false
-  },
-  {
-   "type": "Link",
-   "label": "Vehicle Type",
-   "link_to": "Vehicle Type",
-   "link_type": "DocType",
-   "hidden": 0,
-   "onboard": 0,
-   "link_count": 0,
-   "is_query_report": false
-  },
-  {
-   "type": "Link",
-   "label": "Vehicle Movement Timeline",
-   "link_to": "Vehicle Movement Timeline",
-   "link_type": "Report",
-   "hidden": 0,
-   "onboard": 0,
-   "link_count": 0,
-   "is_query_report": true
-  },
-  {
-   "type": "Card Break",
-   "label": "Supporting & Spatial Records",
    "hidden": 0,
    "onboard": 0,
    "link_count": 0,
@@ -221,17 +87,7 @@
    "hidden": 0,
    "onboard": 0,
    "link_count": 0,
-   "is_query_report": false
-  },
-  {
-   "type": "Link",
-   "label": "Geo Boundary Geometry",
-   "link_to": "Geo Boundary Geometry",
-   "link_type": "DocType",
-   "hidden": 0,
-   "onboard": 0,
-   "link_count": 0,
-   "is_query_report": false
+   "is_query_report": 0
   },
   {
    "type": "Link",
@@ -241,10 +97,146 @@
    "hidden": 0,
    "onboard": 0,
    "link_count": 0,
-   "is_query_report": false
+   "is_query_report": 0
+  },
+  {
+   "type": "Link",
+   "label": "Camera Coverage",
+   "link_to": "Camera Coverage",
+   "link_type": "Report",
+   "hidden": 0,
+   "onboard": 0,
+   "link_count": 0,
+   "is_query_report": 1
+  },
+  {
+   "type": "Card Break",
+   "label": "Vehicle Movements",
+   "hidden": 0,
+   "onboard": 0,
+   "link_count": 3,
+   "is_query_report": 0
+  },
+  {
+   "type": "Link",
+   "label": "CAM Vehicle",
+   "link_to": "CAM Vehicle",
+   "link_type": "DocType",
+   "hidden": 0,
+   "onboard": 0,
+   "link_count": 0,
+   "is_query_report": 0
+  },
+  {
+   "type": "Link",
+   "label": "Vehicle Type",
+   "link_to": "Vehicle Type",
+   "link_type": "DocType",
+   "hidden": 0,
+   "onboard": 0,
+   "link_count": 0,
+   "is_query_report": 0
+  },
+  {
+   "type": "Link",
+   "label": "Vehicle Movement Timeline",
+   "link_to": "Vehicle Movement Timeline",
+   "link_type": "Report",
+   "hidden": 0,
+   "onboard": 0,
+   "link_count": 0,
+   "is_query_report": 1
+  },
+  {
+   "type": "Card Break",
+   "label": "Map & Geographic Data",
+   "hidden": 0,
+   "onboard": 0,
+   "link_count": 8,
+   "is_query_report": 0
+  },
+  {
+   "type": "Link",
+   "label": "Camera Archive Map",
+   "link_to": "camera-archive-map",
+   "link_type": "Page",
+   "hidden": 0,
+   "onboard": 0,
+   "link_count": 0,
+   "is_query_report": 0
+  },
+  {
+   "type": "Link",
+   "label": "Geo Dataset",
+   "link_to": "Geo Dataset",
+   "link_type": "DocType",
+   "hidden": 0,
+   "onboard": 0,
+   "link_count": 0,
+   "is_query_report": 0
+  },
+  {
+   "type": "Link",
+   "label": "Geo Admin Area",
+   "link_to": "Geo Admin Area",
+   "link_type": "DocType",
+   "hidden": 0,
+   "onboard": 0,
+   "link_count": 0,
+   "is_query_report": 0
+  },
+  {
+   "type": "Link",
+   "label": "Geo Boundary",
+   "link_to": "Geo Boundary",
+   "link_type": "DocType",
+   "hidden": 0,
+   "onboard": 0,
+   "link_count": 0,
+   "is_query_report": 0
+  },
+  {
+   "type": "Link",
+   "label": "Geo Boundary Geometry",
+   "link_to": "Geo Boundary Geometry",
+   "link_type": "DocType",
+   "hidden": 0,
+   "onboard": 0,
+   "link_count": 0,
+   "is_query_report": 0
+  },
+  {
+   "type": "Link",
+   "label": "Geo Gazetteer Place",
+   "link_to": "Geo Gazetteer Place",
+   "link_type": "DocType",
+   "hidden": 0,
+   "onboard": 0,
+   "link_count": 0,
+   "is_query_report": 0
+  },
+  {
+   "type": "Link",
+   "label": "Geo Location Quality",
+   "link_to": "Geo Location Quality",
+   "link_type": "Report",
+   "hidden": 0,
+   "onboard": 0,
+   "link_count": 0,
+   "is_query_report": 1
+  },
+  {
+   "type": "Link",
+   "label": "CAM Geo Settings",
+   "link_to": "CAM Geo Settings",
+   "link_type": "DocType",
+   "hidden": 0,
+   "onboard": 0,
+   "link_count": 0,
+   "is_query_report": 0
   }
  ],
- "content": "[{\"id\":\"cam-hdr\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Camera Archive Management · Operational Control Room</b></span>\",\"col\":12}},{\"id\":\"cam-desc\",\"type\":\"paragraph\",\"data\":{\"text\":\"A practical home for camera inventory, geographic context, and vehicle observations. Follow the setup checklist from reference data to a verified movement; use the live counts and charts as signals, then inspect the underlying records. Map tiles and location services follow the site’s configured privacy and offline policy.\",\"col\":12}},{\"id\":\"cam-onboarding\",\"type\":\"onboarding\",\"data\":{\"onboarding_name\":\"Camera Archive Management Setup\",\"col\":12}},{\"id\":\"cam-quicknav-hdr\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Quick actions</b></span>\",\"col\":12}},{\"id\":\"cam-shortcut-0\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Camera Archive Map\",\"col\":3}},{\"id\":\"cam-shortcut-1\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Camera\",\"col\":3}},{\"id\":\"cam-shortcut-2\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Motion Event\",\"col\":3}},{\"id\":\"cam-shortcut-3\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"CAM Vehicle\",\"col\":3}},{\"id\":\"cam-shortcut-4\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Camera Coverage\",\"col\":3}},{\"id\":\"cam-shortcut-5\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Vehicle Movement Timeline\",\"col\":3}},{\"id\":\"cam-shortcut-6\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Geo Location Quality\",\"col\":3}},{\"id\":\"cam-shortcut-7\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Camera Area\",\"col\":3}},{\"id\":\"cam-shortcut-8\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Camera Type\",\"col\":3}},{\"id\":\"cam-shortcut-9\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Vehicle Type\",\"col\":3}},{\"id\":\"cam-shortcut-10\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"CAM Geo Settings\",\"col\":3}},{\"id\":\"cam-shortcut-11\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Geo Dataset\",\"col\":3}},{\"id\":\"cam-shortcut-12\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Geo Admin Area\",\"col\":3}},{\"id\":\"cam-shortcut-13\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Geo Boundary\",\"col\":3}},{\"id\":\"cam-shortcut-14\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Geo Gazetteer Place\",\"col\":3}},{\"id\":\"cam-stat-hdr\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Live operational pulse</b></span>\",\"col\":12}},{\"id\":\"cam-nc-0\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Total Cameras\",\"col\":3}},{\"id\":\"cam-nc-1\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Active Cameras\",\"col\":3}},{\"id\":\"cam-nc-2\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Camera Areas\",\"col\":3}},{\"id\":\"cam-nc-3\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Recorded Movements\",\"col\":3}},{\"id\":\"cam-nc-4\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Registered Vehicles\",\"col\":3}},{\"id\":\"cam-charts-hdr\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Trends &amp; coverage</b></span>\",\"col\":12}},{\"id\":\"cam-chart-0\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Camera status\",\"col\":6}},{\"id\":\"cam-chart-1\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Daily movements\",\"col\":6}},{\"id\":\"cam-chart-2\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Movement direction\",\"col\":6}},{\"id\":\"cam-chart-3\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Vehicles by type\",\"col\":6}},{\"id\":\"cam-chart-4\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Cameras by Area\",\"col\":6}},{\"id\":\"cam-explore-hdr\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Explore the complete workspace</b></span>\",\"col\":12}},{\"id\":\"cam-section-0\",\"type\":\"card\",\"data\":{\"card_name\":\"Map & Geographic Data\",\"col\":4}},{\"id\":\"cam-section-1\",\"type\":\"card\",\"data\":{\"card_name\":\"Camera Registry & Events\",\"col\":4}},{\"id\":\"cam-section-2\",\"type\":\"card\",\"data\":{\"card_name\":\"Vehicle Movements\",\"col\":4}},{\"id\":\"cam-section-3\",\"type\":\"card\",\"data\":{\"card_name\":\"Supporting & Spatial Records\",\"col\":6}}]",
+ "content": "[{\"id\":\"cam-header\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Camera Archive Management</b></span>\",\"col\":12}},{\"id\":\"cam-intro\",\"type\":\"paragraph\",\"data\":{\"text\":\"Operational control room for camera inventory, motion intelligence, vehicle tracking, and local-first geographic context. Start with the setup checklist, monitor the live pulse, and drill into the records, reports, and map behind every signal.\",\"col\":12}},{\"id\":\"cam-onboarding\",\"type\":\"onboarding\",\"data\":{\"onboarding_name\":\"Camera Archive Management Setup\",\"col\":12}},{\"id\":\"cam-spacer-1\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"cam-quick-header\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Quick actions</b></span>\",\"col\":12}},{\"id\":\"cam-sc-map\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Camera Archive Map\",\"col\":3}},{\"id\":\"cam-sc-camera\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Camera\",\"col\":3}},{\"id\":\"cam-sc-motion\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Motion Event\",\"col\":3}},{\"id\":\"cam-sc-vehicle\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"CAM Vehicle\",\"col\":3}},{\"id\":\"cam-sc-new-motion\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"New Motion Event\",\"col\":3}},{\"id\":\"cam-sc-coverage\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Camera Coverage\",\"col\":3}},{\"id\":\"cam-sc-timeline\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Vehicle Movement Timeline\",\"col\":3}},{\"id\":\"cam-sc-geo-quality\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Geo Location Quality\",\"col\":3}},{\"id\":\"cam-spacer-2\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"cam-pulse-header\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Operational pulse</b></span>\",\"col\":12}},{\"id\":\"cam-nc-total\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Total Cameras\",\"col\":4}},{\"id\":\"cam-nc-active\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Active Cameras\",\"col\":4}},{\"id\":\"cam-nc-attention\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Cameras Needing Attention\",\"col\":4}},{\"id\":\"cam-nc-movements\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Recorded Movements\",\"col\":4}},{\"id\":\"cam-nc-vehicles\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Registered Vehicles\",\"col\":4}},{\"id\":\"cam-nc-areas\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Camera Areas\",\"col\":4}},{\"id\":\"cam-spacer-3\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"cam-charts-header\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Trends &amp; coverage</b></span>\",\"col\":12}},{\"id\":\"cam-chart-daily\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Daily movements\",\"col\":8}},{\"id\":\"cam-chart-status\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Camera status\",\"col\":4}},{\"id\":\"cam-chart-direction\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Movement direction\",\"col\":4}},{\"id\":\"cam-chart-vehicle-types\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Vehicles by type\",\"col\":4}},{\"id\":\"cam-chart-area\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Cameras by area\",\"col\":4}},{\"id\":\"cam-spacer-4\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"cam-activity-header\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Live activity</b></span>\",\"col\":12}},{\"id\":\"cam-ql-events\",\"type\":\"quick_list\",\"data\":{\"quick_list_name\":\"Recent Motion Events\",\"col\":6}},{\"id\":\"cam-ql-attention\",\"type\":\"quick_list\",\"data\":{\"quick_list_name\":\"Inactive & Maintenance Cameras\",\"col\":6}},{\"id\":\"cam-spacer-5\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"cam-explore-header\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Explore the workspace</b></span>\",\"col\":12}},{\"id\":\"cam-card-registry\",\"type\":\"card\",\"data\":{\"card_name\":\"Camera Registry & Events\",\"col\":4}},{\"id\":\"cam-card-vehicles\",\"type\":\"card\",\"data\":{\"card_name\":\"Vehicle Movements\",\"col\":4}},{\"id\":\"cam-card-geo\",\"type\":\"card\",\"data\":{\"card_name\":\"Map & Geographic Data\",\"col\":4}}]",
  "charts": [
   {
    "chart_name": "Camera Archive - Camera Status",
@@ -264,7 +256,7 @@
   },
   {
    "chart_name": "Camera Archive - Cameras by Area",
-   "label": "Cameras by Area"
+   "label": "Cameras by area"
   }
  ],
  "shortcuts": [
@@ -280,98 +272,52 @@
    "link_to": "Camera",
    "type": "DocType",
    "color": "Green",
-   "doc_view": "List"
+   "doc_view": "List",
+   "stats_filter": "[]"
   },
   {
    "label": "Motion Event",
    "link_to": "Motion Event",
    "type": "DocType",
    "color": "Orange",
-   "doc_view": "List"
+   "doc_view": "List",
+   "stats_filter": "[]"
   },
   {
    "label": "CAM Vehicle",
    "link_to": "CAM Vehicle",
    "type": "DocType",
-   "color": "Purple",
-   "doc_view": "List"
+   "color": "Cyan",
+   "doc_view": "List",
+   "stats_filter": "[]"
+  },
+  {
+   "label": "New Motion Event",
+   "link_to": "Motion Event",
+   "type": "DocType",
+   "color": "Orange",
+   "doc_view": "New"
   },
   {
    "label": "Camera Coverage",
    "link_to": "Camera Coverage",
    "type": "Report",
-   "color": "Blue",
+   "color": "Grey",
    "doc_view": ""
   },
   {
    "label": "Vehicle Movement Timeline",
    "link_to": "Vehicle Movement Timeline",
    "type": "Report",
-   "color": "Green",
+   "color": "Grey",
    "doc_view": ""
   },
   {
    "label": "Geo Location Quality",
    "link_to": "Geo Location Quality",
    "type": "Report",
-   "color": "Purple",
+   "color": "Grey",
    "doc_view": ""
-  },
-  {
-   "label": "Camera Area",
-   "link_to": "Camera Area",
-   "type": "DocType",
-   "color": "Green",
-   "doc_view": "List"
-  },
-  {
-   "label": "Camera Type",
-   "link_to": "Camera Type",
-   "type": "DocType",
-   "color": "Green",
-   "doc_view": "List"
-  },
-  {
-   "label": "Vehicle Type",
-   "link_to": "Vehicle Type",
-   "type": "DocType",
-   "color": "Purple",
-   "doc_view": "List"
-  },
-  {
-   "label": "CAM Geo Settings",
-   "link_to": "CAM Geo Settings",
-   "type": "DocType",
-   "color": "Cyan",
-   "doc_view": "List"
-  },
-  {
-   "label": "Geo Dataset",
-   "link_to": "Geo Dataset",
-   "type": "DocType",
-   "color": "Blue",
-   "doc_view": "List"
-  },
-  {
-   "label": "Geo Admin Area",
-   "link_to": "Geo Admin Area",
-   "type": "DocType",
-   "color": "Green",
-   "doc_view": "List"
-  },
-  {
-   "label": "Geo Boundary",
-   "link_to": "Geo Boundary",
-   "type": "DocType",
-   "color": "Purple",
-   "doc_view": "List"
-  },
-  {
-   "label": "Geo Gazetteer Place",
-   "link_to": "Geo Gazetteer Place",
-   "type": "DocType",
-   "color": "Orange",
-   "doc_view": "List"
   }
  ],
  "cards": [],
@@ -386,8 +332,8 @@
    "label": "Active Cameras"
   },
   {
-   "number_card_name": "Camera Areas",
-   "label": "Camera Areas"
+   "number_card_name": "Cameras Needing Attention",
+   "label": "Cameras Needing Attention"
   },
   {
    "number_card_name": "Recorded Movements",
@@ -396,6 +342,22 @@
   {
    "number_card_name": "Registered Vehicles",
    "label": "Registered Vehicles"
+  },
+  {
+   "number_card_name": "Camera Areas",
+   "label": "Camera Areas"
+  }
+ ],
+ "quick_lists": [
+  {
+   "label": "Recent Motion Events",
+   "document_type": "Motion Event",
+   "quick_list_filter": "[]"
+  },
+  {
+   "label": "Inactive & Maintenance Cameras",
+   "document_type": "Camera",
+   "quick_list_filter": "[[\"Camera\",\"status\",\"in\",[\"Inactive\",\"Maintenance\"]]]"
   }
  ]
 }

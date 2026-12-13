@@ -73,7 +73,7 @@ Found and fixed while making this step pass (all in the CI harness, not in the a
    - `.pre-commit-config.yaml` uses `ruff-pre-commit v0.14.10` with `id: ruff` (valid alias for `ruff-check`). Future major versions of `ruff-pre-commit` may require renaming `id: ruff` to `id: ruff-check`.
 7. **Module `Sidebar` — SHIPPED (`653d4cf`, `fcf3401`):**
    - The computed v16 sidebar listed the first 15 DocTypes in creation order with no groups. The app now ships a grouped standard sidebar (`camera_archive_management/sidebar/camera_archive_management/camera_archive_management.json`; layout in `V16_DEPLOYMENT_GUIDE.md` §6). Written from the framework sources and the ERPNext/HRMS `version-16` files rather than **Export to App**, then verified: imported by migrate on 16.62.2 and 16.63.1, resolved per user and per language by the framework (`test_sidebar_sync.py`), and drawn in the browser on the v15 → v16 upgrade path in en and ar.
-   - The workspace's "Supporting & Spatial Records" card still links the three child tables; Frappe never lists child tables in a user's `can_read`, so the desk already hides those links (pre-existing, unchanged).
+   - Child-table DocTypes (`Camera Nearby Camera`, `Motion Event Nearby Camera`, `Geo Boundary Geometry`) remain linked in the workspace (required for discoverability) but are grouped under their parent domain cards; Frappe's permission check hides them from users who cannot read the child table.
 8. **Indirect Python dependencies (`requests`, `Werkzeug`):**
    - Both are required by and bundled in `frappe@v16.62.2` (`requests~=2.33.0`, `Werkzeug==3.1.9`). Not duplicated in `pyproject.toml` to keep version ownership with Bench/Frappe.
 9. **`Dock` record (desk rail) — SHIPPED (`7d1a77b`):**
