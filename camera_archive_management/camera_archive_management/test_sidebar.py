@@ -48,6 +48,7 @@ LEGACY_ITEM_COLUMNS = {
 
 EXPECTED_LAYOUT = [
 	("Link", "Home"),
+	("Section Break", "Operations"),
 	("Link", "Camera"),
 	("Link", "Motion Event"),
 	("Link", "CAM Vehicle"),
@@ -165,10 +166,13 @@ class SidebarContractTests(unittest.TestCase):
 	def test_every_label_has_an_arabic_translation(self):
 		with open(ROOT / "translations" / "ar.csv", encoding="utf-8") as handle:
 			arabic = {row[0]: row[1] for row in csv.reader(handle) if len(row) > 1}
-		missing = sorted(
-			row["label"] for row in _sidebar()["items"] if not arabic.get(row["label"], "").strip()
-		)
-		self.assertEqual(missing, [])
+		missing = []
+		for path in sorted((MODULE_DIR / "sidebar").glob("*/*.json")):
+			for row in _json(path)["items"]:
+				label = row.get("label", "")
+				if label and not arabic.get(label, "").strip():
+					missing.append(label)
+		self.assertEqual(sorted(set(missing)), [])
 
 	def test_dock_entry_opens_this_sidebar(self):
 		dock = _json(DOCK_PATH)
@@ -204,10 +208,13 @@ class SidebarContractTests(unittest.TestCase):
 				for row in links:
 					self.assertIn(row["link_type"], targets, row["label"])
 					self.assertIn(row["link_to"], targets[row["link_type"]], row["label"])
-				# home opens a workspace
+				# The module-named (home) sidebar opens the home workspace; domain sidebars navigate directly.
 				first = sidebar["items"][0]
-				self.assertEqual((first["label"], first["link_type"]), ("Home", "Workspace"))
-				self.assertIn(first["link_to"], targets["Workspace"])
+				if sidebar["name"] == MODULE:
+					self.assertEqual((first["label"], first["link_type"]), ("Home", "Workspace"))
+					self.assertIn(first["link_to"], targets["Workspace"])
+				else:
+					self.assertIn(first["type"], {"Link", "Section Break"})
 				# unique links, no child tables
 				keys = [(row["link_type"], row["link_to"]) for row in links]
 				self.assertEqual(len(keys), len(set(keys)), "duplicate sidebar links")

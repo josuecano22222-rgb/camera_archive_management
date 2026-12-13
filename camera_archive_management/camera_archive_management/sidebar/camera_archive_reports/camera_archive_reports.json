@@ -1,74 +1,106 @@
 {
+ "allowed_item_types": [
+  {
+   "item_type": "Workspace"
+  },
+  {
+   "item_type": "Page"
+  },
+  {
+   "item_type": "DocType"
+  },
+  {
+   "item_type": "Report"
+  },
+  {
+   "item_type": "Dashboard"
+  },
+  {
+   "item_type": "URL"
+  },
+  {
+   "item_type": "Section"
+  },
+  {
+   "item_type": "Spacer"
+  }
+ ],
  "app": "camera_archive_management",
  "creation": "2026-12-04 12:00:00.000000",
  "docstatus": 0,
  "doctype": "Sidebar",
+ "editor_roles": [
+  {
+   "role": "CAM Archive Manager"
+  },
+  {
+   "role": "System Manager"
+  }
+ ],
  "header_icon": "chart-column",
  "idx": 0,
  "items": [
   {
-   "type": "Link",
-   "label": "Home",
-   "link_type": "Workspace",
-   "link_to": "Camera Archive Reports",
-   "child": 0,
-   "indent": 0,
-   "collapsible": 1,
-   "keep_closed": 0,
-   "show_arrow": 0,
-   "is_default_module": 0,
-   "hidden": 0,
    "added": 0,
+   "child": 0,
+   "collapsible": 1,
+   "hidden": 0,
+   "icon": "chart-column",
+   "indent": 1,
+   "is_default_module": 0,
+   "keep_closed": 0,
+   "label": "Reports",
    "open_in_new_tab": 0,
-   "icon": "house"
+   "show_arrow": 0,
+   "type": "Section Break"
   },
   {
-   "type": "Link",
+   "added": 0,
+   "child": 1,
+   "collapsible": 0,
+   "hidden": 0,
+   "icon": "",
+   "indent": 0,
+   "is_default_module": 0,
+   "keep_closed": 0,
    "label": "Camera Coverage",
-   "link_type": "Report",
    "link_to": "Camera Coverage",
-   "child": 0,
-   "indent": 0,
-   "collapsible": 1,
-   "keep_closed": 0,
-   "show_arrow": 0,
-   "is_default_module": 0,
-   "hidden": 0,
-   "added": 0,
+   "link_type": "Report",
    "open_in_new_tab": 0,
-   "icon": "chart-column"
+   "show_arrow": 0,
+   "type": "Link"
   },
   {
-   "type": "Link",
+   "added": 0,
+   "child": 1,
+   "collapsible": 0,
+   "hidden": 0,
+   "icon": "",
+   "indent": 0,
+   "is_default_module": 0,
+   "keep_closed": 0,
    "label": "Vehicle Movement Timeline",
-   "link_type": "Report",
    "link_to": "Vehicle Movement Timeline",
-   "child": 0,
-   "indent": 0,
-   "collapsible": 1,
-   "keep_closed": 0,
-   "show_arrow": 0,
-   "is_default_module": 0,
-   "hidden": 0,
-   "added": 0,
+   "link_type": "Report",
    "open_in_new_tab": 0,
-   "icon": "chart-line"
+   "show_arrow": 0,
+   "type": "Link"
   },
   {
-   "type": "Link",
-   "label": "Geo Location Quality",
-   "link_type": "Report",
-   "link_to": "Geo Location Quality",
-   "child": 0,
-   "indent": 0,
-   "collapsible": 1,
-   "keep_closed": 0,
-   "show_arrow": 0,
-   "is_default_module": 0,
-   "hidden": 0,
    "added": 0,
+   "child": 1,
+   "collapsible": 0,
+   "hidden": 0,
+   "icon": "",
+   "indent": 0,
+   "is_default_module": 0,
+   "keep_closed": 0,
+   "label": "Geo Location Quality",
+   "link_to": "Geo Location Quality",
+   "link_type": "Report",
    "open_in_new_tab": 0,
-   "icon": "map-pinned"
+   "show_arrow": 0,
+   "type": "Link"
   }
  ],
  "modified": "2026-12-13 00:00:00.000000",
