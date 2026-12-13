@@ -14,6 +14,13 @@
   },
   {
    "hidden": 0,
+   "icon": "map",
+   "link_to": "Camera Archive Map",
+   "link_type": "Sidebar",
+   "title": "Camera Archive Map"
+  },
+  {
+   "hidden": 0,
    "icon": "geo-pin-soft",
    "link_to": "Geographic Camera Management",
    "link_type": "Sidebar",
