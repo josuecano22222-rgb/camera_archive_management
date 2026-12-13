@@ -14,7 +14,8 @@
  "hide_custom": 0,
  "parent_page": "",
  "sequence_id": 2.0,
- "creation": "2026-12-13 00:00:00.000000",
+ "module_onboarding": "",
+ "creation": "2026-12-04 12:00:00.000000",
  "modified": "2026-12-13 00:00:00.000000",
  "modified_by": "Administrator",
  "owner": "Administrator",
@@ -41,14 +42,6 @@
   }
  ],
  "links": [
-  {
-   "type": "Card Break",
-   "label": "Map & Geographic Data",
-   "hidden": 0,
-   "onboard": 0,
-   "link_count": 5,
-   "is_query_report": 0
-  },
   {
    "type": "Link",
    "label": "Camera Archive Map",
@@ -91,8 +84,8 @@
   },
   {
    "type": "Link",
-   "label": "Geo Gazetteer Place",
-   "link_to": "Geo Gazetteer Place",
+   "label": "Geo Boundary Geometry",
+   "link_to": "Geo Boundary Geometry",
    "link_type": "DocType",
    "hidden": 0,
    "onboard": 0,
@@ -100,27 +93,9 @@
    "is_query_report": 0
   },
   {
-   "type": "Card Break",
-   "label": "Administration",
-   "hidden": 0,
-   "onboard": 0,
-   "link_count": 3,
-   "is_query_report": 0
-  },
-  {
    "type": "Link",
-   "label": "Geo Location Quality",
-   "link_to": "Geo Location Quality",
-   "link_type": "Report",
-   "hidden": 0,
-   "onboard": 0,
-   "link_count": 0,
-   "is_query_report": 1
-  },
-  {
-   "type": "Link",
-   "label": "Geo Boundary Geometry",
-   "link_to": "Geo Boundary Geometry",
+   "label": "Geo Gazetteer Place",
+   "link_to": "Geo Gazetteer Place",
    "link_type": "DocType",
    "hidden": 0,
    "onboard": 0,
@@ -138,47 +113,9 @@
    "is_query_report": 0
   }
  ],
- "content": "[{\"id\":\"geo-sc-map\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Camera Archive Map\",\"col\":3}},{\"id\":\"geo-sc-dataset\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Geo Dataset\",\"col\":3}},{\"id\":\"geo-sc-boundary\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Geo Boundary\",\"col\":3}},{\"id\":\"geo-sc-quality\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Geo Location Quality\",\"col\":3}},{\"id\":\"geo-sc-cam-unit\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Camera Archive Management\",\"col\":4}},{\"id\":\"geo-card-map\",\"type\":\"card\",\"data\":{\"card_name\":\"Map & Geographic Data\",\"col\":4}},{\"id\":\"geo-card-admin\",\"type\":\"card\",\"data\":{\"card_name\":\"Administration\",\"col\":4}}]",
+ "content": "[{\"id\":\"geo-header\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\\\\\"h4\\\\\\\">Geographic Camera Management</span>\",\"col\":12}}]",
  "charts": [],
- "shortcuts": [
-  {
-   "label": "Camera Archive Map",
-   "link_to": "camera-archive-map",
-   "type": "Page",
-   "color": "Blue",
-   "doc_view": ""
-  },
-  {
-   "label": "Geo Dataset",
-   "link_to": "Geo Dataset",
-   "type": "DocType",
-   "color": "Blue",
-   "doc_view": "List",
-   "stats_filter": "[]"
-  },
-  {
-   "label": "Geo Boundary",
-   "link_to": "Geo Boundary",
-   "type": "DocType",
-   "color": "Green",
-   "doc_view": "List",
-   "stats_filter": "[]"
-  },
-  {
-   "label": "Geo Location Quality",
-   "link_to": "Geo Location Quality",
-   "type": "Report",
-   "color": "Grey",
-   "doc_view": ""
-  },
-  {
-   "label": "Camera Archive Management",
-   "type": "URL",
-   "url": "/app/camera-archive-management",
-   "color": "Grey",
-   "doc_view": ""
-  }
- ],
+ "shortcuts": [],
  "cards": [],
  "custom_blocks": [],
  "number_cards": [],

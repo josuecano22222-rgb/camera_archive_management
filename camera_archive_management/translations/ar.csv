@@ -1400,3 +1400,6 @@ Unknown parent_code {0!r} for boundary {1!r}.,قيمة parent_code غير معر
 {0} must belong to the same dataset.,يجب أن ينتمي {0} إلى نفس مجموعة البيانات.
 The map shows the first {0} records. Narrow the filters to see the rest.,تعرض الخريطة أول {0} سجل. ضيّق عوامل التصفية لرؤية البقية.
 Setup,الإعدادات
+Settings,الإعدادات
+Camera Archive Reports,تقارير أرشيف الكاميرات
+Camera Archive Settings,إعدادات أرشيف الكاميرات

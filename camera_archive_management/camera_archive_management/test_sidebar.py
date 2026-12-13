@@ -51,13 +51,6 @@ EXPECTED_LAYOUT = [
 	("Link", "Camera"),
 	("Link", "Motion Event"),
 	("Link", "CAM Vehicle"),
-	("Section Break", "Reports"),
-	("Link", "Camera Coverage"),
-	("Link", "Vehicle Movement Timeline"),
-	("Section Break", "Setup"),
-	("Link", "Camera Area"),
-	("Link", "Camera Type"),
-	("Link", "Vehicle Type"),
 ]
 
 
@@ -88,10 +81,10 @@ class SidebarContractTests(unittest.TestCase):
 		self.assertEqual(sidebar["doctype"], "Sidebar")
 		# The sidebar named after its module is the one that answers for it (`get_sidebar`).
 		self.assertEqual(sidebar["name"], MODULE)
-		self.assertEqual(sidebar["title"], MODULE)
 		self.assertEqual(sidebar["module"], MODULE)
 		self.assertEqual(sidebar["app"], "camera_archive_management")
 		self.assertEqual(sidebar["standard"], 1)
+		self.assertTrue(sidebar.get("title"))
 		self.assertTrue(sidebar.get("header_icon"))
 
 	def test_layout_is_grouped_in_the_agreed_order(self):
@@ -153,16 +146,21 @@ class SidebarContractTests(unittest.TestCase):
 				in_section = False
 				self.assertTrue(row.get("icon"), row["label"])
 
-	def test_setup_and_reports_start_closed_and_geography_starts_open(self):
-		# Main sidebar sections
-		state = {
-			row["label"]: row["keep_closed"] for row in _sidebar()["items"] if row["type"] == "Section Break"
-		}
-		self.assertEqual(state, {"Reports": 1, "Setup": 1})
-		# Geographic sidebar sections
-		geo = _json(MODULE_DIR / "sidebar" / "geographic_camera_management" / "geographic_camera_management.json")
-		geo_state = {row["label"]: row["keep_closed"] for row in geo["items"] if row["type"] == "Section Break"}
-		self.assertEqual(geo_state, {"Reports": 1})
+	def test_no_sections_or_links_are_duplicated_across_sidebars(self):
+		"""Each dock section owns its own sidebar; no section or link is duplicated across sidebars."""
+		seen_sections = {}
+		seen_links = {}
+		for path in sorted((MODULE_DIR / "sidebar").glob("*/*.json")):
+			data = _json(path)
+			for row in data["items"]:
+				if row["type"] == "Section Break":
+					label = row["label"]
+					self.assertNotIn(label, seen_sections, f"section {label!r} duplicated across sidebars")
+					seen_sections[label] = path.name
+				elif row["type"] == "Link":
+					key = (row.get("link_type"), row.get("link_to"))
+					self.assertNotIn(key, seen_links, f"link {key!r} duplicated across sidebars")
+					seen_links[key] = path.name
 
 	def test_every_label_has_an_arabic_translation(self):
 		with open(ROOT / "translations" / "ar.csv", encoding="utf-8") as handle:

@@ -1,0 +1,83 @@
+{
+ "doctype": "Workspace",
+ "name": "Camera Archive Reports",
+ "label": "Camera Archive Reports",
+ "title": "Camera Archive Reports",
+ "module": "Camera Archive Management",
+ "type": "Workspace",
+ "icon": "chart-column",
+ "indicator_color": "blue",
+ "is_hidden": 0,
+ "public": 1,
+ "standard": 1,
+ "for_user": "",
+ "hide_custom": 0,
+ "parent_page": "",
+ "sequence_id": 3.0,
+ "module_onboarding": "",
+ "creation": "2026-12-04 12:00:00.000000",
+ "modified": "2026-12-13 00:00:00.000000",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "docstatus": 0,
+ "idx": 0,
+ "roles": [
+  {
+   "role": "CAM Viewer"
+  },
+  {
+   "role": "CAM Operator"
+  },
+  {
+   "role": "CAM Analyst"
+  },
+  {
+   "role": "CAM Archive Manager"
+  },
+  {
+   "role": "CAM Geo Administrator"
+  },
+  {
+   "role": "System Manager"
+  }
+ ],
+ "links": [
+  {
+   "type": "Link",
+   "label": "Camera Coverage",
+   "link_to": "Camera Coverage",
+   "link_type": "Report",
+   "hidden": 0,
+   "onboard": 0,
+   "link_count": 0,
+   "is_query_report": 1
+  },
+  {
+   "type": "Link",
+   "label": "Vehicle Movement Timeline",
+   "link_to": "Vehicle Movement Timeline",
+   "link_type": "Report",
+   "hidden": 0,
+   "onboard": 0,
+   "link_count": 0,
+   "is_query_report": 1
+  },
+  {
+   "type": "Link",
+   "label": "Geo Location Quality",
+   "link_to": "Geo Location Quality",
+   "link_type": "Report",
+   "hidden": 0,
+   "onboard": 0,
+   "link_count": 0,
+   "is_query_report": 1
+  }
+ ],
+ "content": "[{\"id\":\"reports-header\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\\\\\"h4\\\\\\\">Camera Archive Reports</span>\",\"col\":12}}]",
+ "charts": [],
+ "shortcuts": [],
+ "cards": [],
+ "custom_blocks": [],
+ "number_cards": [],
+ "quick_lists": []
+}
