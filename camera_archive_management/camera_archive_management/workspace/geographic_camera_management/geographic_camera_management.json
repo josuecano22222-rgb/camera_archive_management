@@ -138,7 +138,7 @@
    "is_query_report": 0
   }
  ],
- "content": "[{\"id\":\"geo-sc-map\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Camera Archive Map\",\"col\":3}},{\"id\":\"geo-sc-dataset\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Geo Dataset\",\"col\":3}},{\"id\":\"geo-sc-boundary\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Geo Boundary\",\"col\":3}},{\"id\":\"geo-sc-quality\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Geo Location Quality\",\"col\":3}},{\"id\":\"geo-card-map\",\"type\":\"card\",\"data\":{\"card_name\":\"Map & Geographic Data\",\"col\":4}},{\"id\":\"geo-card-admin\",\"type\":\"card\",\"data\":{\"card_name\":\"Administration\",\"col\":4}}]",
+ "content": "[{\"id\":\"geo-sc-map\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Camera Archive Map\",\"col\":3}},{\"id\":\"geo-sc-dataset\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Geo Dataset\",\"col\":3}},{\"id\":\"geo-sc-boundary\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Geo Boundary\",\"col\":3}},{\"id\":\"geo-sc-quality\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Geo Location Quality\",\"col\":3}},{\"id\":\"geo-sc-cam-unit\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Camera Archive Management\",\"col\":4}},{\"id\":\"geo-card-map\",\"type\":\"card\",\"data\":{\"card_name\":\"Map & Geographic Data\",\"col\":4}},{\"id\":\"geo-card-admin\",\"type\":\"card\",\"data\":{\"card_name\":\"Administration\",\"col\":4}}]",
  "charts": [],
  "shortcuts": [
   {
@@ -168,6 +168,13 @@
    "label": "Geo Location Quality",
    "link_to": "Geo Location Quality",
    "type": "Report",
+   "color": "Grey",
+   "doc_view": ""
+  },
+  {
+   "label": "Camera Archive Management",
+   "type": "URL",
+   "url": "/app/camera-archive-management",
    "color": "Grey",
    "doc_view": ""
   }
