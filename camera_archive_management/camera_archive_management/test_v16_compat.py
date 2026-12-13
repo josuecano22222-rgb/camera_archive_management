@@ -101,7 +101,14 @@ class TestFrappeV16StaticContracts(unittest.TestCase):
 			self.assertIn(item["link_type"], {"Sidebar", "Workspace", "URL"})
 			self.assertTrue(item["icon"].endswith("-soft") and item["title"], item)
 			if item["link_type"] == "Sidebar":
-				self.assertIn(item["link_to"], modules, "a Sidebar entry must name a Module Def")
+				shipped_sidebars = {
+					json.loads(p.read_text(encoding="utf-8"))["name"]
+					for p in (APP_ROOT / "camera_archive_management" / "sidebar").rglob("*.json")
+				}
+				self.assertTrue(
+					item["link_to"] in modules or item["link_to"] in shipped_sidebars,
+					f"Sidebar dock entry must name a Module Def or shipped Sidebar: {item['link_to']}",
+				)
 
 	def test_no_deprecated_frappe_test_case_or_cache_call_or_limit_page_length(self):
 		for path in sorted(APP_ROOT.rglob("*.py")):

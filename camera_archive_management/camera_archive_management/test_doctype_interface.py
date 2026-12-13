@@ -81,9 +81,12 @@ class TestDocTypeInterfaceMetadata(unittest.TestCase):
 		)
 		workspace = json.loads(workspace_path.read_text(encoding="utf-8"))
 		links = json.loads(workspace["content"])
-		workspace_link_names = {
-			row.get("link_to") for row in workspace["links"] if row.get("link_type") == "DocType"
-		}
+		workspace_link_names = set()
+		for ws_path in sorted((Path(__file__).parent / "workspace").glob("*/*.json")):
+			ws = json.loads(ws_path.read_text(encoding="utf-8"))
+			workspace_link_names |= {
+				row.get("link_to") for row in ws.get("links", []) if row.get("link_type") == "DocType"
+			}
 		standalone_doctypes = {
 			definition["name"]
 			for path in DOCTYPE_DIR.glob("*/*.json")

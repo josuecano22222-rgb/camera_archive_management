@@ -12,9 +12,17 @@
    "link_to": "Camera Archive Management",
    "link_type": "Sidebar",
    "title": "Camera Archive"
+  },
+  {
+   "added": 0,
+   "hidden": 0,
+   "icon": "map-soft",
+   "link_to": "Geographic Camera Management",
+   "link_type": "Sidebar",
+   "title": "Geographic Camera"
   }
  ],
- "modified": "2026-12-04 12:00:00.000000",
+ "modified": "2026-12-13 00:00:00.000000",
  "modified_by": "Administrator",
  "name": "camera_archive_management",
  "owner": "Administrator",

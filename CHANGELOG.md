@@ -8,6 +8,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - **"Cameras Needing Attention" number card** (Inactive or Maintenance) for at-a-glance fleet health on the workspace.
 - **Live count badges** on core DocType shortcuts (Camera, Motion Event, CAM Vehicle) via v16 `stats_filter`.
+- **Geographic Camera Management** as a dedicated v16 unit (Dock entry + Sidebar + Workspace) for the map, geo datasets/boundaries/gazetteer, CAM Geo Settings, and Geo Location Quality — separated from the operational Camera Archive unit.
 
 ### Changed
 
