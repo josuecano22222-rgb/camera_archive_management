@@ -26,7 +26,7 @@ class TestAppDock(IntegrationTestCase):
 				("Sidebar", "Camera Archive Management", "system-monitor-soft"),
 				("Sidebar", "Camera Archive Map", "map"),
 				("Sidebar", "Geographic Camera Management", "geo-pin-soft"),
-				("Sidebar", "Camera Archive Reports", "gantt-chart-soft"),
+				("Sidebar", "Camera Archive Reports", "data-table-soft"),
 				("Sidebar", "Camera Archive Settings", "settings"),
 			],
 		)

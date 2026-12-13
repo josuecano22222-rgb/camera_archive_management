@@ -28,7 +28,7 @@
   },
   {
    "hidden": 0,
-   "icon": "gantt-chart-soft",
+   "icon": "data-table-soft",
    "link_to": "Camera Archive Reports",
    "link_type": "Sidebar",
    "title": "Reports"
