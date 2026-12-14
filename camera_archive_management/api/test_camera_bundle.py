@@ -84,7 +84,10 @@ class TestCameraBundle(IntegrationTestCase):
 		self.assertEqual(len(new_files), 1)
 		self.assertTrue(new_files[0].is_private)
 		self.assertTrue(new_files[0].folder)
-		self.assertEqual(frappe.get_doc("File", new_files[0].name).get_content(), b"camera attachment bytes")
+		content = frappe.get_doc("File", new_files[0].name).get_content()
+		if isinstance(content, str):
+			content = content.encode("utf-8")
+		self.assertEqual(content, b"camera attachment bytes")
 
 	def test_bundle_parser_rejects_path_traversal(self):
 		buffer = io.BytesIO()
