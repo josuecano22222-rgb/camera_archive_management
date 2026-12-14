@@ -4,7 +4,7 @@ This guide takes a clean Linux machine to a working site with Camera Archive Man
 
 > Already running the app? You are upgrading, not installing. Use [upgrading.md](upgrading.md).
 >
-> **Credential security:** v2.2.0 stores Camera username/password/secondary-secret values in plain-text Data columns, readable by every Camera reader and exportable by users with Camera export permission. Review roles and protect backups/exports before installing or importing credentials. See [Security](security.md).
+> **Credential security:** Camera credential values are plain-text Data columns restricted to System Managers at field permission level 1. The migration requires the original site `encryption_key` to recover any legacy encrypted values; preserve it and protect database backups as plaintext-secret material. See [Security](security.md).
 
 - [1. What you are installing](#1-what-you-are-installing)
 - [2. Requirements](#2-requirements)
@@ -335,7 +335,7 @@ bench --site cam.example.com backup --with-files       # on demand
 ls -lh sites/cam.example.com/private/backups/
 ```
 
-Back up `sites/cam.example.com/site_config.json` together with the database. Before v2.2.0, the `encryption_key` is required to decrypt Camera Password fields after a restore and during the v2.2.0 credential migration. After that migration, Camera credential columns are plain text and the key no longer protects them; treat database backups and exports as secret-bearing material. See [operations.md §3](operations.md#3-backups-and-restore) and [Security](security.md).
+Back up `sites/cam.example.com/site_config.json` together with the database. The original `encryption_key` is required during migration to decrypt legacy Camera Password values and remains required for other Frappe-encrypted data. New Camera credential Data columns are plaintext, so protect database backups accordingly. Do not change or remove the key during upgrade. See [operations.md §3](operations.md#3-backups-and-restore) and [Security](security.md).
 
 ## 13. Container image (frappe_docker)
 

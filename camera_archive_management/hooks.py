@@ -92,11 +92,20 @@ app_include_css = [
 	_content_versioned_asset("css/camera_natural_earth.css"),
 ]
 
-# Camera credential values are plain-text Data fields at permlevel 0. Access and
-# export follow Camera DocType permissions; explicit map payloads omit secrets to
-# avoid broadcasting credentials to every map consumer.
+# Camera credentials are plain-text Data fields at permlevel 1. Normal Desk/REST/export
+# paths enforce that field level, and the explicit map payload omits all credential values.
 
 doc_events = {
+	"Camera": {
+		"after_insert": "camera_archive_management.utils.camera_attachments.on_camera_update",
+		"on_update": "camera_archive_management.utils.camera_attachments.on_camera_update",
+		"after_delete": "camera_archive_management.utils.camera_attachments.cleanup_empty_camera_folders",
+	},
+	"File": {
+		"before_validate": "camera_archive_management.utils.camera_attachments.prepare_camera_file",
+		"on_trash": "camera_archive_management.utils.camera_attachments.handle_camera_file_trash",
+		"after_delete": "camera_archive_management.utils.camera_attachments.cleanup_empty_camera_folders",
+	},
 	"Geo Dataset": {
 		"on_update": "camera_archive_management.jobs.dispatch.queue_geo_dataset_import",
 	},
@@ -106,13 +115,15 @@ scheduler_events = {
 	"daily": ["camera_archive_management.tasks.reconcile.requeue_pending_work"],
 }
 
-# Install additive reference catalogs and the app-owned dashboard counters.
+# Install additive reference catalogs and repair app-owned dashboard widgets.
 # Number Card JSON is imported explicitly because Frappe v16 (verified against
 # v16.62.2 IMPORTABLE_DOCTYPES) does not discover Number Cards in third-party
-# app module folders (the Siraj-Research pattern).
+# app module folders. Dashboard Charts remain fixtures; a post-migrate repair
+# restores only any missing app-owned chart records needed by the workspace.
 after_migrate = [
 	"camera_archive_management.setup.seed.seed_core_reference_data",
 	"camera_archive_management.setup.dashboard.sync_number_cards",
+	"camera_archive_management.setup.dashboard.sync_dashboard_charts",
 ]
 
 # Offline assets are local. No tile or geocoder provider is configured here;

@@ -296,22 +296,22 @@ class TestDocTypeInterfaceMetadata(unittest.TestCase):
 		self.assertIn("camera_archive_management.patches.v1_0.merge_camera_credentials", patches)
 		self.assertIn("camera_archive_management.patches.v1_0.remove_archive_doctypes", patches)
 
-	def test_plaintext_credentials_follow_camera_read_export_permissions(self):
+	def test_camera_credentials_are_plain_text_and_system_manager_only(self):
 		camera = self.load_doctype("camera")
 		fields = {field["fieldname"]: field for field in camera["fields"]}
 		value_fields = ("username", "password", "secondary_secret")
 		profile_fields = ("credential_label", "credentials_active", "last_rotated_at", "credential_notes")
 		for fieldname in value_fields:
-			self.assertEqual(fields[fieldname].get("permlevel", 0), 0)
+			self.assertEqual(fields[fieldname].get("permlevel"), 1)
 			self.assertFalse(
 				fields[fieldname].get("in_list_view"), "Do not expose credentials in default list rows"
 			)
 		self.assertEqual(fields["password"]["fieldtype"], "Data")
 		self.assertEqual(fields["secondary_secret"]["fieldtype"], "Data")
-		self.assertEqual(
-			fields["password"]["description"],
-			"Plain-text camera password; readable and exportable by users with Camera read and export access.",
-		)
+		self.assertEqual(fields["password"].get("permlevel"), 1)
+		self.assertEqual(fields["secondary_secret"].get("permlevel"), 1)
+		self.assertIn("Plain-text", fields["password"]["description"])
+		self.assertIn("Plain-text", fields["secondary_secret"]["description"])
 		camera_permissions = {
 			perm["role"]: perm for perm in camera["permissions"] if not perm.get("permlevel")
 		}
@@ -336,8 +336,13 @@ class TestDocTypeInterfaceMetadata(unittest.TestCase):
 			patches.index("camera_archive_management.patches.v1_0.merge_camera_credentials"),
 			"Preserve pre-existing Camera secrets before the legacy credential merge can overwrite them.",
 		)
+		self.assertIn("camera_archive_management.patches.v1_0.migrate_camera_credentials_to_plaintext", patches)
+		self.assertGreater(
+			patches.index("camera_archive_management.patches.v1_0.migrate_camera_credentials_to_plaintext"),
+			patches.index("camera_archive_management.patches.v1_0.merge_camera_credentials"),
+		)
 		camera_script = (DOCTYPE_DIR / "camera" / "camera.js").read_text(encoding="utf-8")
-		self.assertIn("plain text and visible to users with Camera read access", camera_script)
+		self.assertIn("plain text in the database and restricted to System Managers", camera_script)
 		self.assertIn('__("Record rotation")', camera_script)
 		self.assertIn("frappe.datetime.now_datetime()", camera_script)
 

@@ -8,7 +8,7 @@ Camera Archive Management stores where cameras are, what they saw and, optionall
 
 | Asset | Where | Protection in the app |
 |---|---|---|
-| Camera credentials (username, password, secondary secret) | Camera → *Access Credentials* | Since v2.2.0 these are ordinary Data fields stored **in plain text** at permlevel 0. Every user with Camera read access can read them; users with Camera export permission can export them. Map payloads omit them, but ordinary REST/list/report access follows Camera permissions. Database access, backups, and exports therefore expose these values. |
+| Camera credentials (username, password, secondary secret) | Camera → *Access Credentials* | Stored as ordinary Data values in the Camera database row, with all credential fields at permission level 1 and access granted only to System Managers. Frappe permission-aware Desk/REST/list/export paths omit those fields for other users; map and portable Camera bundle payloads omit credential values for everyone. Logs and reports must never serialize the values. Legacy encrypted values are decrypted with the existing site key during migration, verified, then removed from `__Auth`; the key itself is never changed. Camera and legacy Camera Credential Version diffs omit credential/profile fields, and migration scrubs those fields from existing Version records before deleting encrypted sources. |
 | Camera locations and photos | Camera, private files | Role-based read; photos served through Frappe's authenticated file access |
 | Movement history (who/what passed where, when) | Motion Event, CAM Vehicle | Role-based read; submitted events are immutable (cancel/amend leaves an audit trail); Track Changes on every DocType |
 | Boundary datasets | Geo Dataset sources | Must be **private** Files |
@@ -22,6 +22,12 @@ Role matrix: [configuration.md §2](configuration.md#2-roles-and-permissions). O
 - Lists and maps use permission-aware queries (`frappe.get_list`), so users only see records they may read, including counts in choropleths.
 - State-changing methods accept **POST only**. External geocoding additionally needs POST *and* `allow_external=1` *and* the setting.
 - The sidebar, dock and apps-screen tile hide what the user cannot open. That is convenience, not a security boundary; the server checks are.
+
+### Camera attachment handling
+
+Camera uploads use native Frappe `File` records linked to the Camera and stored with `is_private=1`. The app organizes them in the logical File folders `Home/Camera Archive Management/<identifier--CameraName>`; it does not invent nested disk paths. Frappe's standard writer keeps physical blobs in its flat `public/files` or `private/files` roots and controls private downloads. Camera write permission is required for native uploads; the bundle API checks Camera read/write or create access and each source File's read permission. The attachment migration copies public legacy Files into private Files, verifies content, updates Camera references, and only then removes the Camera-owned public File row.
+
+Removing an image from the gallery only removes the Camera reference; it intentionally retains the File for recovery/reassignment. Deleting a linked File through Frappe removes stale gallery/Attach references. Identifier changes re-home File records to the new logical folder without changing file bytes. Camera deletion uses Frappe's native attachment lifecycle. Standard Frappe exports do not include file bytes; use the Camera bundle endpoints to package/re-import Files. Bundles omit all restricted fields, reject malformed paths/checksum mismatches and re-create attachments as private Files.
 
 ## 3. Network egress
 
@@ -45,9 +51,9 @@ A default installation makes **no outbound requests**.
 
 - [ ] HTTPS only (`bench setup lets-encrypt` or your proxy), HSTS at the proxy.
 - [ ] `developer_mode`, `allow_tests` and `camera_archive_allow_demo_data` **absent** in production `site_config.json`.
-- [ ] Protect database backups, exports, and site files as secret-bearing material: v2.2.0 stores Camera credentials in plain-text columns.
-- [ ] Back up the Frappe `encryption_key` separately from database backups for other encrypted fields, and protect both ([operations.md §3](operations.md#3-backups-and-restore)). It no longer encrypts the migrated Camera credential columns.
-- [ ] Give users the narrowest CAM role; every Camera reader can read credential values, so keep Camera read/export assigned only to authorized recipients and keep System Manager to administrators.
+- [ ] Protect database backups, exports, and site files as sensitive material. Camera username, password and secondary-secret values are stored as plain Data in the database and restricted to System Managers by field-level permission. Protect database backups and exports as sensitive material; portable Camera bundles deliberately omit all restricted credential fields.
+- [ ] Preserve the Frappe `encryption_key` separately from database backups. It is required during upgrade to recover legacy encrypted Camera values and remains necessary for other Frappe-encrypted values; never replace or remove it as part of this app migration ([operations.md §3](operations.md#3-backups-and-restore)).
+- [ ] Give users the narrowest CAM role and keep System Manager access to administrators. Camera read/export alone does not expose permission-level-1 credentials; the app's Camera bundle exporter excludes credential fields even for an authorized export.
 - [ ] Use API keys per integration user, never the Administrator's; rotate them.
 - [ ] Keep the online geocoder and tile fetch off unless approved; set `camera_archive_allow_online_tile_fetch: false` as an emergency brake when needed.
 - [ ] Enable offline browser storage only on managed devices.

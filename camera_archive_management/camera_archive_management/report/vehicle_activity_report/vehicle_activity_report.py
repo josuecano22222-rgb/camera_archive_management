@@ -4,6 +4,8 @@ import frappe
 from frappe import _
 from frappe.utils import getdate
 
+from camera_archive_management.utils.reporting import add_limit_warning, take_limited_rows
+
 
 def execute(filters=None):
 	filters = frappe._dict(filters or {})
@@ -25,8 +27,9 @@ def execute(filters=None):
 		filters=vehicle_filters,
 		fields=["name", "vehicle_name", "vehicle_number", "vehicle_type", "status", "is_demo_record"],
 		order_by="vehicle_name asc, name asc",
-		limit=10000,
+		limit=10001,
 	)
+	vehicles, vehicles_truncated = take_limited_rows(vehicles, 10000)
 	allowed = {v.name for v in vehicles}
 
 	event_conditions = {}
@@ -44,8 +47,9 @@ def execute(filters=None):
 		filters=event_conditions,
 		fields=["name", "vehicle", "camera", "motion_type", "detected_at", "address_snapshot"],
 		order_by="detected_at desc, name desc",
-		limit=20000,
+		limit=20001,
 	)
+	events, events_truncated = take_limited_rows(events, 20000)
 
 	by_vehicle = {}
 	for v in vehicles:
@@ -67,26 +71,9 @@ def execute(filters=None):
 
 	for ev in events:
 		vid = ev.get("vehicle")
-		if not vid or (allowed and vid not in allowed):
+		if not vid or vid not in allowed:
 			continue
-		row = by_vehicle.setdefault(
-			vid,
-			{
-				"vehicle": vid,
-				"vehicle_name": vid,
-				"vehicle_number": "",
-				"vehicle_type": "",
-				"status": "",
-				"total_events": 0,
-				"entries": 0,
-				"exits": 0,
-				"cameras_seen": set(),
-				"last_seen": None,
-				"last_camera": None,
-				"last_address": None,
-				"is_demo_record": 0,
-			},
-		)
+		row = by_vehicle[vid]
 		row["total_events"] += 1
 		if ev.get("motion_type") == "Entry":
 			row["entries"] += 1
@@ -167,6 +154,8 @@ def execute(filters=None):
 		{"label": _("Entries"), "value": entries, "indicator": "blue"},
 		{"label": _("Exits"), "value": exits, "indicator": "gray"},
 	]
+	add_limit_warning(report_summary, 10000, vehicles_truncated)
+	add_limit_warning(report_summary, 20000, events_truncated)
 
 	top = [r for r in data if r["total_events"] > 0][:15]
 	chart = {

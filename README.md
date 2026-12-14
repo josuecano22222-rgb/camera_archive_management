@@ -10,12 +10,12 @@
 
 A **Frappe v16** app for people who run camera networks. It keeps the camera registry, records what each camera saw, follows vehicles across cameras, and shows it all on a map that works offline. It answers *where is this?* from your own boundary data, without sending anything to the internet unless you allow it.
 
-> **Security change in 2.2.0:** camera username/password/secondary-secret values are stored as ordinary text and are visible to every user with Camera read permission; users with Camera export permission can export them. The upgrade migrates old encrypted values into those columns and removes their old `__Auth` entries. Review role assignments, back up and rehearse first, and see the [release runbook](docs/releases/v2.2.0-release-runbook.md) before upgrading.
+> **Credential storage:** Camera username, password, and secondary-secret fields are plaintext Data columns restricted to System Managers at permission level 1. The migration needs the original site `encryption_key` to recover legacy encrypted values; preserve it for migration and other Frappe-encrypted data, and protect database backups. The Camera bundle API packages attachments but excludes credential fields. See [Security](docs/security.md) and the draft [v2.2.1 runbook](docs/releases/v2.2.1-release-runbook.md); the draft is not deployment guidance until release verification is complete.
 
 ```text
    Camera Account ─┐
    Camera Category ├─ Camera ──(sees)── Motion Event ──(of)── CAM Vehicle ── Vehicle Type
-   Camera Area ────┤  └── nearby cameras · photos · credentials (Camera readers; see Security)
+   Camera Area ────┤  └── nearby cameras · photos · credentials (System Manager only; see Security)
    Camera Type ────┘  └── Country → CAM Governorate → CAM City → CAM Street
                            └─ Geo Dataset ─ Geo Boundary / Admin Area / Gazetteer
 ```
@@ -24,7 +24,7 @@ A **Frappe v16** app for people who run camera networks. It keeps the camera reg
 
 | | |
 |---|---|
-| 📷 **Camera registry** | Camera Accounts and Categories, status, type, area tree, importance, precise coordinates, photo gallery, nearby-camera links, and a searchable Country → Governorate → City → Street catalog. Camera credential values follow Camera read/export permissions; see the prominent security notice in [Security](docs/security.md). |
+| 📷 **Camera registry** | Camera Accounts and Categories, status, type, area tree, importance, precise coordinates, photo gallery, nearby-camera links, and a searchable Country → Governorate → City → Street catalog. Camera credentials are plaintext Data columns restricted to System Managers; see [Security](docs/security.md). |
 | 🚗 **Motion events and vehicles** | Submittable Entry/Exit events that snapshot the camera's context at the time, plus nearby-camera alerts and vehicle registers with per-vehicle timelines. |
 | 🗺️ **Camera Archive Map** | Live filters, movement replay, distance and area tools, an insights panel, basemaps through the optional Siraj tile cache, and an opt-in offline snapshot that never passes for live data. |
 | 🌍 **Local-first geography** | Bundled Natural Earth layers (public domain, SHA-256 pinned), your own GeoJSON boundaries, exact point-in-polygon lookups and confidence scores. Online geocoding is opt-in. |

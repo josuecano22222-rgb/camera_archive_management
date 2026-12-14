@@ -4,6 +4,8 @@ import frappe
 from frappe import _
 from frappe.utils import getdate
 
+from camera_archive_management.utils.reporting import add_limit_warning, take_limited_rows
+
 
 def execute(filters=None):
 	filters = frappe._dict(filters or {})
@@ -23,6 +25,9 @@ def execute(filters=None):
 		conditions["camera"] = filters.camera
 	if filters.get("motion_type"):
 		conditions["motion_type"] = filters.motion_type
+	area_filter = (filters.get("camera_area") or "").strip()
+	if area_filter:
+		conditions["camera_area_snapshot"] = area_filter
 
 	events = frappe.get_list(
 		"Motion Event",
@@ -41,13 +46,9 @@ def execute(filters=None):
 			"location_ambiguous_snapshot",
 		],
 		order_by="detected_at desc, name desc",
-		limit=10000,
+		limit=10001,
 	)
-
-	# Optional area filter (based on camera's area snapshot)
-	area_filter = (filters.get("camera_area") or "").strip()
-	if area_filter:
-		events = [e for e in events if (e.get("camera_area_snapshot") or "") == area_filter]
+	events, events_truncated = take_limited_rows(events, 10000)
 
 	columns = [
 		{
@@ -85,6 +86,7 @@ def execute(filters=None):
 		{"label": _("Exits"), "value": exits, "indicator": "orange"},
 		{"label": _("Cameras Affected"), "value": cameras, "indicator": "gray"},
 	]
+	add_limit_warning(report_summary, 10000, events_truncated)
 
 	# chart by day (last 30 buckets max) - simple grouping
 	by_day = {}

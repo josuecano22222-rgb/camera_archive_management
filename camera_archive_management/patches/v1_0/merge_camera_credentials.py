@@ -1,9 +1,9 @@
 """Merge the retired Camera Credential DocType into Camera credential fields.
 
-This historical patch promotes legacy credentials into Camera. When it runs on
-newer schema versions the value fields are plain-text Data fields; existing
-Password fields are converted separately by ``plaintext_camera_credentials``.
-It remains repeatable and fail-closed for ambiguous or undecryptable source data.
+This historical patch promotes legacy credentials into Camera's permission-
+level-1 plain-text Data fields. Legacy Password values are decrypted using the
+site's current encryption key before assignment. The migration stays repeatable
+and fails closed for ambiguous or undecryptable source data.
 """
 
 from __future__ import annotations
@@ -62,7 +62,7 @@ def _decrypted_secret(credential_doc, fieldname: str) -> str | None:
 	if not credential_doc.get(fieldname):
 		return None
 	value = credential_doc.get_password(fieldname, raise_exception=False)
-	if not value:
+	if not isinstance(value, str) or not value:
 		frappe.throw(
 			_(
 				"Could not decrypt {0} of Camera Credential {1}; refusing to discard the stored secret."
@@ -70,6 +70,21 @@ def _decrypted_secret(credential_doc, fieldname: str) -> str | None:
 			frappe.ValidationError,
 		)
 	return value
+
+
+def _assign_secret(camera, fieldname: str, value: str | None) -> None:
+	"""Preserve identical values and stop rather than silently overwrite a conflict."""
+	if not value:
+		return
+	current = camera.get(fieldname)
+	if current and current != value:
+		frappe.throw(
+			_("Camera {0} has conflicting Camera and legacy {1} values; migration stopped.").format(
+				camera.name, fieldname
+			),
+			frappe.ValidationError,
+		)
+	camera.set(fieldname, value)
 
 
 def execute() -> None:
@@ -113,15 +128,14 @@ def execute() -> None:
 	plaintext_by_camera = {row.name: row for row in plaintext_rows}
 
 	migrated = 0
-	skipped = 0
 	for camera_name in sorted(set(by_camera) | set(plaintext_by_camera)):
 		if not frappe.db.exists("Camera", camera_name):
-			# Orphaned credential for a deleted camera: its secret is retired with the DocType.
-			frappe.logger("camera_archive_management.credentials").warning(
-				"Skipping Camera Credential for missing Camera %s", camera_name
+			frappe.throw(
+				_("Credential source refers to missing Camera {0}; resolve the orphan before migration.").format(
+					camera_name
+				),
+				frappe.ValidationError,
 			)
-			skipped += 1
-			continue
 
 		credential = by_camera.get(camera_name)
 		plaintext = plaintext_by_camera.get(camera_name) or {}
@@ -135,28 +149,18 @@ def execute() -> None:
 			if credential.username:
 				camera.username = credential.username
 			password = _decrypted_secret(credential_doc, "password")
-			if password:
-				camera.password = password
-			elif plaintext.get("password"):
-				camera.password = plaintext["password"]
+			_assign_secret(camera, "password", password or plaintext.get("password"))
 			secondary_secret = _decrypted_secret(credential_doc, "secondary_secret")
-			if secondary_secret:
-				camera.secondary_secret = secondary_secret
+			_assign_secret(camera, "secondary_secret", secondary_secret)
 		else:
 			# Pre-isolation plaintext: promote it into Camera's credential value fields.
 			camera.credentials_active = 1
 			if plaintext.get("username"):
 				camera.username = plaintext["username"]
-			if plaintext.get("password"):
-				camera.password = plaintext["password"]
+			_assign_secret(camera, "password", plaintext.get("password"))
+			_assign_secret(camera, "secondary_secret", plaintext.get("secondary_secret"))
 		camera.save(ignore_permissions=True)
 		migrated += 1
-
-	if migrated + skipped != len(set(by_camera) | set(plaintext_by_camera)):
-		frappe.throw(
-			_("Credential merge did not account for every source record; the legacy DocType was kept."),
-			frappe.ValidationError,
-		)
 
 	# Remove legacy __Auth entries and retire the standalone credential DocType.
 	frappe.db.delete("__Auth", {"doctype": LEGACY_DOCTYPE})
@@ -169,5 +173,5 @@ def execute() -> None:
 		frappe.delete_doc("DocType", LEGACY_DOCTYPE, force=True, ignore_permissions=True)
 		frappe.clear_cache(doctype=LEGACY_DOCTYPE)
 	frappe.logger("camera_archive_management.credentials").info(
-		"Merged %s camera credential record(s) into Camera (%s orphaned skipped)", migrated, skipped
+		"Merged %s Camera credential record(s) into Camera", migrated
 	)

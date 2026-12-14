@@ -53,7 +53,7 @@ flowchart TB
 
 | Group | DocTypes | Notes |
 |---|---|---|
-| Registry | **Camera**, Camera Account, Camera Category, Camera Area (tree), Camera Type, Camera Nearby Camera (child) | Camera holds location (Geoloc + lat/lon), linked locality, lookup metadata, gallery, and credential values governed by Camera read/export permissions |
+| Registry | **Camera**, Camera Account, Camera Category, Camera Area (tree), Camera Type, Camera Nearby Camera (child) | Camera holds location (Geoloc + lat/lon), linked locality, lookup metadata, gallery, and System Manager–restricted credentials |
 | Locality | Frappe **Country**, CAM Governorate → CAM City → CAM Street | Collision-aware human-readable document IDs; parent context is appended only when place names collide |
 | Activity | **Motion Event** (submittable), Motion Event Nearby Camera (child) | Snapshots camera name/type/area/address/location at save time |
 | Vehicles | **CAM Vehicle**, Vehicle Type | |
@@ -125,7 +125,8 @@ Any error rolls back to the savepoint and records *Failed* with the message. The
 ## 5. Security boundaries
 
 - **Authentication:** every API rejects Guest. **Authorisation:** per-DocType permission checks on top of Frappe's, per record through `get_list`.
-- **Credentials:** in v2.2.0, username/password/secondary-secret are plain-text Data fields at permlevel 0. They are returned through ordinary Camera reads for every Camera reader and may be exported by users with Camera export permission. Only the separate map payload is explicitly redacted. The v2.2.0 patch decrypts legacy `__Auth` values into Camera columns and deletes those old credential rows; protect database backups and exports and limit Camera permissions.
+- **Credentials:** username, password, and secondary-secret are ordinary Data fields at permlevel 1, with read/write access granted only to System Managers. Desk, permission-aware REST/list/export, report and dashboard paths enforce the field restriction; map and portable bundle payloads omit secrets. Legacy Password values are decrypted with the unchanged site `encryption_key`, verified in the Data columns, then removed from `__Auth`. Keep the key for migration and other Frappe-encrypted values; database backups now contain plaintext Camera credentials.
+- **Camera attachments:** uploads are native private Frappe `File` records linked to Camera and placed in logical folders under `Home/Camera Archive Management/<identifier--CameraName>`. Physical files remain in Frappe's flat public/private roots. The migration copies public legacy files through Frappe's File lifecycle, verifies content before replacement, and preserves stable file bytes. Native File delete updates Camera references; gallery removal intentionally retains the File. Portable Camera bundles package attached bytes but exclude restricted fields.
 - **Files:** dataset sources must be registered *private* Files. Tile cache paths are validated against traversal, and reads are atomic.
 - **Network egress:** off by default. Each path needs an explicit setting, and some need an explicit request flag as well.
 - **Input bounds:** every collection input and output is capped (see [configuration.md §6](configuration.md#6-limits-built-into-the-api)).

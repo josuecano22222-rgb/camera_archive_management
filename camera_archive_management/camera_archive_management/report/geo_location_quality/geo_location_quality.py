@@ -3,6 +3,8 @@ from __future__ import annotations
 import frappe
 from frappe import _
 
+from camera_archive_management.utils.reporting import add_limit_warning, take_limited_rows
+
 
 def execute(filters=None):
 	filters = frappe._dict(filters or {})
@@ -36,8 +38,9 @@ def execute(filters=None):
 			"lookup_resolved_at",
 		],
 		order_by="lookup_ambiguous desc, lookup_resolved_at desc, camera_name asc, name asc",
-		limit=10000,
+		limit=10001,
 	)
+	rows, rows_truncated = take_limited_rows(rows, 10000)
 
 	data = []
 	for row in rows:
@@ -129,6 +132,7 @@ def execute(filters=None):
 		},
 		{"label": _("Resolved"), "value": resolved, "indicator": "blue"},
 	]
+	add_limit_warning(report_summary, 10000, rows_truncated)
 
 	# Chart: by lookup_source
 	by_source = {}

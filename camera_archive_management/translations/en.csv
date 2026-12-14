@@ -1028,14 +1028,14 @@ Camera Account does not exist.,Camera Account does not exist.
 {0} filter is invalid.,{0} filter is invalid.
 Sign in with Camera read permission to search locations.,Sign in with Camera read permission to search locations.
 Enter a location search of 2 to 180 characters.,Enter a location search of 2 to 180 characters.
-Camera account user name; visible to users with Camera read permission.,Camera account user name; visible to users with Camera read permission.
-Plain-text camera password; readable and exportable by users with Camera read and export access.,Plain-text camera password; readable and exportable by users with Camera read and export access.
-Optional plain-text API key or second credential; readable and exportable by users with Camera read and export access.,Optional plain-text API key or second credential; readable and exportable by users with Camera read and export access.
-Credential values are stored as plain text and visible to users with Camera read access. Export only for authorized recipients.,Credential values are stored as plain text and visible to users with Camera read access. Export only for authorized recipients.
+Camera account username; restricted to System Managers.,Camera account username; restricted to System Managers.
+Plain-text camera password; restricted to System Managers.,Plain-text camera password; restricted to System Managers.
+Plain-text secondary camera secret; restricted to System Managers.,Plain-text secondary camera secret; restricted to System Managers.
+Camera credential values are plain text and restricted to System Managers at field permission level 1.,Camera credential values are plain text and restricted to System Managers at field permission level 1.
 Manage camera credentials (optional),Manage camera credentials (optional)
 Review credential access,Review credential access
-Camera username/password/secondary-secret values are plain-text Data fields visible to users with Camera read permission and available to users with Camera export permission. Only use this step when branch recipients are authorized. Keep Camera read/export roles narrow and protect exported files and backups. Camera map payloads intentionally omit credential values. Keep credential profile notes free of secrets and record rotation dates. Skip this optional step if credentials are not needed.,Camera username/password/secondary-secret values are plain-text Data fields visible to users with Camera read permission and available to users with Camera export permission. Only use this step when branch recipients are authorized. Keep Camera read/export roles narrow and protect exported files and backups. Camera map payloads intentionally omit credential values. Keep credential profile notes free of secrets and record rotation dates. Skip this optional step if credentials are not needed.
-Camera text credential columns are missing after model sync: {0}.,Camera text credential columns are missing after model sync: {0}.
+Camera credential values are plain text and restricted to System Managers at field permission level 1. Preserve the site's encryption_key for legacy migration and other Frappe-encrypted values; protect database backups. Camera map payloads and portable bundles omit credential values. Keep profile notes free of secrets and record rotation dates. Skip this optional step if credentials are not needed.,Camera credential values are plain text and restricted to System Managers at field permission level 1. Preserve the site's encryption_key for legacy migration and other Frappe-encrypted values; protect database backups. Camera map payloads and portable bundles omit credential values. Keep profile notes free of secrets and record rotation dates. Skip this optional step if credentials are not needed.
+Camera credential columns are missing after model sync: {0}.,Camera credential columns are missing after model sync: {0}.
 Encrypted camera credential for missing Camera {0}; resolve the orphan before migration.,Encrypted camera credential for missing Camera {0}; resolve the orphan before migration.
 Could not decrypt {0} for Camera {1}; the encrypted value was retained.,Could not decrypt {0} for Camera {1}; the encrypted value was retained.
 A City must belong to an active Governorate.,A City must belong to an active Governorate.
@@ -1095,3 +1095,4 @@ Related Cameras,Related Cameras
 Locality Catalog,Locality Catalog
 Reference Catalogs,Reference Catalogs
 Camera Reference Index,Camera Reference Index
+Could not decrypt the existing Camera {0} value for {1}; migration stopped.,Could not decrypt the existing Camera {0} value for {1}; migration stopped.

@@ -375,23 +375,26 @@
    "permlevel": 1
   },
   {
-   "description": "Camera account user name; visible to users with Camera read permission.",
+   "description": "Camera account username; restricted to System Managers.",
    "fieldname": "username",
    "fieldtype": "Data",
    "label": "Username",
-   "depends_on": "eval:!doc.configuration_type || ['IP-based', 'Email-based'].includes(doc.configuration_type)"
+   "depends_on": "eval:!doc.configuration_type || ['IP-based', 'Email-based'].includes(doc.configuration_type)",
+   "permlevel": 1
   },
   {
-   "description": "Plain-text camera password; readable and exportable by users with Camera read and export access.",
+   "description": "Plain-text camera password stored in the restricted Camera record; only System Managers can access it.",
    "fieldname": "password",
    "fieldtype": "Data",
-   "label": "Password"
+   "label": "Password",
+   "permlevel": 1
   },
   {
-   "description": "Optional plain-text API key or second credential; readable and exportable by users with Camera read and export access.",
+   "description": "Plain-text API key or secondary credential stored in the restricted Camera record; only System Managers can access it.",
    "fieldname": "secondary_secret",
    "fieldtype": "Data",
-   "label": "Secondary Secret"
+   "label": "Secondary Secret",
+   "permlevel": 1
   },
   {
    "fieldname": "last_rotated_at",

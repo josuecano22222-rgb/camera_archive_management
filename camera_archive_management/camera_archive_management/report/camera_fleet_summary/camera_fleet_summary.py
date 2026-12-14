@@ -3,6 +3,8 @@ from __future__ import annotations
 import frappe
 from frappe import _
 
+from camera_archive_management.utils.reporting import add_limit_warning, take_limited_rows
+
 
 def execute(filters=None):
 	filters = frappe._dict(filters or {})
@@ -37,8 +39,9 @@ def execute(filters=None):
 			"is_demo_record",
 		],
 		order_by="modified desc",
-		limit=10000,
+		limit=10001,
 	)
+	rows, rows_truncated = take_limited_rows(rows, 10000)
 
 	buckets: dict[str, dict] = {}
 	for row in rows:
@@ -120,6 +123,7 @@ def execute(filters=None):
 			"indicator": "red" if missing_coords else "green",
 		},
 	]
+	add_limit_warning(report_summary, 10000, rows_truncated)
 
 	chart = {
 		"data": {

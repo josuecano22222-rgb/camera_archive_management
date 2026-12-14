@@ -57,6 +57,21 @@ class TestShippedSidebar(IntegrationTestCase):
 			{"Camera Category", "Camera Account", "Country", "CAM Governorate", "CAM City", "CAM Street"},
 		)
 
+	def test_reference_catalog_sidebar_route_has_a_permitted_desk_page(self):
+		page = frappe.get_doc("Page", "camera-reference-catalogs")
+		self.assertEqual((page.page_name, page.module, page.standard), ("camera-reference-catalogs", MODULE, "Yes"))
+		self.assertEqual(
+			{row.role for row in page.roles},
+			{
+				"CAM Viewer",
+				"CAM Operator",
+				"CAM Analyst",
+				"CAM Archive Manager",
+				"CAM Geo Administrator",
+				"System Manager",
+			},
+		)
+
 	def test_icons_exist_in_the_framework_sprite(self):
 		sprite = Path(frappe.get_app_path("frappe", "public", "icons", "lucide", "icons.svg")).read_text(
 			encoding="utf-8"

@@ -66,7 +66,7 @@ The fields stay in sync and are validated (range, order, finite numbers). The ma
 
 **Images:** *Main Image* plus a gallery. Images are shown on the map popup and in the gallery viewer.
 
-**Access Credentials** tab: username, password and secondary-secret values are plain-text Camera fields in v2.2.0. Every user with Camera read permission can read them in forms, lists, reports and the REST API; users with Camera export permission can export them. Keep those permissions limited to authorized staff and protect database backups/exports. The map payload omits credentials. Profile metadata (label, active flag, rotation date and notes) remains restricted to System Manager.
+**Access Credentials** tab: username, password and secondary-secret values are plain-text Data fields restricted to System Managers at permission level 1. Frappe permission-aware reads and exports omit them for other users; map payloads and portable Camera bundles omit credential values for everyone. Never place secrets in notes, reports or logs, and protect database backups as plaintext-secret material. Preserve the site's original `encryption_key` during upgrades so legacy encrypted values can be recovered.
 
 **Bulk-resolve locations** (for example after importing a new dataset): there is currently no desk button for this. A CAM Geo Administrator or System Manager queues it through the API (`POST`, 1–250 cameras per call, optional `dataset` and `overwrite`); it runs on the `long` queue:
 

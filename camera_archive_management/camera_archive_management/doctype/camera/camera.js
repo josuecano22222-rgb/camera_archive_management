@@ -134,9 +134,9 @@ function render_credential_notice(frm) {
 	const wrapper = frm.fields_dict.layout_section_6_1?.$wrapper?.get(0);
 	if (!wrapper || wrapper.querySelector(".cam-credential-warning")) return;
 	const note = document.createElement("p");
-	note.className = "text-warning cam-credential-warning";
+	note.className = "text-muted cam-credential-warning";
 	note.textContent = __(
-		"Credential values are stored as plain text and visible to users with Camera read access. Export only for authorized recipients."
+		"Credential fields are plain text in the database and restricted to System Managers through normal app access and export permissions."
 	);
 	wrapper.prepend(note);
 }

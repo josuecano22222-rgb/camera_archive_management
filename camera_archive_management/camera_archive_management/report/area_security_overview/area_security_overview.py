@@ -4,6 +4,8 @@ import frappe
 from frappe import _
 from frappe.utils import getdate
 
+from camera_archive_management.utils.reporting import add_limit_warning, take_limited_rows
+
 
 def execute(filters=None):
 	filters = frappe._dict(filters or {})
@@ -20,8 +22,9 @@ def execute(filters=None):
 		filters=area_filters,
 		fields=["name", "area_name", "parent_camera_area", "is_group", "is_demo_record"],
 		order_by="area_name asc, name asc",
-		limit=10000,
+		limit=10001,
 	)
+	areas, areas_truncated = take_limited_rows(areas, 10000)
 	area_names = {a.name for a in areas}
 	# ensure we also show "Unspecified" bucket for cameras with no area
 	by_area = {}
@@ -47,8 +50,9 @@ def execute(filters=None):
 		"Camera",
 		fields=["name", "area", "status"],
 		order_by="name asc",
-		limit=10000,
+		limit=10001,
 	)
+	cameras, cameras_truncated = take_limited_rows(cameras, 10000)
 	camera_area_map = {}
 	for cam in cameras:
 		area = cam.area or _("Unspecified")
@@ -95,8 +99,9 @@ def execute(filters=None):
 		filters=event_conditions,
 		fields=["name", "camera", "vehicle", "motion_type", "detected_at"],
 		order_by="detected_at desc, name desc",
-		limit=20000,
+		limit=20001,
 	)
+	events, events_truncated = take_limited_rows(events, 20000)
 	for ev in events:
 		area = camera_area_map.get(ev.get("camera")) or _("Unspecified")
 		if filters.get("camera_area") and area != filters.camera_area:
@@ -190,6 +195,9 @@ def execute(filters=None):
 		{"label": _("Events"), "value": sum(r["total_events"] for r in data), "indicator": "orange"},
 		{"label": _("Unique Vehicles"), "value": len(all_vehicles), "indicator": "purple"},
 	]
+	add_limit_warning(report_summary, 10000, areas_truncated)
+	add_limit_warning(report_summary, 10000, cameras_truncated)
+	add_limit_warning(report_summary, 20000, events_truncated)
 
 	top = data[:15]
 	chart = {

@@ -56,13 +56,17 @@ Permission matrix (level 0; R = read, W = write, C = create, D = delete, S = sub
 
 Rules worth knowing:
 
-- **Camera credential values** (username, password, secondary secret) are ordinary text fields at permission level 0 in v2.2.0. They are visible through forms, lists, reports and REST to every role with Camera read permission; users with Camera export permission can export them. The credential-profile metadata on Camera (label, active flag, rotation date and notes) remains permission level 1 for System Manager. Old encrypted values are decrypted during upgrade and copied into plain-text columns; the migration removes the Camera credential rows from `__Auth`. This is an intentional security-model change—restrict Camera read/export, protect backups/exports, and rehearse the migration before production.
+- **Camera credential values** (username, password, secondary secret) are ordinary Data fields restricted to System Managers at permission level 1. Standard permission-aware REST, Desk, reports and exports honor the restriction; map data and portable Camera bundles omit credential values. The migration decrypts legacy Password values using the existing `encryption_key`, verifies the plaintext columns, then removes the old `__Auth` values. Preserve the key for that migration and for other Frappe-encrypted data; rehearse against a restorable staging backup before production.
 - The **map, tiles and Natural Earth endpoints** require a signed-in user with **Camera read**. The apps-screen tile appears for anyone who can read Camera, Motion Event, CAM Vehicle or Geo Dataset.
 - **Reports** (Camera Coverage, Vehicle Movement Timeline, Geo Location Quality) are granted to Viewer, Analyst, Archive Manager, Geo Administrator and System Manager, and only show rows the user may read.
 - The **sidebar** hides any item the user cannot open; for example, a CAM Viewer does not see Camera Type or CAM Geo Settings.
 - Child tables (Camera Nearby Camera, Motion Event Nearby Camera, Geo Boundary Geometry) inherit the parent's permissions.
 
 Don't widen DocType permissions to "make a link work". Assign the role instead.
+
+### Camera attachments
+
+Camera File rows are private and organized using Frappe's logical folder hierarchy: `Home/Camera Archive Management/<identifier--CameraName>`. Physical files remain in Frappe's standard flat public/private storage roots; changing the IP or email identifier changes the logical folder but not the stored bytes. Gallery removal is non-destructive and retains the File row until an authorized user deletes it. Use `camera_archive_management.api.camera_bundle` export/import to package or re-import a Camera together with its files; bundle exports omit every permission-level-1 field.
 
 ## 3. CAM Geo Settings
 
@@ -112,7 +116,7 @@ Online provider access is off by default. The Camera form searches local active-
 |---|---|---|---|
 | `camera_archive_allow_demo_data` | bool | absent (false) | Allows `setup.demo_data.create_demo_scenario` to run on this site. Leave it absent in production. |
 | `camera_archive_allow_online_tile_fetch` | bool | absent | **Deny-only** emergency switch. `false` blocks online tile fetching regardless of CAM Geo Settings. `true` cannot enable it; only the CAM setting can. |
-| `encryption_key` | string | created by Frappe | Frappe encryption key. Before v2.2.0 it decrypts Camera Password fields; after the credential migration, Camera values are plain text and this key no longer protects them. Continue backing it up for other encrypted values. |
+| `encryption_key` | string | created by Frappe | Preserve across restores and upgrades. The credential migration needs the original key to decrypt legacy Camera Password values; Frappe also relies on it for other encrypted settings and fields. It is not used to encrypt the new plain-text Camera Data columns. |
 
 ```bash
 bench --site <site> set-config camera_archive_allow_online_tile_fetch false --parse

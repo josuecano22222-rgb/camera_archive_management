@@ -218,7 +218,7 @@ def english_checks(page: Page) -> None:
 	if entry and "Sidebar:Camera Archive Management" not in (entry.get("dock") or []):
 		fail("App dock", f"shipped dock entry missing from boot app_data: {entry.get('dock')}")
 	navbar_logo = page.evaluate("() => (document.querySelector('.navbar-brand img') || {}).src || ''")
-	note("Navbar logo (DEFECT-07: must stay the site/framework logo)", navbar_logo or "(none)")
+	note("Navbar logo (must stay the site/framework logo)", navbar_logo or "(none)")
 
 	goto(page, "/desk/camera-archive-management")
 	try:
@@ -239,7 +239,9 @@ def english_checks(page: Page) -> None:
 	if counts["number_cards"] < 5:
 		fail("Workspace number cards", f"expected 5, rendered {counts['number_cards']}")
 	if counts["charts"] < 5:
-		fail("Workspace charts (DEFECT-06)", f"expected 5 chart blocks, rendered {counts['charts']}")
+		fail("Workspace charts", f"expected 5 chart blocks, rendered {counts['charts']}")
+	if counts["chart_svgs"] < 5:
+		fail("Workspace chart content", f"expected at least 5 rendered chart SVGs, got {counts['chart_svgs']}")
 	shipped = [row["label"] for row in json.loads(SIDEBAR_FILE.read_text(encoding="utf-8"))["items"]]
 	check_sidebar(page, "en", shipped)
 
@@ -276,6 +278,12 @@ def english_checks(page: Page) -> None:
 				fail("Reference Catalogs sidebar", f"missing {missing_catalogs}; drawn={catalog_labels}")
 			else:
 				note("Reference Catalogs sidebar", json.dumps(catalog_labels, ensure_ascii=False))
+			page.wait_for_selector(".cam-reference-catalog-grid button", timeout=15000)
+			page_catalogs = page.locator(".cam-reference-catalog-grid button").all_text_contents()
+			if len(page_catalogs) != 6:
+				fail("Reference Catalogs page", f"expected six catalog launchers, rendered {page_catalogs}")
+			else:
+				note("Reference Catalogs page", json.dumps(page_catalogs, ensure_ascii=False))
 		except Exception as exc:
 			fail("Reference Catalogs sidebar", f"could not open shell {catalog_shell_slug}: {exc}")
 	check_map(page, "/desk/camera/view/map", "03-camera-map")

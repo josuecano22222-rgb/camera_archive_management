@@ -124,7 +124,7 @@ flowchart LR
 ```
 
 - **tests** (matrix): fresh bench, `install-app`, full `run-tests`. Fails if fewer than 190 tests are discovered, so a green run that silently tested nothing is impossible.
-- **upgrade:** builds a Frappe v15 site with the last v15 app commit (`fca9add`) and demo data, writes an encrypted Camera credential and backs up. It restores into v16 with the original key and migrates to current code, verifying the value is preserved in the plain-text Camera column and removed from its old `__Auth` entry, as well as row counts, schema, centroids, patch log, files, worker, scheduler, REST, guest denial, Dock/Sidebar records and browser smoke.
+- **upgrade:** builds a Frappe v15 site with the last v15 app commit (`fca9add`) and demo data, writes an encrypted Camera credential and backs up. It restores into v16 with the original key and migrates to current code, verifying legacy credentials are recovered into permission-level-1 plaintext Data fields and the obsolete `__Auth` rows are removed, plus row counts, schema, centroids, patch log, Camera Files, worker, scheduler, REST, guest denial, Dock/Sidebar records and browser smoke. Attachment bundle export/re-import should also be included in the integration matrix before release.
 - Results are surfaced as check-run annotations (`::notice` / `::error`), readable through the GitHub API.
 
 ## 7. Making a change

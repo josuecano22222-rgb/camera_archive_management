@@ -10,7 +10,7 @@ from camera_archive_management.api import map as map_api
 
 
 class TestCameraCredentialAccess(IntegrationTestCase):
-	"""Credential values are plain text at field level zero and follow Camera permissions."""
+	"""Credential values are plain-text Data fields, restricted to System Managers."""
 
 	def _camera_with_credentials(self):
 		camera = frappe.get_doc(
@@ -29,10 +29,11 @@ class TestCameraCredentialAccess(IntegrationTestCase):
 				"secondary_secret": "CAMERA_TEST_SECONDARY",
 			}
 		).insert(ignore_permissions=True)
+		self.addCleanup(frappe.db.delete, "__Auth", {"doctype": "Camera", "name": camera.name})
 		self.addCleanup(frappe.delete_doc, "Camera", camera.name, force=True, ignore_permissions=True)
 		return camera
 
-	def test_camera_readers_can_read_plaintext_values_but_not_restricted_profile_metadata(self):
+	def test_camera_readers_cannot_read_credentials_or_profile_metadata(self):
 		original_user = frappe.session.user
 		frappe.set_user("Administrator")
 		self.addCleanup(frappe.set_user, original_user)
@@ -41,15 +42,18 @@ class TestCameraCredentialAccess(IntegrationTestCase):
 		frappe.set_user("cam-viewer@example.invalid")
 		with patch.object(frappe, "get_roles", return_value=["CAM Viewer"]):
 			camera.apply_fieldlevel_read_permissions()
-		self.assertEqual(camera.username, "CAMERA_TEST_USERNAME")
-		self.assertEqual(camera.password, "CAMERA_TEST_PASSWORD")
-		self.assertEqual(camera.secondary_secret, "CAMERA_TEST_SECONDARY")
-		for fieldname in ("credential_label", "credentials_active", "last_rotated_at", "credential_notes"):
-			self.assertFalse(
-				hasattr(camera, fieldname), f"{fieldname} should remain restricted profile metadata"
-			)
+		for fieldname in (
+			"username",
+			"password",
+			"secondary_secret",
+			"credential_label",
+			"credentials_active",
+			"last_rotated_at",
+			"credential_notes",
+		):
+			self.assertFalse(hasattr(camera, fieldname), f"{fieldname} must be restricted to System Managers")
 
-	def test_values_are_stored_directly_in_camera_columns(self):
+	def test_plain_text_credentials_are_stored_in_camera_columns(self):
 		frappe.set_user("Administrator")
 		camera = self._camera_with_credentials()
 		stored = frappe.db.get_value(
@@ -59,12 +63,58 @@ class TestCameraCredentialAccess(IntegrationTestCase):
 		self.assertEqual(stored.password, "CAMERA_TEST_PASSWORD")
 		self.assertEqual(stored.secondary_secret, "CAMERA_TEST_SECONDARY")
 
-	def test_camera_operator_can_update_values_but_profile_metadata_remains_restricted(self):
+	def test_camera_reader_list_and_export_omit_restricted_credential_fields(self):
+		frappe.set_user("Administrator")
+		camera = self._camera_with_credentials()
+		email = f"cam-credential-viewer-{frappe.generate_hash(length=8)}@example.invalid"
+		user = frappe.get_doc(
+			{
+				"doctype": "User",
+				"email": email,
+				"first_name": "Credential Viewer",
+				"send_welcome_email": 0,
+				"user_type": "System User",
+				"roles": [{"role": "CAM Viewer"}],
+			}
+		).insert(ignore_permissions=True)
+		self.addCleanup(frappe.delete_doc, "User", user.name, force=True, ignore_permissions=True)
+		original_user = frappe.session.user
+		frappe.set_user(email)
+		self.addCleanup(frappe.set_user, original_user)
+
+		rows = frappe.get_list("Camera", filters={"name": camera.name}, fields=["*"])
+		self.assertEqual(len(rows), 1)
+		for fieldname in (
+			"username",
+			"password",
+			"secondary_secret",
+			"credential_label",
+			"credentials_active",
+			"last_rotated_at",
+			"credential_notes",
+		):
+			self.assertNotIn(fieldname, rows[0])
+
+		from frappe.core.doctype.data_export.exporter import DataExporter
+
+		exporter = DataExporter(doctype="Camera", all_doctypes=0, with_data=1)
+		exporter.build_response()
+		export = frappe.response["result"]
+		for secret in ("CAMERA_TEST_USERNAME", "CAMERA_TEST_PASSWORD", "CAMERA_TEST_SECONDARY"):
+			self.assertNotIn(secret, export)
+
+	def test_camera_operator_cannot_change_restricted_credentials_or_profile(self):
 		original_user = frappe.session.user
 		frappe.set_user("Administrator")
 		self.addCleanup(frappe.set_user, original_user)
 		camera = self._camera_with_credentials()
-		profile_fields = ["credential_label", "credentials_active", "last_rotated_at", "credential_notes"]
+		profile_fields = [
+			"username",
+			"credential_label",
+			"credentials_active",
+			"last_rotated_at",
+			"credential_notes",
+		]
 		profile_before = frappe.db.get_value("Camera", camera.name, profile_fields, as_dict=True)
 		camera = frappe.get_doc("Camera", camera.name)
 
@@ -79,15 +129,33 @@ class TestCameraCredentialAccess(IntegrationTestCase):
 			camera.credential_notes = "UNAUTHORIZED_NOTES_CHANGE"
 			camera.save(ignore_permissions=False)
 
-		values = frappe.db.get_value(
-			"Camera", camera.name, ["username", "password", "secondary_secret"], as_dict=True
-		)
-		self.assertEqual(values.username, "UPDATED_CAMERA_USERNAME")
-		self.assertEqual(values.password, "UPDATED_CAMERA_PASSWORD")
-		self.assertEqual(values.secondary_secret, "UPDATED_CAMERA_SECONDARY")
 		self.assertEqual(
 			frappe.db.get_value("Camera", camera.name, profile_fields, as_dict=True), profile_before
 		)
+		self.assertEqual(frappe.db.get_value("Camera", camera.name, "password"), "CAMERA_TEST_PASSWORD")
+		self.assertEqual(
+			frappe.db.get_value("Camera", camera.name, "secondary_secret"), "CAMERA_TEST_SECONDARY"
+		)
+
+	def test_credential_updates_are_not_written_to_version_history(self):
+		frappe.set_user("Administrator")
+		camera = self._camera_with_credentials()
+		camera.password = "VERSION_HISTORY_SECRET"
+		camera.secondary_secret = "VERSION_HISTORY_SECONDARY"
+		camera.save(ignore_permissions=True)
+
+		versions = frappe.get_all(
+			"Version",
+			filters={"ref_doctype": "Camera", "docname": camera.name},
+			fields=["data"],
+			limit=0,
+		)
+		serialized = json.dumps([frappe.parse_json(row.data) for row in versions], sort_keys=True)
+		self.assertNotIn("VERSION_HISTORY_SECRET", serialized)
+		self.assertNotIn("VERSION_HISTORY_SECONDARY", serialized)
+		self.assertNotIn('"password"', serialized)
+		self.assertNotIn('"secondary_secret"', serialized)
+		self.assertEqual(frappe.db.get_value("Camera", camera.name, "password"), "VERSION_HISTORY_SECRET")
 
 	def test_map_payload_still_omits_credential_values(self):
 		original_user = frappe.session.user

@@ -18,9 +18,8 @@ from camera_archive_management.utils.files import is_safe_frappe_file_url
 MAX_PHOTO_CAPTION_LENGTH = 240
 MAX_PHOTO_DESCRIPTION_LENGTH = 1200
 _ALLOWED_IMAGE_SUFFIXES = {".avif", ".bmp", ".gif", ".jpeg", ".jpg", ".png", ".tif", ".tiff", ".webp"}
-# Credential values are plain-text Camera Data fields at permlevel 0. Their read,
-# write, and export access follows the Camera DocType permissions; map APIs still
-# omit them from broad map payloads.
+# Camera credential values remain ordinary Data fields at permlevel 1. Broad map
+# payloads omit all credentials, and normal read/export permission checks honor the field level.
 CREDENTIAL_VALUE_FIELDS = ("username", "password", "secondary_secret")
 CREDENTIAL_PROFILE_FIELDS = ("credential_label", "last_rotated_at", "credential_notes")
 
@@ -98,6 +97,23 @@ def _gallery_items(value) -> list[dict]:
 
 
 class Camera(Document):
+	def save_version(self) -> None:
+		"""Never persist credential values in Frappe's human-readable Version history."""
+		if frappe.flags.in_patch or frappe.flags.in_migrate or frappe.flags.in_install:
+			return
+		before = self.get_doc_before_save()
+		if not before:
+			return super().save_version()
+
+		current_values = {field: self.get(field) for field in CREDENTIAL_VALUE_FIELDS + CREDENTIAL_PROFILE_FIELDS}
+		try:
+			for field in current_values:
+				self.set(field, before.get(field))
+			return super().save_version()
+		finally:
+			for field, value in current_values.items():
+				self.set(field, value)
+
 	def validate(self) -> None:
 		try:
 			latitude, longitude = validate_pair(self.latitude, self.longitude)
@@ -173,7 +189,7 @@ class Camera(Document):
 	def _validate_credentials(self) -> None:
 		"""Credential profiles are optional; profile metadata without any value is rejected.
 
-		Credential values are plain text and their access follows Camera permissions.
+		Credential fields are plain-text Data values restricted to System Managers at permission level 1.
 		"""
 		has_value = any(self.get(field) for field in CREDENTIAL_VALUE_FIELDS)
 		has_profile = any(self.get(field) for field in CREDENTIAL_PROFILE_FIELDS)
@@ -203,6 +219,22 @@ class Camera(Document):
 				files_by_url.setdefault(file_doc.file_url, []).append(file_doc)
 			for photo in photos:
 				matches = files_by_url.get(photo["url"], [])
+				if len(matches) != 1 and self.is_new():
+					# Frappe's duplicate flow copies field values before a new Camera name
+					# exists. Permit a readable source File during validation; the post-insert
+					# hook creates a private Camera-owned copy before the record is returned.
+					source_rows = frappe.get_all(
+						"File",
+						filters={"file_url": photo["url"], "is_folder": 0},
+						fields=["name", "file_name", "attached_to_doctype", "attached_to_name"],
+						limit=2,
+					)
+					if len(source_rows) == 1:
+						source_file = frappe.get_doc("File", source_rows[0].name)
+						source_file.check_permission("read")
+						if source_file.attached_to_doctype == "Camera" and source_file.attached_to_name:
+							frappe.get_doc("Camera", source_file.attached_to_name).check_permission("read")
+						matches = [source_rows[0]]
 				if len(matches) != 1:
 					frappe.throw(
 						_("Every gallery image must be attached to this Camera as a Frappe File."),

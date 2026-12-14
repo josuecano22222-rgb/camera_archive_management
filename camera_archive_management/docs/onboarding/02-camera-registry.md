@@ -21,7 +21,7 @@ Save the record and reopen it. Confirm the pin is where expected, its area and g
 
 ## Credentials and permissions
 
-Camera username, password, and secondary-secret values are standard Data fields stored as plain text at field permission level 0. Users with Camera read access can view them; users with Camera export permission can include them in exports. Keep Camera read/export permissions limited to authorized branch personnel, protect exported files and backups, and do not copy secrets into descriptions, event notes, screenshots, or tickets. Profile metadata such as rotation notes remains restricted. Camera map payloads deliberately omit credential values.
+Camera username, password, and secondary-secret fields are plain-text Data values protected at permission level 1 for System Managers. Frappe permission-aware Desk/REST/standard export paths enforce that restriction; map payloads and portable bundles omit credential values. Preserve the site's original `encryption_key` for legacy credential migration and other Frappe-encrypted values, and protect database backups as plaintext-secret material. Do not copy secrets into descriptions, event notes, screenshots, reports, or tickets.
 
 Connectivity metadata can still be sensitive. Use least privilege for IP address, port, and camera identity; check list, export, report, and backup access—not only form visibility.
 

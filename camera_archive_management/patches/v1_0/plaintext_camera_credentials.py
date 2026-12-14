@@ -1,9 +1,9 @@
-"""Move legacy Camera Password values from __Auth into the requested Data columns.
+"""Migrate legacy encrypted Camera secrets into the protected plain-text fields.
 
-The Camera form now intentionally stores credential values in plain text. This
-post-model-sync patch runs before the legacy credential merge so that merged
-values cannot be overwritten by stale __Auth entries. It fails closed if an
-existing encrypted value cannot be recovered, rather than dropping credentials.
+This post-model-sync patch runs before the legacy credential merge. It decrypts
+Frappe Password values with the site's existing encryption key, preserves the
+plain-text value in the restricted Camera columns, and removes the old __Auth
+entry only after checking for conflicts. It never changes site_config.encryption_key.
 """
 
 from __future__ import annotations
@@ -11,6 +11,10 @@ from __future__ import annotations
 import frappe
 from frappe import _
 from frappe.utils.password import get_decrypted_password
+
+from camera_archive_management.patches.v1_0.migrate_camera_credentials_to_plaintext import (
+	_redact_credential_versions,
+)
 
 CREDENTIAL_FIELDS = ("password", "secondary_secret")
 
@@ -21,17 +25,22 @@ def execute() -> None:
 	missing = [field for field in CREDENTIAL_FIELDS if not frappe.db.has_column("Camera", field)]
 	if missing:
 		frappe.throw(
-			_("Camera text credential columns are missing after model sync: {0}.").format(", ".join(missing)),
+			_("Camera credential columns are missing after model sync: {0}.").format(", ".join(missing)),
 			frappe.ValidationError,
 		)
 
-	auth_rows = frappe.db.sql(
-		"SELECT `name`, `fieldname` FROM `__Auth` "
-		"WHERE `doctype` = %s AND `fieldname` IN (%s, %s) ORDER BY `name`, `fieldname`",
-		("Camera", *CREDENTIAL_FIELDS),
-		as_dict=True,
+	auth_rows = (
+		frappe.db.sql(
+			"SELECT `name`, `fieldname` FROM `__Auth` "
+			"WHERE `doctype` = %s AND `fieldname` IN (%s, %s) ORDER BY `name`, `fieldname`",
+			("Camera", *CREDENTIAL_FIELDS),
+			as_dict=True,
+		)
+		if frappe.db.table_exists("__Auth")
+		else []
 	)
 	migrated_keys = set()
+	recovered = {}
 	for row in auth_rows:
 		if row.fieldname not in CREDENTIAL_FIELDS:
 			continue
@@ -43,14 +52,23 @@ def execute() -> None:
 				frappe.ValidationError,
 			)
 		value = get_decrypted_password("Camera", row.name, row.fieldname, raise_exception=False)
-		if value is None:
+		if not isinstance(value, str) or not value:
 			frappe.throw(
 				_("Could not decrypt {0} for Camera {1}; the encrypted value was retained.").format(
 					row.fieldname, row.name
 				),
 				frappe.ValidationError,
 			)
+		current = frappe.db.get_value("Camera", row.name, row.fieldname)
+		if current and set(str(current)) != {"*"} and current != value:
+			frappe.throw(
+				_("Camera {0} has conflicting plain-text and encrypted {1} values; migration stopped.").format(
+					row.name, row.fieldname
+				),
+				frappe.ValidationError,
+			)
 		frappe.db.set_value("Camera", row.name, row.fieldname, value, update_modified=False)
+		recovered[(row.name, row.fieldname)] = value
 		migrated_keys.add((row.name, row.fieldname))
 
 	# Password controls write asterisks to the old physical columns. If a
@@ -72,10 +90,23 @@ def execute() -> None:
 					frappe.ValidationError,
 				)
 
+	for (camera_name, fieldname), expected in recovered.items():
+		if frappe.db.get_value("Camera", camera_name, fieldname) != expected:
+			frappe.throw(
+				_("Camera {0} {1} verification failed; the encrypted value was retained.").format(
+					camera_name, fieldname
+				),
+				frappe.ValidationError,
+			)
+
+	# Scrub legacy Version diffs before discarding any recoverable secret source.
+	# If history is malformed, this patch fails with the encrypted rows intact.
+	_redact_credential_versions()
+
 	if auth_rows:
 		frappe.db.delete("__Auth", {"doctype": "Camera", "fieldname": ["in", list(CREDENTIAL_FIELDS)]})
 		frappe.logger("camera_archive_management.credentials").warning(
-			"Migrated %s Camera credential value(s) from __Auth into plain-text Camera columns.",
+			"Recovered %s legacy encrypted Camera credential value(s) into restricted plain-text columns.",
 			len(auth_rows),
 		)
 	frappe.clear_cache(doctype="Camera")

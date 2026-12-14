@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- Corrected Camera credential access: credential Data columns now use permission level 1, readable and writable only by System Managers. Permission-aware interfaces, maps, reports, Version history, and portable bundles omit restricted values for other users; bundles omit them for everyone.
+- Recover legacy encrypted Camera secrets with the original Frappe `encryption_key`, fail closed on missing/decryption/conflict cases, verify before removing legacy `__Auth` entries, and redact existing Camera and retired Camera Credential Version diffs.
+- Centralized Camera File organization using Frappe's native private File handling and logical per-Camera folders; portable Camera bundles now validate and transfer private attachments without embedding credentials.
+
 ## [2.2.0] – 2026-12-14
 
 ### Added
@@ -26,7 +32,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Upgrade notes
 
 - **From 2.1.x:** this is a Frappe v16 minor update with schema and data migrations. Back up database, public/private files, and `site_config.json`; retain the old `encryption_key` for decrypting existing values; rehearse on a staging clone. Camera credential values become plaintext and available to all Camera readers, so review role assignments and export rights first. A code-only rollback is not safe after migration: restore the full pre-upgrade backup and the prior code/key together. See [the v2.2.0 release runbook](docs/releases/v2.2.0-release-runbook.md).
-- **From 1.x on Frappe v15:** follow the side-by-side v15→v16 instructions in [upgrading.md](docs/upgrading.md#2-upgrade-a-frappe-v15-site-1x-to-current-v220), then read the v2.2.0 runbook before cutover.
+- **From 1.x on Frappe v15:** follow the side-by-side v15→v16 instructions in [upgrading.md](docs/upgrading.md#2-upgrade-a-frappe-v15-site-1x-to-current-v221), then read the v2.2.0 runbook before cutover.
 
 ## [2.1.0] – 2026-12-13
 
@@ -54,7 +60,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [2.0.0] – 2026-12-04
 
-**Frappe v16 release.** This version runs on Frappe Framework v16 only. Frappe v15 sites stay on `v1.1.0` until they upgrade the framework; see [docs/upgrading.md §2](docs/upgrading.md#2-upgrade-a-frappe-v15-site-1x-to-current-v220).
+**Frappe v16 release.** This version runs on Frappe Framework v16 only. Frappe v15 sites stay on `v1.1.0` until they upgrade the framework; see [docs/upgrading.md §2](docs/upgrading.md#2-upgrade-a-frappe-v15-site-1x-to-current-v221).
 
 ### Breaking
 
@@ -95,7 +101,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Upgrade notes
 
-- **From 1.1.0 on Frappe v15:** follow the side-by-side procedure in [docs/upgrading.md §2](docs/upgrading.md#2-upgrade-a-frappe-v15-site-1x-to-current-v220). Copy the site's `encryption_key`, or stored camera passwords cannot be decrypted. Patches run automatically. In the CI upgrade (v15 demo data → v16), row counts were identical across all 13 DocTypes and an encrypted v15 credential decrypted on v16.
+- **From 1.1.0 on Frappe v15:** follow the side-by-side procedure in [docs/upgrading.md §2](docs/upgrading.md#2-upgrade-a-frappe-v15-site-1x-to-current-v221). Copy the site's `encryption_key`, or stored camera passwords cannot be decrypted. Patches run automatically. In the CI upgrade (v15 demo data → v16), row counts were identical across all 13 DocTypes and an encrypted v15 credential decrypted on v16.
 - **From the pre-release v16 branch** `arena/f866aff8-camera-archive-management`: fast-forward to `main` ([docs/upgrading.md §3](docs/upgrading.md#3-move-from-the-pre-release-branch-to-main)).
 - **From 1.0.0:** read the 1.1.0 runbook first. The archive retirement and credential merge are destructive.
 

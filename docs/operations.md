@@ -59,7 +59,7 @@ Failed background jobs also appear in **RQ Job** and **Error Log** in the desk.
 |---|---|---|
 | Database | `bench --site $SITE backup` | All records |
 | Public and private files | `--with-files` | Camera photos, vehicle images, GeoJSON sources |
-| `sites/$SITE/site_config.json` | Copy it (it is **not** in the backup tarballs) | Its `encryption_key` is needed to decrypt pre-v2.2.0 Camera Password fields during migration and remains necessary for other Frappe-encrypted values. Since v2.2.0, Camera credentials are plain text; database backups and exports must be protected as secret material. The deny-only tile switch and demo flag also live here. |
+| `sites/$SITE/site_config.json` | Copy it (it is **not** in the backup tarballs) | Its `encryption_key` is needed during upgrade to decrypt legacy Camera Password values and remains necessary for other Frappe-encrypted values. It is not used for the new plain-text Camera Data columns. Protect the key and backups; Camera credential values in a database backup are plain text. The deny-only tile switch and demo flag also live here. |
 | Shared tile cache (optional) | `sites/$SITE/private/siraj_tile_cache` is inside the private files backup | Can be refetched if online fetch is allowed; owned by Siraj |
 
 ```bash
@@ -82,11 +82,11 @@ bench --site staging.local migrate
 bench --site staging.local mariadb -e "SELECT COUNT(*) AS cameras_with_password FROM tabCamera WHERE IFNULL(password, '') <> '';"
 ```
 
-For a pre-v2.2.0 backup, `migrate` needs the original `encryption_key` to decrypt and move Camera Password values. The final query prints only a count, never a secret; compare it with your staging inventory if credentials existed before the backup. After v2.2.0, do not use `get_decrypted_password` for Camera values: they are stored in plain-text Data columns, not Frappe's `__Auth` store. Without the original key during migration, old encrypted values cannot be recovered and the patch must fail rather than proceed.
+`migrate` needs the original `encryption_key` to recover legacy encrypted Camera Password/secondary-secret values from `__Auth` into the permission-level-1 plain-text Data columns. The patch verifies each decrypted value before deleting its old encrypted row; it stops on missing, undecryptable, orphaned, or conflicting values. Do not remove or replace the site key: Frappe needs it for other encrypted values, and it is required to complete this Camera migration. The final SQL prints only a count, never a secret; compare that count with your staging credential inventory. After migration, protect database backups as plaintext-secret material.
 
 ### 3.3 Retention and size
 
-Camera photos usually dominate the size of `private/files`; plan disk for photos and the tile cache. Dataset GeoJSON sources are kept as private files so imports can be re-run.
+Camera photos usually dominate the size of `private/files`; plan disk for photos and the tile cache. Dataset GeoJSON sources are kept as private files so imports can be re-run. Camera attachments use private Frappe Files in logical folders `Home/Camera Archive Management/<identifier--CameraName>`; physical storage remains in Frappe's flat files roots. Database-and-files backups preserve the complete attachment set. Standard DocType exports do not package file bytes; use the Camera bundle API when a portable Camera-plus-attachments archive is required. Bundles omit all restricted credentials.
 
 ## 4. Routine maintenance
 
@@ -95,7 +95,7 @@ Camera photos usually dominate the size of `private/files`; plan disk for photos
 | Apply app updates | Each release | [upgrading.md §4](upgrading.md#4-updating-within-2x) |
 | Review stuck imports | Weekly | Geo Dataset list filtered by *Import Status = Failed / Queued* |
 | Check location quality | Weekly | Report **Geo Location Quality** |
-| Rotate camera credentials | Your policy | Camera → *Access Credentials* → set *Last Rotated At*. Values are plain text and readable by Camera readers; check the [v2.2.0 access model](security.md) before sharing or exporting them. |
+| Rotate camera credentials | Your policy | Camera → *Access Credentials* → set *Last Rotated At*. All credential fields are plain-text Data restricted to System Managers. Keep secrets out of notes, logs, and ordinary reports; treat database backups as sensitive. Portable Camera bundles intentionally omit credentials. |
 | Restore drill | Each release / quarterly | §3.2 |
 | Remove demo data from non-test sites | If ever loaded | `bench --site $SITE execute camera_archive_management.setup.demo_data.delete_demo_scenario`, then remove `camera_archive_allow_demo_data` |
 
