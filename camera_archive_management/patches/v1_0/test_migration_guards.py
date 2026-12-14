@@ -336,7 +336,7 @@ class TestMigrationGuards(IntegrationTestCase):
 			auth_rows[:] = [
 				row
 				for row in auth_rows
-				if not all(getattr(row, key) == value for key, value in filters.items())
+				if not (row.name == filters["name"] and row.fieldname == filters["fieldname"])
 			]
 
 		with (
@@ -388,7 +388,7 @@ class TestMigrationGuards(IntegrationTestCase):
 			auth_rows[:] = [
 				row
 				for row in auth_rows
-				if not all(getattr(row, key) == value for key, value in filters.items())
+				if not (row.name == filters["name"] and row.fieldname == filters["fieldname"])
 			]
 
 		with (

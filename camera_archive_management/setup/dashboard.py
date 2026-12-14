@@ -5,6 +5,7 @@ from __future__ import annotations
 import glob
 import json
 import os
+from pathlib import Path
 
 import frappe
 
@@ -39,8 +40,7 @@ def sync_dashboard_charts() -> int:
 	empty wrappers. Existing chart customizations are left intact.
 	"""
 	path = frappe.get_app_path("camera_archive_management", "fixtures", "dashboard_chart.json")
-	with open(path, encoding="utf-8") as fixture_file:
-		charts = json.load(fixture_file)
+	charts = json.loads(Path(path).read_text(encoding="utf-8"))
 
 	created = 0
 	for values in charts:
