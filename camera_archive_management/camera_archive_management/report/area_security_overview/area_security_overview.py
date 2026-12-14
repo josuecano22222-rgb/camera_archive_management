@@ -132,29 +132,43 @@ def execute(filters=None):
 
 	data = []
 	for row in by_area.values():
-		data.append({
-			"camera_area": row["camera_area"],
-			"area_name": row["area_name"],
-			"parent_camera_area": row["parent_camera_area"],
-			"is_group": row["is_group"],
-			"total_cameras": row["total_cameras"],
-			"active": row["active"],
-			"inactive": row["inactive"],
-			"maintenance": row["maintenance"],
-			"total_events": row["total_events"],
-			"entries": row["entries"],
-			"exits": row["exits"],
-			"unique_vehicles": len(row["unique_vehicles"]),
-			"last_event": row["last_event"],
-			"is_demo_record": row["is_demo_record"],
-		})
+		data.append(
+			{
+				"camera_area": row["camera_area"],
+				"area_name": row["area_name"],
+				"parent_camera_area": row["parent_camera_area"],
+				"is_group": row["is_group"],
+				"total_cameras": row["total_cameras"],
+				"active": row["active"],
+				"inactive": row["inactive"],
+				"maintenance": row["maintenance"],
+				"total_events": row["total_events"],
+				"entries": row["entries"],
+				"exits": row["exits"],
+				"unique_vehicles": len(row["unique_vehicles"]),
+				"last_event": row["last_event"],
+				"is_demo_record": row["is_demo_record"],
+			}
+		)
 
 	data.sort(key=lambda r: (-r["total_events"], -r["total_cameras"], str(r["area_name"])))
 
 	columns = [
-		{"fieldname": "camera_area", "label": _("Camera Area"), "fieldtype": "Link", "options": "Camera Area", "width": 160},
+		{
+			"fieldname": "camera_area",
+			"label": _("Camera Area"),
+			"fieldtype": "Link",
+			"options": "Camera Area",
+			"width": 160,
+		},
 		{"fieldname": "area_name", "label": _("Area Name"), "fieldtype": "Data", "width": 180},
-		{"fieldname": "parent_camera_area", "label": _("Parent Area"), "fieldtype": "Link", "options": "Camera Area", "width": 160},
+		{
+			"fieldname": "parent_camera_area",
+			"label": _("Parent Area"),
+			"fieldtype": "Link",
+			"options": "Camera Area",
+			"width": 160,
+		},
 		{"fieldname": "total_cameras", "label": _("Total Cameras"), "fieldtype": "Int", "width": 110},
 		{"fieldname": "active", "label": _("Active"), "fieldtype": "Int", "width": 80},
 		{"fieldname": "inactive", "label": _("Inactive"), "fieldtype": "Int", "width": 80},

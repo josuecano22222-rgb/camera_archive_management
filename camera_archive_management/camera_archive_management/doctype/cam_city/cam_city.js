@@ -8,7 +8,11 @@ frappe.ui.form.on("CAM City", {
 	},
 	async governorate(frm) {
 		if (frm._camLocationSyncing || !frm.doc.governorate) return;
-		const result = await frappe.db.get_value("CAM Governorate", frm.doc.governorate, "country");
+		const result = await frappe.db.get_value(
+			"CAM Governorate",
+			frm.doc.governorate,
+			"country"
+		);
 		if (result?.message?.country) {
 			frm._camLocationSyncing = true;
 			try {

@@ -45,7 +45,9 @@ class TestCameraCredentialAccess(IntegrationTestCase):
 		self.assertEqual(camera.password, "CAMERA_TEST_PASSWORD")
 		self.assertEqual(camera.secondary_secret, "CAMERA_TEST_SECONDARY")
 		for fieldname in ("credential_label", "credentials_active", "last_rotated_at", "credential_notes"):
-			self.assertFalse(hasattr(camera, fieldname), f"{fieldname} should remain restricted profile metadata")
+			self.assertFalse(
+				hasattr(camera, fieldname), f"{fieldname} should remain restricted profile metadata"
+			)
 
 	def test_values_are_stored_directly_in_camera_columns(self):
 		frappe.set_user("Administrator")
@@ -83,7 +85,9 @@ class TestCameraCredentialAccess(IntegrationTestCase):
 		self.assertEqual(values.username, "UPDATED_CAMERA_USERNAME")
 		self.assertEqual(values.password, "UPDATED_CAMERA_PASSWORD")
 		self.assertEqual(values.secondary_secret, "UPDATED_CAMERA_SECONDARY")
-		self.assertEqual(frappe.db.get_value("Camera", camera.name, profile_fields, as_dict=True), profile_before)
+		self.assertEqual(
+			frappe.db.get_value("Camera", camera.name, profile_fields, as_dict=True), profile_before
+		)
 
 	def test_map_payload_still_omits_credential_values(self):
 		original_user = frappe.session.user

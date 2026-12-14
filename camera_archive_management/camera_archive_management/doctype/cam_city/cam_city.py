@@ -4,7 +4,9 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 
-from camera_archive_management.camera_archive_management.doctype.location_naming import set_human_location_name
+from camera_archive_management.camera_archive_management.doctype.location_naming import (
+	set_human_location_name,
+)
 
 
 class CAMCity(Document):
@@ -35,17 +37,26 @@ class CAMCity(Document):
 		self.country = parent.country
 		if not self.is_new():
 			previous = self.get_doc_before_save()
-			if previous and previous.governorate != self.governorate and (
-				frappe.db.exists("CAM Street", {"city": self.name})
-				or frappe.db.exists("Camera", {"city": self.name})
+			if (
+				previous
+				and previous.governorate != self.governorate
+				and (
+					frappe.db.exists("CAM Street", {"city": self.name})
+					or frappe.db.exists("Camera", {"city": self.name})
+				)
 			):
 				frappe.throw(
 					_("A City with linked streets or cameras cannot be moved to another Governorate."),
 					frappe.ValidationError,
 				)
-			if previous and previous.is_active and not self.is_active and (
-				frappe.db.exists("CAM Street", {"city": self.name, "is_active": 1})
-				or frappe.db.exists("Camera", {"city": self.name})
+			if (
+				previous
+				and previous.is_active
+				and not self.is_active
+				and (
+					frappe.db.exists("CAM Street", {"city": self.name, "is_active": 1})
+					or frappe.db.exists("Camera", {"city": self.name})
+				)
 			):
 				frappe.throw(
 					_("A City with active streets or linked cameras cannot be deactivated."),

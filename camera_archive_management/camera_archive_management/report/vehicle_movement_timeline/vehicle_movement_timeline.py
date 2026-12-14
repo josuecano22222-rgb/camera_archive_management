@@ -155,10 +155,20 @@ def execute(filters=None):
 		{"fieldname": "camera_name_snapshot", "label": _("Camera Name"), "fieldtype": "Data", "width": 170},
 		{"fieldname": "camera_area_snapshot", "label": _("Area"), "fieldtype": "Data", "width": 130},
 		{"fieldname": "latitude_snapshot", "label": _("Latitude (exact)"), "fieldtype": "Data", "width": 140},
-		{"fieldname": "longitude_snapshot", "label": _("Longitude (exact)"), "fieldtype": "Data", "width": 140},
+		{
+			"fieldname": "longitude_snapshot",
+			"label": _("Longitude (exact)"),
+			"fieldtype": "Data",
+			"width": 140,
+		},
 		{"fieldname": "address_snapshot", "label": _("Address Snapshot"), "fieldtype": "Data", "width": 240},
 		{"fieldname": "importance", "label": _("Importance"), "fieldtype": "Data", "width": 90},
-		{"fieldname": "location_ambiguous_snapshot", "label": _("Ambiguous"), "fieldtype": "Check", "width": 90},
+		{
+			"fieldname": "location_ambiguous_snapshot",
+			"label": _("Ambiguous"),
+			"fieldtype": "Check",
+			"width": 90,
+		},
 	]
 
 	data = []
@@ -174,7 +184,9 @@ def execute(filters=None):
 				"name": event.name,
 				"detected_at": event.detected_at,
 				"motion_type": event.motion_type,
-				"vehicle_name": vehicle.vehicle_name if vehicle else (event.get("vehicle") or _("Unidentified vehicle")),
+				"vehicle_name": vehicle.vehicle_name
+				if vehicle
+				else (event.get("vehicle") or _("Unidentified vehicle")),
 				"vehicle_number": vehicle.vehicle_number if vehicle else "",
 				"vehicle_image": image or "",
 				"vehicle": event.get("vehicle"),

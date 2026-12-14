@@ -27,7 +27,9 @@ def execute() -> None:
 
 	countries = frappe.get_all("Country", fields=["name"], limit=0)
 	country_by_key = {_key(row.name): row.name for row in countries if row.name}
-	cameras = frappe.get_all("Camera", fields=["name", "country", "province", "city"], order_by="name asc", limit=0)
+	cameras = frappe.get_all(
+		"Camera", fields=["name", "country", "province", "city"], order_by="name asc", limit=0
+	)
 
 	unmatched_countries = sorted(
 		{row.country.strip() for row in cameras if row.country and _key(row.country) not in country_by_key}
@@ -38,19 +40,25 @@ def execute() -> None:
 	if unmatched_countries or missing_country_for_child:
 		details = []
 		if unmatched_countries:
-			details.append(_("country values not found in the standard Country list: {0}").format(", ".join(unmatched_countries)))
+			details.append(
+				_("country values not found in the standard Country list: {0}").format(
+					", ".join(unmatched_countries)
+				)
+			)
 		if missing_country_for_child:
-			details.append(_("Camera records with Governorate/City but no Country: {0}").format(", ".join(missing_country_for_child[:20])))
+			details.append(
+				_("Camera records with Governorate/City but no Country: {0}").format(
+					", ".join(missing_country_for_child[:20])
+				)
+			)
 		frappe.throw(
-			_("Resolve legacy Camera locations before migration ({0}). Existing values were retained.").format(
-				"; ".join(details)
-			),
+			_(
+				"Resolve legacy Camera locations before migration ({0}). Existing values were retained."
+			).format("; ".join(details)),
 			frappe.ValidationError,
 		)
 
-	governorates = frappe.get_all(
-		"CAM Governorate", fields=["name", "country", "governorate_name"], limit=0
-	)
+	governorates = frappe.get_all("CAM Governorate", fields=["name", "country", "governorate_name"], limit=0)
 	governorate_by_name = {row.name: row for row in governorates}
 	governorate_by_location = {(_key(row.country), _key(row.governorate_name)): row for row in governorates}
 	cities = frappe.get_all("CAM City", fields=["name", "country", "governorate", "city_name"], limit=0)
@@ -70,9 +78,9 @@ def execute() -> None:
 		if city:
 			if governorate and governorate.name != city.governorate:
 				frappe.throw(
-					_("Camera {0} has a City and Governorate that do not match; its old values were retained.").format(
-						camera.name
-					),
+					_(
+						"Camera {0} has a City and Governorate that do not match; its old values were retained."
+					).format(camera.name),
 					frappe.ValidationError,
 				)
 			governorate = governorate_by_name.get(city.governorate)
@@ -91,9 +99,9 @@ def execute() -> None:
 				if not governorate:
 					governorate = _location_doc(
 						"CAM Governorate",
-					governorate_name=province_value,
-					country=country_name,
-				)
+						governorate_name=province_value,
+						country=country_name,
+					)
 				governorate_by_name[governorate.name] = governorate
 				governorate_by_location[location_key] = governorate
 				created_governorates += 1
@@ -101,9 +109,9 @@ def execute() -> None:
 		if city_value and not city:
 			if not governorate:
 				frappe.throw(
-					_("Camera {0} has a City without a valid Governorate; its old values were retained.").format(
-						camera.name
-					),
+					_(
+						"Camera {0} has a City without a valid Governorate; its old values were retained."
+					).format(camera.name),
 					frappe.ValidationError,
 				)
 			city_key = (governorate.name, _key(city_value))

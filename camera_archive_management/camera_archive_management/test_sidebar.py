@@ -116,7 +116,9 @@ class SidebarContractTests(unittest.TestCase):
 		geographic = _json(
 			MODULE_DIR / "sidebar" / "geographic_camera_management" / "geographic_camera_management.json"
 		)
-		dock_hub = _json(MODULE_DIR / "sidebar" / "camera_reference_catalogs" / "camera_reference_catalogs.json")
+		dock_hub = _json(
+			MODULE_DIR / "sidebar" / "camera_reference_catalogs" / "camera_reference_catalogs.json"
+		)
 		main_targets = {row.get("link_to") for row in _links(main)}
 		settings_targets = {row.get("link_to") for row in _links(settings)}
 		geographic_targets = {row.get("link_to") for row in _links(geographic)}
@@ -131,7 +133,11 @@ class SidebarContractTests(unittest.TestCase):
 		locality = next(row for row in geographic["items"] if row["label"] == "Locality Catalog")
 		self.assertEqual(locality["type"], "Section Break")
 		self.assertEqual(
-			[(row["link_type"], row["link_to"]) for row in _json(DOCK_PATH)["items"] if row["link_to"] == "Camera Reference Catalogs"],
+			[
+				(row["link_type"], row["link_to"])
+				for row in _json(DOCK_PATH)["items"]
+				if row["link_to"] == "Camera Reference Catalogs"
+			],
 			[("Sidebar", "Camera Reference Catalogs")],
 		)
 

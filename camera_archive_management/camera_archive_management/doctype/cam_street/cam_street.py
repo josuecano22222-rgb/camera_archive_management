@@ -4,7 +4,9 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 
-from camera_archive_management.camera_archive_management.doctype.location_naming import set_human_location_name
+from camera_archive_management.camera_archive_management.doctype.location_naming import (
+	set_human_location_name,
+)
 
 
 class CAMStreet(Document):
@@ -39,15 +41,20 @@ class CAMStreet(Document):
 			previous = self.get_doc_before_save()
 			if previous and previous.city != self.city and frappe.db.exists("Camera", {"street": self.name}):
 				frappe.throw(
-					_("A Street assigned to cameras cannot be moved to another City; create a new Street instead."),
+					_(
+						"A Street assigned to cameras cannot be moved to another City; create a new Street instead."
+					),
 					frappe.ValidationError,
 				)
-			if previous and previous.is_active and not self.is_active and frappe.db.exists("Camera", {"street": self.name}):
+			if (
+				previous
+				and previous.is_active
+				and not self.is_active
+				and frappe.db.exists("Camera", {"street": self.name})
+			):
 				frappe.throw(_("A Street assigned to cameras cannot be deactivated."), frappe.ValidationError)
 		filters = {"city": self.city, "street_name": self.street_name}
 		if self.name:
 			filters["name"] = ["!=", self.name]
 		if frappe.db.exists("CAM Street", filters):
-			frappe.throw(
-				_("This Street already exists in the selected City."), frappe.DuplicateEntryError
-			)
+			frappe.throw(_("This Street already exists in the selected City."), frappe.DuplicateEntryError)

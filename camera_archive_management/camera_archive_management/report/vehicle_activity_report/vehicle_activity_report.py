@@ -123,17 +123,35 @@ def execute(filters=None):
 	data.sort(key=lambda r: (-r["total_events"], str(r["vehicle_name"] or ""), str(r["vehicle"])))
 
 	columns = [
-		{"fieldname": "vehicle", "label": _("Vehicle"), "fieldtype": "Link", "options": "CAM Vehicle", "width": 150},
+		{
+			"fieldname": "vehicle",
+			"label": _("Vehicle"),
+			"fieldtype": "Link",
+			"options": "CAM Vehicle",
+			"width": 150,
+		},
 		{"fieldname": "vehicle_name", "label": _("Vehicle Name"), "fieldtype": "Data", "width": 180},
 		{"fieldname": "vehicle_number", "label": _("Vehicle Number"), "fieldtype": "Data", "width": 130},
-		{"fieldname": "vehicle_type", "label": _("Vehicle Type"), "fieldtype": "Link", "options": "Vehicle Type", "width": 130},
+		{
+			"fieldname": "vehicle_type",
+			"label": _("Vehicle Type"),
+			"fieldtype": "Link",
+			"options": "Vehicle Type",
+			"width": 130,
+		},
 		{"fieldname": "status", "label": _("Status"), "fieldtype": "Data", "width": 90},
 		{"fieldname": "total_events", "label": _("Total Events"), "fieldtype": "Int", "width": 110},
 		{"fieldname": "entries", "label": _("Entries"), "fieldtype": "Int", "width": 90},
 		{"fieldname": "exits", "label": _("Exits"), "fieldtype": "Int", "width": 80},
 		{"fieldname": "cameras_seen", "label": _("Cameras Seen"), "fieldtype": "Int", "width": 110},
 		{"fieldname": "last_seen", "label": _("Last Seen"), "fieldtype": "Datetime", "width": 160},
-		{"fieldname": "last_camera", "label": _("Last Camera"), "fieldtype": "Link", "options": "Camera", "width": 140},
+		{
+			"fieldname": "last_camera",
+			"label": _("Last Camera"),
+			"fieldtype": "Link",
+			"options": "Camera",
+			"width": 140,
+		},
 		{"fieldname": "last_address", "label": _("Last Address"), "fieldtype": "Data", "width": 220},
 		{"fieldname": "is_demo_record", "label": _("Demo"), "fieldtype": "Check", "width": 70},
 	]

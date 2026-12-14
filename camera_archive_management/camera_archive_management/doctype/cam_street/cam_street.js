@@ -9,7 +9,10 @@ frappe.ui.form.on("CAM Street", {
 	},
 	async city(frm) {
 		if (frm._camLocationSyncing || !frm.doc.city) return;
-		const result = await frappe.db.get_value("CAM City", frm.doc.city, ["country", "governorate"]);
+		const result = await frappe.db.get_value("CAM City", frm.doc.city, [
+			"country",
+			"governorate",
+		]);
 		if (!result?.message) return;
 		frm._camLocationSyncing = true;
 		try {
@@ -35,7 +38,10 @@ frappe.ui.form.on("CAM Street", {
 	governorate(frm) {
 		if (frm._camLocationSyncing || !frm.doc.city || !frm.doc.governorate) return;
 		frappe.db.get_value("CAM City", frm.doc.city, "governorate").then((result) => {
-			if (result?.message?.governorate && result.message.governorate !== frm.doc.governorate) {
+			if (
+				result?.message?.governorate &&
+				result.message.governorate !== frm.doc.governorate
+			) {
 				frm._camLocationSyncing = true;
 				frm.set_value("city", "").finally(() => {
 					frm._camLocationSyncing = false;

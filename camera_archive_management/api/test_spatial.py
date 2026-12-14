@@ -32,9 +32,7 @@ class TestLocationSearch(IntegrationTestCase):
 					spatial.search_locations(query)
 
 	def test_local_gazetteer_matches_precede_online_fallback(self):
-		place = frappe._dict(
-			place_name="Dronten", latitude="52.525", longitude="5.718", admin_area="ADMIN-1"
-		)
+		place = frappe._dict(place_name="Dronten", latitude="52.525", longitude="5.718", admin_area="ADMIN-1")
 		area = frappe._dict(label="Dronten municipality", latitude="52.526", longitude="5.719")
 		with (
 			patch.object(frappe, "has_permission", return_value=True),

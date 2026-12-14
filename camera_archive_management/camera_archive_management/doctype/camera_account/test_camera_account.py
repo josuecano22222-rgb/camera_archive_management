@@ -98,7 +98,9 @@ class TestCameraAccount(IntegrationTestCase):
 			}
 		).insert(ignore_permissions=True)
 		self.addCleanup(self._delete_if_exists, "Camera", camera.name)
-		stored = frappe.db.get_value("Camera", camera.name, ["country", "province", "city", "street"], as_dict=True)
+		stored = frappe.db.get_value(
+			"Camera", camera.name, ["country", "province", "city", "street"], as_dict=True
+		)
 		self.assertEqual(stored.country, country)
 		self.assertEqual(stored.province, governorate.name)
 		self.assertEqual(stored.city, city.name)
@@ -106,18 +108,18 @@ class TestCameraAccount(IntegrationTestCase):
 
 	def test_one_account_has_independent_cameras_in_multiple_locations(self):
 		suffix = frappe.generate_hash(length=10)
-		category = frappe.get_doc({"doctype": "Camera Category", "category_name": f"Outdoor {suffix}"}).insert(
-			ignore_permissions=True
-		)
+		category = frappe.get_doc(
+			{"doctype": "Camera Category", "category_name": f"Outdoor {suffix}"}
+		).insert(ignore_permissions=True)
 		self.addCleanup(self._delete_if_exists, "Camera Category", category.name)
 		camera_type = frappe.get_doc({"doctype": "Camera Type", "type_name": f"IP Type {suffix}"}).insert(
 			ignore_permissions=True
 		)
 		self.addCleanup(self._delete_if_exists, "Camera Type", camera_type.name)
 
-		account = frappe.get_doc({"doctype": "Camera Account", "account_name": f"Multi-location {suffix}"}).insert(
-			ignore_permissions=True
-		)
+		account = frappe.get_doc(
+			{"doctype": "Camera Account", "account_name": f"Multi-location {suffix}"}
+		).insert(ignore_permissions=True)
 		self.addCleanup(self._delete_if_exists, "Camera Account", account.name)
 
 		locations = [
@@ -128,7 +130,9 @@ class TestCameraAccount(IntegrationTestCase):
 			("Belgium", "Antwerp", "Antwerp", "51.219", "4.402"),
 		]
 		cameras = []
-		for index, (country, governorate_name, city_name, latitude, longitude) in enumerate(locations, start=1):
+		for index, (country, governorate_name, city_name, latitude, longitude) in enumerate(
+			locations, start=1
+		):
 			country = frappe.db.get_value("Country", country, "name")
 			self.assertTrue(country, f"Missing standard Country record for {locations[index - 1][0]}")
 			governorate = self._get_or_create_governorate(country, governorate_name)
@@ -170,7 +174,9 @@ class TestCameraAccount(IntegrationTestCase):
 		self.assertEqual(len(get_account_cameras(account.name, city="Paris")), 1)
 		self.assertEqual(len(get_account_cameras(account.name, priority="High")), 1)
 		initial_account_cameras = get_account_cameras(account.name)
-		self.assertEqual(next(row for row in initial_account_cameras if row.name == cameras[0].name).street, "Main Street")
+		self.assertEqual(
+			next(row for row in initial_account_cameras if row.name == cameras[0].name).street, "Main Street"
+		)
 		self.assertEqual(len(get_account_cameras(account.name, type=camera_type.name)), 5)
 
 		# Editing one record updates only its coordinates/address.

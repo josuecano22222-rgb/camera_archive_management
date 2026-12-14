@@ -36,7 +36,8 @@ class TestDocTypeInterfaceMetadata(unittest.TestCase):
 				"Coverage & Operational Notes",
 				"Images & Gallery",
 				"Related Cameras",
-			} <= labels
+			}
+			<= labels
 		)
 		self.assertLess(order.index("layout_tab_1"), order.index("layout_tab_2"))
 		self.assertLess(order.index("layout_tab_2"), order.index("layout_tab_3"))
@@ -70,7 +71,9 @@ class TestDocTypeInterfaceMetadata(unittest.TestCase):
 		camera = self.load_doctype("camera")
 		camera_fields = {field["fieldname"]: field for field in camera["fields"]}
 		self.assertEqual(camera_fields["account"]["options"], "Camera Account")
-		self.assertFalse(camera_fields["account"].get("reqd"), "Existing unassigned Cameras remain migratable")
+		self.assertFalse(
+			camera_fields["account"].get("reqd"), "Existing unassigned Cameras remain migratable"
+		)
 		self.assertTrue(camera_fields["camera_name"].get("unique"), "Each camera display name remains unique")
 		self.assertEqual(camera_fields["camera_category"]["options"], "Camera Category")
 		self.assertEqual(camera_fields["camera_type"]["label"], "Type")
@@ -84,9 +87,20 @@ class TestDocTypeInterfaceMetadata(unittest.TestCase):
 		self.assertEqual(camera_fields["location_map_picker"]["fieldtype"], "HTML")
 		self.assertEqual(camera_fields["camera_photos_json"]["fieldtype"], "Long Text")
 		self.assertFalse(any(field["fieldname"] == "linked_devices" for field in camera["fields"]))
-		configuration_fields = {"registration_code", "email", "ip_address", "username", "password", "serial_number", "port", "note"}
+		configuration_fields = {
+			"registration_code",
+			"email",
+			"ip_address",
+			"username",
+			"password",
+			"serial_number",
+			"port",
+			"note",
+		}
 		self.assertTrue(configuration_fields <= camera_fields.keys())
-		self.assertTrue(all(camera_fields[field].get("depends_on") for field in configuration_fields - {"password"}))
+		self.assertTrue(
+			all(camera_fields[field].get("depends_on") for field in configuration_fields - {"password"})
+		)
 
 		account = self.load_doctype("camera_account")
 		account_fields = {field["fieldname"]: field for field in account["fields"]}
@@ -104,7 +118,10 @@ class TestDocTypeInterfaceMetadata(unittest.TestCase):
 		governorate = self.load_doctype("cam_governorate")
 		city = self.load_doctype("cam_city")
 		street = self.load_doctype("cam_street")
-		fields = lambda definition: {field["fieldname"]: field for field in definition["fields"]}
+
+		def fields(definition):
+			return {field["fieldname"]: field for field in definition["fields"]}
+
 		gov_fields = fields(governorate)
 		city_fields = fields(city)
 		street_fields = fields(street)
@@ -123,11 +140,15 @@ class TestDocTypeInterfaceMetadata(unittest.TestCase):
 			(city, "cam_city.py", "city_name"),
 			(street, "cam_street.py", "street_name"),
 		):
-			self.assertEqual(doctype["autoname"], "", "Controller naming uses the place label with collision-safe parent context")
-			self.assertEqual(doctype["title_field"], title_field)
-			controller_source = (DOCTYPE_DIR / doctype["name"].lower().replace(" ", "_") / controller).read_text(
-				encoding="utf-8"
+			self.assertEqual(
+				doctype["autoname"],
+				"",
+				"Controller naming uses the place label with collision-safe parent context",
 			)
+			self.assertEqual(doctype["title_field"], title_field)
+			controller_source = (
+				DOCTYPE_DIR / doctype["name"].lower().replace(" ", "_") / controller
+			).read_text(encoding="utf-8")
 			self.assertIn("def autoname(self)", controller_source)
 			self.assertIn("set_human_location_name", controller_source)
 			self.assertIn("CAM Geo Administrator", {perm["role"] for perm in doctype["permissions"]})
@@ -282,11 +303,18 @@ class TestDocTypeInterfaceMetadata(unittest.TestCase):
 		profile_fields = ("credential_label", "credentials_active", "last_rotated_at", "credential_notes")
 		for fieldname in value_fields:
 			self.assertEqual(fields[fieldname].get("permlevel", 0), 0)
-			self.assertFalse(fields[fieldname].get("in_list_view"), "Do not expose credentials in default list rows")
+			self.assertFalse(
+				fields[fieldname].get("in_list_view"), "Do not expose credentials in default list rows"
+			)
 		self.assertEqual(fields["password"]["fieldtype"], "Data")
 		self.assertEqual(fields["secondary_secret"]["fieldtype"], "Data")
-		self.assertEqual(fields["password"]["description"], "Plain-text camera password; readable and exportable by users with Camera read and export access.")
-		camera_permissions = {perm["role"]: perm for perm in camera["permissions"] if not perm.get("permlevel")}
+		self.assertEqual(
+			fields["password"]["description"],
+			"Plain-text camera password; readable and exportable by users with Camera read and export access.",
+		)
+		camera_permissions = {
+			perm["role"]: perm for perm in camera["permissions"] if not perm.get("permlevel")
+		}
 		self.assertTrue(camera_permissions["CAM Viewer"].get("read"))
 		self.assertTrue(camera_permissions["CAM Viewer"].get("export"))
 		self.assertTrue(camera_permissions["CAM Analyst"].get("read"))

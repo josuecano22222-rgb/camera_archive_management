@@ -3,7 +3,6 @@ from __future__ import annotations
 import frappe
 from frappe import _
 
-
 GROUP_BY_MAP = {
 	"Camera Area": "area",
 	"Camera Type": "camera_type",
@@ -96,9 +95,19 @@ def execute(filters=None):
 		{"fieldname": "inactive", "label": _("Inactive"), "fieldtype": "Int", "width": 90},
 		{"fieldname": "maintenance", "label": _("Maintenance"), "fieldtype": "Int", "width": 100},
 		{"fieldname": "with_coordinates", "label": _("With Coordinates"), "fieldtype": "Int", "width": 130},
-		{"fieldname": "missing_coordinates", "label": _("Missing Coordinates"), "fieldtype": "Int", "width": 150},
+		{
+			"fieldname": "missing_coordinates",
+			"label": _("Missing Coordinates"),
+			"fieldtype": "Int",
+			"width": 150,
+		},
 		{"fieldname": "ambiguous_location", "label": _("Ambiguous"), "fieldtype": "Int", "width": 100},
-		{"fieldname": "coordinate_coverage_pct", "label": _("Coordinate Coverage %"), "fieldtype": "Percent", "width": 160},
+		{
+			"fieldname": "coordinate_coverage_pct",
+			"label": _("Coordinate Coverage %"),
+			"fieldtype": "Percent",
+			"width": 160,
+		},
 	]
 
 	total_cameras = sum(r["total_cameras"] for r in data)

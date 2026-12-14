@@ -3,7 +3,6 @@ from __future__ import annotations
 import frappe
 from frappe import _
 
-
 _CAMERA_FIELDS = [
 	"name",
 	"camera_name",
@@ -144,7 +143,15 @@ def get_account_cameras(
 			for row in rows
 			if any(
 				needle in str(row.get(field) or "").casefold()
-				for field in ("camera_name", "serial_number", "country", "province", "city", "street", "address")
+				for field in (
+					"camera_name",
+					"serial_number",
+					"country",
+					"province",
+					"city",
+					"street",
+					"address",
+				)
 			)
 		]
 		for row in rows:

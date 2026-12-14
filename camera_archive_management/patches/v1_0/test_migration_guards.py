@@ -12,8 +12,8 @@ from camera_archive_management.patches.v1_0 import (
 	merge_camera_credentials,
 	migrate_camera_location_catalogs,
 	migrate_camera_photo_gallery,
-	plaintext_camera_credentials,
 	normalize_camera_geolocation,
+	plaintext_camera_credentials,
 	remove_archive_doctypes,
 	rename_camera_location_ids,
 	rename_geo_settings,
@@ -209,7 +209,9 @@ class TestMigrationGuards(IntegrationTestCase):
 		delete_doc.assert_not_called()
 
 	def test_camera_location_migration_builds_parented_catalog_and_rewrites_camera_refs(self):
-		camera = frappe._dict(name="CAM-LOCATION-1", country=" netherlands ", province="Flevoland", city="Dronten")
+		camera = frappe._dict(
+			name="CAM-LOCATION-1", country=" netherlands ", province="Flevoland", city="Dronten"
+		)
 		created = []
 
 		def get_all(doctype, **kwargs):
@@ -253,7 +255,11 @@ class TestMigrationGuards(IntegrationTestCase):
 		with (
 			patch.object(frappe.db, "table_exists", return_value=True),
 			patch.object(frappe.db, "has_column", return_value=True),
-			patch.object(frappe, "get_all", side_effect=[[], [frappe._dict(name="CAM-1", country="Atlantis", province="North", city="")]]),
+			patch.object(
+				frappe,
+				"get_all",
+				side_effect=[[], [frappe._dict(name="CAM-1", country="Atlantis", province="North", city="")]],
+			),
 			patch.object(frappe, "get_doc") as get_doc,
 			patch.object(frappe.db, "set_value") as set_value,
 		):
@@ -337,9 +343,16 @@ class TestMigrationGuards(IntegrationTestCase):
 		):
 			plaintext_camera_credentials.execute()
 
-		self.assertEqual(set_value.call_args_list[0].args[:4], ("Camera", "CAM-1", "password", "PLAINTEXT_PASSWORD"))
-		self.assertEqual(set_value.call_args_list[1].args[:4], ("Camera", "CAM-1", "secondary_secret", "PLAINTEXT_SECONDARY"))
-		delete.assert_called_once_with("__Auth", {"doctype": "Camera", "fieldname": ["in", ["password", "secondary_secret"]]})
+		self.assertEqual(
+			set_value.call_args_list[0].args[:4], ("Camera", "CAM-1", "password", "PLAINTEXT_PASSWORD")
+		)
+		self.assertEqual(
+			set_value.call_args_list[1].args[:4],
+			("Camera", "CAM-1", "secondary_secret", "PLAINTEXT_SECONDARY"),
+		)
+		delete.assert_called_once_with(
+			"__Auth", {"doctype": "Camera", "fieldname": ["in", ["password", "secondary_secret"]]}
+		)
 
 	def test_plaintext_credential_patch_fails_closed_if_a_secret_cannot_be_decrypted(self):
 		with (

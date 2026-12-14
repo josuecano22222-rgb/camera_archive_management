@@ -207,7 +207,9 @@ def _workspace_sections_render():
 		workspace = _json(path)
 		breaks = {row["label"] for row in workspace.get("links", []) if row.get("type") == "Card Break"}
 		cards = {
-			block.get("data", {}).get("card_name") for block in _content(workspace) if block.get("type") == "card"
+			block.get("data", {}).get("card_name")
+			for block in _content(workspace)
+			if block.get("type") == "card"
 		}
 		assert breaks == cards, f"card breaks/cards mismatch in {path.name}"
 

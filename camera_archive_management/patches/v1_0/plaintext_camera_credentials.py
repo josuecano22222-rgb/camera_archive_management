@@ -37,9 +37,9 @@ def execute() -> None:
 			continue
 		if not frappe.db.exists("Camera", row.name):
 			frappe.throw(
-				_("Encrypted camera credential for missing Camera {0}; resolve the orphan before migration.").format(
-					row.name
-				),
+				_(
+					"Encrypted camera credential for missing Camera {0}; resolve the orphan before migration."
+				).format(row.name),
 				frappe.ValidationError,
 			)
 		value = get_decrypted_password("Camera", row.name, row.fieldname, raise_exception=False)
@@ -66,9 +66,9 @@ def execute() -> None:
 			value = str(row.value)
 			if value and set(value) == {"*"} and (row.name, fieldname) not in migrated_keys:
 				frappe.throw(
-					_("Camera {0} has a {1} placeholder without a matching encrypted value; migration stopped.").format(
-						row.name, fieldname
-					),
+					_(
+						"Camera {0} has a {1} placeholder without a matching encrypted value; migration stopped."
+					).format(row.name, fieldname),
 					frappe.ValidationError,
 				)
 

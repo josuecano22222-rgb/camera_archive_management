@@ -19,7 +19,8 @@ async function require_account_leaflet() {
 			document.head.append(link);
 		});
 	}
-	if (!window.L?.map) await frappe.require("/assets/camera_archive_management/vendor/leaflet/leaflet.js");
+	if (!window.L?.map)
+		await frappe.require("/assets/camera_archive_management/vendor/leaflet/leaflet.js");
 	return window.L;
 }
 
@@ -42,8 +43,14 @@ function render_camera_account_overview(frm) {
 	wrapper._camRoot = root;
 	root.innerHTML = `
 		<div class="cam-account-overview-heading">
-			<div><h3>${__("Linked Devices / Cameras")}</h3><p class="text-muted">${__("Each camera is an independent record with its own location, images, configuration, and status.")}</p></div>
-			<div class="cam-account-overview-actions"><button type="button" class="btn btn-default cam-account-refresh">${__("Refresh")}</button><button type="button" class="btn btn-primary cam-account-add">+ ${__("Add New Camera")}</button></div>
+			<div><h3>${__("Linked Devices / Cameras")}</h3><p class="text-muted">${__(
+		"Each camera is an independent record with its own location, images, configuration, and status."
+	)}</p></div>
+			<div class="cam-account-overview-actions"><button type="button" class="btn btn-default cam-account-refresh">${__(
+				"Refresh"
+			)}</button><button type="button" class="btn btn-primary cam-account-add">+ ${__(
+		"Add New Camera"
+	)}</button></div>
 		</div>
 		<div class="cam-account-filters"></div>
 		<div class="cam-account-map" role="region" aria-label="${__("Camera locations map")}"></div>
@@ -51,11 +58,15 @@ function render_camera_account_overview(frm) {
 	wrapper.append(root);
 	const addButton = root.querySelector(".cam-account-add");
 	if (frappe.perm.has_perm("Camera", 0, "create")) {
-		addButton.addEventListener("click", () => frappe.new_doc("Camera", { account: frm.doc.name }));
+		addButton.addEventListener("click", () =>
+			frappe.new_doc("Camera", { account: frm.doc.name })
+		);
 	} else {
 		addButton.remove();
 	}
-	root.querySelector(".cam-account-refresh").addEventListener("click", () => load_account_cameras(frm, root));
+	root.querySelector(".cam-account-refresh").addEventListener("click", () =>
+		load_account_cameras(frm, root)
+	);
 	load_account_cameras(frm, root);
 }
 
@@ -72,7 +83,9 @@ async function load_account_cameras(frm, root) {
 		build_camera_filters(root, cameras);
 		render_account_cameras(frm, root);
 		initialize_account_map(frm, root).catch((error) => {
-			root.querySelector(".cam-account-map").textContent = __("Map unavailable: {0}", [error.message]);
+			root.querySelector(".cam-account-map").textContent = __("Map unavailable: {0}", [
+				error.message,
+			]);
 		});
 	} catch (error) {
 		results.textContent = error.message || __("Unable to load cameras for this account.");
@@ -107,7 +120,9 @@ function build_camera_filters(root, cameras) {
 		any.value = "";
 		any.textContent = __("All {0}", [label]);
 		select.append(any);
-		const values = [...new Set(cameras.map((camera) => camera[field]).filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b)));
+		const values = [...new Set(cameras.map((camera) => camera[field]).filter(Boolean))].sort(
+			(a, b) => String(a).localeCompare(String(b))
+		);
 		values.forEach((value) => {
 			const option = document.createElement("option");
 			option.value = value;
@@ -123,13 +138,32 @@ function build_camera_filters(root, cameras) {
 function filtered_account_cameras(root) {
 	const search = (root.querySelector(".cam-account-search")?.value || "").trim().toLowerCase();
 	const filters = Object.fromEntries(
-		[...root.querySelectorAll(".cam-account-filter")].map((select) => [select.dataset.field, select.value])
+		[...root.querySelectorAll(".cam-account-filter")].map((select) => [
+			select.dataset.field,
+			select.value,
+		])
 	);
 	return (root._camCameras || []).filter((camera) => {
-		if (Object.entries(filters).some(([field, value]) => value && String(camera[field] || "") !== value)) return false;
+		if (
+			Object.entries(filters).some(
+				([field, value]) => value && String(camera[field] || "") !== value
+			)
+		)
+			return false;
 		if (!search) return true;
-		return [camera.camera_name, camera.country, camera.province, camera.city, camera.street, camera.address, camera.name]
-			.some((value) => String(value || "").toLowerCase().includes(search));
+		return [
+			camera.camera_name,
+			camera.country,
+			camera.province,
+			camera.city,
+			camera.street,
+			camera.address,
+			camera.name,
+		].some((value) =>
+			String(value || "")
+				.toLowerCase()
+				.includes(search)
+		);
 	});
 }
 
@@ -143,7 +177,11 @@ function render_account_cameras(frm, root) {
 	const results = root.querySelector(".cam-account-results");
 	const cameras = filtered_account_cameras(root);
 	const sort = root._camSort || { field: "camera_name", direction: "asc" };
-	cameras.sort((a, b) => String(a[sort.field] || "").localeCompare(String(b[sort.field] || "")) * (sort.direction === "asc" ? 1 : -1));
+	cameras.sort(
+		(a, b) =>
+			String(a[sort.field] || "").localeCompare(String(b[sort.field] || "")) *
+			(sort.direction === "asc" ? 1 : -1)
+	);
 	update_account_map_markers(root, cameras);
 	results.replaceChildren();
 	const summary = document.createElement("p");
@@ -153,16 +191,26 @@ function render_account_cameras(frm, root) {
 	if (!cameras.length) {
 		const empty = document.createElement("p");
 		empty.className = "text-muted";
-		empty.textContent = __("No cameras match these filters. Add a camera or adjust the filters.");
+		empty.textContent = __(
+			"No cameras match these filters. Add a camera or adjust the filters."
+		);
 		results.append(empty);
 		return;
 	}
 	const table = document.createElement("table");
 	table.className = "table table-bordered cam-account-camera-table";
 	const headers = [
-		["camera_name", __("Camera Name")], ["camera_category", __("Category")], ["camera_type", __("Type")],
-		["status", __("Status")], ["importance", __("Priority")], ["country", __("Country")],
-		["province", __("Governorate")], ["city", __("City")], ["street", __("Street")], ["primary_image", __("Main Image")], ["actions", __("Actions")],
+		["camera_name", __("Camera Name")],
+		["camera_category", __("Category")],
+		["camera_type", __("Type")],
+		["status", __("Status")],
+		["importance", __("Priority")],
+		["country", __("Country")],
+		["province", __("Governorate")],
+		["city", __("City")],
+		["street", __("Street")],
+		["primary_image", __("Main Image")],
+		["actions", __("Actions")],
 	];
 	const thead = table.createTHead();
 	const headerRow = thead.insertRow();
@@ -175,7 +223,13 @@ function render_account_cameras(frm, root) {
 			button.className = "btn btn-link btn-xs";
 			button.textContent = label;
 			button.addEventListener("click", () => {
-				root._camSort = { field, direction: root._camSort?.field === field && root._camSort.direction === "asc" ? "desc" : "asc" };
+				root._camSort = {
+					field,
+					direction:
+						root._camSort?.field === field && root._camSort.direction === "asc"
+							? "desc"
+							: "asc",
+				};
 				render_account_cameras(frm, root);
 			});
 			th.append(button);
@@ -192,11 +246,23 @@ function render_account_cameras(frm, root) {
 		open.textContent = camera.camera_name || camera.name;
 		open.addEventListener("click", () => frappe.set_route("Form", "Camera", camera.name));
 		nameCell.append(open);
-		[camera.camera_category, camera.camera_type, camera.status, camera.importance, camera.country, camera.province, camera.city, camera.street].forEach((value) => {
+		[
+			camera.camera_category,
+			camera.camera_type,
+			camera.status,
+			camera.importance,
+			camera.country,
+			camera.province,
+			camera.city,
+			camera.street,
+		].forEach((value) => {
 			row.insertCell().textContent = value || "—";
 		});
 		const imageCell = row.insertCell();
-		if (typeof camera.primary_image === "string" && /^\/(?:private\/)?files\//.test(camera.primary_image)) {
+		if (
+			typeof camera.primary_image === "string" &&
+			/^\/(?:private\/)?files\//.test(camera.primary_image)
+		) {
 			const image = document.createElement("img");
 			image.src = camera.primary_image;
 			image.alt = camera.camera_name || __("Camera main image");
@@ -210,14 +276,25 @@ function render_account_cameras(frm, root) {
 			unlink.type = "button";
 			unlink.className = "btn btn-xs btn-default";
 			unlink.textContent = __("Unlink");
-			unlink.addEventListener("click", () => frappe.confirm(
-				__("Unlink {0} from this account? The Camera record and its images will be kept.", [camera.camera_name || camera.name]),
-				() => frappe.call({
-					method: "frappe.client.set_value",
-					args: { doctype: "Camera", name: camera.name, fieldname: "account", value: "" },
-					callback: () => load_account_cameras(frm, root),
-				})
-			));
+			unlink.addEventListener("click", () =>
+				frappe.confirm(
+					__(
+						"Unlink {0} from this account? The Camera record and its images will be kept.",
+						[camera.camera_name || camera.name]
+					),
+					() =>
+						frappe.call({
+							method: "frappe.client.set_value",
+							args: {
+								doctype: "Camera",
+								name: camera.name,
+								fieldname: "account",
+								value: "",
+							},
+							callback: () => load_account_cameras(frm, root),
+						})
+				)
+			);
 			actions.append(unlink);
 		}
 		if (frappe.perm.has_perm("Camera", 0, "delete")) {
@@ -225,14 +302,20 @@ function render_account_cameras(frm, root) {
 			remove.type = "button";
 			remove.className = "btn btn-xs btn-danger cam-account-delete-camera";
 			remove.textContent = __("Delete");
-			remove.addEventListener("click", () => frappe.confirm(
-				__("Delete camera {0}? This will not delete the account or any other camera.", [camera.camera_name || camera.name]),
-				() => frappe.call({
-					method: "frappe.client.delete",
-					args: { doctype: "Camera", name: camera.name },
-					callback: () => load_account_cameras(frm, root),
-				})
-			));
+			remove.addEventListener("click", () =>
+				frappe.confirm(
+					__(
+						"Delete camera {0}? This will not delete the account or any other camera.",
+						[camera.camera_name || camera.name]
+					),
+					() =>
+						frappe.call({
+							method: "frappe.client.delete",
+							args: { doctype: "Camera", name: camera.name },
+							callback: () => load_account_cameras(frm, root),
+						})
+				)
+			);
 			actions.append(remove);
 		}
 	});
@@ -246,16 +329,23 @@ async function initialize_account_map(frm, root) {
 	root._camAccountMap?.remove();
 	const map = L.map(host).setView([20, 0], 2);
 	root._camAccountMap = map;
-	L.tileLayer("/api/method/camera_archive_management.api.tiles.tile?layer=standard&variant=base&z={z}&x={x}&y={y}", { maxZoom: 19 }).addTo(map);
+	L.tileLayer(
+		"/api/method/camera_archive_management.api.tiles.tile?layer=standard&variant=base&z={z}&x={x}&y={y}",
+		{ maxZoom: 19 }
+	).addTo(map);
 	root._camMarkers = [];
 	map.invalidateSize();
 	const formRoot = frm.wrapper?.get?.(0) || frm.wrapper;
 	if (!frm._camAccountMapResizeBound) {
 		formRoot?.querySelectorAll?.(".form-tabs .nav-link").forEach((tab) => {
-			tab.addEventListener("click", () => window.setTimeout(() => {
-				const currentMap = frm.fields_dict.camera_overview?.$wrapper?.get(0)?._camRoot?._camAccountMap;
-				currentMap?.invalidateSize();
-			}, 100));
+			tab.addEventListener("click", () =>
+				window.setTimeout(() => {
+					const currentMap =
+						frm.fields_dict.camera_overview?.$wrapper?.get(0)?._camRoot
+							?._camAccountMap;
+					currentMap?.invalidateSize();
+				}, 100)
+			);
 		});
 		frm._camAccountMapResizeBound = true;
 	}
@@ -281,10 +371,19 @@ function update_account_map_markers(root, cameras) {
 		title.textContent = camera.camera_name || camera.name;
 		popup.append(title);
 		const details = document.createElement("p");
-		details.textContent = [camera.street, camera.city, camera.province, camera.country].filter(Boolean).join(", ");
+		details.textContent = [camera.street, camera.city, camera.province, camera.country]
+			.filter(Boolean)
+			.join(", ");
 		popup.append(details);
 		const meta = document.createElement("p");
-		meta.textContent = [camera.camera_category, camera.camera_type, camera.status, camera.importance].filter(Boolean).join(" · ");
+		meta.textContent = [
+			camera.camera_category,
+			camera.camera_type,
+			camera.status,
+			camera.importance,
+		]
+			.filter(Boolean)
+			.join(" · ");
 		popup.append(meta);
 		const button = document.createElement("button");
 		button.type = "button";

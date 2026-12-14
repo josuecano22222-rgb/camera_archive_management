@@ -42,7 +42,16 @@ def execute(filters=None):
 	cameras = frappe.get_list(
 		"Camera",
 		filters=camera_filters,
-		fields=["name", "camera_name", "status", "area", "camera_type", "latitude", "longitude", "is_demo_record"],
+		fields=[
+			"name",
+			"camera_name",
+			"status",
+			"area",
+			"camera_type",
+			"latitude",
+			"longitude",
+			"is_demo_record",
+		],
 		order_by="camera_name asc, name asc",
 		limit=10000,
 	)
@@ -133,8 +142,20 @@ def execute(filters=None):
 		{"fieldname": "camera", "label": _("Camera"), "fieldtype": "Link", "options": "Camera", "width": 140},
 		{"fieldname": "camera_name", "label": _("Camera Name"), "fieldtype": "Data", "width": 180},
 		{"fieldname": "status", "label": _("Status"), "fieldtype": "Data", "width": 90},
-		{"fieldname": "area", "label": _("Area"), "fieldtype": "Link", "options": "Camera Area", "width": 140},
-		{"fieldname": "camera_type", "label": _("Type"), "fieldtype": "Link", "options": "Camera Type", "width": 120},
+		{
+			"fieldname": "area",
+			"label": _("Area"),
+			"fieldtype": "Link",
+			"options": "Camera Area",
+			"width": 140,
+		},
+		{
+			"fieldname": "camera_type",
+			"label": _("Type"),
+			"fieldtype": "Link",
+			"options": "Camera Type",
+			"width": 120,
+		},
 		{"fieldname": "total_events", "label": _("Total Events"), "fieldtype": "Int", "width": 110},
 		{"fieldname": "entries", "label": _("Entries"), "fieldtype": "Int", "width": 90},
 		{"fieldname": "exits", "label": _("Exits"), "fieldtype": "Int", "width": 80},
@@ -157,7 +178,11 @@ def execute(filters=None):
 		{"label": _("Active Cameras"), "value": active_cameras, "indicator": "green"},
 		{"label": _("Cameras With Activity"), "value": cameras_with_activity, "indicator": "blue"},
 		{"label": _("Total Events"), "value": total_events, "indicator": "orange"},
-		{"label": _("Unidentified Events"), "value": unidentified, "indicator": "red" if unidentified else "green"},
+		{
+			"label": _("Unidentified Events"),
+			"value": unidentified,
+			"indicator": "red" if unidentified else "green",
+		},
 	]
 
 	top = [r for r in data if r["total_events"] > 0][:15]

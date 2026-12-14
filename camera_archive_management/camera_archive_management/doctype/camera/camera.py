@@ -143,7 +143,9 @@ class Camera(Document):
 				"CAM Street", self.street, ["country", "governorate", "city", "is_active"], as_dict=True
 			)
 			if not place or not place.is_active:
-				frappe.throw(_("Select an active Street from the Camera location catalog."), frappe.ValidationError)
+				frappe.throw(
+					_("Select an active Street from the Camera location catalog."), frappe.ValidationError
+				)
 			self.country = place.country
 			self.province = place.governorate
 			self.city = place.city
@@ -152,13 +154,20 @@ class Camera(Document):
 				"CAM City", self.city, ["country", "governorate", "is_active"], as_dict=True
 			)
 			if not place or not place.is_active:
-				frappe.throw(_("Select an active City from the Camera location catalog."), frappe.ValidationError)
+				frappe.throw(
+					_("Select an active City from the Camera location catalog."), frappe.ValidationError
+				)
 			self.country = place.country
 			self.province = place.governorate
 		elif self.province:
-			place = frappe.db.get_value("CAM Governorate", self.province, ["country", "is_active"], as_dict=True)
+			place = frappe.db.get_value(
+				"CAM Governorate", self.province, ["country", "is_active"], as_dict=True
+			)
 			if not place or not place.is_active:
-				frappe.throw(_("Select an active Governorate from the Camera location catalog."), frappe.ValidationError)
+				frappe.throw(
+					_("Select an active Governorate from the Camera location catalog."),
+					frappe.ValidationError,
+				)
 			self.country = place.country
 
 	def _validate_credentials(self) -> None:

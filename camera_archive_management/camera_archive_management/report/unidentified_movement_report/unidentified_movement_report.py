@@ -50,7 +50,13 @@ def execute(filters=None):
 		events = [e for e in events if (e.get("camera_area_snapshot") or "") == area_filter]
 
 	columns = [
-		{"fieldname": "name", "label": _("Motion Event"), "fieldtype": "Link", "options": "Motion Event", "width": 150},
+		{
+			"fieldname": "name",
+			"label": _("Motion Event"),
+			"fieldtype": "Link",
+			"options": "Motion Event",
+			"width": 150,
+		},
 		{"fieldname": "detected_at", "label": _("Detected At"), "fieldtype": "Datetime", "width": 160},
 		{"fieldname": "motion_type", "label": _("Movement"), "fieldtype": "Data", "width": 90},
 		{"fieldname": "camera", "label": _("Camera"), "fieldtype": "Link", "options": "Camera", "width": 140},
@@ -60,7 +66,12 @@ def execute(filters=None):
 		{"fieldname": "latitude_snapshot", "label": _("Latitude"), "fieldtype": "Data", "width": 120},
 		{"fieldname": "longitude_snapshot", "label": _("Longitude"), "fieldtype": "Data", "width": 120},
 		{"fieldname": "importance", "label": _("Importance"), "fieldtype": "Data", "width": 90},
-		{"fieldname": "location_ambiguous_snapshot", "label": _("Ambiguous"), "fieldtype": "Check", "width": 90},
+		{
+			"fieldname": "location_ambiguous_snapshot",
+			"label": _("Ambiguous"),
+			"fieldtype": "Check",
+			"width": 90,
+		},
 	]
 
 	data = [dict(row) for row in events]

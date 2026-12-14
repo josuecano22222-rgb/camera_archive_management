@@ -49,7 +49,9 @@ def search_locations(query: str) -> list[dict]:
 	)
 	results = []
 	for place in places:
-		area_label = frappe.db.get_value("Geo Admin Area", place.admin_area, "label") if place.admin_area else None
+		area_label = (
+			frappe.db.get_value("Geo Admin Area", place.admin_area, "label") if place.admin_area else None
+		)
 		results.append(
 			{
 				"label": ", ".join(part for part in (place.place_name, area_label) if part),
