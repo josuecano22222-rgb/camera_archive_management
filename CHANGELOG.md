@@ -4,16 +4,29 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [2.1.0] – 2026-12-13
+
 ### Added
 
+- **Comprehensive reports suite (11 reports, all Frappe report methods)**:
+  - *Script Reports*: Camera Coverage, Camera Fleet Summary, Camera Activity Report, Vehicle Movement Timeline, Vehicle Activity Report, Unidentified Movement Report, Area Security Overview, Geo Location Quality (filters, report summaries, charts, and prepared-report support for event-heavy reports).
+  - *Query Report*: Motion Event Log (SQL-backed, filterable event log).
+  - *Report Builder*: Camera Master List, Motion Events Register (user-customizable list reports).
+- **Dedicated Reports and Settings dock sections** (v16 Dock + Sidebar) with grouped report navigation (Camera & Fleet / Movement & Vehicles / Geographic & Area) and a dedicated Reference Data settings sidebar.
 - **"Cameras Needing Attention" number card** (Inactive or Maintenance) for at-a-glance fleet health on the workspace.
 - **Live count badges** on core DocType shortcuts (Camera, Motion Event, CAM Vehicle) via v16 `stats_filter`.
 - **Geographic Camera Management** as a dedicated v16 unit (Dock entry + Sidebar + Workspace) for the map, geo datasets/boundaries/gazetteer, CAM Geo Settings, and Geo Location Quality — separated from the operational Camera Archive unit.
 
 ### Changed
 
-- **Workspace redesigned for Frappe v16**: curated quick actions (8), a balanced six-card operational pulse, a clearer trends layout (daily movements full-width), live quick lists (recent motion events and cameras needing attention), and three focused domain cards that group child-table records with their parent domains.
-- Workspace Arabic translations updated; stale workspace references in user-facing docs cleaned up to match the current layout.
+- **Workspace redesigned for Frappe v16**: curated quick actions, a balanced six-card operational pulse, a clearer trends layout (daily movements full-width), live quick lists (recent motion events and cameras needing attention), and focused domain cards that group child-table records with their parent domains.
+- **Existing Script Reports enhanced** (Camera Coverage, Vehicle Movement Timeline, Geo Location Quality) with richer filters, KPI summaries, charts, and corrected field mapping.
+- Workspace/sidebar Arabic translations updated; stale workspace references in user-facing docs cleaned up to match the current layout.
+
+### Fixed
+
+- **Reports/Settings dock icons** now use valid Frappe v16 icons (prevents plain/missing dock icons).
+- Vehicle Movement Timeline keeps permission-aware/batched file-visibility lookup while adding timeline summaries and filters.
 
 ## [2.0.0] – 2026-12-04
 
