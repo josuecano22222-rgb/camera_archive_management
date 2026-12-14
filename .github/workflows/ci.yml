@@ -339,7 +339,7 @@ jobs:
           echo "::notice title=Versions::v15 bench: ${V15_VERSION} | v16 bench: ${V16_VERSION}"
           [ -z "$non_creation" ] || [ "$non_creation" = "NULL" ] || failures=$((failures + 1))
           [ "$geo_perms" = "2" ] || failures=$((failures + 1))
-          [ "$cards" = "5" ] || failures=$((failures + 1))
+          [ "$cards" = "6" ] || failures=$((failures + 1))
           [ "$doctype_count" = "19" ] || failures=$((failures + 1))
           [ "$camera_location_fields" = "6" ] || failures=$((failures + 1))
           [ "$dock_record" = "1" ] || failures=$((failures + 1))
