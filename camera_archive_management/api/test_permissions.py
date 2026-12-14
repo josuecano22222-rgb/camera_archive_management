@@ -13,8 +13,8 @@ class TestCameraCredentialsProtection(IntegrationTestCase):
 	"""Credentials merged into Camera stay System Manager-only at permlevel 1."""
 
 	def _camera_with_credentials(self):
-		# camera_name is unique; give every test its own value so repeated inserts
-		# never collide, and clean the record up even if the transaction commits.
+		# Give every record a distinct display name for readable test data, and clean
+		# it up even if the transaction commits.
 		camera = frappe.get_doc(
 			{
 				"doctype": "Camera",

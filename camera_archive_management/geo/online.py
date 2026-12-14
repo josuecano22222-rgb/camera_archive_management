@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import time
 
@@ -9,6 +10,7 @@ import frappe
 from frappe import _
 
 NOMINATIM_REVERSE_URL = "https://nominatim.openstreetmap.org/reverse"
+NOMINATIM_SEARCH_URL = "https://nominatim.openstreetmap.org/search"
 
 
 def reverse_lookup(latitude: float, longitude: float) -> dict | None:
@@ -76,3 +78,75 @@ def reverse_lookup(latitude: float, longitude: float) -> dict | None:
 			"External reverse-geocoding failed: %s", str(exc)[:250]
 		)
 		return None
+
+
+def search_lookup(query: str) -> list[dict]:
+	"""Search Nominatim only when the site administrator enabled the online geocoder."""
+	settings = frappe.get_single("CAM Geo Settings")
+	if not settings.enable_online_geocoder or settings.online_provider != "Nominatim (OpenStreetMap)":
+		return []
+	user_agent = (settings.online_user_agent or "").strip()
+	if not user_agent:
+		frappe.throw(
+			_("External geocoding is enabled without a contact-bearing User-Agent."), frappe.ValidationError
+		)
+	query = (query or "").strip()
+	if not query:
+		return []
+	cache_key = f"cam:geo:nominatim:search:{hashlib.sha256(query.casefold().encode('utf-8')).hexdigest()}"
+	cached = frappe.cache.get_value(cache_key)
+	if cached:
+		try:
+			payload = json.loads(cached)
+			return payload if isinstance(payload, list) else []
+		except (TypeError, json.JSONDecodeError):
+			pass
+
+	redis = frappe.cache
+	minute = int(time.time() // 60)
+	minute_key = redis.make_key(f"cam:geo:nominatim:minute:{minute}")
+	request_count = redis.incr(minute_key)
+	if request_count == 1:
+		redis.expire(minute_key, 61)
+	if request_count > int(settings.online_rate_limit_per_min or 30):
+		frappe.throw(_("External geocoder per-minute limit reached."), frappe.TooManyRequestsError)
+	gap_key = redis.make_key("cam:geo:nominatim:last-request")
+	if not redis.set(gap_key, str(time.time()), nx=True, ex=1):
+		frappe.throw(_("External geocoder is rate limited; retry shortly."), frappe.TooManyRequestsError)
+
+	try:
+		import requests
+
+		response = requests.get(
+			NOMINATIM_SEARCH_URL,
+			params={"format": "jsonv2", "q": query, "limit": 8, "addressdetails": 1},
+			headers={"User-Agent": user_agent, "Accept-Language": "en"},
+			timeout=(3.05, 8),
+			allow_redirects=False,
+		)
+		response.raise_for_status()
+		payload = response.json()
+		results = []
+		for item in payload if isinstance(payload, list) else []:
+			try:
+				latitude, longitude = float(item["lat"]), float(item["lon"])
+			except (KeyError, TypeError, ValueError):
+				continue
+			if not -90 <= latitude <= 90 or not -180 <= longitude <= 180:
+				continue
+			results.append(
+				{
+					"label": str(item.get("display_name") or "")[:500],
+					"latitude": str(item["lat"]),
+					"longitude": str(item["lon"]),
+					"address": item.get("address") if isinstance(item.get("address"), dict) else {},
+					"provider": "Nominatim (OpenStreetMap)",
+				}
+			)
+		frappe.cache.set_value(cache_key, json.dumps(results, ensure_ascii=False), expires_in_sec=86400)
+		return results
+	except Exception as exc:
+		frappe.logger("camera_archive_management.geo").warning(
+			"External location search failed: %s", type(exc).__name__
+		)
+		return []

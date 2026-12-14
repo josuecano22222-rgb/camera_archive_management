@@ -1462,3 +1462,11 @@ Group By,تجميع حسب
 Start Date,تاريخ البدء
 End Date,تاريخ الانتهاء
 Camera & Coverage,الكاميرات والتغطية
+Account Name is required.,اسم الحساب مطلوب.
+A valid Camera Account is required.,يلزم تحديد حساب كاميرا صالح.
+You do not have permission to view this Camera Account.,ليس لديك إذن لعرض حساب الكاميرات هذا.
+You do not have permission to view cameras.,ليس لديك إذن لعرض الكاميرات.
+Camera Account does not exist.,حساب الكاميرات غير موجود.
+{0} filter is invalid.,مرشح {0} غير صالح.
+Sign in with Camera read permission to search locations.,سجّل الدخول باستخدام صلاحية قراءة الكاميرات للبحث عن المواقع.
+Enter a location search of 2 to 180 characters.,أدخل بحثًا عن موقع يتراوح بين حرفين و180 حرفًا.

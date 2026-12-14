@@ -7,7 +7,7 @@ import frappe
 from frappe import _
 
 from camera_archive_management.geo.coordinates import validate_pair
-from camera_archive_management.geo.online import reverse_lookup
+from camera_archive_management.geo.online import reverse_lookup, search_lookup
 from camera_archive_management.geo.resolver import resolve_point
 
 
@@ -26,6 +26,62 @@ def _require_read_access(dataset: str | None) -> None:
 		)
 	if not dataset and not frappe.has_permission("Geo Dataset", "read"):
 		frappe.throw(_("You do not have permission to use geographic lookup."), frappe.PermissionError)
+
+
+@frappe.whitelist(methods=["POST"])
+def search_locations(query: str) -> list[dict]:
+	"""Search the active local gazetteer, then an explicitly enabled online provider."""
+	if frappe.session.user == "Guest" or not frappe.has_permission("Camera", "read"):
+		frappe.throw(_("Sign in with Camera read permission to search locations."), frappe.PermissionError)
+	if not isinstance(query, str) or not 2 <= len(query.strip()) <= 180:
+		frappe.throw(_("Enter a location search of 2 to 180 characters."), frappe.ValidationError)
+	query = query.strip()
+	dataset = frappe.db.get_single_value("CAM Geo Settings", "active_dataset")
+	filters = {"place_name": ["like", f"%{query}%"]}
+	if dataset:
+		filters["dataset"] = dataset
+	places = frappe.get_all(
+		"Geo Gazetteer Place",
+		filters=filters,
+		fields=["place_name", "latitude", "longitude", "admin_area"],
+		order_by="place_name asc",
+		limit=8,
+	)
+	results = []
+	for place in places:
+		area_label = frappe.db.get_value("Geo Admin Area", place.admin_area, "label") if place.admin_area else None
+		results.append(
+			{
+				"label": ", ".join(part for part in (place.place_name, area_label) if part),
+				"latitude": place.latitude,
+				"longitude": place.longitude,
+				"address": {},
+				"provider": "Local Geo Gazetteer",
+			}
+		)
+	if len(results) < 8:
+		area_filters = {"label": ["like", f"%{query}%"]}
+		if dataset:
+			area_filters["dataset"] = dataset
+		areas = frappe.get_all(
+			"Geo Admin Area",
+			filters=area_filters,
+			fields=["label", "latitude", "longitude"],
+			order_by="label asc",
+			limit=8 - len(results),
+		)
+		results.extend(
+			{
+				"label": area.label,
+				"latitude": area.latitude,
+				"longitude": area.longitude,
+				"address": {},
+				"provider": "Local Geo Administrative Area",
+			}
+			for area in areas
+			if area.latitude not in (None, "") and area.longitude not in (None, "")
+		)
+	return results or search_lookup(query)
 
 
 @frappe.whitelist(methods=["GET", "POST"])

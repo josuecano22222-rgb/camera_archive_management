@@ -1021,3 +1021,11 @@ revision,revision
 {0} movements,{0} movements
 Provenance,Provenance
 Cannot retire Archive Settings: legacy settings rows contain different Motion Event defaults. Consolidate them before retrying.,Cannot retire Archive Settings: legacy settings rows contain different Motion Event defaults. Consolidate them before retrying.
+Account Name is required.,Account Name is required.
+A valid Camera Account is required.,A valid Camera Account is required.
+You do not have permission to view this Camera Account.,You do not have permission to view this Camera Account.
+You do not have permission to view cameras.,You do not have permission to view cameras.
+Camera Account does not exist.,Camera Account does not exist.
+{0} filter is invalid.,{0} filter is invalid.
+Sign in with Camera read permission to search locations.,Sign in with Camera read permission to search locations.
+Enter a location search of 2 to 180 characters.,Enter a location search of 2 to 180 characters.

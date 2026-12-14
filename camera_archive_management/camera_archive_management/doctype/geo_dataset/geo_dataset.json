@@ -210,6 +210,16 @@
    "select": 1
   },
   {
+   "role": "CAM Archive Manager",
+   "read": 1,
+   "select": 1
+  },
+  {
+   "role": "CAM Operator",
+   "read": 1,
+   "select": 1
+  },
+  {
    "role": "CAM Analyst",
    "read": 1,
    "write": 0,

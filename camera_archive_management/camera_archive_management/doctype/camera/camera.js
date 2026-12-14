@@ -1,6 +1,7 @@
 frappe.ui.form.on("Camera", {
 	refresh(frm) {
 		render_camera_gallery(frm);
+		render_camera_location_picker(frm);
 		render_credential_guard(frm);
 		if (frm.is_new()) return;
 		frm.add_custom_button(
@@ -25,7 +26,25 @@ frappe.ui.form.on("Camera", {
 			);
 		}
 	},
+	latitude(frm) {
+		if (frm.doc.location) frm.set_value("location", "");
+		update_camera_picker_marker(frm);
+	},
+	longitude(frm) {
+		if (frm.doc.location) frm.set_value("location", "");
+		update_camera_picker_marker(frm);
+	},
+
 });
+
+function update_camera_picker_marker(frm) {
+	const host = frm.fields_dict.location_map_picker?.$wrapper?.get(0)?.querySelector(".cam-camera-location-map");
+	if (!host?._camMap || !host._camMapMarker) return;
+	const latitude = Number.parseFloat(frm.doc.latitude);
+	const longitude = Number.parseFloat(frm.doc.longitude);
+	if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
+	host._camMapMarker.setLatLng([latitude, longitude]);
+}
 
 function can_manage_credentials(frm) {
 	return frappe.perm.has_perm(frm.doctype, 1, "write", frm.doc);
@@ -279,4 +298,196 @@ function render_camera_gallery(frm) {
 	});
 	panel.append(cards);
 	wrapper.append(panel);
+}
+
+// Lightweight in-form location picker. It uses the app's bundled Leaflet and
+// authenticated local tile proxy; clicking the map updates the stored WGS84 pair.
+async function ensure_camera_picker_leaflet() {
+	const cssHref = "/assets/camera_archive_management/vendor/leaflet/leaflet.css";
+	const stylesheet = Array.from(document.querySelectorAll('link[rel="stylesheet"]')).find(
+		(link) => new URL(link.href).pathname === cssHref
+	);
+	if (!stylesheet) {
+		await new Promise((resolve) => {
+			const link = document.createElement("link");
+			link.rel = "stylesheet";
+			link.href = cssHref;
+			link.onload = resolve;
+			link.onerror = resolve;
+			document.head.append(link);
+		});
+	}
+	if (!window.L?.map) await frappe.require("/assets/camera_archive_management/vendor/leaflet/leaflet.js");
+	return window.L;
+}
+
+function render_camera_location_picker(frm) {
+	const wrapper = frm.fields_dict.location_map_picker?.$wrapper?.get(0);
+	if (!wrapper) return;
+	wrapper.querySelector(".cam-camera-location-map")?._camMap?.remove();
+	wrapper.replaceChildren();
+	const host = document.createElement("div");
+	host.className = "cam-camera-location-picker";
+	host._camFrm = frm;
+	host.innerHTML = `<p class="text-muted">${__("Search for a place, click the map, or drag the marker. Coordinates and address remain on this camera only.")}</p><div class="cam-camera-location-tools"><input type="search" class="form-control cam-location-search" placeholder="${__("Search city, address, or place")}"><button type="button" class="btn btn-default cam-location-search-button">${__("Search")}</button><button type="button" class="btn btn-default cam-location-reverse-button">${__("Find address")}</button><span class="text-muted cam-location-status" aria-live="polite"></span></div><div class="cam-camera-location-map" style="height: 320px; min-height: 240px; border: 1px solid var(--border-color); border-radius: 6px;"></div>`;
+	wrapper.append(host);
+	ensure_camera_picker_leaflet().then((L) => {
+		if (!wrapper.isConnected || !host.isConnected || !L?.map) return;
+		const mapElement = host.querySelector(".cam-camera-location-map");
+		const latitude = Number.parseFloat(frm.doc.latitude);
+		const longitude = Number.parseFloat(frm.doc.longitude);
+		const hasPoint = Number.isFinite(latitude) && Number.isFinite(longitude);
+		const map = L.map(mapElement).setView(hasPoint ? [latitude, longitude] : [20, 0], hasPoint ? 12 : 2);
+		mapElement._camMap = map;
+		L.tileLayer(`/api/method/camera_archive_management.api.tiles.tile?layer=standard&variant=base&z={z}&x={x}&y={y}`, {
+			maxZoom: 19,
+			attribution: "",
+		}).addTo(map);
+		let marker = hasPoint ? L.marker([latitude, longitude], { draggable: true }).addTo(map) : null;
+		mapElement._camMapMarker = marker;
+		const setPoint = (point) => {
+			frm.set_value("latitude", String(point.lat));
+			frm.set_value("longitude", String(point.lng));
+			if (!marker) {
+				marker = L.marker(point, { draggable: true }).addTo(map);
+				mapElement._camMapMarker = marker;
+				marker.on("dragend", (event) => setPoint(event.target.getLatLng()));
+			}
+			marker.setLatLng(point);
+		};
+		map.on("click", (event) => setPoint(event.latlng));
+		if (marker) marker.on("dragend", (event) => setPoint(event.target.getLatLng()));
+		const searchInput = host.querySelector(".cam-location-search");
+		const searchButton = host.querySelector(".cam-location-search-button");
+		const reverseButton = host.querySelector(".cam-location-reverse-button");
+		searchButton.addEventListener("click", () => search_camera_location(frm, map, setPoint, host));
+		searchInput.addEventListener("keydown", (event) => {
+			if (event.key === "Enter") search_camera_location(frm, map, setPoint, host);
+		});
+		reverseButton.addEventListener("click", () => reverse_camera_location(frm, host));
+		map.invalidateSize();
+		const formRoot = frm.wrapper?.get?.(0) || frm.wrapper;
+		if (!frm._camLocationMapResizeBound) {
+			formRoot?.querySelectorAll?.(".form-tabs .nav-link").forEach((tab) => {
+				tab.addEventListener("click", () => window.setTimeout(() => {
+					const currentMap = frm.fields_dict.location_map_picker?.$wrapper?.get(0)?.querySelector(".cam-camera-location-map")?._camMap;
+					currentMap?.invalidateSize();
+				}, 100));
+			});
+			frm._camLocationMapResizeBound = true;
+		}
+		window.setTimeout(() => map.invalidateSize(), 250);
+	}).catch((error) => {
+		const message = document.createElement("p");
+		message.className = "text-muted";
+		message.textContent = __("The map could not be loaded. Enter latitude and longitude manually.");
+		host.append(message);
+		console.warn("Camera location picker unavailable", error);
+	});
+}
+
+function apply_camera_search_result(result, map, setPoint, host) {
+	const latitude = Number.parseFloat(result.latitude);
+	const longitude = Number.parseFloat(result.longitude);
+	if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
+	setPoint({ lat: latitude, lng: longitude });
+	map.setView([latitude, longitude], 14);
+	if (result.address) apply_camera_address_result(host._camFrm, result.address);
+	host.querySelector(".cam-location-status").textContent = result.label || __("Location selected.");
+}
+
+async function search_camera_location(frm, map, setPoint, host) {
+	const query = host.querySelector(".cam-location-search").value.trim();
+	const status = host.querySelector(".cam-location-status");
+	if (query.length < 2) {
+		status.textContent = __("Enter at least two characters to search.");
+		return;
+	}
+	status.textContent = __("Searching locations…");
+	try {
+		const response = await frappe.call({
+			method: "camera_archive_management.api.spatial.search_locations",
+			args: { query },
+			type: "POST",
+		});
+		const results = response.message || [];
+		if (!results.length) {
+			status.textContent = __("No local match found. Enable the configured online geocoder or click the map.");
+			return;
+		}
+		if (results.length === 1) {
+			apply_camera_search_result(results[0], map, setPoint, host);
+			return;
+		}
+		const dialog = new frappe.ui.Dialog({
+			title: __("Choose a location"),
+			fields: [{ fieldname: "results", fieldtype: "HTML" }],
+		});
+		const list = document.createElement("div");
+		list.className = "cam-location-search-results";
+		results.forEach((result) => {
+			const button = document.createElement("button");
+			button.type = "button";
+			button.className = "btn btn-default btn-block";
+			button.textContent = result.label || `${result.latitude}, ${result.longitude}`;
+			button.addEventListener("click", () => {
+				apply_camera_search_result(result, map, setPoint, host);
+				dialog.hide();
+			});
+			list.append(button);
+		});
+		dialog.show();
+		dialog.fields_dict.results.$wrapper.empty().append(list);
+		status.textContent = __("Choose a matching location.");
+	} catch (error) {
+		status.textContent = error.message || __("Location search failed.");
+	}
+}
+
+async function reverse_camera_location(frm, host) {
+	const latitude = frm.doc.latitude;
+	const longitude = frm.doc.longitude;
+	const status = host.querySelector(".cam-location-status");
+	if (!latitude || !longitude) {
+		status.textContent = __("Select a map location first.");
+		return;
+	}
+	status.textContent = __("Looking up address…");
+	try {
+		const response = await frappe.call({
+			method: "camera_archive_management.api.spatial.resolve_coordinates",
+			args: { latitude, longitude, allow_external: 1 },
+			type: "POST",
+		});
+		const result = response.message || {};
+		const externalAddress = result.external_result?.address;
+		if (externalAddress) {
+			apply_camera_address_result(frm, externalAddress);
+			status.textContent = result.external_result.display_name || __("Address fields populated; review before saving.");
+		} else {
+			const hierarchy = result.admin_hierarchy || result.hierarchy || [];
+			const place = result.nearest_place?.place_name;
+			if (place) frm.set_value("city", place);
+			if (hierarchy.length) {
+				const labels = hierarchy.map((item) => item.label).filter(Boolean);
+				if (labels.length) frm.set_value("province", labels[labels.length - 1]);
+			}
+			status.textContent = __("Local geographic match applied where available; review the address fields.");
+		}
+	} catch (error) {
+		status.textContent = error.message || __("Address lookup failed. You can enter address fields manually.");
+	}
+}
+
+function apply_camera_address_result(frm, address = {}) {
+	const first = (...values) => values.find((value) => typeof value === "string" && value.trim()) || "";
+	const values = {
+		country: first(address.country),
+		province: first(address.state, address.region, address.county, address.state_district),
+		city: first(address.city, address.town, address.village, address.municipality, address.hamlet),
+		address: first(address.road, address.pedestrian, address.residential, address.street),
+	};
+	Object.entries(values).forEach(([field, value]) => {
+		if (value) frm.set_value(field, value);
+	});
 }

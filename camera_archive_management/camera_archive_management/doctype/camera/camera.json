@@ -11,6 +11,11 @@
   "layout_section_1_1",
   "naming_series",
   "camera_name",
+  "account",
+  "configuration_type",
+  "camera_category",
+  "registration_code",
+  "email",
   "is_demo_record",
   "column_break_qpbf",
   "demo_scenario",
@@ -43,10 +48,14 @@
   "layout_tab_3",
   "layout_section_3_1",
   "location",
+  "location_map_picker",
   "column_break_qizu",
   "latitude",
   "longitude",
   "address",
+  "country",
+  "province",
+  "city",
   "layout_section_3_2",
   "geographic_references_column",
   "geo_admin_area",
@@ -60,6 +69,7 @@
   "layout_section_4_1",
   "field_of_view",
   "description",
+  "note",
   "layout_tab_5",
   "layout_section_5_1",
   "primary_image",
@@ -98,6 +108,23 @@
    "unique": 1
   },
   {
+   "fieldname": "account",
+   "fieldtype": "Link",
+   "label": "Account",
+   "options": "Camera Account",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "description": "Parent owner account. Cameras remain individual records with independent settings and locations."
+  },
+  {
+   "fieldname": "configuration_type",
+   "fieldtype": "Select",
+   "label": "Configuration Type",
+   "options": "\nRegistration-based\nIP-based\nEmail-based",
+   "in_standard_filter": 1,
+   "description": "Controls which registration/network fields are relevant for this camera."
+  },
+  {
    "default": "0",
    "description": "Identifies clearly synthetic records generated only for demonstration and test workflows.",
    "fieldname": "is_demo_record",
@@ -129,14 +156,15 @@
    "fieldtype": "Link",
    "in_list_view": 1,
    "in_standard_filter": 1,
-   "label": "Camera Type",
+   "label": "Type",
    "options": "Camera Type"
   },
   {
    "fieldname": "importance",
    "fieldtype": "Select",
-   "label": "Importance",
-   "options": "\nLow\nMedium\nHigh\nCritical"
+   "label": "Priority",
+   "options": "\nLow\nMedium\nHigh\nCritical",
+   "in_standard_filter": 1
   },
   {
    "fieldname": "layout_section_1_2",
@@ -156,7 +184,8 @@
    "fieldtype": "Data",
    "in_list_view": 1,
    "in_standard_filter": 1,
-   "label": "Serial Number"
+   "label": "Serial Number",
+   "depends_on": "eval:!doc.configuration_type || doc.configuration_type == 'IP-based'"
   },
   {
    "fieldname": "camera_number",
@@ -181,12 +210,14 @@
   {
    "fieldname": "ip_address",
    "fieldtype": "Data",
-   "label": "Ip Address"
+   "label": "IP Address",
+   "depends_on": "eval:!doc.configuration_type || doc.configuration_type == 'IP-based'"
   },
   {
    "fieldname": "port",
    "fieldtype": "Int",
-   "label": "Port"
+   "label": "Port Number",
+   "depends_on": "eval:!doc.configuration_type || doc.configuration_type == 'IP-based'"
   },
   {
    "fieldname": "layout_tab_3",
@@ -217,10 +248,10 @@
    "label": "Longitude"
   },
   {
-   "description": "Operator-entered address. Reverse lookup never replaces this field automatically.",
+   "description": "Operator-entered street address. Reverse lookup never replaces this field automatically.",
    "fieldname": "address",
    "fieldtype": "Small Text",
-   "label": "Address"
+   "label": "Street"
   },
   {
    "fieldname": "layout_section_3_2",
@@ -345,7 +376,8 @@
    "fieldname": "username",
    "fieldtype": "Data",
    "label": "Username",
-   "permlevel": 1
+   "permlevel": 1,
+   "depends_on": "eval:!doc.configuration_type || ['IP-based', 'Email-based'].includes(doc.configuration_type)"
   },
   {
    "description": "Stored encrypted by Frappe; never exposed in lists, reports, exports, or map payloads.",
@@ -409,6 +441,59 @@
    "fieldname": "credential_profile_column",
    "fieldtype": "Column Break",
    "label": "Credential profile"
+  },
+  {
+   "fieldname": "camera_category",
+   "fieldtype": "Link",
+   "label": "Camera Category",
+   "options": "Camera Category",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "registration_code",
+   "fieldtype": "Data",
+   "label": "Registration Code (ID)",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "unique": 1,
+   "depends_on": "eval:!doc.configuration_type || doc.configuration_type == 'Registration-based'"
+  },
+  {
+   "fieldname": "email",
+   "fieldtype": "Data",
+   "label": "Email",
+   "options": "Email",
+   "depends_on": "eval:!doc.configuration_type || ['Registration-based', 'Email-based'].includes(doc.configuration_type)"
+  },
+  {
+   "fieldname": "note",
+   "fieldtype": "Small Text",
+   "label": "Note",
+   "depends_on": "eval:!doc.configuration_type || ['IP-based', 'Email-based'].includes(doc.configuration_type)"
+  },
+  {
+   "fieldname": "country",
+   "fieldtype": "Data",
+   "label": "Country",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "province",
+   "fieldtype": "Data",
+   "label": "Province/Governorate",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "city",
+   "fieldtype": "Data",
+   "label": "City",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "location_map_picker",
+   "fieldtype": "HTML",
+   "label": "Select location on map"
   }
  ],
  "image_field": "primary_image",
@@ -479,7 +564,7 @@
   }
  ],
  "row_format": "Dynamic",
- "search_fields": "camera_name,serial_number,camera_number",
+ "search_fields": "camera_name,registration_code,serial_number,camera_number,country,province,city,account,camera_category",
  "sort_field": "creation",
  "sort_order": "DESC",
  "states": [],

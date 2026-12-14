@@ -53,6 +53,12 @@
    "is_query_report": 0
   },
   {
+   "label": "Camera Account",
+   "link_to": "Camera Account",
+   "link_type": "DocType",
+   "type": "Link"
+  },
+  {
    "type": "Link",
    "label": "Motion Event",
    "link_to": "Motion Event",
@@ -171,6 +177,12 @@
    "onboard": 0,
    "link_count": 0,
    "is_query_report": 0
+  },
+  {
+   "label": "Camera Category",
+   "link_to": "Camera Category",
+   "link_type": "DocType",
+   "type": "Link"
   },
   {
    "type": "Link",

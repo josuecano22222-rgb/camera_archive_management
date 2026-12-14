@@ -19,7 +19,7 @@ class TestDocTypeInterfaceMetadata(unittest.TestCase):
 
 	def test_all_doctype_field_orders_match_definitions(self):
 		definitions = sorted(DOCTYPE_DIR.glob("*/*.json"))
-		self.assertEqual(len(definitions), 14)
+		self.assertEqual(len(definitions), 16)
 
 		for path in definitions:
 			with self.subTest(doctype=path.parent.name):
@@ -28,6 +28,36 @@ class TestDocTypeInterfaceMetadata(unittest.TestCase):
 				self.assertEqual(len(field_names), len(set(field_names)))
 				self.assertEqual(len(definition["field_order"]), len(set(definition["field_order"])))
 				self.assertEqual(set(definition["field_order"]), set(field_names))
+
+	def test_account_linked_cameras_are_independent_camera_records(self):
+		camera = self.load_doctype("camera")
+		camera_fields = {field["fieldname"]: field for field in camera["fields"]}
+		self.assertEqual(camera_fields["account"]["options"], "Camera Account")
+		self.assertFalse(camera_fields["account"].get("reqd"), "Existing unassigned Cameras remain migratable")
+		self.assertTrue(camera_fields["camera_name"].get("unique"), "Each camera display name remains unique")
+		self.assertEqual(camera_fields["camera_category"]["options"], "Camera Category")
+		self.assertEqual(camera_fields["camera_type"]["label"], "Type")
+		self.assertEqual(camera_fields["importance"]["label"], "Priority")
+		self.assertEqual(camera_fields["address"]["label"], "Street")
+		self.assertEqual(camera_fields["port"]["label"], "Port Number")
+		self.assertEqual(camera_fields["location_map_picker"]["fieldtype"], "HTML")
+		self.assertEqual(camera_fields["camera_photos_json"]["fieldtype"], "Long Text")
+		self.assertFalse(any(field["fieldname"] == "linked_devices" for field in camera["fields"]))
+		configuration_fields = {"registration_code", "email", "ip_address", "username", "password", "serial_number", "port", "note"}
+		self.assertTrue(configuration_fields <= camera_fields.keys())
+		self.assertTrue(all(camera_fields[field].get("depends_on") for field in configuration_fields - {"password"}))
+
+		account = self.load_doctype("camera_account")
+		account_fields = {field["fieldname"]: field for field in account["fields"]}
+		self.assertEqual(account["autoname"], "field:account_name")
+		self.assertEqual(account_fields["camera_overview"]["fieldtype"], "HTML")
+		self.assertIn("Linked Devices / Cameras", [field.get("label") for field in account["fields"]])
+		self.assertEqual(self.load_doctype("camera_category")["autoname"], "field:category_name")
+		account_api = (Path(__file__).parents[1] / "api" / "accounts.py").read_text(encoding="utf-8")
+		self.assertIn('"primary_image"', account_api)
+		self.assertIn("limit=0", account_api, "Account overview must not impose a camera-count cap")
+		for secret_field in ("password", "username", "secondary_secret", "ip_address"):
+			self.assertNotIn(f'"{secret_field}"', account_api)
 
 	def test_core_reference_catalog_is_separate_from_opt_in_demo_scenario(self):
 		catalog_path = Path(__file__).parents[1] / "data" / "core_reference_data.json"
