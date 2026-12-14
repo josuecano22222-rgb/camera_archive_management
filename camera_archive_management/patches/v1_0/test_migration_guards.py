@@ -323,9 +323,12 @@ class TestMigrationGuards(IntegrationTestCase):
 			frappe._dict(name="CAM-1", fieldname="password"),
 			frappe._dict(name="CAM-1", fieldname="secondary_secret"),
 		]
+		deleted = set()
 
 		def sql(query, *args, **kwargs):
-			return auth_rows if "FROM `__Auth`" in query else []
+			if "FROM `__Auth`" not in query:
+				return []
+			return [row for row in auth_rows if (row.name, row.fieldname) not in deleted]
 
 		stored = {}
 
@@ -333,11 +336,7 @@ class TestMigrationGuards(IntegrationTestCase):
 			stored[(doctype, name, fieldname)] = value
 
 		def delete_auth(doctype, filters):
-			auth_rows[:] = [
-				row
-				for row in auth_rows
-				if not (row.name == filters["name"] and row.fieldname == filters["fieldname"])
-			]
+			deleted.add((filters["name"], filters["fieldname"]))
 
 		with (
 			patch.object(frappe.db, "table_exists", side_effect=lambda doctype: doctype != "__Auth"),
