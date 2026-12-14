@@ -119,7 +119,7 @@
  "sort_field": "creation",
  "sort_order": "ASC",
  "links": [],
- "autoname": "hash",
+ "autoname": "",
  "title_field": "city_name",
  "search_fields": "city_name,governorate,country,code",
  "allow_import": 1

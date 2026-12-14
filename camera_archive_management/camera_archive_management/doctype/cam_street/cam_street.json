@@ -128,7 +128,7 @@
  "sort_field": "creation",
  "sort_order": "ASC",
  "links": [],
- "autoname": "hash",
+ "autoname": "",
  "title_field": "street_name",
  "search_fields": "street_name,city,governorate,country,code",
  "allow_import": 1

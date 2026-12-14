@@ -118,9 +118,28 @@ class TestDocTypeInterfaceMetadata(unittest.TestCase):
 		self.assertEqual(street_fields["country"]["options"], "Country")
 		self.assertTrue(street_fields["governorate"].get("read_only"))
 		self.assertTrue(street_fields["country"].get("read_only"))
-		for doctype in (governorate, city, street):
-			self.assertEqual(doctype["autoname"], "hash", "Locality names can repeat in different parent areas")
+		for doctype, controller, title_field in (
+			(governorate, "cam_governorate.py", "governorate_name"),
+			(city, "cam_city.py", "city_name"),
+			(street, "cam_street.py", "street_name"),
+		):
+			self.assertEqual(doctype["autoname"], "", "Controller naming uses the place label with collision-safe parent context")
+			self.assertEqual(doctype["title_field"], title_field)
+			controller_source = (DOCTYPE_DIR / doctype["name"].lower().replace(" ", "_") / controller).read_text(
+				encoding="utf-8"
+			)
+			self.assertIn("def autoname(self)", controller_source)
+			self.assertIn("set_human_location_name", controller_source)
 			self.assertIn("CAM Geo Administrator", {perm["role"] for perm in doctype["permissions"]})
+		category = self.load_doctype("camera_category")
+		account = self.load_doctype("camera_account")
+		self.assertEqual(category["autoname"], "field:category_name")
+		self.assertEqual(account["autoname"], "field:account_name")
+		patches = (Path(__file__).parents[1] / "patches.txt").read_text(encoding="utf-8")
+		self.assertLess(
+			patches.index("camera_archive_management.patches.v1_0.migrate_camera_location_catalogs"),
+			patches.index("camera_archive_management.patches.v1_0.rename_camera_location_ids"),
+		)
 		camera_script = (DOCTYPE_DIR / "camera" / "camera.js").read_text(encoding="utf-8")
 		self.assertIn('frm.set_query("province"', camera_script)
 		self.assertIn('frm.set_query("city"', camera_script)

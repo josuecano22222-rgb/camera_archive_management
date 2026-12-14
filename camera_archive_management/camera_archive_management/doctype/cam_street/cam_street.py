@@ -4,8 +4,23 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 
+from camera_archive_management.camera_archive_management.doctype.location_naming import set_human_location_name
+
 
 class CAMStreet(Document):
+	def autoname(self) -> None:
+		context = []
+		if self.city:
+			city = frappe.db.get_value(
+				"CAM City", self.city, ["city_name", "governorate", "country"], as_dict=True
+			)
+			if city:
+				governorate_name = frappe.db.get_value(
+					"CAM Governorate", city.governorate, "governorate_name"
+				)
+				context = [city.city_name, governorate_name, city.country]
+		set_human_location_name(self, "street_name", context)
+
 	def validate(self) -> None:
 		self.street_name = (self.street_name or "").strip()
 		self.code = (self.code or "").strip() or None

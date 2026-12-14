@@ -15,6 +15,7 @@ from camera_archive_management.patches.v1_0 import (
 	plaintext_camera_credentials,
 	normalize_camera_geolocation,
 	remove_archive_doctypes,
+	rename_camera_location_ids,
 	rename_geo_settings,
 	rename_vehicle_camera,
 )
@@ -260,6 +261,55 @@ class TestMigrationGuards(IntegrationTestCase):
 				migrate_camera_location_catalogs.execute()
 		get_doc.assert_not_called()
 		set_value.assert_not_called()
+
+	def test_location_id_migration_is_repeatable_when_catalogs_are_empty(self):
+		with (
+			patch.object(frappe, "get_all", return_value=[]),
+			patch.object(frappe, "rename_doc") as rename_doc,
+			patch.object(frappe, "logger"),
+		):
+			rename_camera_location_ids.execute()
+			rename_camera_location_ids.execute()
+		rename_doc.assert_not_called()
+
+	def test_locality_ids_are_place_names_with_parent_context_on_collision(self):
+		countries = frappe.get_all("Country", fields=["name"], order_by="name asc", limit=2)
+		if len(countries) < 2:
+			self.skipTest("Two standard Country records are required to test collision-safe locality names")
+		created = []
+
+		def add(doctype, **fields):
+			doc = frappe.get_doc({"doctype": doctype, **fields}).insert(ignore_permissions=True)
+			created.append((doctype, doc.name))
+			return doc
+
+		def cleanup():
+			for doctype, name in reversed(created):
+				if frappe.db.exists(doctype, name):
+					frappe.delete_doc(doctype, name, force=True, ignore_permissions=True)
+
+		self.addCleanup(cleanup)
+		tag = frappe.generate_hash(length=8)
+		governorate_name = f"CAM Test Governorate {tag}"
+		gov_1 = add("CAM Governorate", governorate_name=governorate_name, country=countries[0].name)
+		gov_2 = add("CAM Governorate", governorate_name=governorate_name, country=countries[1].name)
+		self.assertEqual(gov_1.name, governorate_name)
+		self.assertEqual(gov_2.name, f"{governorate_name} - {countries[1].name}")
+
+		city_name = f"CAM Test City {tag}"
+		city_1 = add("CAM City", city_name=city_name, governorate=gov_1.name)
+		city_2 = add("CAM City", city_name=city_name, governorate=gov_2.name)
+		self.assertEqual(city_1.name, city_name)
+		self.assertEqual(city_2.name, f"{city_name} - {governorate_name} - {countries[1].name}")
+
+		street_name = f"CAM Test Street {tag}"
+		street_1 = add("CAM Street", street_name=street_name, city=city_1.name)
+		street_2 = add("CAM Street", street_name=street_name, city=city_2.name)
+		self.assertEqual(street_1.name, street_name)
+		self.assertEqual(
+			street_2.name,
+			f"{street_name} - {city_name} - {governorate_name} - {countries[1].name}",
+		)
 
 	def test_plaintext_credential_patch_migrates_secrets_and_deletes_auth_rows(self):
 		auth_rows = [

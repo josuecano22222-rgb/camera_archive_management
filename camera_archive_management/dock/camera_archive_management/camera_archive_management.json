@@ -39,6 +39,13 @@
    "link_to": "Camera Archive Settings",
    "link_type": "Sidebar",
    "title": "Settings"
+  },
+  {
+   "hidden": 0,
+   "icon": "database",
+   "link_to": "Camera Reference Catalogs",
+   "link_type": "Sidebar",
+   "title": "Reference Catalogs"
   }
  ],
  "modified": "2026-12-13 00:00:00.000000",

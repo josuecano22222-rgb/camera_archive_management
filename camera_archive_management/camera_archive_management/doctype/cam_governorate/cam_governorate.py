@@ -4,8 +4,13 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 
+from camera_archive_management.camera_archive_management.doctype.location_naming import set_human_location_name
+
 
 class CAMGovernorate(Document):
+	def autoname(self) -> None:
+		set_human_location_name(self, "governorate_name", [self.country])
+
 	def validate(self) -> None:
 		self.governorate_name = (self.governorate_name or "").strip()
 		self.code = (self.code or "").strip() or None
