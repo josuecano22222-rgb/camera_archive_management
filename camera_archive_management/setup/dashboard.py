@@ -52,3 +52,34 @@ def sync_dashboard_charts() -> int:
 
 	frappe.logger().info("Camera Archive Management Dashboard Charts restored: %s", created)
 	return created
+
+
+def sync_workspace_charts() -> int:
+	"""Restore missing Workspace chart links from the shipped Workspace JSON."""
+	workspace_path = Path(
+		frappe.get_app_path(
+			"camera_archive_management",
+			"camera_archive_management",
+			"workspace",
+			"camera_archive_management",
+			"camera_archive_management.json",
+		)
+	)
+	fixture = json.loads(workspace_path.read_text(encoding="utf-8"))
+	if not frappe.db.exists("Workspace", fixture["name"]):
+		return 0
+
+	workspace = frappe.get_doc("Workspace", fixture["name"])
+	present = {row.chart_name for row in workspace.charts}
+	added = 0
+	for row in fixture.get("charts", []):
+		if row["chart_name"] in present:
+			continue
+		workspace.append("charts", {"chart_name": row["chart_name"], "label": row["label"]})
+		present.add(row["chart_name"])
+		added += 1
+
+	if added:
+		workspace.save(ignore_permissions=True)
+	frappe.logger().info("Camera Archive Management Workspace charts restored: %s", added)
+	return added

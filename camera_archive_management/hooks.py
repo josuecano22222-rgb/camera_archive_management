@@ -124,6 +124,7 @@ after_migrate = [
 	"camera_archive_management.setup.seed.seed_core_reference_data",
 	"camera_archive_management.setup.dashboard.sync_number_cards",
 	"camera_archive_management.setup.dashboard.sync_dashboard_charts",
+	"camera_archive_management.setup.dashboard.sync_workspace_charts",
 ]
 
 # Offline assets are local. No tile or geocoder provider is configured here;

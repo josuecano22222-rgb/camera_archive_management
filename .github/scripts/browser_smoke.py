@@ -259,7 +259,16 @@ def english_checks(page: Page) -> None:
 		)
 	else:
 		try:
-			goto(page, f"/desk/{catalog_shell_slug}")
+			# A one-segment URL is the Page itself, not a shell route. Open the actual Dock entry
+			# first, then load the Page under the shell prefix so Frappe keeps its sidebar selected.
+			page.locator('.dock-item[aria-label="Reference Catalogs"]').click(timeout=15000)
+			page.wait_for_function(
+				"() => frappe.app.sidebar.current_module === 'Camera Reference Catalogs'", timeout=15000
+			)
+			goto(page, f"/desk/{catalog_shell_slug}/camera-reference-catalogs")
+			page.wait_for_function(
+				"() => frappe.app.sidebar.current_module === 'Camera Reference Catalogs'", timeout=15000
+			)
 			page.wait_for_selector(".body-sidebar .sidebar-items .sidebar-item-label", timeout=30000)
 			catalog_labels = page.evaluate(
 				"() => [...document.querySelectorAll('.body-sidebar .sidebar-items .sidebar-item-label')]"

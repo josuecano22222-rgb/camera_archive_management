@@ -38,3 +38,25 @@ class TestWorkspaceDashboardData(IntegrationTestCase):
 		self.assertTrue(
 			all(call.kwargs.get("ignore_permissions") for call in get_doc.return_value.insert.call_args_list)
 		)
+
+	def test_after_migrate_restores_missing_workspace_chart_links(self):
+		from camera_archive_management.setup.dashboard import sync_workspace_charts
+
+		fixture_path = Path(
+			frappe.get_app_path(
+				"camera_archive_management",
+				"camera_archive_management",
+				"workspace",
+				"camera_archive_management",
+				"camera_archive_management.json",
+			)
+		)
+		fixture = json.loads(fixture_path.read_text(encoding="utf-8"))
+		workspace = Mock(charts=[frappe._dict(chart_name=fixture["charts"][0]["chart_name"])])
+		with (
+			patch.object(frappe.db, "exists", return_value=True),
+			patch.object(frappe, "get_doc", return_value=workspace),
+		):
+			self.assertEqual(sync_workspace_charts(), len(fixture["charts"]) - 1)
+		self.assertEqual(workspace.append.call_count, len(fixture["charts"]) - 1)
+		self.assertEqual(workspace.save.call_args.kwargs, {"ignore_permissions": True})
