@@ -1,4 +1,21 @@
 frappe.ui.form.on("Camera", {
+	setup(frm) {
+		frm.set_query("province", () => {
+			const filters = { is_active: 1 };
+			if (frm.doc.country) filters.country = frm.doc.country;
+			return { filters };
+		});
+		frm.set_query("city", () => {
+			const filters = { is_active: 1 };
+			if (frm.doc.province) filters.governorate = frm.doc.province;
+			return { filters };
+		});
+		frm.set_query("street", () => {
+			const filters = { is_active: 1 };
+			if (frm.doc.city) filters.city = frm.doc.city;
+			return { filters };
+		});
+	},
 	refresh(frm) {
 		render_camera_gallery(frm);
 		render_camera_location_picker(frm);
@@ -26,6 +43,48 @@ frappe.ui.form.on("Camera", {
 			);
 		}
 	},
+	async country(frm) {
+		if (frm._camLocationSyncing) return;
+		await set_camera_location_chain(frm, { province: "", city: "", street: "" });
+	},
+	async province(frm) {
+		if (frm._camLocationSyncing) return;
+		if (!frm.doc.province) {
+			await set_camera_location_chain(frm, { city: "", street: "" });
+			return;
+		}
+		const result = await frappe.db.get_value("CAM Governorate", frm.doc.province, "country");
+		if (!result?.message?.country) return;
+		await set_camera_location_chain(frm, {
+			country: result.message.country,
+			city: "",
+			street: "",
+		});
+	},
+	async city(frm) {
+		if (frm._camLocationSyncing) return;
+		if (!frm.doc.city) {
+			await set_camera_location_chain(frm, { street: "" });
+			return;
+		}
+		const result = await frappe.db.get_value("CAM City", frm.doc.city, ["country", "governorate"]);
+		if (!result?.message) return;
+		await set_camera_location_chain(frm, {
+			country: result.message.country,
+			province: result.message.governorate,
+			street: "",
+		});
+	},
+	async street(frm) {
+		if (frm._camLocationSyncing || !frm.doc.street) return;
+		const result = await frappe.db.get_value("CAM Street", frm.doc.street, ["country", "governorate", "city"]);
+		if (!result?.message) return;
+		await set_camera_location_chain(frm, {
+			country: result.message.country,
+			province: result.message.governorate,
+			city: result.message.city,
+		});
+	},
 	latitude(frm) {
 		if (frm.doc.location) frm.set_value("location", "");
 		update_camera_picker_marker(frm);
@@ -36,6 +95,15 @@ frappe.ui.form.on("Camera", {
 	},
 
 });
+
+async function set_camera_location_chain(frm, values) {
+	frm._camLocationSyncing = true;
+	try {
+		await frm.set_value(values);
+	} finally {
+		frm._camLocationSyncing = false;
+	}
+}
 
 function update_camera_picker_marker(frm) {
 	const host = frm.fields_dict.location_map_picker?.$wrapper?.get(0)?.querySelector(".cam-camera-location-map");
@@ -458,12 +526,9 @@ async function reverse_camera_location(frm, host) {
 		} else {
 			const hierarchy = result.admin_hierarchy || result.hierarchy || [];
 			const place = result.nearest_place?.place_name;
-			if (place) frm.set_value("city", place);
-			if (hierarchy.length) {
-				const labels = hierarchy.map((item) => item.label).filter(Boolean);
-				if (labels.length) frm.set_value("province", labels[labels.length - 1]);
-			}
-			status.textContent = __("Local geographic match applied where available; review the address fields.");
+			const address = [place, ...hierarchy.map((item) => item.label).filter(Boolean)].filter(Boolean).join(", ");
+			if (address) await frm.set_value("address", address);
+			status.textContent = __("Location text was added to Street Address; choose matching Country, Governorate, City, and Street records separately.");
 		}
 	} catch (error) {
 		status.textContent = error.message || __("Address lookup failed. You can enter address fields manually.");
@@ -472,13 +537,12 @@ async function reverse_camera_location(frm, host) {
 
 function apply_camera_address_result(frm, address = {}) {
 	const first = (...values) => values.find((value) => typeof value === "string" && value.trim()) || "";
-	const values = {
-		country: first(address.country),
-		province: first(address.state, address.region, address.county, address.state_district),
-		city: first(address.city, address.town, address.village, address.municipality, address.hamlet),
-		address: first(address.road, address.pedestrian, address.residential, address.street),
-	};
-	Object.entries(values).forEach(([field, value]) => {
-		if (value) frm.set_value(field, value);
-	});
+	const street = [first(address.house_number), first(address.road, address.pedestrian, address.residential, address.street)]
+		.filter(Boolean)
+		.join(" ");
+	const place = first(address.city, address.town, address.village, address.municipality, address.hamlet);
+	const region = first(address.state, address.region, address.county, address.state_district);
+	const label = first(address.display_name);
+	const value = label || [street, place, region, first(address.country)].filter(Boolean).join(", ");
+	if (value) frm.set_value("address", value);
 }

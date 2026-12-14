@@ -158,7 +158,7 @@ class TestFrappeV16StaticContracts(unittest.TestCase):
 
 	def test_all_doctypes_use_creation_sort_and_unique_permissions(self):
 		doctype_jsons = sorted((MODULE_ROOT / "doctype").glob("*/*.json"))
-		self.assertEqual(len(doctype_jsons), 16)
+		self.assertEqual(len(doctype_jsons), 19)
 		for path in doctype_jsons:
 			data = json.loads(path.read_text(encoding="utf-8"))
 			self.assertEqual(data.get("sort_field"), "creation", f"{path.name} sort_field must be creation")

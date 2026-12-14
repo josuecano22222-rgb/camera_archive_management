@@ -10,6 +10,7 @@ from camera_archive_management.patches.v1_0 import (
 	ensure_child_table_columns,
 	ensure_unique_keys,
 	merge_camera_credentials,
+	migrate_camera_location_catalogs,
 	migrate_camera_photo_gallery,
 	plaintext_camera_credentials,
 	normalize_camera_geolocation,
@@ -205,6 +206,60 @@ class TestMigrationGuards(IntegrationTestCase):
 			merge_camera_credentials.execute()
 			merge_camera_credentials.execute()
 		delete_doc.assert_not_called()
+
+	def test_camera_location_migration_builds_parented_catalog_and_rewrites_camera_refs(self):
+		camera = frappe._dict(name="CAM-LOCATION-1", country=" netherlands ", province="Flevoland", city="Dronten")
+		created = []
+
+		def get_all(doctype, **kwargs):
+			if doctype == "Country":
+				return [frappe._dict(name="Netherlands")]
+			if doctype == "Camera":
+				return [camera]
+			if doctype in ("CAM Governorate", "CAM City"):
+				return []
+			return []
+
+		def get_doc(data):
+			doc = frappe._dict(data)
+			doc.name = "CAM-GOV-1" if data["doctype"] == "CAM Governorate" else "CAM-CITY-1"
+			doc.insert = Mock(return_value=doc)
+			created.append(doc)
+			return doc
+
+		with (
+			patch.object(frappe.db, "table_exists", return_value=True),
+			patch.object(frappe.db, "has_column", return_value=True),
+			patch.object(frappe, "get_all", side_effect=get_all),
+			patch.object(frappe, "get_doc", side_effect=get_doc),
+			patch.object(frappe.db, "set_value") as set_value,
+			patch.object(frappe, "clear_cache"),
+			patch.object(frappe, "logger"),
+		):
+			migrate_camera_location_catalogs.execute()
+
+		self.assertEqual([doc.doctype for doc in created], ["CAM Governorate", "CAM City"])
+		self.assertEqual(created[0].country, "Netherlands")
+		self.assertEqual(created[1].governorate, "CAM-GOV-1")
+		set_value.assert_called_once_with(
+			"Camera",
+			"CAM-LOCATION-1",
+			{"country": "Netherlands", "province": "CAM-GOV-1", "city": "CAM-CITY-1"},
+			update_modified=False,
+		)
+
+	def test_camera_location_migration_fails_closed_on_unknown_country(self):
+		with (
+			patch.object(frappe.db, "table_exists", return_value=True),
+			patch.object(frappe.db, "has_column", return_value=True),
+			patch.object(frappe, "get_all", side_effect=[[], [frappe._dict(name="CAM-1", country="Atlantis", province="North", city="")]]),
+			patch.object(frappe, "get_doc") as get_doc,
+			patch.object(frappe.db, "set_value") as set_value,
+		):
+			with self.assertRaises(frappe.ValidationError):
+				migrate_camera_location_catalogs.execute()
+		get_doc.assert_not_called()
+		set_value.assert_not_called()
 
 	def test_plaintext_credential_patch_migrates_secrets_and_deletes_auth_rows(self):
 		auth_rows = [

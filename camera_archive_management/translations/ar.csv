@@ -1002,9 +1002,9 @@ Do not mix country datasets or invent codes that resemble source identifiers. Pr
 A Camera Area is the operational inventory taxonomy; it is distinct from Geo Admin Area (jurisdiction) and Geo Boundary (geometry). A camera can have an operational area and separate geographic references. Verify parent/child navigation before assigning cameras.","أنشئ التسلسل التنظيمي أو تسلسل المواقع لتجميع الكاميرات، مثل المدينة ← الحي ← الموقع. احفظ المجموعات الأصل قبل المناطق التابعة، ولا تضع علامة «مجموعة» إلا على عقدة لها أبناء. اختر أسماء قصيرة وفريدة يعرفها المشغلون، ولا تضمن الحالة المؤقتة في اسم المنطقة.
 
 منطقة الكاميرا تصنيف تشغيلي للمخزون، وهي تختلف عن المنطقة الإدارية الجغرافية والحد الجغرافي. قد ترتبط الكاميرا بمنطقة تشغيلية وبمراجع جغرافية مستقلة. تحقق من التنقل بين الأصل والابن قبل إسناد الكاميرات."
-"Create the physical camera record after its area and type exist. Enter a stable camera name, active status, type, operational area, installation/serial identifiers where appropriate, and exact latitude/longitude. Add address and jurisdiction/boundary links only when supported by your source. Record location source and confidence; resolve ambiguous lookups instead of treating a guess as verified.
+"Create the physical camera record after its area and type exist. Enter a stable camera name, active status, type, operational area, installation/serial identifiers where appropriate, and exact latitude/longitude. Select Country, Governorate, City, and Street from the linked CAM locality catalog; each child list is filtered by its parent, and selecting a lower level fills its ancestors. Use Street Address for house/unit details. Add Geo Admin Area and Geo Boundary links only when supported by your source. Record location source and confidence; resolve ambiguous lookups instead of treating a guess as verified.
 
-Connectivity fields can reveal infrastructure; follow your access policy. Store account secrets in the Access Credentials tab only; values are plain text visible to Camera readers and exportable to users with Camera export permission. Keep permissions limited to authorized users, and never put secrets in free-text descriptions or notes. Add a main image only when authorized and useful. Save, reopen, and verify the marker, coverage, location snapshots, and related area on the Camera Archive Map.","أنشئ سجل الكاميرا الفعلية بعد وجود منطقتها ونوعها. أدخل اسم كاميرا ثابتاً وحالة نشاط ونوعاً ومنطقة تشغيلية ومعرّفات التركيب/الرقم التسلسلي عند الاقتضاء، وخط عرض وطول دقيقين. أضف العنوان وروابط الاختصاص/الحدود فقط عندما يسندها مصدرك. سجّل مصدر الموقع ودرجة الثقة؛ واحسم عمليات البحث الملتبسة بدلاً من اعتبار التخمين متحققاً.
+Connectivity fields can reveal infrastructure; follow your access policy. Store account secrets in the Access Credentials tab only; values are plain text visible to Camera readers and exportable to users with Camera export permission. Keep permissions limited to authorized users, and never put secrets in free-text descriptions or notes. Add a main image only when authorized and useful. Save, reopen, and verify the marker, coverage, location snapshots, and related area on the Camera Archive Map.","أنشئ سجل الكاميرا الفعلية بعد وجود منطقتها ونوعها. أدخل اسم كاميرا ثابتاً وحالة نشاط ونوعاً ومنطقة تشغيلية ومعرّفات التركيب/الرقم التسلسلي عند الاقتضاء، وخط عرض وطول دقيقين. اختر Country وGovernorate وCity وStreet من فهرس المواقع المرتبط بـ CAM؛ تُرشح كل قائمة فرعية بحسب أصلها، ويعبئ اختيار مستوى أدنى أسلافه. استخدم Street Address لأرقام المباني والوحدات. أضف روابط Geo Admin Area وGeo Boundary عند وجود ما يسندها فقط. سجّل مصدر الموقع ودرجة الثقة؛ واحسم عمليات البحث الملتبسة بدلاً من اعتبار التخمين متحققاً.
 
 قد تكشف حقول الاتصال تفاصيل البنية التحتية؛ اتبع سياسة الوصول. خزّن بيانات الحساب في تبويب Access Credentials فقط؛ القيم نص صريح ومرئية لمستخدمي Camera ذوي صلاحية القراءة وقابلة للتصدير لمن لديهم صلاحية التصدير. قيّد الصلاحيات بالمستخدمين المخولين، ولا تضع الأسرار في الأوصاف أو الملاحظات الحرة. أضف صورة رئيسية فقط عند التصريح والفائدة. احفظ السجل وأعد فتحه وتحقق من العلامة والتغطية ولقطات المواقع والمنطقة المرتبطة على خريطة أرشيف الكاميرات."
 Define camera-area taxonomy,عرّف تصنيف مناطق الكاميرات
@@ -1468,8 +1468,48 @@ Optional plain-text API key or second credential; readable and exportable by use
 Credential values are stored as plain text and visible to users with Camera read access. Export only for authorized recipients.,تُخزن بيانات الاعتماد كنص صريح وتظهر لمستخدمي Camera ذوي صلاحية القراءة. صدّرها للمستلمين المخولين فقط.
 Manage camera credentials (optional),إدارة بيانات اعتماد الكاميرا (اختياري)
 Review credential access,مراجعة صلاحية الوصول لبيانات الاعتماد
-Camera username/password/secondary-secret values are plain-text Data fields visible to users with Camera read permission and available to users with Camera export permission. Only use this step when branch recipients are authorized. Keep Camera read/export roles narrow and protect exported files and backups. Camera map payloads intentionally omit credential values. Keep credential profile notes free of secrets and record rotation dates. Skip this optional step if credentials are not needed.,قيم اسم المستخدم وكلمة المرور والسر الثانوي حقول Data بنص صريح، وتظهر لمستخدمي Camera ذوي صلاحية القراءة وتتوفر للتصدير لمن لديهم صلاحية التصدير. استخدم هذه الخطوة فقط إذا كان مستلمو الفروع مخولين. قيّد أدوار القراءة والتصدير واحمِ الملفات والنسخ الاحتياطية. لا تتضمن حمولات الخريطة بيانات الاعتماد. أبقِ ملاحظات ملف الاعتماد خالية من الأسرار وسجّل تواريخ التدوير. تخطَّ هذه الخطوة الاختيارية إن لم تكن بيانات الاعتماد مطلوبة.
 Camera text credential columns are missing after model sync: {0}.,أعمدة بيانات اعتماد Camera النصية غير موجودة بعد مزامنة النموذج: {0}.
 Encrypted camera credential for missing Camera {0}; resolve the orphan before migration.,بيانات اعتماد مشفرة لكاميرا غير موجودة {0}؛ عالج السجل اليتيم قبل الترحيل.
 Could not decrypt {0} for Camera {1}; the encrypted value was retained.,تعذر فك تشفير {0} للكاميرا {1}؛ تم الاحتفاظ بالقيمة المشفرة.
 Camera {0} has a {1} placeholder without a matching encrypted value; migration stopped.,تحتوي الكاميرا {0} على عنصر نائب للحقل {1} دون قيمة مشفرة مطابقة؛ توقف الترحيل.
+A City must belong to an active Governorate.,يجب أن تتبع المدينة محافظة نشطة.
+A City with active streets or linked cameras cannot be deactivated.,لا يمكن تعطيل مدينة تضم شوارع نشطة أو كاميرات مرتبطة.
+A City with linked streets or cameras cannot be moved to another Governorate.,لا يمكن نقل مدينة مرتبطة بشوارع أو كاميرات إلى محافظة أخرى.
+A Governorate with active cities or linked cameras cannot be deactivated.,لا يمكن تعطيل محافظة تضم مدناً نشطة أو كاميرات مرتبطة.
+A Governorate with linked cities or cameras cannot be moved to another country.,لا يمكن نقل محافظة مرتبطة بمدن أو كاميرات إلى بلد آخر.
+A Street assigned to cameras cannot be deactivated.,لا يمكن تعطيل شارع مرتبط بكاميرات.
+A Street assigned to cameras cannot be moved to another City; create a new Street instead.,لا يمكن نقل شارع مرتبط بكاميرات إلى مدينة أخرى؛ أنشئ شارعاً جديداً بدلاً من ذلك.
+A Street must belong to an active City.,يجب أن يتبع الشارع مدينة نشطة.
+Camera location reference fields are missing after model sync; no locations were migrated.,حقول مراجع موقع الكاميرا غير موجودة بعد مزامنة النموذج؛ لم يتم ترحيل المواقع.
+Camera records with Governorate/City but no Country: {0},سجلات الكاميرا التي لديها محافظة/مدينة دون بلد: {0}
+Camera {0} has a City and Governorate that do not match; its old values were retained.,لدى الكاميرا {0} مدينة ومحافظة غير متطابقتين؛ تم الاحتفاظ بالقيم القديمة.
+Camera {0} has a City without a valid Governorate; its old values were retained.,لدى الكاميرا {0} مدينة دون محافظة صالحة؛ تم الاحتفاظ بالقيم القديمة.
+Camera {0} has a Governorate linked to a different Country.,محافظة الكاميرا {0} مرتبطة ببلد مختلف.
+City name and Governorate are required.,اسم المدينة والمحافظة مطلوبان.
+Governorate name and country are required.,اسم المحافظة والبلد مطلوبان.
+Resolve legacy Camera locations before migration ({0}). Existing values were retained.,عالج مواقع الكاميرات القديمة قبل الترحيل ({0}). تم الاحتفاظ بالقيم الحالية.
+Select a valid City for this Street.,اختر مدينة صالحة لهذا الشارع.
+Select a valid Governorate for this City.,اختر محافظة صالحة لهذه المدينة.
+Select an active City from the Camera location catalog.,اختر مدينة نشطة من فهرس مواقع الكاميرات.
+Select an active Governorate from the Camera location catalog.,اختر محافظة نشطة من فهرس مواقع الكاميرات.
+Select an active Street from the Camera location catalog.,اختر شارعاً نشطاً من فهرس مواقع الكاميرات.
+Street name and City are required.,اسم الشارع والمدينة مطلوبان.
+This City already exists in the selected Governorate.,هذه المدينة موجودة بالفعل في المحافظة المحددة.
+This Governorate already exists in the selected country.,هذه المحافظة موجودة بالفعل في البلد المحدد.
+This Street already exists in the selected City.,هذا الشارع موجود بالفعل في المدينة المحددة.
+country values not found in the standard Country list: {0},قيم البلدان غير الموجودة في قائمة Country القياسية: {0}
+Governorate,المحافظة
+Governorate Name,اسم المحافظة
+City Name,اسم المدينة
+Street Name,اسم الشارع
+Street Address,عنوان الشارع
+Location hierarchy,التسلسل الهرمي للموقع
+"Select the country; choosing a Governorate, City, or Street also fills this field.",اختر البلد؛ ويؤدي اختيار المحافظة أو المدينة أو الشارع إلى تعبئة هذا الحقل تلقائياً.
+Filtered by Country; selecting a Governorate fills its Country.,تُرشح القائمة بحسب البلد؛ واختيار المحافظة يعبئ بلدها تلقائياً.
+Filtered by Governorate; selecting a City fills its Governorate and Country.,تُرشح القائمة بحسب المحافظة؛ واختيار المدينة يعبئ محافظتها وبلدها تلقائياً.
+"Filtered by City; selecting a Street fills its City, Governorate, and Country.",تُرشح القائمة بحسب المدينة؛ واختيار الشارع يعبئ مدينته ومحافظته وبلده تلقائياً.
+"Location text was added to Street Address; choose matching Country, Governorate, City, and Street records separately.",أضيف نص الموقع إلى عنوان الشارع؛ اختر سجلات البلد والمحافظة والمدينة والشارع المطابقة بشكل منفصل.
+Country → CAM Governorate → CAM City → CAM Street,البلد → CAM Governorate → CAM City → CAM Street
+CAM Governorate,CAM Governorate
+CAM City,CAM City
+CAM Street,CAM Street

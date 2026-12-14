@@ -56,6 +56,7 @@
   "country",
   "province",
   "city",
+  "street",
   "layout_section_3_2",
   "geographic_references_column",
   "geo_admin_area",
@@ -248,10 +249,10 @@
    "label": "Longitude"
   },
   {
-   "description": "Operator-entered street address. Reverse lookup never replaces this field automatically.",
+   "description": "Street address and building details; select a standardized Street below when available.",
    "fieldname": "address",
    "fieldtype": "Small Text",
-   "label": "Street"
+   "label": "Street Address"
   },
   {
    "fieldname": "layout_section_3_2",
@@ -471,26 +472,40 @@
   },
   {
    "fieldname": "country",
-   "fieldtype": "Data",
+   "fieldtype": "Link",
    "label": "Country",
-   "in_standard_filter": 1
+   "in_standard_filter": 1,
+   "options": "Country",
+   "description": "Select the country; choosing a Governorate, City, or Street also fills this field."
   },
   {
    "fieldname": "province",
-   "fieldtype": "Data",
-   "label": "Province/Governorate",
-   "in_standard_filter": 1
+   "fieldtype": "Link",
+   "label": "Governorate",
+   "in_standard_filter": 1,
+   "options": "CAM Governorate",
+   "description": "Filtered by Country; selecting a Governorate fills its Country."
   },
   {
    "fieldname": "city",
-   "fieldtype": "Data",
+   "fieldtype": "Link",
    "label": "City",
-   "in_standard_filter": 1
+   "in_standard_filter": 1,
+   "options": "CAM City",
+   "description": "Filtered by Governorate; selecting a City fills its Governorate and Country."
   },
   {
    "fieldname": "location_map_picker",
    "fieldtype": "HTML",
    "label": "Select location on map"
+  },
+  {
+   "fieldname": "street",
+   "fieldtype": "Link",
+   "label": "Street",
+   "options": "CAM Street",
+   "description": "Filtered by City; selecting a Street fills its City, Governorate, and Country.",
+   "in_standard_filter": 1
   }
  ],
  "image_field": "primary_image",
@@ -561,7 +576,7 @@
   }
  ],
  "row_format": "Dynamic",
- "search_fields": "camera_name,registration_code,serial_number,camera_number,country,province,city,account,camera_category",
+ "search_fields": "camera_name,registration_code,serial_number,camera_number,country,province,city,account,camera_category,street",
  "sort_field": "creation",
  "sort_order": "DESC",
  "states": [],

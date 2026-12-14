@@ -26,6 +26,12 @@ Create a clean parent-child hierarchy with stable codes and explicit dataset lin
 
 Create geometry against the correct dataset. Use a stable boundary code and source ID; link parent boundary and administrative area where supported. Include the required geometry child rows and bounds. Validate a small sample visually in the map before importing a large collection. Do not label generalized or disputed shapes as authoritative. If using a third-party boundary, record the license/attribution and keep the source revision reproducible.
 
+## Camera locality catalog
+
+For camera-form location selection, maintain the app-owned chain **Country → CAM Governorate → CAM City → CAM Street**. Country uses Frappe's standard Country catalog; the remaining three DocTypes are scoped to Camera Archive Management. Create each parent before its children. Governorates are unique within a country, cities within a Governorate, and streets within a City; same-named places in different parents are allowed. City and Street Country/Governorate fields are derived from their parent links and cannot drift out of sync.
+
+On a Camera, choosing any lower level fills its ancestors. Choosing a Country filters Governorates, a Governorate filters Cities, and a City filters Streets. Changing a parent clears stale descendants. Inactive places do not appear in selectors; a referenced place cannot be moved/deactivated in a way that would silently rewrite existing cameras. Use **Street Address** for building numbers, unit details, or geocoder text; **Street** is the reusable catalog link. The generic Geo Admin Area / Geo Boundary catalogs remain the source-linked spatial/jurisdiction layer and are not replaced by these operational picklists.
+
 ## Operational classifications
 
 - **Camera Area** is your operational deployment hierarchy: site, station, district, or another team-owned grouping. It is not the same as a jurisdiction.

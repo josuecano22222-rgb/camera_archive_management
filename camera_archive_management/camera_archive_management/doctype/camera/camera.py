@@ -121,6 +121,7 @@ class Camera(Document):
 
 		if self.port and not 1 <= int(self.port) <= 65535:
 			frappe.throw(_("Port must be between 1 and 65535."), frappe.ValidationError)
+		self._validate_location_catalog()
 		self._validate_image_gallery()
 		self._validate_credentials()
 
@@ -134,6 +135,31 @@ class Camera(Document):
 			parent = frappe.db.get_value("Camera Area", self.area, "is_group")
 			if parent is None:
 				frappe.throw(_("Selected Camera Area does not exist."), frappe.ValidationError)
+
+	def _validate_location_catalog(self) -> None:
+		"""A selected lower-level place is authoritative and fills its ancestors."""
+		if self.street:
+			place = frappe.db.get_value(
+				"CAM Street", self.street, ["country", "governorate", "city", "is_active"], as_dict=True
+			)
+			if not place or not place.is_active:
+				frappe.throw(_("Select an active Street from the Camera location catalog."), frappe.ValidationError)
+			self.country = place.country
+			self.province = place.governorate
+			self.city = place.city
+		elif self.city:
+			place = frappe.db.get_value(
+				"CAM City", self.city, ["country", "governorate", "is_active"], as_dict=True
+			)
+			if not place or not place.is_active:
+				frappe.throw(_("Select an active City from the Camera location catalog."), frappe.ValidationError)
+			self.country = place.country
+			self.province = place.governorate
+		elif self.province:
+			place = frappe.db.get_value("CAM Governorate", self.province, ["country", "is_active"], as_dict=True)
+			if not place or not place.is_active:
+				frappe.throw(_("Select an active Governorate from the Camera location catalog."), frappe.ValidationError)
+			self.country = place.country
 
 	def _validate_credentials(self) -> None:
 		"""Credential profiles are optional; profile metadata without any value is rejected.

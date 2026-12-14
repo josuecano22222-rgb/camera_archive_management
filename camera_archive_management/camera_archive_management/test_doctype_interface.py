@@ -19,7 +19,7 @@ class TestDocTypeInterfaceMetadata(unittest.TestCase):
 
 	def test_all_doctype_field_orders_match_definitions(self):
 		definitions = sorted(DOCTYPE_DIR.glob("*/*.json"))
-		self.assertEqual(len(definitions), 16)
+		self.assertEqual(len(definitions), 19)
 
 		for path in definitions:
 			with self.subTest(doctype=path.parent.name):
@@ -38,7 +38,11 @@ class TestDocTypeInterfaceMetadata(unittest.TestCase):
 		self.assertEqual(camera_fields["camera_category"]["options"], "Camera Category")
 		self.assertEqual(camera_fields["camera_type"]["label"], "Type")
 		self.assertEqual(camera_fields["importance"]["label"], "Priority")
-		self.assertEqual(camera_fields["address"]["label"], "Street")
+		self.assertEqual(camera_fields["address"]["label"], "Street Address")
+		self.assertEqual(camera_fields["country"]["options"], "Country")
+		self.assertEqual(camera_fields["province"]["options"], "CAM Governorate")
+		self.assertEqual(camera_fields["city"]["options"], "CAM City")
+		self.assertEqual(camera_fields["street"]["options"], "CAM Street")
 		self.assertEqual(camera_fields["port"]["label"], "Port Number")
 		self.assertEqual(camera_fields["location_map_picker"]["fieldtype"], "HTML")
 		self.assertEqual(camera_fields["camera_photos_json"]["fieldtype"], "Long Text")
@@ -58,6 +62,33 @@ class TestDocTypeInterfaceMetadata(unittest.TestCase):
 		self.assertIn("limit=0", account_api, "Account overview must not impose a camera-count cap")
 		for secret_field in ("password", "username", "secondary_secret", "ip_address"):
 			self.assertNotIn(f'"{secret_field}"', account_api)
+
+	def test_camera_locality_catalog_is_parented_and_country_consistent(self):
+		governorate = self.load_doctype("cam_governorate")
+		city = self.load_doctype("cam_city")
+		street = self.load_doctype("cam_street")
+		fields = lambda definition: {field["fieldname"]: field for field in definition["fields"]}
+		gov_fields = fields(governorate)
+		city_fields = fields(city)
+		street_fields = fields(street)
+		self.assertEqual(governorate["name"], "CAM Governorate")
+		self.assertEqual(gov_fields["country"]["options"], "Country")
+		self.assertEqual(city_fields["governorate"]["options"], "CAM Governorate")
+		self.assertEqual(city_fields["country"]["options"], "Country")
+		self.assertTrue(city_fields["country"].get("read_only"))
+		self.assertEqual(street_fields["city"]["options"], "CAM City")
+		self.assertEqual(street_fields["governorate"]["options"], "CAM Governorate")
+		self.assertEqual(street_fields["country"]["options"], "Country")
+		self.assertTrue(street_fields["governorate"].get("read_only"))
+		self.assertTrue(street_fields["country"].get("read_only"))
+		for doctype in (governorate, city, street):
+			self.assertEqual(doctype["autoname"], "hash", "Locality names can repeat in different parent areas")
+			self.assertIn("CAM Geo Administrator", {perm["role"] for perm in doctype["permissions"]})
+		camera_script = (DOCTYPE_DIR / "camera" / "camera.js").read_text(encoding="utf-8")
+		self.assertIn('frm.set_query("province"', camera_script)
+		self.assertIn('frm.set_query("city"', camera_script)
+		self.assertIn('frm.set_query("street"', camera_script)
+		self.assertIn("set_camera_location_chain", camera_script)
 
 	def test_core_reference_catalog_is_separate_from_opt_in_demo_scenario(self):
 		catalog_path = Path(__file__).parents[1] / "data" / "core_reference_data.json"
@@ -114,11 +145,17 @@ class TestDocTypeInterfaceMetadata(unittest.TestCase):
 		shortcut_names = {shortcut.get("label") for shortcut in workspace["shortcuts"]}
 		self.assertIn("Camera Account", shortcut_names)
 		self.assertIn("Camera Category", shortcut_names)
+		self.assertIn("CAM Governorate", shortcut_names)
+		self.assertIn("CAM City", shortcut_names)
+		self.assertIn("CAM Street", shortcut_names)
 		content_shortcuts = {
 			row.get("data", {}).get("shortcut_name") for row in links if row.get("type") == "shortcut"
 		}
 		self.assertIn("Camera Account", content_shortcuts)
 		self.assertIn("Camera Category", content_shortcuts)
+		self.assertIn("CAM Governorate", content_shortcuts)
+		self.assertIn("CAM City", content_shortcuts)
+		self.assertIn("CAM Street", content_shortcuts)
 		workspace_link_names = set()
 		for ws_path in sorted((Path(__file__).parent / "workspace").glob("*/*.json")):
 			ws = json.loads(ws_path.read_text(encoding="utf-8"))

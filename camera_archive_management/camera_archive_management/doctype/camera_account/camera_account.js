@@ -82,8 +82,9 @@ async function load_account_cameras(frm, root) {
 const ACCOUNT_FILTERS = [
 	["camera_category", __("Category")],
 	["country", __("Country")],
-	["province", __("Province / Governorate")],
+	["province", __("Governorate")],
 	["city", __("City")],
+	["street", __("Street")],
 	["status", __("Status")],
 	["importance", __("Priority")],
 	["camera_type", __("Type")],
@@ -95,7 +96,7 @@ function build_camera_filters(root, cameras) {
 	const search = document.createElement("input");
 	search.type = "search";
 	search.className = "form-control cam-account-search";
-	search.placeholder = __("Search camera name, country, city, or street");
+	search.placeholder = __("Search camera name, country, Governorate, city, or street");
 	filters.append(search);
 	ACCOUNT_FILTERS.forEach(([field, label]) => {
 		const select = document.createElement("select");
@@ -127,7 +128,7 @@ function filtered_account_cameras(root) {
 	return (root._camCameras || []).filter((camera) => {
 		if (Object.entries(filters).some(([field, value]) => value && String(camera[field] || "") !== value)) return false;
 		if (!search) return true;
-		return [camera.camera_name, camera.country, camera.province, camera.city, camera.address, camera.name]
+		return [camera.camera_name, camera.country, camera.province, camera.city, camera.street, camera.address, camera.name]
 			.some((value) => String(value || "").toLowerCase().includes(search));
 	});
 }
@@ -161,7 +162,7 @@ function render_account_cameras(frm, root) {
 	const headers = [
 		["camera_name", __("Camera Name")], ["camera_category", __("Category")], ["camera_type", __("Type")],
 		["status", __("Status")], ["importance", __("Priority")], ["country", __("Country")],
-		["province", __("Province / Governorate")], ["city", __("City")], ["primary_image", __("Main Image")], ["actions", __("Actions")],
+		["province", __("Governorate")], ["city", __("City")], ["street", __("Street")], ["primary_image", __("Main Image")], ["actions", __("Actions")],
 	];
 	const thead = table.createTHead();
 	const headerRow = thead.insertRow();
@@ -191,7 +192,7 @@ function render_account_cameras(frm, root) {
 		open.textContent = camera.camera_name || camera.name;
 		open.addEventListener("click", () => frappe.set_route("Form", "Camera", camera.name));
 		nameCell.append(open);
-		[camera.camera_category, camera.camera_type, camera.status, camera.importance, camera.country, camera.province, camera.city].forEach((value) => {
+		[camera.camera_category, camera.camera_type, camera.status, camera.importance, camera.country, camera.province, camera.city, camera.street].forEach((value) => {
 			row.insertCell().textContent = value || "—";
 		});
 		const imageCell = row.insertCell();
@@ -280,7 +281,7 @@ function update_account_map_markers(root, cameras) {
 		title.textContent = camera.camera_name || camera.name;
 		popup.append(title);
 		const details = document.createElement("p");
-		details.textContent = [camera.city, camera.province, camera.country].filter(Boolean).join(", ");
+		details.textContent = [camera.street, camera.city, camera.province, camera.country].filter(Boolean).join(", ");
 		popup.append(details);
 		const meta = document.createElement("p");
 		meta.textContent = [camera.camera_category, camera.camera_type, camera.status, camera.importance].filter(Boolean).join(" · ");

@@ -1,0 +1,38 @@
+from __future__ import annotations
+
+import frappe
+from frappe import _
+from frappe.model.document import Document
+
+
+class CAMStreet(Document):
+	def validate(self) -> None:
+		self.street_name = (self.street_name or "").strip()
+		self.code = (self.code or "").strip() or None
+		if not self.street_name or not self.city:
+			frappe.throw(_("Street name and City are required."), frappe.ValidationError)
+		parent = frappe.db.get_value(
+			"CAM City", self.city, ["country", "governorate", "is_active"], as_dict=True
+		)
+		if not parent:
+			frappe.throw(_("Select a valid City for this Street."), frappe.ValidationError)
+		if not parent.is_active:
+			frappe.throw(_("A Street must belong to an active City."), frappe.ValidationError)
+		self.country = parent.country
+		self.governorate = parent.governorate
+		if not self.is_new():
+			previous = self.get_doc_before_save()
+			if previous and previous.city != self.city and frappe.db.exists("Camera", {"street": self.name}):
+				frappe.throw(
+					_("A Street assigned to cameras cannot be moved to another City; create a new Street instead."),
+					frappe.ValidationError,
+				)
+			if previous and previous.is_active and not self.is_active and frappe.db.exists("Camera", {"street": self.name}):
+				frappe.throw(_("A Street assigned to cameras cannot be deactivated."), frappe.ValidationError)
+		filters = {"city": self.city, "street_name": self.street_name}
+		if self.name:
+			filters["name"] = ["!=", self.name]
+		if frappe.db.exists("CAM Street", filters):
+			frappe.throw(
+				_("This Street already exists in the selected City."), frappe.DuplicateEntryError
+			)
