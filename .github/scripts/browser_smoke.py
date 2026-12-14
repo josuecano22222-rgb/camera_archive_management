@@ -229,8 +229,8 @@ def english_checks(page: Page) -> None:
 	counts = page.evaluate(
 		"""() => ({
 			number_cards: document.querySelectorAll('.number-widget-box').length,
-			charts: document.querySelectorAll('.dashboard-widget-box').length,
-			chart_svgs: document.querySelectorAll('.dashboard-widget-box svg').length,
+			charts: document.querySelectorAll('.widget-charts').length,
+			chart_svgs: document.querySelectorAll('.widget-charts svg').length,
 			shortcuts: document.querySelectorAll('.shortcut-widget-box').length,
 		})"""
 	)
@@ -242,6 +242,28 @@ def english_checks(page: Page) -> None:
 		fail("Workspace charts (DEFECT-06)", f"expected 5 chart blocks, rendered {counts['charts']}")
 	shipped = [row["label"] for row in json.loads(SIDEBAR_FILE.read_text(encoding="utf-8"))["items"]]
 	check_sidebar(page, "en", shipped)
+
+	# The Dock's Reference Catalogs entry must open its separate shipped shell and show every
+	# direct DocType shortcut, not just exist as a database/Dock row.
+	goto(page, "/desk/reference-catalogs")
+	page.wait_for_selector(".body-sidebar .sidebar-items .sidebar-item-label", timeout=30000)
+	catalog_labels = page.evaluate(
+		"() => [...document.querySelectorAll('.body-sidebar .sidebar-items .sidebar-item-label')]"
+		".map(e => e.textContent.trim()).filter(Boolean)"
+	)
+	catalog_targets = {
+		"Camera Category",
+		"Camera Account",
+		"Country",
+		"CAM Governorate",
+		"CAM City",
+		"CAM Street",
+	}
+	missing_catalogs = sorted(catalog_targets - set(catalog_labels))
+	if missing_catalogs:
+		fail("Reference Catalogs sidebar", f"missing {missing_catalogs}; drawn={catalog_labels}")
+	else:
+		note("Reference Catalogs sidebar", json.dumps(catalog_labels, ensure_ascii=False))
 
 	check_map(page, "/desk/camera/view/map", "03-camera-map")
 	check_map(page, "/desk/motion-event/view/map", "04-motion-event-map")
@@ -300,10 +322,9 @@ def arabic_checks(page: Page) -> None:
 			"() => [...document.querySelectorAll('.body-sidebar .sidebar-items .sidebar-item-label')]"
 			".map(e => e.textContent.trim())"
 		)
-		wanted = ["خريطة أرشيف الكاميرات", "الإعدادات"]  # Camera Archive Map, Setup
-		absent = [label for label in wanted if label not in drawn]
-		if absent:
-			fail("Sidebar (ar)", f"{absent} not drawn; drawn={drawn}")
+		wanted = ["الرئيسية", "العمليات", "الكاميرا", "حساب الكاميرا", "حدث الحركة", "مركبة مراقبة"]
+		if drawn != wanted:
+			fail("Sidebar (ar)", f"expected {wanted}; drawn={drawn}")
 		else:
 			note("Sidebar (ar)", json.dumps(drawn, ensure_ascii=False))
 	except Exception as exc:
@@ -316,7 +337,7 @@ def arabic_checks(page: Page) -> None:
 			timeout=30000,
 		)
 		labels = page.evaluate("() => frappe.query_report.columns.map(c => c.label)")
-		expected = "المنطقة الإدارية"  # "Administrative Area", wrapped in _() during the v16 migration
+		expected = "منطقة الكاميرا"  # Camera Area
 		if expected in labels:
 			note("Arabic report labels", f"{labels}")
 		else:
