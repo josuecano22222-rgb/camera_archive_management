@@ -156,7 +156,7 @@ Tile caching and offline storage are covered in depth in [camera_archive_managem
 
 - **Module sidebar.** Shipped by the app (layout in [user-guide.md §2](user-guide.md#2-navigating-the-desk)). The desk's **Manage Camera Archive Management Sidebar** dialog edits it in a layer, either *Just for me* or *For everyone*. Each layer is stored as a *Custom Sidebar* record that survives app updates. **Reset to Standard** drops all layers and returns to the shipped layout.
 - **Dock (desk rail).** The app adds one entry, *Camera Archive*. Users and administrators rearrange or hide it in **Manage Dock**.
-- **Workspace.** `Camera Archive Management` is a public workspace with the onboarding checklist, 5 number cards, 5 charts, 15 shortcuts and 4 link cards. Customise it in the desk like any Frappe workspace.
+- **Workspace.** `Camera Archive Management` is a public, role-scoped workspace: onboarding checklist, 8 curated shortcuts (live count badges on core DocType lists), 6 number cards, 5 charts, 2 quick lists (recent motion events and cameras needing attention), and 3 domain link cards. Customise it in the desk like any Frappe workspace; standard updates ship as JSON and are applied on `migrate`.
 - **Logo.** The apps screen uses `/assets/camera_archive_management/images/camera_archive_logo.svg`. The app intentionally does **not** set `app_logo_url`, which would replace the site-wide navbar logo.
 
 ## 8. Language and right-to-left

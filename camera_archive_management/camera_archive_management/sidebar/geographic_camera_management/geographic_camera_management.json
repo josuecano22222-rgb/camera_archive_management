@@ -1,0 +1,159 @@
+{
+ "allowed_item_types": [
+  {
+   "item_type": "Workspace"
+  },
+  {
+   "item_type": "Page"
+  },
+  {
+   "item_type": "DocType"
+  },
+  {
+   "item_type": "Report"
+  },
+  {
+   "item_type": "Dashboard"
+  },
+  {
+   "item_type": "URL"
+  },
+  {
+   "item_type": "Section"
+  },
+  {
+   "item_type": "Spacer"
+  }
+ ],
+ "app": "camera_archive_management",
+ "creation": "2026-12-04 12:00:00.000000",
+ "docstatus": 0,
+ "doctype": "Sidebar",
+ "editor_roles": [
+  {
+   "role": "CAM Archive Manager"
+  },
+  {
+   "role": "System Manager"
+  }
+ ],
+ "header_icon": "map",
+ "idx": 0,
+ "items": [
+  {
+   "added": 0,
+   "child": 0,
+   "collapsible": 1,
+   "hidden": 0,
+   "icon": "map-pin",
+   "indent": 1,
+   "is_default_module": 0,
+   "keep_closed": 0,
+   "label": "Boundaries & Areas",
+   "open_in_new_tab": 0,
+   "show_arrow": 0,
+   "type": "Section Break"
+  },
+  {
+   "added": 0,
+   "child": 1,
+   "collapsible": 0,
+   "hidden": 0,
+   "icon": "",
+   "indent": 0,
+   "is_default_module": 0,
+   "keep_closed": 0,
+   "label": "Geo Boundary",
+   "link_to": "Geo Boundary",
+   "link_type": "DocType",
+   "open_in_new_tab": 0,
+   "show_arrow": 0,
+   "type": "Link"
+  },
+  {
+   "added": 0,
+   "child": 1,
+   "collapsible": 0,
+   "hidden": 0,
+   "icon": "",
+   "indent": 0,
+   "is_default_module": 0,
+   "keep_closed": 0,
+   "label": "Geo Admin Area",
+   "link_to": "Geo Admin Area",
+   "link_type": "DocType",
+   "open_in_new_tab": 0,
+   "show_arrow": 0,
+   "type": "Link"
+  },
+  {
+   "added": 0,
+   "child": 0,
+   "collapsible": 1,
+   "hidden": 0,
+   "icon": "database",
+   "indent": 1,
+   "is_default_module": 0,
+   "keep_closed": 0,
+   "label": "Geo Data & Settings",
+   "open_in_new_tab": 0,
+   "show_arrow": 0,
+   "type": "Section Break"
+  },
+  {
+   "added": 0,
+   "child": 1,
+   "collapsible": 0,
+   "hidden": 0,
+   "icon": "",
+   "indent": 0,
+   "is_default_module": 0,
+   "keep_closed": 0,
+   "label": "Geo Dataset",
+   "link_to": "Geo Dataset",
+   "link_type": "DocType",
+   "open_in_new_tab": 0,
+   "show_arrow": 0,
+   "type": "Link"
+  },
+  {
+   "added": 0,
+   "child": 1,
+   "collapsible": 0,
+   "hidden": 0,
+   "icon": "",
+   "indent": 0,
+   "is_default_module": 0,
+   "keep_closed": 0,
+   "label": "Geo Gazetteer Place",
+   "link_to": "Geo Gazetteer Place",
+   "link_type": "DocType",
+   "open_in_new_tab": 0,
+   "show_arrow": 0,
+   "type": "Link"
+  },
+  {
+   "added": 0,
+   "child": 1,
+   "collapsible": 0,
+   "hidden": 0,
+   "icon": "",
+   "indent": 0,
+   "is_default_module": 0,
+   "keep_closed": 0,
+   "label": "CAM Geo Settings",
+   "link_to": "CAM Geo Settings",
+   "link_type": "DocType",
+   "open_in_new_tab": 0,
+   "show_arrow": 0,
+   "type": "Link"
+  }
+ ],
+ "modified": "2026-12-13 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Camera Archive Management",
+ "name": "Geographic Camera Management",
+ "owner": "Administrator",
+ "standard": 1,
+ "title": "Geographic Camera"
+}

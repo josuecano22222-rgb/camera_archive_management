@@ -6,15 +6,42 @@
  "idx": 0,
  "items": [
   {
-   "added": 0,
    "hidden": 0,
-   "icon": "geo-pin-soft",
+   "icon": "system-monitor-soft",
    "link_to": "Camera Archive Management",
    "link_type": "Sidebar",
    "title": "Camera Archive"
+  },
+  {
+   "hidden": 0,
+   "icon": "map",
+   "link_to": "Camera Archive Map",
+   "link_type": "Sidebar",
+   "title": "Camera Archive Map"
+  },
+  {
+   "hidden": 0,
+   "icon": "geo-pin-soft",
+   "link_to": "Geographic Camera Management",
+   "link_type": "Sidebar",
+   "title": "Geographic Camera"
+  },
+  {
+   "hidden": 0,
+   "icon": "chart",
+   "link_to": "Camera Archive Reports",
+   "link_type": "Sidebar",
+   "title": "Reports"
+  },
+  {
+   "hidden": 0,
+   "icon": "settings",
+   "link_to": "Camera Archive Settings",
+   "link_type": "Sidebar",
+   "title": "Settings"
   }
  ],
- "modified": "2026-12-04 12:00:00.000000",
+ "modified": "2026-12-13 00:00:00.000000",
  "modified_by": "Administrator",
  "name": "camera_archive_management",
  "owner": "Administrator",

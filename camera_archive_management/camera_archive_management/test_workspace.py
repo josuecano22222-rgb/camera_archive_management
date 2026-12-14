@@ -44,21 +44,22 @@ def _doctypes() -> dict[str, dict]:
 
 
 def _every_app_doctype_is_discoverable():
-	workspace = _json(WORKSPACE_PATH)
-	linked = {
-		row.get("link_to")
-		for row in workspace.get("links", [])
-		if row.get("type") == "Link" and row.get("link_type") == "DocType"
-	}
+	linked = set()
+	for path in sorted((APP / "workspace").glob("*/*.json")):
+		workspace = _json(path)
+		for row in workspace.get("links", []):
+			if row.get("type") == "Link" and row.get("link_type") == "DocType":
+				linked.add(row.get("link_to"))
 	missing = sorted(set(_doctypes()) - linked)
-	assert not missing, f"DocTypes missing from the workspace: {missing}"
+	assert not missing, f"DocTypes missing from workspaces: {missing}"
 
 
 def _workspace_links_are_unique():
-	workspace = _json(WORKSPACE_PATH)
-	links = [row for row in workspace.get("links", []) if row.get("type") == "Link"]
-	keys = [(row.get("link_type"), row.get("link_to")) for row in links]
-	assert len(keys) == len(set(keys)), "workspace has duplicate DocType/Page/Report links"
+	for path in sorted((APP / "workspace").glob("*/*.json")):
+		workspace = _json(path)
+		links = [row for row in workspace.get("links", []) if row.get("type") == "Link"]
+		keys = [(row.get("link_type"), row.get("link_to")) for row in links]
+		assert len(keys) == len(set(keys)), f"workspace has duplicate DocType/Page/Report links: {path.name}"
 
 
 def _workspace_widgets_resolve():
@@ -202,12 +203,13 @@ def _dashboard_charts_use_real_fields():
 
 
 def _workspace_sections_render():
-	workspace = _json(WORKSPACE_PATH)
-	breaks = {row["label"] for row in workspace.get("links", []) if row.get("type") == "Card Break"}
-	cards = {
-		block.get("data", {}).get("card_name") for block in _content(workspace) if block.get("type") == "card"
-	}
-	assert breaks == cards
+	for path in sorted((APP / "workspace").glob("*/*.json")):
+		workspace = _json(path)
+		breaks = {row["label"] for row in workspace.get("links", []) if row.get("type") == "Card Break"}
+		cards = {
+			block.get("data", {}).get("card_name") for block in _content(workspace) if block.get("type") == "card"
+		}
+		assert breaks == cards, f"card breaks/cards mismatch in {path.name}"
 
 
 class WorkspaceContractTests(unittest.TestCase):
@@ -236,3 +238,33 @@ class WorkspaceContractTests(unittest.TestCase):
 
 	def test_workspace_sections_render(self):
 		_workspace_sections_render()
+
+	def test_all_workspaces_are_structurally_valid(self):
+		for path in sorted((APP / "workspace").glob("*/*.json")):
+			workspace = _json(path)
+			content = _content(workspace)
+			with self.subTest(workspace=path.parent.name):
+				block_ids = [block.get("id") for block in content]
+				self.assertEqual(len(block_ids), len(set(block_ids)), "duplicate block IDs")
+				onboardings = _records("module_onboarding")
+				for block in content:
+					if block.get("type") == "onboarding":
+						self.assertIn(block["data"]["onboarding_name"], onboardings)
+				ql_labels = {row.get("label") for row in workspace.get("quick_lists", [])}
+				sc_labels = {row.get("label") for row in workspace.get("shortcuts", [])}
+				ch_labels = {row.get("label") for row in workspace.get("charts", [])}
+				nc_labels = {row.get("label") for row in workspace.get("number_cards", [])}
+				for block in content:
+					t = block.get("type")
+					if t == "quick_list":
+						self.assertIn(block["data"]["quick_list_name"], ql_labels)
+					elif t == "shortcut":
+						self.assertIn(block["data"]["shortcut_name"], sc_labels)
+					elif t == "chart":
+						self.assertIn(block["data"]["chart_name"], ch_labels)
+					elif t == "number_card":
+						self.assertIn(block["data"]["number_card_name"], nc_labels)
+				self.assertEqual(workspace.get("doctype"), "Workspace")
+				self.assertEqual(workspace.get("standard"), 1)
+				self.assertEqual(workspace.get("module"), "Camera Archive Management")
+				self.assertEqual(workspace.get("public"), 1)

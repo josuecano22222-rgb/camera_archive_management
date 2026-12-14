@@ -22,5 +22,11 @@ class TestAppDock(IntegrationTestCase):
 		entries = get_app_entry_set(APP)
 		self.assertEqual(
 			[(e["link_type"], e["link_to"], e["icon"]) for e in entries],
-			[("Sidebar", "Camera Archive Management", "geo-pin-soft")],
+			[
+				("Sidebar", "Camera Archive Management", "system-monitor-soft"),
+				("Sidebar", "Camera Archive Map", "map"),
+				("Sidebar", "Geographic Camera Management", "geo-pin-soft"),
+				("Sidebar", "Camera Archive Reports", "chart"),
+				("Sidebar", "Camera Archive Settings", "settings"),
+			],
 		)

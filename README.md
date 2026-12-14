@@ -1,4 +1,4 @@
-# Camera Archive Management · 2.0.0
+# Camera Archive Management · 2.1.0
 
 [![CI](https://github.com/josuecano22222-rgb/camera_archive_management/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/josuecano22222-rgb/camera_archive_management/actions/workflows/ci.yml)
 [![Linters](https://github.com/josuecano22222-rgb/camera_archive_management/actions/workflows/linter.yml/badge.svg?branch=main)](https://github.com/josuecano22222-rgb/camera_archive_management/actions/workflows/linter.yml)

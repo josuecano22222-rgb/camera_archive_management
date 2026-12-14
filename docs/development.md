@@ -36,7 +36,7 @@ camera_archive_management/                 repository root
 │   │   ├── doctype/                       14 DocTypes (controllers, JSON, list/form JS, tests)
 │   │   ├── report/                        3 script reports
 │   │   ├── page/camera_archive_map/       the Leaflet map page
-│   │   ├── workspace/, number_card/, dashboard_chart_source/, module_onboarding/, onboarding_step/
+│   │   ├── workspace/, number_card/, module_onboarding/, onboarding_step/
 │   │   ├── sidebar/<name>/<name>.json     shipped v16 Sidebar (19 rows)
 │   │   └── test_*.py                      module-level tests (workspace, sidebar, dock, v16 compat, release)
 │   ├── api/                               whitelisted endpoints: map, natural_earth, spatial, tiles
