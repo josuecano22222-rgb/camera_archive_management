@@ -38,7 +38,7 @@ Documentation for **Camera Archive Management 2.0** on Frappe v16. Start with th
 
 ### Records
 
-- [releases/](releases/v2.0.0-release-runbook.md): release runbooks (v1.0.0, v1.1.0, v2.0.0).
+- [releases/](releases/v2.2.0-release-runbook.md): release runbooks (v1.0.0, v1.1.0, v2.0.0, v2.2.0); v2.2.0 includes a mandatory credential-security migration notice.
 - [migration/v16/](migration/v16/V16_COMPATIBILITY_REPORT.md): the Frappe v15 → v16 migration record, with discovery, plan, compatibility report, changelog, test report, deployment and rollback guides, and known issues.
 - [../CHANGELOG.md](../CHANGELOG.md): release history.
 

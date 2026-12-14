@@ -11,8 +11,14 @@ This guide is for people who use Camera Archive Management every day: operators,
 ```mermaid
 erDiagram
   CAMERA_AREA ||--o{ CAMERA_AREA : "parent of"
+  CAMERA_ACCOUNT ||--o{ CAMERA : owns
+  CAMERA_CATEGORY ||--o{ CAMERA : classifies
   CAMERA_AREA ||--o{ CAMERA : contains
   CAMERA_TYPE ||--o{ CAMERA : classifies
+  COUNTRY ||--o{ CAM_GOVERNORATE : contains
+  CAM_GOVERNORATE ||--o{ CAM_CITY : contains
+  CAM_CITY ||--o{ CAM_STREET : contains
+  CAM_STREET ||--o{ CAMERA : "camera location"
   CAMERA ||--o{ CAMERA_NEARBY_CAMERA : "lists nearby"
   CAMERA ||--o{ MOTION_EVENT : records
   CAM_VEHICLE ||--o{ MOTION_EVENT : "appears in"
@@ -24,7 +30,8 @@ erDiagram
   GEO_ADMIN_AREA ||--o{ CAMERA : "located in"
 ```
 
-- A **Camera** sits in a **Camera Area** (a tree: city → district → site) and has a **Camera Type**.
+- A **Camera** can belong to a **Camera Account**, has a **Camera Category** and **Camera Type**, and selects its locality from **Country → CAM Governorate → CAM City → CAM Street**. Human-readable place names are used as IDs unless a same-name place requires parent context to distinguish it.
+- A **Camera Account** groups independently managed cameras; editing or removing one Camera does not modify its siblings.
 - A **Motion Event** is one detection, an *Entry* or *Exit*, by one camera, optionally tied to a **CAM Vehicle**. When it is saved, the event keeps a *snapshot* of the camera's name, type, area, address and location. Later edits to the camera do not rewrite history.
 - **Geo Datasets** hold boundaries, admin areas and gazetteer places. They let the system tell you *where* a coordinate is.
 
@@ -32,15 +39,7 @@ erDiagram
 
 Open the app from the apps screen (**Camera Archive Management** tile), from the **Camera Archive** entry in the desk's dock, or directly at `/desk/camera-archive-management`.
 
-The module sidebar:
-
-| Position | Entries |
-|---|---|
-| Top | **Home** (workspace), **Map**, **Camera**, **Motion Event**, **CAM Vehicle** |
-| Map & Geographic Data | Geo Dataset, Geo Boundary, Geo Admin Area, Geo Gazetteer Place |
-| Reports (collapsed) | Camera Coverage, Vehicle Movement Timeline, Geo Location Quality |
-| Setup (collapsed) | Camera Area, Camera Type, Vehicle Type |
-| Bottom | CAM Geo Settings |
+The desk dock opens six focused sidebars: **Camera Archive**, **Camera Archive Map**, **Geographic Camera**, **Reports**, **Settings**, and **Reference Catalogs**. The main **Camera Archive** sidebar has Home, then Camera, Camera Account, Motion Event, and CAM Vehicle. Geographic Camera groups Country → CAM Governorate → CAM City → CAM Street with boundary and dataset tools; Settings groups reference-data setup. The **Reference Catalogs** shortcut gives direct links to all six requested catalogs: Camera Category, Camera Account, Country, CAM Governorate, CAM City, and CAM Street. The Reports sidebar groups the available reports by domain. Each item is filtered by the signed-in user's permissions.
 
 The **Home** workspace shows the onboarding checklist, number cards (active cameras, events today, …), charts (events per day, events by type, cameras by status, …) and shortcuts.
 
@@ -56,18 +55,20 @@ Useful keyboard habits in Frappe: `Ctrl+K` / `Cmd+K` opens the awesome bar ("new
 2. type **Latitude** and **Longitude** in decimal degrees (WGS 84, e.g. `52.3731`, `4.8922`);
 3. paste a GeoJSON point.
 
-The fields stay in sync and are validated (range, order, finite numbers). Saving does **not** geocode: by design, nothing rewrites a camera's geographic links behind the user's back. Links are filled in one of two ways:
+The fields stay in sync and are validated (range, order, finite numbers). The map's place search checks the active local gazetteer first; online Nominatim search and reverse lookup are opt-in and disclose the query or coordinates. Saving does **not** geocode: by design, nothing rewrites a camera's geographic links behind the user's back. Choose the linked locality hierarchy **Country → CAM Governorate → CAM City → CAM Street**; dependent choices are filtered and the parent values are synchronized automatically. Camera links now point to these catalog records rather than free-text place strings. Links to geographic boundary/admin records are filled in one of two ways:
 
 - by **bulk resolution** (below). It sets **Geo Boundary**, **Geo Admin Area**, **Lookup Source**, **Lookup Confidence**, **Lookup Ambiguous** and **Lookup Resolved At**. Ambiguous matches never overwrite links, and existing links are kept unless `overwrite` is requested;
 - by hand: pick Geo Boundary / Geo Admin Area yourself, for example after checking `api.spatial.resolve_coordinates` ([api-reference.md](api-reference.md#spatial)).
+
+**Camera Account** groups cameras that belong to the same organization or owner. **Camera Category** classifies each device. Open an account to see its linked cameras, filter them by category, location, status, priority or type, and view them on the account map. Each camera remains a separate record; changing or deleting one device does not replace the account or its siblings.
 
 **Nearby Cameras** (table) are cameras that should be checked together with this one, e.g. both ends of a tunnel. They are included in motion-event alerts.
 
 **Images:** *Main Image* plus a gallery. Images are shown on the map popup and in the gallery viewer.
 
-**Access Credentials** tab (System Manager only): label, username, password, secondary secret, rotation date and notes. Passwords are encrypted at rest and never appear in lists, reports, exports or the map.
+**Access Credentials** tab: username, password and secondary-secret values are plain-text Camera fields in v2.2.0. Every user with Camera read permission can read them in forms, lists, reports and the REST API; users with Camera export permission can export them. Keep those permissions limited to authorized staff and protect database backups/exports. The map payload omits credentials. Profile metadata (label, active flag, rotation date and notes) remains restricted to System Manager.
 
-**Bulk-resolve locations** (for example after importing a new dataset): there is no desk button for this in 2.0.0. A CAM Geo Administrator or System Manager queues it through the API (`POST`, 1–250 cameras per call, optional `dataset` and `overwrite`); it runs on the `long` queue:
+**Bulk-resolve locations** (for example after importing a new dataset): there is currently no desk button for this. A CAM Geo Administrator or System Manager queues it through the API (`POST`, 1–250 cameras per call, optional `dataset` and `overwrite`); it runs on the `long` queue:
 
 ```bash
 bench --site <site> execute camera_archive_management.api.spatial.queue_camera_resolution \

@@ -18,8 +18,8 @@ flowchart TB
     M <--> IDB
   end
   subgraph Server["Frappe v16 bench"]
-    API[Whitelisted API<br/>map · natural_earth · spatial · tiles]
-    CTRL[DocType controllers<br/>14 DocTypes]
+    API[Whitelisted API<br/>accounts · map · natural_earth · spatial · tiles]
+    CTRL[DocType controllers<br/>19 app DocTypes]
     JOBS[RQ jobs<br/>import · bulk resolve · tile refresh]
     SCHED[Scheduler<br/>daily reconcile]
     GEO[geo/ package<br/>geometry · resolver · tile_cache]
@@ -53,13 +53,14 @@ flowchart TB
 
 | Group | DocTypes | Notes |
 |---|---|---|
-| Registry | **Camera**, Camera Area (tree), Camera Type, Camera Nearby Camera (child) | Camera holds location (Geoloc + lat/lon), lookup metadata, gallery, permlevel-1 credentials |
+| Registry | **Camera**, Camera Account, Camera Category, Camera Area (tree), Camera Type, Camera Nearby Camera (child) | Camera holds location (Geoloc + lat/lon), linked locality, lookup metadata, gallery, and credential values governed by Camera read/export permissions |
+| Locality | Frappe **Country**, CAM Governorate → CAM City → CAM Street | Collision-aware human-readable document IDs; parent context is appended only when place names collide |
 | Activity | **Motion Event** (submittable), Motion Event Nearby Camera (child) | Snapshots camera name/type/area/address/location at save time |
 | Vehicles | **CAM Vehicle**, Vehicle Type | |
 | Geography | Geo Dataset, Geo Boundary, Geo Boundary Geometry (child), Geo Admin Area (tree), Geo Gazetteer Place | Boundaries store bounding box and centroid for fast candidate filtering |
 | Settings | CAM Geo Settings (single) | |
 
-All DocTypes have *Track Changes* on. Naming: `CAM-.####` (Camera), `MOT-.#####` (Motion Event), `CAM-VEH-.####` (CAM Vehicle), field-based names for areas and datasets.
+All app DocTypes have *Track Changes* on. Naming: `CAM-.####` (Camera), `MOT-.#####` (Motion Event), `CAM-VEH-.####` (CAM Vehicle), human-readable locality names with parent context added only on collision, and field-based names for areas and datasets.
 
 ## 3. Request paths
 
@@ -124,7 +125,7 @@ Any error rolls back to the savepoint and records *Failed* with the message. The
 ## 5. Security boundaries
 
 - **Authentication:** every API rejects Guest. **Authorisation:** per-DocType permission checks on top of Frappe's, per record through `get_list`.
-- **Credentials:** encrypted Password fields at permlevel 1 (System Manager). They never appear in map payloads, reports or diagnostics.
+- **Credentials:** in v2.2.0, username/password/secondary-secret are plain-text Data fields at permlevel 0. They are returned through ordinary Camera reads for every Camera reader and may be exported by users with Camera export permission. Only the separate map payload is explicitly redacted. The v2.2.0 patch decrypts legacy `__Auth` values into Camera columns and deletes those old credential rows; protect database backups and exports and limit Camera permissions.
 - **Files:** dataset sources must be registered *private* Files. Tile cache paths are validated against traversal, and reads are atomic.
 - **Network egress:** off by default. Each path needs an explicit setting, and some need an explicit request flag as well.
 - **Input bounds:** every collection input and output is capped (see [configuration.md §6](configuration.md#6-limits-built-into-the-api)).

@@ -1,4 +1,4 @@
-# Camera Archive Management · 2.1.0
+# Camera Archive Management · 2.2.0
 
 [![CI](https://github.com/josuecano22222-rgb/camera_archive_management/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/josuecano22222-rgb/camera_archive_management/actions/workflows/ci.yml)
 [![Linters](https://github.com/josuecano22222-rgb/camera_archive_management/actions/workflows/linter.yml/badge.svg?branch=main)](https://github.com/josuecano22222-rgb/camera_archive_management/actions/workflows/linter.yml)
@@ -10,17 +10,21 @@
 
 A **Frappe v16** app for people who run camera networks. It keeps the camera registry, records what each camera saw, follows vehicles across cameras, and shows it all on a map that works offline. It answers *where is this?* from your own boundary data, without sending anything to the internet unless you allow it.
 
+> **Security change in 2.2.0:** camera username/password/secondary-secret values are stored as ordinary text and are visible to every user with Camera read permission; users with Camera export permission can export them. The upgrade migrates old encrypted values into those columns and removes their old `__Auth` entries. Review role assignments, back up and rehearse first, and see the [release runbook](docs/releases/v2.2.0-release-runbook.md) before upgrading.
+
 ```text
-   Camera Area ─┐                                    ┌─ Geo Dataset ─ Geo Boundary / Admin Area / Gazetteer
-                ├─ Camera ──(sees)── Motion Event ──(of)── CAM Vehicle ── Vehicle Type
-   Camera Type ─┘     └── nearby cameras · photos · encrypted credentials (System Manager only)
+   Camera Account ─┐
+   Camera Category ├─ Camera ──(sees)── Motion Event ──(of)── CAM Vehicle ── Vehicle Type
+   Camera Area ────┤  └── nearby cameras · photos · credentials (Camera readers; see Security)
+   Camera Type ────┘  └── Country → CAM Governorate → CAM City → CAM Street
+                           └─ Geo Dataset ─ Geo Boundary / Admin Area / Gazetteer
 ```
 
 ## What you get
 
 | | |
 |---|---|
-| 📷 **Camera registry** | Status, type, area tree, importance, precise coordinates, photo gallery, nearby-camera links, and encrypted access credentials visible to System Managers only. |
+| 📷 **Camera registry** | Camera Accounts and Categories, status, type, area tree, importance, precise coordinates, photo gallery, nearby-camera links, and a searchable Country → Governorate → City → Street catalog. Camera credential values follow Camera read/export permissions; see the prominent security notice in [Security](docs/security.md). |
 | 🚗 **Motion events and vehicles** | Submittable Entry/Exit events that snapshot the camera's context at the time, plus nearby-camera alerts and vehicle registers with per-vehicle timelines. |
 | 🗺️ **Camera Archive Map** | Live filters, movement replay, distance and area tools, an insights panel, basemaps through the optional Siraj tile cache, and an opt-in offline snapshot that never passes for live data. |
 | 🌍 **Local-first geography** | Bundled Natural Earth layers (public domain, SHA-256 pinned), your own GeoJSON boundaries, exact point-in-polygon lookups and confidence scores. Online geocoding is opt-in. |
@@ -69,7 +73,7 @@ The full index is in [docs/README.md](docs/README.md).
 
 | App | Frappe | Python | Node | MariaDB | Get it |
 |---|---|---|---|---|---|
-| **2.0.x** | v16 (tested 16.62.2, 16.63.1) | 3.14 | 24 | 10.6–11.8 | `--branch main` or tag `v2.0.0` |
+| **2.2.x** | v16 (tested 16.62.2, 16.63.1) | 3.14 | 24 | 10.6–11.8 | `--branch main` or tag `v2.2.0` |
 | 1.1.0 | v15 | 3.10–3.12 | 18/20 | 10.6+ | tag `v1.1.0` |
 
 ERPNext is **not** required. Siraj-Research (`v2.9.6`) is an optional companion for shared raster tiles.
@@ -78,8 +82,8 @@ ERPNext is **not** required. Siraj-Research (`v2.9.6`) is an optional companion 
 
 Every push runs:
 
-- the full bench suite (226 tests) on Frappe `v16.62.2`, on `version-16`, and with Siraj-Research installed;
-- a **real v15 → v16 upgrade**: backup, restore, migrate, then row counts, encrypted credentials, workers, scheduler, REST and a headless browser in English and Arabic;
+- the full bench suite on Frappe `v16.62.2`, on `version-16`, and with Siraj-Research installed (CI fails if fewer than 190 app tests are discovered);
+- a **real v15 → v16 upgrade**: backup, restore, migrate, then row counts, the v2.2.0 credential migration, Dock/Sidebar sync, workers, scheduler, REST and a headless browser in English and Arabic;
 - Semgrep with Frappe's rules, pip-audit, Ruff, ESLint and Prettier.
 
 The offline subset runs anywhere:

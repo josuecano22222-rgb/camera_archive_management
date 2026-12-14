@@ -34,13 +34,17 @@ The app installs five roles (as fixtures). Assign the narrowest role that fits t
 | **CAM Archive Manager** | Registry owner | Full control of cameras, areas, types, vehicles and events, including delete. |
 | **CAM Geo Administrator** | GIS administrator | Full control of datasets, admin areas, boundaries and gazetteer; edits CAM Geo Settings. |
 
-Permission matrix (level 0; R = read, W = write, C = create, D = delete, S = submit). It is generated from the DocType definitions:
+Permission matrix (level 0; R = read, W = write, C = create, D = delete, S = submit). It is generated from the DocType definitions. `Standard` for Country means Frappe's own Country permissions apply; CAM does not override them:
 
 | DocType | Viewer | Operator | Analyst | Archive Manager | Geo Administrator | System Manager |
 |---|---|---|---|---|---|---|
 | Camera | R | RWC | R | RWCD | — | RWCD |
+| Camera Account | R | RWC | R | RWCD | — | RWCD |
+| Camera Category | R | RWC | R | RWCD | — | RWCD |
 | Camera Area | R | RWC | — | RWCD | — | RWCD |
 | Camera Type | — | RWC | — | RWCD | — | RWCD |
+| CAM Governorate / CAM City / CAM Street | R | R | R | RWCD | RWCD | RWCD |
+| Country (Frappe standard) | Standard | Standard | Standard | Standard | Standard | Standard |
 | Motion Event (submittable) | R | RWCS | R | RWCD | — | RWCDS |
 | CAM Vehicle | R | RWC | R | RWCD | — | RWCD |
 | Vehicle Type | R | RWC | R | RWCD | — | RWCD |
@@ -52,7 +56,7 @@ Permission matrix (level 0; R = read, W = write, C = create, D = delete, S = sub
 
 Rules worth knowing:
 
-- **Camera credentials** (tab *Access Credentials* on Camera) are permission level 1 and granted to **System Manager only**. Password fields are encrypted with the site's `encryption_key`. For every other role they are removed from forms, lists, reports, exports and API reads.
+- **Camera credential values** (username, password, secondary secret) are ordinary text fields at permission level 0 in v2.2.0. They are visible through forms, lists, reports and REST to every role with Camera read permission; users with Camera export permission can export them. The credential-profile metadata on Camera (label, active flag, rotation date and notes) remains permission level 1 for System Manager. Old encrypted values are decrypted during upgrade and copied into plain-text columns; the migration removes the Camera credential rows from `__Auth`. This is an intentional security-model change—restrict Camera read/export, protect backups/exports, and rehearse the migration before production.
 - The **map, tiles and Natural Earth endpoints** require a signed-in user with **Camera read**. The apps-screen tile appears for anyone who can read Camera, Motion Event, CAM Vehicle or Geo Dataset.
 - **Reports** (Camera Coverage, Vehicle Movement Timeline, Geo Location Quality) are granted to Viewer, Analyst, Archive Manager, Geo Administrator and System Manager, and only show rows the user may read.
 - The **sidebar** hides any item the user cannot open; for example, a CAM Viewer does not see Camera Type or CAM Geo Settings.
@@ -77,14 +81,14 @@ Open it from the sidebar (**CAM Geo Settings**, at the bottom) or `/desk/cam-geo
 
 | Field | Default | Meaning |
 |---|---|---|
-| Enable Online Geocoder | off | Master switch for reverse geocoding by an external provider. |
+| Enable Online Geocoder | off | Master switch for online location search and reverse geocoding by an external provider. |
 | Online Provider | Disabled | `Nominatim (OpenStreetMap)`. Respect its usage policy. |
 | Online User Agent | — | **Required** for Nominatim: a contact identifier (e.g. `cam-archive/2.0 (ops@example.com)`). |
-| Online Rate Limit Per Min | 30 | Client-side throttle. |
-| Online Cache Days | 30 | How long results are cached. |
+| Online Rate Limit Per Min | 30 | Server-wide request cap, with an additional one-request-per-second guard across workers. |
+| Online Cache Days | 30 | Cache TTL for both search and reverse results; clamped to 1–365 days. |
 | Allow Online Setup | off | Lets setup tasks use the provider. |
 
-Even with the switch on, a single lookup only goes online when the caller asks for it explicitly (`allow_external=1`, POST only). Reverse geocoding sends coordinates to a third party: approve it in a privacy review first.
+Online provider access is off by default. The Camera form searches local active-dataset places and areas first; it calls Nominatim only when there are no local results and the provider is explicitly enabled. Reverse geocoding requires the caller to request it (`allow_external=1`, POST only). Online search sends the typed query; reverse geocoding sends coordinates. Approve both disclosures in a privacy review first.
 
 ### 3.3 Map tiles
 
@@ -108,7 +112,7 @@ Even with the switch on, a single lookup only goes online when the caller asks f
 |---|---|---|---|
 | `camera_archive_allow_demo_data` | bool | absent (false) | Allows `setup.demo_data.create_demo_scenario` to run on this site. Leave it absent in production. |
 | `camera_archive_allow_online_tile_fetch` | bool | absent | **Deny-only** emergency switch. `false` blocks online tile fetching regardless of CAM Geo Settings. `true` cannot enable it; only the CAM setting can. |
-| `encryption_key` | string | created by Frappe | Decrypts camera Password fields. Back it up with the database; restore it after moving a site. |
+| `encryption_key` | string | created by Frappe | Frappe encryption key. Before v2.2.0 it decrypts Camera Password fields; after the credential migration, Camera values are plain text and this key no longer protects them. Continue backing it up for other encrypted values. |
 
 ```bash
 bench --site <site> set-config camera_archive_allow_online_tile_fetch false --parse

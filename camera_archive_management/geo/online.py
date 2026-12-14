@@ -13,6 +13,15 @@ NOMINATIM_REVERSE_URL = "https://nominatim.openstreetmap.org/reverse"
 NOMINATIM_SEARCH_URL = "https://nominatim.openstreetmap.org/search"
 
 
+def _cache_ttl_seconds(settings) -> int:
+	"""Use the administrator setting while bounding cache retention to one year."""
+	try:
+		days = int(settings.online_cache_days or 30)
+	except (TypeError, ValueError):
+		days = 30
+	return max(1, min(days, 365)) * 86400
+
+
 def reverse_lookup(latitude: float, longitude: float) -> dict | None:
 	settings = frappe.get_single("CAM Geo Settings")
 	if not settings.enable_online_geocoder or settings.online_provider != "Nominatim (OpenStreetMap)":
@@ -71,7 +80,7 @@ def reverse_lookup(latitude: float, longitude: float) -> dict | None:
 			"confidence": 0.5,
 			"ambiguous": not bool(payload.get("display_name")) or not bool(payload.get("address")),
 		}
-		frappe.cache.set_value(cache_key, json.dumps(result), expires_in_sec=86400)
+		frappe.cache.set_value(cache_key, json.dumps(result), expires_in_sec=_cache_ttl_seconds(settings))
 		return result
 	except Exception as exc:
 		frappe.logger("camera_archive_management.geo").warning(
@@ -143,7 +152,9 @@ def search_lookup(query: str) -> list[dict]:
 					"provider": "Nominatim (OpenStreetMap)",
 				}
 			)
-		frappe.cache.set_value(cache_key, json.dumps(results, ensure_ascii=False), expires_in_sec=86400)
+		frappe.cache.set_value(
+			cache_key, json.dumps(results, ensure_ascii=False), expires_in_sec=_cache_ttl_seconds(settings)
+		)
 		return results
 	except Exception as exc:
 		frappe.logger("camera_archive_management.geo").warning(

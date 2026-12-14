@@ -59,7 +59,7 @@ Failed background jobs also appear in **RQ Job** and **Error Log** in the desk.
 |---|---|---|
 | Database | `bench --site $SITE backup` | All records |
 | Public and private files | `--with-files` | Camera photos, vehicle images, GeoJSON sources |
-| `sites/$SITE/site_config.json` | Copy it (it is **not** in the backup tarballs) | `encryption_key` decrypts camera passwords; the deny-only tile switch and demo flag live here |
+| `sites/$SITE/site_config.json` | Copy it (it is **not** in the backup tarballs) | Its `encryption_key` is needed to decrypt pre-v2.2.0 Camera Password fields during migration and remains necessary for other Frappe-encrypted values. Since v2.2.0, Camera credentials are plain text; database backups and exports must be protected as secret material. The deny-only tile switch and demo flag also live here. |
 | Shared tile cache (optional) | `sites/$SITE/private/siraj_tile_cache` is inside the private files backup | Can be refetched if online fetch is allowed; owned by Siraj |
 
 ```bash
@@ -79,11 +79,10 @@ bench --site staging.local restore "$B-database.sql.gz" \
       --with-private-files "$B-private-files.tar"
 bench --site staging.local set-config -- encryption_key "$(jq -r '.encryption_key // empty' ~/secure-store/$SITE.site_config.<date>.json)"
 bench --site staging.local migrate
-bench --site staging.local execute frappe.utils.password.get_decrypted_password \
-      --args '["Camera", "<a camera with credentials>", "password"]' >/dev/null && echo "credentials decrypt"
+bench --site staging.local mariadb -e "SELECT COUNT(*) AS cameras_with_password FROM tabCamera WHERE IFNULL(password, '') <> '';"
 ```
 
-The last line prints only "credentials decrypt" on success. It confirms the key matches without showing a secret. Without the original `encryption_key`, the records restore fine but stored camera passwords are unrecoverable and must be re-entered.
+For a pre-v2.2.0 backup, `migrate` needs the original `encryption_key` to decrypt and move Camera Password values. The final query prints only a count, never a secret; compare it with your staging inventory if credentials existed before the backup. After v2.2.0, do not use `get_decrypted_password` for Camera values: they are stored in plain-text Data columns, not Frappe's `__Auth` store. Without the original key during migration, old encrypted values cannot be recovered and the patch must fail rather than proceed.
 
 ### 3.3 Retention and size
 
@@ -96,7 +95,7 @@ Camera photos usually dominate the size of `private/files`; plan disk for photos
 | Apply app updates | Each release | [upgrading.md §4](upgrading.md#4-updating-within-2x) |
 | Review stuck imports | Weekly | Geo Dataset list filtered by *Import Status = Failed / Queued* |
 | Check location quality | Weekly | Report **Geo Location Quality** |
-| Rotate camera credentials | Your policy | Camera → *Access Credentials* → set *Last Rotated At* |
+| Rotate camera credentials | Your policy | Camera → *Access Credentials* → set *Last Rotated At*. Values are plain text and readable by Camera readers; check the [v2.2.0 access model](security.md) before sharing or exporting them. |
 | Restore drill | Each release / quarterly | §3.2 |
 | Remove demo data from non-test sites | If ever loaded | `bench --site $SITE execute camera_archive_management.setup.demo_data.delete_demo_scenario`, then remove `camera_archive_allow_demo_data` |
 
@@ -145,7 +144,7 @@ It is read-only by default. Optional flags (use a staging site for anything that
 | Geo Dataset stuck in *Queued* | Long worker down or scheduler paused | `bench doctor`; start workers; the daily job re-queues it |
 | Import *Failed* with a feature index | Invalid GeoJSON at that feature (missing `level`, duplicate code, unknown `parent_code`, non-polygon) | Fix the file and set status to *Queued* again; nothing partial was stored |
 | Camera has no Geo Boundary after save | No active dataset covers that point, or coordinates swapped (lat/lon) | Check *Lookup Source* / confidence; correct coordinates; import finer data |
-| "Online geocoding" never used | Off by default; also needs the provider, a User Agent and an explicit `allow_external=1` POST | [configuration.md §3.2](configuration.md#32-online-geocoding-opt-in) |
+| "Online geocoding" never used | Off by default; also needs the provider and a contact-bearing User Agent. Location search calls online only when local matches are empty; reverse lookup additionally needs an explicit `allow_external=1` POST. | [configuration.md §3.2](configuration.md#32-online-geocoding-opt-in) |
 | Camera passwords blank after moving a site | `encryption_key` differs from the original | Restore the original key (§3.2) |
 | `bench migrate` refuses to start (redis_cache) | v16 requires `redis_cache` in `common_site_config.json` | `bench setup redis` or `bench set-config -g redis_cache redis://127.0.0.1:13000` |
 | "What's new" dialog not shown on first login | Frappe only shows change logs for versions newer than the user's last seen version | Expected; shown on later updates |

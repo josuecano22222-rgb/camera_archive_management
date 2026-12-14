@@ -263,13 +263,20 @@ jobs:
           # would otherwise read as an option ("No such option: -8").
           step bench --site v16site set-config -- encryption_key "$key"
           step bench --site v16site migrate
-          # The v15 credential must decrypt on v16 with the carried-over key.
-          if bench --site v16site execute frappe.utils.password.get_decrypted_password --args "['Camera', '${CI_CRED_CAMERA}', 'password']" 2>&1 | grep -qx 'ci-v15-credential'; then
-            echo "::notice title=Encrypted credential::Camera ${CI_CRED_CAMERA} password written on v15 decrypts on v16 after migrate"
+          # v2.2.0 deliberately migrates Camera credential values into plain-text Data columns
+          # so they follow Camera read/export permissions. Verify the old __Auth value was
+          # decrypted with the carried-over key, copied to the row, and removed from __Auth.
+          db16=$(jq -r .db_name sites/v16site/site_config.json)
+          stored_credential=$(mariadb --host 127.0.0.1 --port 3306 -u root -proot -N -B "$db16" -e "SELECT password FROM \`tabCamera\` WHERE name='${CI_CRED_CAMERA}'")
+          auth_count=$(mariadb --host 127.0.0.1 --port 3306 -u root -proot -N -B "$db16" -e "SELECT COUNT(*) FROM \`__Auth\` WHERE doctype='Camera' AND name='${CI_CRED_CAMERA}' AND fieldname='password'")
+          if [ "$stored_credential" = "ci-v15-credential" ] && [ "$auth_count" = "0" ]; then
+            echo "::notice title=Credential migration::Camera ${CI_CRED_CAMERA} value moved from encrypted __Auth to its configured Data field"
           else
-            echo "::error title=Encrypted credential::Camera ${CI_CRED_CAMERA} password written on v15 does not decrypt on v16"
+            echo "::error title=Credential migration::Camera ${CI_CRED_CAMERA} credential migration did not preserve the value or remove its old __Auth entry (auth rows=${auth_count})"
             exit 1
           fi
+          step bench --site v16site run-tests --module camera_archive_management.camera_archive_management.test_dock
+          step bench --site v16site run-tests --module camera_archive_management.camera_archive_management.test_sidebar_sync
           echo "V16_VERSION=$(bench version | tr '\n' ' ')" >> "$GITHUB_ENV"
 
       - name: Verify data and v16 schema after migrate
@@ -293,6 +300,10 @@ jobs:
           non_creation=$(q "$db16" "SELECT GROUP_CONCAT(name) FROM tabDocType WHERE module='Camera Archive Management' AND IFNULL(sort_field,'') <> 'creation'")
           geo_perms=$(q "$db16" "SELECT COUNT(*) FROM tabDocPerm WHERE parent='CAM Geo Settings'")
           cards=$(q "$db16" "SELECT COUNT(*) FROM \`tabNumber Card\` WHERE module='Camera Archive Management'")
+          doctype_count=$(q "$db16" "SELECT COUNT(*) FROM tabDocType WHERE module='Camera Archive Management' AND custom=0")
+          camera_location_fields=$(q "$db16" "SELECT COUNT(*) FROM tabDocField WHERE parent='Camera' AND fieldname IN ('account','camera_category','country','province','city','street')")
+          dock_record=$(q "$db16" "SELECT COUNT(*) FROM tabDock WHERE name='camera_archive_management' AND app='camera_archive_management' AND standard=1")
+          catalog_sidebar_record=$(q "$db16" "SELECT COUNT(*) FROM tabSidebar WHERE name='Camera Reference Catalogs' AND app='camera_archive_management' AND standard=1")
           patches_missing=0
           while IFS= read -r patch; do
             case "$patch" in ""|\[*|\#*) continue ;; esac
@@ -324,11 +335,15 @@ jobs:
             echo "::error title=Files lost in backup/restore::v15 [${missing15}] vs v16 [${missing16}]"
             failures=$((failures + 1))
           fi
-          echo "::notice title=v16 schema checks::Geo Boundary centroids=${centroids} non-creation sort_field=[${non_creation}] CAM Geo Settings DocPerm rows=${geo_perms} Number Cards=${cards} unlogged patches=${patches_missing}"
+          echo "::notice title=v16 schema checks::Geo Boundary centroids=${centroids} non-creation sort_field=[${non_creation}] CAM Geo Settings DocPerm rows=${geo_perms} Number Cards=${cards} app DocTypes=${doctype_count} Camera location fields=${camera_location_fields} Dock=${dock_record} reference sidebar=${catalog_sidebar_record} unlogged patches=${patches_missing}"
           echo "::notice title=Versions::v15 bench: ${V15_VERSION} | v16 bench: ${V16_VERSION}"
           [ -z "$non_creation" ] || [ "$non_creation" = "NULL" ] || failures=$((failures + 1))
           [ "$geo_perms" = "2" ] || failures=$((failures + 1))
           [ "$cards" = "5" ] || failures=$((failures + 1))
+          [ "$doctype_count" = "19" ] || failures=$((failures + 1))
+          [ "$camera_location_fields" = "6" ] || failures=$((failures + 1))
+          [ "$dock_record" = "1" ] || failures=$((failures + 1))
+          [ "$catalog_sidebar_record" = "1" ] || failures=$((failures + 1))
           [ "$patches_missing" = "0" ] || failures=$((failures + 1))
           # backfill_geo_boundary_centroids must give every seeded boundary a map position.
           if [ "${centroids%/*}" != "${centroids#*/}" ] || [ "${centroids#*/}" = "0" ]; then

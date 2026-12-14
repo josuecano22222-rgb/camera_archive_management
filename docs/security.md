@@ -8,7 +8,7 @@ Camera Archive Management stores where cameras are, what they saw and, optionall
 
 | Asset | Where | Protection in the app |
 |---|---|---|
-| Camera credentials (username, password, secondary secret) | Camera → *Access Credentials* | Password fields encrypted with the site `encryption_key`; permlevel 1, System Manager only; excluded from map payloads, reports, exports for other roles, and diagnostics |
+| Camera credentials (username, password, secondary secret) | Camera → *Access Credentials* | Since v2.2.0 these are ordinary Data fields stored **in plain text** at permlevel 0. Every user with Camera read access can read them; users with Camera export permission can export them. Map payloads omit them, but ordinary REST/list/report access follows Camera permissions. Database access, backups, and exports therefore expose these values. |
 | Camera locations and photos | Camera, private files | Role-based read; photos served through Frappe's authenticated file access |
 | Movement history (who/what passed where, when) | Motion Event, CAM Vehicle | Role-based read; submitted events are immutable (cancel/amend leaves an audit trail); Track Changes on every DocType |
 | Boundary datasets | Geo Dataset sources | Must be **private** Files |
@@ -29,10 +29,10 @@ A default installation makes **no outbound requests**.
 
 | Egress | Enabled by | Safeguards |
 |---|---|---|
-| Reverse geocoding (Nominatim) | CAM Geo Settings: Enable Online Geocoder + provider + User Agent; per request POST + `allow_external=1` | Rate limit (30/min default), result cache (30 days), only coordinates are sent |
+| Location search and reverse geocoding (Nominatim) | CAM Geo Settings: Enable Online Geocoder + provider + contact-bearing User Agent. Location search also requires a signed-in Camera reader; reverse lookup additionally requires POST + `allow_external=1`. | Rate limit (30/min default and one request/second across workers), cache duration from Online Cache Days (30-day default, bounded to 1–365 days). Search sends the typed query; reverse lookup sends coordinates. |
 | Raster tile fetch | CAM *Enable Online Tile Fetch* + Siraj *allow fetch* + not denied by `camera_archive_allow_online_tile_fetch: false` | 2 s / 3 s timeouts, circuit breaker, per-tile lock, layer allow-list from Siraj, zoom ≤ 19 |
 
-**Privacy note:** online geocoding discloses camera coordinates to a third party, and tile fetching discloses the areas users look at, through the server's IP. Run a privacy assessment before enabling either one.
+**Privacy note:** online location search discloses the typed place query and reverse geocoding discloses the selected coordinates to a third party; tile fetching discloses the areas users look at, through the server's IP. Run a privacy assessment before enabling any of these features.
 
 ## 4. Input handling and resource limits
 
@@ -45,8 +45,9 @@ A default installation makes **no outbound requests**.
 
 - [ ] HTTPS only (`bench setup lets-encrypt` or your proxy), HSTS at the proxy.
 - [ ] `developer_mode`, `allow_tests` and `camera_archive_allow_demo_data` **absent** in production `site_config.json`.
-- [ ] Back up `encryption_key` separately from database backups, and protect both ([operations.md §3](operations.md#3-backups-and-restore)).
-- [ ] Give users the narrowest CAM role; keep System Manager to administrators.
+- [ ] Protect database backups, exports, and site files as secret-bearing material: v2.2.0 stores Camera credentials in plain-text columns.
+- [ ] Back up the Frappe `encryption_key` separately from database backups for other encrypted fields, and protect both ([operations.md §3](operations.md#3-backups-and-restore)). It no longer encrypts the migrated Camera credential columns.
+- [ ] Give users the narrowest CAM role; every Camera reader can read credential values, so keep Camera read/export assigned only to authorized recipients and keep System Manager to administrators.
 - [ ] Use API keys per integration user, never the Administrator's; rotate them.
 - [ ] Keep the online geocoder and tile fetch off unless approved; set `camera_archive_allow_online_tile_fetch: false` as an emergency brake when needed.
 - [ ] Enable offline browser storage only on managed devices.
