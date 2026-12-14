@@ -49,13 +49,25 @@ def execute(filters=None):
 	rows = rows[:5000]
 
 	columns = [
-		{"fieldname": "name", "label": _("Event"), "fieldtype": "Link", "options": "Motion Event", "width": 160},
+		{
+			"fieldname": "name",
+			"label": _("Event"),
+			"fieldtype": "Link",
+			"options": "Motion Event",
+			"width": 160,
+		},
 		{"fieldname": "detected_at", "label": _("Detected At"), "fieldtype": "Datetime", "width": 160},
 		{"fieldname": "motion_type", "label": _("Movement"), "fieldtype": "Data", "width": 90},
 		{"fieldname": "camera", "label": _("Camera"), "fieldtype": "Link", "options": "Camera", "width": 150},
 		{"fieldname": "camera_name_snapshot", "label": _("Camera Name"), "fieldtype": "Data", "width": 180},
 		{"fieldname": "camera_area_snapshot", "label": _("Area"), "fieldtype": "Data", "width": 140},
-		{"fieldname": "vehicle", "label": _("Vehicle"), "fieldtype": "Link", "options": "CAM Vehicle", "width": 150},
+		{
+			"fieldname": "vehicle",
+			"label": _("Vehicle"),
+			"fieldtype": "Link",
+			"options": "CAM Vehicle",
+			"width": 150,
+		},
 		{"fieldname": "address_snapshot", "label": _("Address"), "fieldtype": "Data", "width": 260},
 		{"fieldname": "latitude_snapshot", "label": _("Latitude"), "fieldtype": "Data", "width": 130},
 		{"fieldname": "longitude_snapshot", "label": _("Longitude"), "fieldtype": "Data", "width": 130},

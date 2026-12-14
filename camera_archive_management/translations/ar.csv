@@ -1587,3 +1587,4 @@ The uploaded file is not a valid Camera bundle.,الملف المرفوع ليس
 The uploaded private bundle File is missing or ambiguous.,ملف الحزمة الخاص المرفوع مفقود أو غير محدد بشكل فريد.
 Upload the bundle as a private Frappe File first.,ارفع الحزمة أولاً كملف Frappe خاص.
 You do not have permission to create Cameras.,ليست لديك صلاحية إنشاء سجلات كاميرا.
+Could not remove the encrypted Camera {0} value for {1}; the source was retained.,تعذر إزالة قيمة الكاميرا المشفرة {0} للسجل {1}؛ تم الاحتفاظ بالمصدر.

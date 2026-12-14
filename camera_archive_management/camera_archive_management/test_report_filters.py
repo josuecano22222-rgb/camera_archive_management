@@ -65,7 +65,9 @@ class TestReportMetadataFilters(IntegrationTestCase):
 
 		def get_list(doctype, **kwargs):
 			if doctype == "CAM Vehicle":
-				self.assertEqual(kwargs["filters"], {"vehicle_type": "Nonmatching Type", "status": "Inactive"})
+				self.assertEqual(
+					kwargs["filters"], {"vehicle_type": "Nonmatching Type", "status": "Inactive"}
+				)
 				return []
 			if doctype == "Motion Event":
 				return [event]

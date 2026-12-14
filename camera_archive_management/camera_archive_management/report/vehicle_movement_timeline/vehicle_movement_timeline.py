@@ -99,8 +99,8 @@ def execute(filters=None):
 	vehicle_names = sorted({row.vehicle for row in events if row.get("vehicle")})
 	can_read_vehicles = frappe.has_permission("CAM Vehicle", "read")
 	vehicles = (
-			frappe.get_list(
-				"CAM Vehicle",
+		frappe.get_list(
+			"CAM Vehicle",
 			filters={"name": ["in", vehicle_names]},
 			fields=["name", "vehicle_name", "vehicle_number", "vehicle_type", "vehicle_image"],
 			order_by="vehicle_name asc, name asc",
@@ -113,8 +113,8 @@ def execute(filters=None):
 	type_names = sorted({row.vehicle_type for row in vehicles if row.get("vehicle_type")})
 	can_read_vehicle_types = frappe.has_permission("Vehicle Type", "read")
 	types = (
-			frappe.get_list(
-				"Vehicle Type",
+		frappe.get_list(
+			"Vehicle Type",
 			filters={"name": ["in", type_names]},
 			fields=["name", "vehicle_type_image"],
 			order_by="name asc",

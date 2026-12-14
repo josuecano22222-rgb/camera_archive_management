@@ -59,7 +59,9 @@ class TestShippedSidebar(IntegrationTestCase):
 
 	def test_reference_catalog_sidebar_route_has_a_permitted_desk_page(self):
 		page = frappe.get_doc("Page", "camera-reference-catalogs")
-		self.assertEqual((page.page_name, page.module, page.standard), ("camera-reference-catalogs", MODULE, "Yes"))
+		self.assertEqual(
+			(page.page_name, page.module, page.standard), ("camera-reference-catalogs", MODULE, "Yes")
+		)
 		self.assertEqual(
 			{row.role for row in page.roles},
 			{

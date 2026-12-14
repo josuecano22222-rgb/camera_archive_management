@@ -19,8 +19,17 @@ MAX_UNPACKED_BYTES = 100 * 1024 * 1024
 MAX_ARCHIVE_ENTRIES = 501
 SECRET_FIELDS = {"username", "password", "secondary_secret"}
 SYSTEM_FIELDS = {
-	"name", "owner", "creation", "modified", "modified_by", "docstatus", "idx",
-	"doctype", "parent", "parentfield", "parenttype",
+	"name",
+	"owner",
+	"creation",
+	"modified",
+	"modified_by",
+	"docstatus",
+	"idx",
+	"doctype",
+	"parent",
+	"parentfield",
+	"parenttype",
 }
 
 
@@ -77,13 +86,19 @@ def build_camera_bundle(camera_name: str) -> bytes:
 			archive.writestr(path, content)
 	result = buffer.getvalue()
 	if len(result) > MAX_BUNDLE_BYTES:
-		frappe.throw(_("The Camera bundle exceeds the {0} MB download limit.").format(MAX_BUNDLE_BYTES // (1024 * 1024)))
+		frappe.throw(
+			_("The Camera bundle exceeds the {0} MB download limit.").format(
+				MAX_BUNDLE_BYTES // (1024 * 1024)
+			)
+		)
 	return result
 
 
 def _read_bundle(content: bytes) -> tuple[dict, dict[str, bytes]]:
 	if not content or len(content) > MAX_BUNDLE_BYTES:
-		frappe.throw(_("The uploaded Camera bundle is empty or exceeds the size limit."), frappe.ValidationError)
+		frappe.throw(
+			_("The uploaded Camera bundle is empty or exceeds the size limit."), frappe.ValidationError
+		)
 	try:
 		archive = zipfile.ZipFile(io.BytesIO(content))
 	except (zipfile.BadZipFile, OSError):
@@ -107,7 +122,9 @@ def _read_bundle(content: bytes) -> tuple[dict, dict[str, bytes]]:
 			or entry.flag_bits & 0x1
 			or file_type not in (0, 0o100000)
 		):
-			frappe.throw(_("The Camera bundle contains an unsafe path or unsupported entry."), frappe.ValidationError)
+			frappe.throw(
+				_("The Camera bundle contains an unsafe path or unsupported entry."), frappe.ValidationError
+			)
 		if entry.filename in by_name:
 			frappe.throw(_("The Camera bundle contains duplicate paths."), frappe.ValidationError)
 		by_name[entry.filename] = entry
@@ -118,7 +135,11 @@ def _read_bundle(content: bytes) -> tuple[dict, dict[str, bytes]]:
 		manifest = json.loads(archive.read("manifest.json"))
 	except (UnicodeDecodeError, json.JSONDecodeError, KeyError, RuntimeError, zipfile.BadZipFile):
 		frappe.throw(_("The Camera bundle manifest is not valid JSON."), frappe.ValidationError)
-	if not isinstance(manifest, dict) or manifest.get("format") != "camera-archive-bundle" or manifest.get("version") != 1:
+	if (
+		not isinstance(manifest, dict)
+		or manifest.get("format") != "camera-archive-bundle"
+		or manifest.get("version") != 1
+	):
 		frappe.throw(_("The Camera bundle format or version is not supported."), frappe.ValidationError)
 	camera = manifest.get("camera")
 	attachments = manifest.get("attachments")
@@ -148,10 +169,14 @@ def _read_bundle(content: bytes) -> tuple[dict, dict[str, bytes]]:
 		):
 			frappe.throw(_("A Camera bundle attachment has an invalid file name."), frappe.ValidationError)
 		if not is_safe_frappe_file_url(source_url) or source_url in seen_urls:
-			frappe.throw(_("A Camera bundle attachment URL is invalid or duplicated."), frappe.ValidationError)
+			frappe.throw(
+				_("A Camera bundle attachment URL is invalid or duplicated."), frappe.ValidationError
+			)
 		seen_urls.add(source_url)
 		if fieldname is not None and not isinstance(fieldname, str):
-			frappe.throw(_("A Camera bundle attachment field reference is malformed."), frappe.ValidationError)
+			frappe.throw(
+				_("A Camera bundle attachment field reference is malformed."), frappe.ValidationError
+			)
 		checksum = item.get("sha256")
 		if not isinstance(checksum, str) or len(checksum) != 64:
 			frappe.throw(_("A Camera bundle attachment checksum is malformed."), frappe.ValidationError)
@@ -196,7 +221,9 @@ def import_camera_bundle_content(content: bytes, camera_name: str | None = None)
 	allowed = {
 		field.fieldname
 		for field in camera.meta.fields
-		if field.fieldname not in SYSTEM_FIELDS and field.fieldname not in SECRET_FIELDS and not field.permlevel
+		if field.fieldname not in SYSTEM_FIELDS
+		and field.fieldname not in SECRET_FIELDS
+		and not field.permlevel
 	}
 	attach_fields = {
 		field.fieldname for field in camera.meta.fields if field.fieldtype in {"Attach", "Attach Image"}
@@ -252,13 +279,18 @@ def import_camera_bundle_content(content: bytes, camera_name: str | None = None)
 
 	for field, old_url in original_references.items():
 		if old_url not in url_map:
-			frappe.throw(_("The Camera bundle is missing an attachment referenced by field {0}.").format(field), frappe.ValidationError)
+			frappe.throw(
+				_("The Camera bundle is missing an attachment referenced by field {0}.").format(field),
+				frappe.ValidationError,
+			)
 		camera.set(field, url_map[old_url])
 	if isinstance(gallery, list):
 		for item in gallery:
 			if isinstance(item, dict) and item.get("url"):
 				if item["url"] not in url_map:
-					frappe.throw(_("The Camera bundle is missing a gallery attachment."), frappe.ValidationError)
+					frappe.throw(
+						_("The Camera bundle is missing a gallery attachment."), frappe.ValidationError
+					)
 				item["url"] = url_map[item["url"]]
 	camera.camera_photos_json = json.dumps(gallery, ensure_ascii=False, separators=(",", ":"))
 	camera.save(ignore_permissions=True)

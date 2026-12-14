@@ -25,7 +25,9 @@ class TestWorkspaceDashboardData(IntegrationTestCase):
 	def test_after_migrate_restores_missing_app_charts_from_the_fixture(self):
 		from camera_archive_management.setup.dashboard import sync_dashboard_charts
 
-		fixture_path = Path(frappe.get_app_path("camera_archive_management", "fixtures", "dashboard_chart.json"))
+		fixture_path = Path(
+			frappe.get_app_path("camera_archive_management", "fixtures", "dashboard_chart.json")
+		)
 		fixture = json.loads(fixture_path.read_text(encoding="utf-8"))
 		with (
 			patch.object(frappe.db, "exists", side_effect=lambda doctype, name: False),
@@ -33,4 +35,6 @@ class TestWorkspaceDashboardData(IntegrationTestCase):
 		):
 			self.assertEqual(sync_dashboard_charts(), len(fixture))
 		self.assertEqual(get_doc.call_count, len(fixture))
-		self.assertTrue(all(call.kwargs.get("ignore_permissions") for call in get_doc.return_value.insert.call_args_list))
+		self.assertTrue(
+			all(call.kwargs.get("ignore_permissions") for call in get_doc.return_value.insert.call_args_list)
+		)

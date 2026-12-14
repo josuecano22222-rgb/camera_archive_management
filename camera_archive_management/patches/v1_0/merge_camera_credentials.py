@@ -131,9 +131,9 @@ def execute() -> None:
 	for camera_name in sorted(set(by_camera) | set(plaintext_by_camera)):
 		if not frappe.db.exists("Camera", camera_name):
 			frappe.throw(
-				_("Credential source refers to missing Camera {0}; resolve the orphan before migration.").format(
-					camera_name
-				),
+				_(
+					"Credential source refers to missing Camera {0}; resolve the orphan before migration."
+				).format(camera_name),
 				frappe.ValidationError,
 			)
 

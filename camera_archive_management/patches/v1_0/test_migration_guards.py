@@ -332,6 +332,13 @@ class TestMigrationGuards(IntegrationTestCase):
 		def set_value(doctype, name, fieldname, value, **kwargs):
 			stored[(doctype, name, fieldname)] = value
 
+		def delete_auth(doctype, filters):
+			auth_rows[:] = [
+				row
+				for row in auth_rows
+				if not all(getattr(row, key) == value for key, value in filters.items())
+			]
+
 		with (
 			patch.object(frappe.db, "table_exists", return_value=True),
 			patch.object(frappe.db, "has_column", return_value=True),
@@ -342,9 +349,11 @@ class TestMigrationGuards(IntegrationTestCase):
 				"get_decrypted_password",
 				side_effect=["PLAINTEXT_PASSWORD", "PLAINTEXT_SECONDARY"],
 			),
-			patch.object(frappe.db, "get_value", side_effect=lambda dt, name, field: stored.get((dt, name, field))),
+			patch.object(
+				frappe.db, "get_value", side_effect=lambda dt, name, field: stored.get((dt, name, field))
+			),
 			patch.object(frappe.db, "set_value", side_effect=set_value) as set_value,
-			patch.object(frappe.db, "delete") as delete,
+			patch.object(frappe.db, "delete", side_effect=delete_auth) as delete,
 			patch.object(frappe, "clear_cache"),
 			patch.object(frappe, "logger"),
 		):
@@ -357,8 +366,12 @@ class TestMigrationGuards(IntegrationTestCase):
 			set_value.call_args_list[1].args[:4],
 			("Camera", "CAM-1", "secondary_secret", "PLAINTEXT_SECONDARY"),
 		)
-		delete.assert_called_once_with(
-			"__Auth", {"doctype": "Camera", "fieldname": ["in", ["password", "secondary_secret"]]}
+		self.assertEqual(
+			[c.args for c in delete.call_args_list],
+			[
+				("__Auth", {"doctype": "Camera", "name": "CAM-1", "fieldname": "password"}),
+				("__Auth", {"doctype": "Camera", "name": "CAM-1", "fieldname": "secondary_secret"}),
+			],
 		)
 
 	def test_post_merge_plaintext_patch_verifies_each_secret_before_deleting_auth(self):
@@ -371,23 +384,34 @@ class TestMigrationGuards(IntegrationTestCase):
 		def sql(query, *args, **kwargs):
 			return auth_rows if "FROM `__Auth`" in query else []
 
+		def delete_auth(doctype, filters):
+			auth_rows[:] = [
+				row
+				for row in auth_rows
+				if not all(getattr(row, key) == value for key, value in filters.items())
+			]
+
 		with (
 			patch.object(frappe.db, "table_exists", return_value=True),
 			patch.object(frappe.db, "has_column", return_value=True),
 			patch.object(frappe.db, "exists", return_value=True),
 			patch.object(frappe.db, "sql", side_effect=sql),
-			patch.object(migrate_camera_credentials_to_plaintext, "get_decrypted_password", return_value="secret"),
+			patch.object(
+				migrate_camera_credentials_to_plaintext, "get_decrypted_password", return_value="secret"
+			),
 			patch.object(frappe, "get_all", return_value=[]),
-			patch.object(frappe.db, "get_value", side_effect=lambda dt, name, field: stored.get((dt, name, field))),
+			patch.object(
+				frappe.db, "get_value", side_effect=lambda dt, name, field: stored.get((dt, name, field))
+			),
 			patch.object(frappe.db, "set_value", side_effect=set_value) as set_value,
-			patch.object(frappe.db, "delete") as delete,
+			patch.object(frappe.db, "delete", side_effect=delete_auth) as delete,
 			patch.object(frappe, "clear_cache"),
 			patch.object(frappe, "logger"),
 		):
 			migrate_camera_credentials_to_plaintext.execute()
 		self.assertEqual(set_value.call_args.args[:4], ("Camera", "CAM-1", "password", "secret"))
 		delete.assert_called_once_with(
-			"__Auth", {"doctype": "Camera", "fieldname": ["in", ["password", "secondary_secret"]]}
+			"__Auth", {"doctype": "Camera", "name": "CAM-1", "fieldname": "password"}
 		)
 
 	def test_credential_version_redaction_removes_secret_changes_but_keeps_other_audit_data(self):
@@ -397,11 +421,11 @@ class TestMigrationGuards(IntegrationTestCase):
 				{
 					"changed": [
 						["password", "old-secret", "new-secret"],
-					["camera_name", "Old camera", "New camera"],
-					["credential_notes", "old note", "new note"],
-				],
-				"data_import": False,
-			}
+						["camera_name", "Old camera", "New camera"],
+						["credential_notes", "old note", "new note"],
+					],
+					"data_import": False,
+				}
 			),
 		)
 		with (
@@ -435,7 +459,11 @@ class TestMigrationGuards(IntegrationTestCase):
 				if "FROM `__Auth`" in query
 				else [],
 			),
-			patch.object(migrate_camera_credentials_to_plaintext, "get_decrypted_password", return_value="encrypted-secret"),
+			patch.object(
+				migrate_camera_credentials_to_plaintext,
+				"get_decrypted_password",
+				return_value="encrypted-secret",
+			),
 			patch.object(frappe.db, "get_value", return_value="different-plain-text"),
 			patch.object(frappe.db, "set_value") as set_value,
 			patch.object(frappe.db, "delete") as delete,

@@ -131,7 +131,9 @@ class TestCamera(IntegrationTestCase):
 
 		camera.camera_photos_json = "[]"
 		camera.save(ignore_permissions=True)
-		self.assertTrue(frappe.db.exists("File", file_doc.name), "Gallery removal must not delete the native File")
+		self.assertTrue(
+			frappe.db.exists("File", file_doc.name), "Gallery removal must not delete the native File"
+		)
 
 		camera.camera_photos_json = frappe.as_json(
 			[

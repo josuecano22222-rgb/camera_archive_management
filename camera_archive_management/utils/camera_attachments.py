@@ -42,9 +42,9 @@ def _ensure_folder(file_name: str, parent: str) -> str:
 	if name:
 		return name
 
-	frappe.get_doc(
-		{"doctype": "File", "file_name": file_name, "folder": parent, "is_folder": 1}
-	).insert(ignore_permissions=True, ignore_if_duplicate=True)
+	frappe.get_doc({"doctype": "File", "file_name": file_name, "folder": parent, "is_folder": 1}).insert(
+		ignore_permissions=True, ignore_if_duplicate=True
+	)
 	name = frappe.db.get_value("File", filters, "name")
 	if not name:
 		frappe.throw(_("Could not create the Camera attachment folder."), frappe.ValidationError)
@@ -103,7 +103,10 @@ def _create_private_file(camera, file_name: str, content: bytes, attached_to_fie
 	if not new_file.is_private or not _is_private_url(new_file.file_url):
 		frappe.throw(_("Camera attachments must be stored as private Frappe Files."), frappe.ValidationError)
 	if hashlib.sha256(_read_frappe_file(new_file)).digest() != hashlib.sha256(content).digest():
-		frappe.throw(_("Camera attachment verification failed; the original file was retained."), frappe.ValidationError)
+		frappe.throw(
+			_("Camera attachment verification failed; the original file was retained."),
+			frappe.ValidationError,
+		)
 	return new_file
 
 
@@ -156,14 +159,26 @@ def _replace_camera_url(camera, old_url: str, new_url: str, *, persist: bool) ->
 
 	if persist and changed_fields:
 		for fieldname in changed_fields:
-			frappe.db.set_value("Camera", camera.name, fieldname, camera.get(fieldname), update_modified=False)
+			frappe.db.set_value(
+				"Camera", camera.name, fieldname, camera.get(fieldname), update_modified=False
+			)
 
 
 def _file_rows(url: str) -> list:
 	return frappe.get_all(
 		"File",
 		filters={"file_url": url, "is_folder": 0},
-		fields=["name", "file_url", "file_name", "folder", "is_private", "content_hash", "attached_to_doctype", "attached_to_name", "attached_to_field"],
+		fields=[
+			"name",
+			"file_url",
+			"file_name",
+			"folder",
+			"is_private",
+			"content_hash",
+			"attached_to_doctype",
+			"attached_to_name",
+			"attached_to_field",
+		],
 		order_by="creation asc, name asc",
 		limit=0,
 	)
@@ -189,13 +204,15 @@ def _ensure_reference(camera, url: str, fieldname: str | None, *, persist: bool)
 	source_row = camera_rows[0] if camera_rows else (rows[0] if rows else None)
 	if not source_row:
 		frappe.throw(
-			_("Camera attachment {0} has no Frappe File record. Upload it through Frappe or use a Camera bundle import.").format(
-				PurePosixPath(url).name
-			),
+			_(
+				"Camera attachment {0} has no Frappe File record. Upload it through Frappe or use a Camera bundle import."
+			).format(PurePosixPath(url).name),
 			frappe.ValidationError,
 		)
 	if len({row.content_hash for row in rows if row.content_hash}) > 1:
-		frappe.throw(_("Conflicting Frappe File records use the same Camera attachment URL."), frappe.ValidationError)
+		frappe.throw(
+			_("Conflicting Frappe File records use the same Camera attachment URL."), frappe.ValidationError
+		)
 
 	source = frappe.get_doc("File", source_row.name)
 	private_file = _private_copy(camera, source, fieldname)
@@ -241,7 +258,9 @@ def prepare_camera_file(file_doc, method=None) -> None:
 		if before and before.attached_to_doctype == "Camera":
 			# Keep a moved/unlinked Camera File in Frappe's shared attachments folder;
 			# never leave it in the old Camera's application folder.
-			folder = frappe.db.get_value("File", {"is_folder": 1, "file_name": "Attachments", "folder": "Home"}, "name")
+			folder = frappe.db.get_value(
+				"File", {"is_folder": 1, "file_name": "Attachments", "folder": "Home"}, "name"
+			)
 			if folder:
 				file_doc.folder = folder
 		return
@@ -249,7 +268,9 @@ def prepare_camera_file(file_doc, method=None) -> None:
 	camera = file_doc.flags.get("camera_doc")
 	if not camera:
 		if not file_doc.attached_to_name or not frappe.db.exists("Camera", file_doc.attached_to_name):
-			frappe.throw(_("A Camera attachment must reference an existing Camera record."), frappe.ValidationError)
+			frappe.throw(
+				_("A Camera attachment must reference an existing Camera record."), frappe.ValidationError
+			)
 		camera = frappe.get_doc("Camera", file_doc.attached_to_name)
 	if not frappe.flags.in_patch and not frappe.flags.in_migrate and not file_doc.flags.ignore_permissions:
 		camera.check_permission("write")
@@ -257,7 +278,10 @@ def prepare_camera_file(file_doc, method=None) -> None:
 	file_doc.folder = ensure_camera_folder(camera)
 
 	if file_doc.file_url and not is_safe_frappe_file_url(file_doc.file_url):
-		frappe.throw(_("Remote URLs cannot be attached to a Camera; upload a private Frappe File."), frappe.ValidationError)
+		frappe.throw(
+			_("Remote URLs cannot be attached to a Camera; upload a private Frappe File."),
+			frappe.ValidationError,
+		)
 
 	if file_doc.file_url and not _is_private_url(file_doc.file_url):
 		if file_doc.is_new():
@@ -359,7 +383,9 @@ def handle_camera_file_trash(file_doc, method=None) -> None:
 	except (TypeError, json.JSONDecodeError):
 		gallery = []
 	if any(isinstance(item, dict) and item.get("url") == file_doc.file_url for item in gallery):
-		gallery = [item for item in gallery if not isinstance(item, dict) or item.get("url") != file_doc.file_url]
+		gallery = [
+			item for item in gallery if not isinstance(item, dict) or item.get("url") != file_doc.file_url
+		]
 		if gallery and not any(item.get("is_primary") for item in gallery if isinstance(item, dict)):
 			gallery[0]["is_primary"] = True
 		for index, item in enumerate(gallery):

@@ -14,6 +14,7 @@ from frappe.utils.password import get_decrypted_password
 
 from camera_archive_management.patches.v1_0.migrate_camera_credentials_to_plaintext import (
 	_redact_credential_versions,
+	_remove_auth_rows,
 )
 
 CREDENTIAL_FIELDS = ("password", "secondary_secret")
@@ -62,9 +63,9 @@ def execute() -> None:
 		current = frappe.db.get_value("Camera", row.name, row.fieldname)
 		if current and set(str(current)) != {"*"} and current != value:
 			frappe.throw(
-				_("Camera {0} has conflicting plain-text and encrypted {1} values; migration stopped.").format(
-					row.name, row.fieldname
-				),
+				_(
+					"Camera {0} has conflicting plain-text and encrypted {1} values; migration stopped."
+				).format(row.name, row.fieldname),
 				frappe.ValidationError,
 			)
 		frappe.db.set_value("Camera", row.name, row.fieldname, value, update_modified=False)
@@ -104,7 +105,7 @@ def execute() -> None:
 	_redact_credential_versions()
 
 	if auth_rows:
-		frappe.db.delete("__Auth", {"doctype": "Camera", "fieldname": ["in", list(CREDENTIAL_FIELDS)]})
+		_remove_auth_rows(auth_rows)
 		frappe.logger("camera_archive_management.credentials").warning(
 			"Recovered %s legacy encrypted Camera credential value(s) into restricted plain-text columns.",
 			len(auth_rows),

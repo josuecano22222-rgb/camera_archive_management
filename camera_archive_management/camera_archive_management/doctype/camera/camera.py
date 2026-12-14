@@ -105,7 +105,9 @@ class Camera(Document):
 		if not before:
 			return super().save_version()
 
-		current_values = {field: self.get(field) for field in CREDENTIAL_VALUE_FIELDS + CREDENTIAL_PROFILE_FIELDS}
+		current_values = {
+			field: self.get(field) for field in CREDENTIAL_VALUE_FIELDS + CREDENTIAL_PROFILE_FIELDS
+		}
 		try:
 			for field in current_values:
 				self.set(field, before.get(field))

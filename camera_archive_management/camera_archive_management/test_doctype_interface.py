@@ -336,7 +336,9 @@ class TestDocTypeInterfaceMetadata(unittest.TestCase):
 			patches.index("camera_archive_management.patches.v1_0.merge_camera_credentials"),
 			"Preserve pre-existing Camera secrets before the legacy credential merge can overwrite them.",
 		)
-		self.assertIn("camera_archive_management.patches.v1_0.migrate_camera_credentials_to_plaintext", patches)
+		self.assertIn(
+			"camera_archive_management.patches.v1_0.migrate_camera_credentials_to_plaintext", patches
+		)
 		self.assertGreater(
 			patches.index("camera_archive_management.patches.v1_0.migrate_camera_credentials_to_plaintext"),
 			patches.index("camera_archive_management.patches.v1_0.merge_camera_credentials"),

@@ -60,18 +60,17 @@ class TestCameraBundle(IntegrationTestCase):
 		manifest["camera"]["password"] = "INJECTED_BUNDLE_SECRET"
 		manifest["camera"]["username"] = "INJECTED_BUNDLE_USERNAME"
 		buffer = io.BytesIO()
-		with zipfile.ZipFile(io.BytesIO(bundle)) as original, zipfile.ZipFile(
-			buffer, "w", compression=zipfile.ZIP_DEFLATED
-		) as rebuilt:
+		with (
+			zipfile.ZipFile(io.BytesIO(bundle)) as original,
+			zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as rebuilt,
+		):
 			rebuilt.writestr("manifest.json", json.dumps(manifest))
 			for name in original.namelist():
 				if name != "manifest.json":
 					rebuilt.writestr(name, original.read(name))
 
 		new_camera_name = import_camera_bundle_content(buffer.getvalue())
-		self.addCleanup(
-			frappe.delete_doc, "Camera", new_camera_name, force=True, ignore_permissions=True
-		)
+		self.addCleanup(frappe.delete_doc, "Camera", new_camera_name, force=True, ignore_permissions=True)
 		self.assertFalse(frappe.db.get_value("Camera", new_camera_name, "password"))
 		self.assertFalse(frappe.db.get_value("Camera", new_camera_name, "username"))
 
