@@ -245,26 +245,39 @@ def english_checks(page: Page) -> None:
 
 	# The Dock's Reference Catalogs entry must open its separate shipped shell and show every
 	# direct DocType shortcut, not just exist as a database/Dock row.
-	goto(page, "/desk/reference-catalogs")
-	page.wait_for_selector(".body-sidebar .sidebar-items .sidebar-item-label", timeout=30000)
-	catalog_labels = page.evaluate(
-		"() => [...document.querySelectorAll('.body-sidebar .sidebar-items .sidebar-item-label')]"
-		".map(e => e.textContent.trim()).filter(Boolean)"
+	catalog_shell_slug = page.evaluate(
+		"""() => Object.entries(frappe.router.shell_routes || {}).find(([, shell]) =>
+			shell === 'Camera Reference Catalogs' || shell === 'Reference Catalogs'
+		)?.[0] || null"""
 	)
-	catalog_targets = {
-		"Camera Category",
-		"Camera Account",
-		"Country",
-		"CAM Governorate",
-		"CAM City",
-		"CAM Street",
-	}
-	missing_catalogs = sorted(catalog_targets - set(catalog_labels))
-	if missing_catalogs:
-		fail("Reference Catalogs sidebar", f"missing {missing_catalogs}; drawn={catalog_labels}")
+	if not catalog_shell_slug:
+		fail(
+			"Reference Catalogs sidebar",
+			f"no route for Camera Reference Catalogs in {page.evaluate('() => frappe.router.shell_routes')}",
+		)
 	else:
-		note("Reference Catalogs sidebar", json.dumps(catalog_labels, ensure_ascii=False))
-
+		try:
+			goto(page, f"/desk/{catalog_shell_slug}")
+			page.wait_for_selector(".body-sidebar .sidebar-items .sidebar-item-label", timeout=30000)
+			catalog_labels = page.evaluate(
+				"() => [...document.querySelectorAll('.body-sidebar .sidebar-items .sidebar-item-label')]"
+				".map(e => e.textContent.trim()).filter(Boolean)"
+			)
+			catalog_targets = {
+				"Camera Category",
+				"Camera Account",
+				"Country",
+				"CAM Governorate",
+				"CAM City",
+				"CAM Street",
+			}
+			missing_catalogs = sorted(catalog_targets - set(catalog_labels))
+			if missing_catalogs:
+				fail("Reference Catalogs sidebar", f"missing {missing_catalogs}; drawn={catalog_labels}")
+			else:
+				note("Reference Catalogs sidebar", json.dumps(catalog_labels, ensure_ascii=False))
+		except Exception as exc:
+			fail("Reference Catalogs sidebar", f"could not open shell {catalog_shell_slug}: {exc}")
 	check_map(page, "/desk/camera/view/map", "03-camera-map")
 	check_map(page, "/desk/motion-event/view/map", "04-motion-event-map")
 	# backfill_geo_boundary_centroids / GeoBoundary.validate give every seeded Natural Earth
