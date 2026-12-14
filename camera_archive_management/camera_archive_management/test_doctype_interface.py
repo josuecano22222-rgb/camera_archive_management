@@ -17,6 +17,43 @@ class TestDocTypeInterfaceMetadata(unittest.TestCase):
 		path = DOCTYPE_DIR / folder / f"{folder}.json"
 		return json.loads(path.read_text(encoding="utf-8"))
 
+	def test_camera_form_fields_are_grouped_by_workflow(self):
+		camera = self.load_doctype("camera")
+		fields = {field["fieldname"]: field for field in camera["fields"]}
+		order = camera["field_order"]
+		labels = {field.get("label") for field in camera["fields"]}
+		self.assertTrue(
+			{
+				"Identity & Ownership",
+				"Classification & Deployment",
+				"Identifiers & Contact",
+				"Network Connection",
+				"Access Credentials",
+				"Locality & Coordinates",
+				"Geographic References & Verification",
+				"Administrative References",
+				"Lookup Provenance",
+				"Coverage & Operational Notes",
+				"Images & Gallery",
+				"Related Cameras",
+			} <= labels
+		)
+		self.assertLess(order.index("layout_tab_1"), order.index("layout_tab_2"))
+		self.assertLess(order.index("layout_tab_2"), order.index("layout_tab_3"))
+		self.assertLess(order.index("layout_tab_3"), order.index("layout_tab_4"))
+		self.assertLess(order.index("layout_tab_4"), order.index("layout_tab_5"))
+		self.assertLess(order.index("country"), order.index("province"))
+		self.assertLess(order.index("province"), order.index("city"))
+		self.assertLess(order.index("city"), order.index("street"))
+		for section in (
+			"layout_section_1_3",
+			"layout_section_3_3",
+			"layout_section_3_4",
+			"layout_section_6_2",
+			"layout_section_6_3",
+		):
+			self.assertEqual(fields[section]["fieldtype"], "Section Break")
+
 	def test_all_doctype_field_orders_match_definitions(self):
 		definitions = sorted(DOCTYPE_DIR.glob("*/*.json"))
 		self.assertEqual(len(definitions), 19)
