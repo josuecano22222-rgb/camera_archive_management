@@ -102,7 +102,7 @@ class TestFrappeV16StaticContracts(unittest.TestCase):
 			# Frappe v16 dock icons conventionally use the "-soft" suffix, but some
 			# shipped/core icons (map page, settings gear) have no soft variant in the
 			# module-icons set and are valid Frappe icons.
-			allowed_non_soft = {"map", "settings"}
+			allowed_non_soft = {"map", "settings", "chart"}
 			self.assertTrue(
 				(item["icon"].endswith("-soft") or item["icon"] in allowed_non_soft) and item["title"],
 				item,

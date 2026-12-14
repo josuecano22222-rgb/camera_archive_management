@@ -28,7 +28,7 @@
   },
   {
    "hidden": 0,
-   "icon": "data-table-soft",
+   "icon": "chart",
    "link_to": "Camera Archive Reports",
    "link_type": "Sidebar",
    "title": "Reports"
