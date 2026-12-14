@@ -7,8 +7,12 @@ from unittest.mock import patch
 import frappe
 from frappe.tests import IntegrationTestCase
 
-from camera_archive_management.report.camera_activity_report import camera_activity_report
-from camera_archive_management.report.vehicle_activity_report import vehicle_activity_report
+from camera_archive_management.camera_archive_management.report.camera_activity_report import (
+	camera_activity_report,
+)
+from camera_archive_management.camera_archive_management.report.vehicle_activity_report import (
+	vehicle_activity_report,
+)
 from camera_archive_management.utils.reporting import add_limit_warning, take_limited_rows
 
 
