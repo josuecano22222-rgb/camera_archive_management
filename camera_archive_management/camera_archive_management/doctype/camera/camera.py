@@ -18,9 +18,9 @@ from camera_archive_management.utils.files import is_safe_frappe_file_url
 MAX_PHOTO_CAPTION_LENGTH = 240
 MAX_PHOTO_DESCRIPTION_LENGTH = 1200
 _ALLOWED_IMAGE_SUFFIXES = {".avif", ".bmp", ".gif", ".jpeg", ".jpg", ".png", ".tif", ".tiff", ".webp"}
-# Credential values live on Camera at permlevel 1 (System Manager only). Frappe
-# encrypts Password fields, strips them from reads without permlevel access, and
-# resets unauthorized writes; this list documents the protected surface.
+# Credential values are plain-text Camera Data fields at permlevel 0. Their read,
+# write, and export access follows the Camera DocType permissions; map APIs still
+# omit them from broad map payloads.
 CREDENTIAL_VALUE_FIELDS = ("username", "password", "secondary_secret")
 CREDENTIAL_PROFILE_FIELDS = ("credential_label", "last_rotated_at", "credential_notes")
 
@@ -136,9 +136,9 @@ class Camera(Document):
 				frappe.throw(_("Selected Camera Area does not exist."), frappe.ValidationError)
 
 	def _validate_credentials(self) -> None:
-		"""Storing credential details is optional, but a credential profile
-		without any credential value is rejected. Secret fields themselves are
-		protected by permlevel 1 (System Manager only).
+		"""Credential profiles are optional; profile metadata without any value is rejected.
+
+		Credential values are plain text and their access follows Camera permissions.
 		"""
 		has_value = any(self.get(field) for field in CREDENTIAL_VALUE_FIELDS)
 		has_profile = any(self.get(field) for field in CREDENTIAL_PROFILE_FIELDS)

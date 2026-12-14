@@ -760,7 +760,6 @@ submitted,submitted
 saved,saved
 Movement {0}. Other camera coverage is available for this location:,Movement {0}. Other camera coverage is available for this location:
 Trends & coverage,Trends & coverage
-"Restricted to System Managers. Secrets are encrypted by Frappe and never appear in lists, reports, exports, or map data.","Restricted to System Managers. Secrets are encrypted by Frappe and never appear in lists, reports, exports, or map data."
 Record rotation,Record rotation
 Rotation timestamp updated. Save the Camera to keep it.,Rotation timestamp updated. Save the Camera to keep it.
 Access Credentials,Access Credentials
@@ -1029,3 +1028,13 @@ Camera Account does not exist.,Camera Account does not exist.
 {0} filter is invalid.,{0} filter is invalid.
 Sign in with Camera read permission to search locations.,Sign in with Camera read permission to search locations.
 Enter a location search of 2 to 180 characters.,Enter a location search of 2 to 180 characters.
+Camera account user name; visible to users with Camera read permission.,Camera account user name; visible to users with Camera read permission.
+Plain-text camera password; readable and exportable by users with Camera read and export access.,Plain-text camera password; readable and exportable by users with Camera read and export access.
+Optional plain-text API key or second credential; readable and exportable by users with Camera read and export access.,Optional plain-text API key or second credential; readable and exportable by users with Camera read and export access.
+Credential values are stored as plain text and visible to users with Camera read access. Export only for authorized recipients.,Credential values are stored as plain text and visible to users with Camera read access. Export only for authorized recipients.
+Manage camera credentials (optional),Manage camera credentials (optional)
+Review credential access,Review credential access
+Camera username/password/secondary-secret values are plain-text Data fields visible to users with Camera read permission and available to users with Camera export permission. Only use this step when branch recipients are authorized. Keep Camera read/export roles narrow and protect exported files and backups. Camera map payloads intentionally omit credential values. Keep credential profile notes free of secrets and record rotation dates. Skip this optional step if credentials are not needed.,Camera username/password/secondary-secret values are plain-text Data fields visible to users with Camera read permission and available to users with Camera export permission. Only use this step when branch recipients are authorized. Keep Camera read/export roles narrow and protect exported files and backups. Camera map payloads intentionally omit credential values. Keep credential profile notes free of secrets and record rotation dates. Skip this optional step if credentials are not needed.
+Camera text credential columns are missing after model sync: {0}.,Camera text credential columns are missing after model sync: {0}.
+Encrypted camera credential for missing Camera {0}; resolve the orphan before migration.,Encrypted camera credential for missing Camera {0}; resolve the orphan before migration.
+Could not decrypt {0} for Camera {1}; the encrypted value was retained.,Could not decrypt {0} for Camera {1}; the encrypted value was retained.

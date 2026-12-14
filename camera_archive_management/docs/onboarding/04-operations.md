@@ -17,7 +17,7 @@ A chart count is not an independent audit. Missing records, role-limited visibil
 ## Privacy and security checklist
 
 - Assign only the CAM roles needed for each job; test with a non-System-Manager account.
-- Protect the Camera Access Credentials fields and camera connectivity details; review export, report, backup, and administrator access. Credential fields are permlevel 1 (System Manager only) and Password values are stored encrypted.
+- Camera username/password/secondary-secret values are plain text and visible to Camera readers; review read/export permissions and protect branch exports and backups. Map payloads deliberately omit credential values.
 - Treat movement histories, image attachments, and precise locations as potentially sensitive. Follow purpose limitation, retention, access logging, and legal hold rules.
 - Online geocoding and tile requests may disclose locations to a third party. Keep integrations disabled until reviewed, and document the provider and data-flow approval.
 - Use private files for sensitive dataset GeoJSON as required by the DocType validation. Never publish secret-bearing storage references.
@@ -29,7 +29,7 @@ A chart count is not an independent audit. Missing records, role-limited visibil
 - **Create step unavailable:** the onboarding entry does not grant access. Ask an administrator to assign the appropriate role rather than weakening DocType permissions.
 - **Workspace card is blank:** verify the Number Card imported during migrate, the linked DocType is readable, and the user's role can read its source records. Check the browser/server logs for import or permission errors.
 - **Map point absent or ambiguous:** verify coordinate order, signs, exact source values, active dataset coverage, and Geo Location Quality. Do not round coordinates to work around a mismatch.
-- **Credential fields invisible:** they are restricted to System Manager by design. Ask an administrator rather than widening Camera permissions.
+- **Credential values visible:** username/password/secondary-secret are plain text and visible to all Camera readers; Camera export permission is required to export them. Review role assignments and authorize recipients before sharing exports.
 - **Unexpected movement pattern:** validate time zone, camera clock, direction, duplicate events, and data completeness before treating it as a real route.
 
 ## Safe deployment sequence

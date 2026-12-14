@@ -17,9 +17,9 @@ The checklist is shown to System Manager, CAM Operator, CAM Archive Manager, and
 | CAM Analyst | Review authorized reports and movement data |
 | CAM Archive Manager | Maintain the camera registry and movement records |
 | CAM Geo Administrator | Maintain geographic datasets, areas, and boundaries |
-| System Manager | Site-wide configuration and restricted camera credentials |
+| System Manager | Site-wide configuration and restricted credential profile metadata |
 
-Camera credentials are narrower than the general onboarding: they live on the Camera form's restricted **Access Credentials** tab (permlevel 1), which only System Manager can read or write. The credential step is optional and should only be opened by an authorized user. If a step is inaccessible, request the correct role; do not broaden DocType permissions just to make onboarding clickable.
+Camera username/password/secondary-secret values are plain-text Data fields available to users with Camera read access; users with Camera export permission can export them. The optional credential step should only be used when branch users are authorized to receive these values. Keep account access and export permissions narrow, and protect exported files and backups. Map payloads remain redacted.
 
 ## Recommended sequence
 

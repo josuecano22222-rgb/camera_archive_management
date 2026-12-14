@@ -24,10 +24,8 @@ any production migration.
   diagnostics.
 - `camera_archive_management/api/test_map.py`: map API Camera-read permission,
   filter validation, and separation from Siraj's Place permission model.
-- `camera_archive_management/api/test_permissions.py`: Camera credential
-  permlevel protection (read stripping, unauthorized-write reset, encrypted
-  Password storage) and checks that map payloads do not serialize credential
-  material.
+- `camera_archive_management/api/test_permissions.py`: Camera plaintext credential
+  read/write behavior, migration out of ``__Auth``, and map-payload redaction.
 - `camera_archive_management/geo/test_tile_cache.py`: cache safety, atomic
   writes, Siraj `_`/legacy `base` behavior and canonical precedence, strict
   bounds, image validation, offline behavior, and concurrent miss deduplication.
@@ -43,9 +41,10 @@ any production migration.
 
 These tests complement, but do not replace, a staging migration rehearsal on a
 representative copy with legacy data. Review migration output and row counts
-before and after; confirm credential secrets were re-encrypted under Camera and
-no plaintext remains in legacy columns, the retired archive DocTypes and their
-dependent records are gone, the Motion Event defaults survived in CAM Geo
+before and after; confirm prior encrypted secrets were migrated into the Camera
+Data columns, the old Camera ``__Auth`` rows were removed, and no duplicate legacy
+values remain. Confirm the retired archive DocTypes and their dependent records
+are gone, the Motion Event defaults survived in CAM Geo
 Settings, Siraj's `Geo Settings` metadata and Singles are unchanged, and
 existing app data is retained. Rehearse the second migration pass on the same
 staging copy and confirm it makes no unintended data changes.

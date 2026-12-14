@@ -111,6 +111,14 @@ class TestDocTypeInterfaceMetadata(unittest.TestCase):
 		)
 		workspace = json.loads(workspace_path.read_text(encoding="utf-8"))
 		links = json.loads(workspace["content"])
+		shortcut_names = {shortcut.get("label") for shortcut in workspace["shortcuts"]}
+		self.assertIn("Camera Account", shortcut_names)
+		self.assertIn("Camera Category", shortcut_names)
+		content_shortcuts = {
+			row.get("data", {}).get("shortcut_name") for row in links if row.get("type") == "shortcut"
+		}
+		self.assertIn("Camera Account", content_shortcuts)
+		self.assertIn("Camera Category", content_shortcuts)
 		workspace_link_names = set()
 		for ws_path in sorted((Path(__file__).parent / "workspace").glob("*/*.json")):
 			ws = json.loads(ws_path.read_text(encoding="utf-8"))
@@ -174,38 +182,41 @@ class TestDocTypeInterfaceMetadata(unittest.TestCase):
 		self.assertIn("camera_archive_management.patches.v1_0.merge_camera_credentials", patches)
 		self.assertIn("camera_archive_management.patches.v1_0.remove_archive_doctypes", patches)
 
-	def test_camera_credentials_are_permlevel_protected(self):
+	def test_plaintext_credentials_follow_camera_read_export_permissions(self):
 		camera = self.load_doctype("camera")
 		fields = {field["fieldname"]: field for field in camera["fields"]}
-		credential_fields = (
-			"credential_label",
-			"credentials_active",
-			"username",
-			"password",
-			"secondary_secret",
-			"last_rotated_at",
-			"credential_notes",
-		)
-		for fieldname in credential_fields:
-			self.assertEqual(fields[fieldname].get("permlevel"), 1, f"{fieldname} must be permlevel 1")
-		self.assertEqual(fields["password"]["fieldtype"], "Password")
-		self.assertEqual(fields["secondary_secret"]["fieldtype"], "Password")
+		value_fields = ("username", "password", "secondary_secret")
+		profile_fields = ("credential_label", "credentials_active", "last_rotated_at", "credential_notes")
+		for fieldname in value_fields:
+			self.assertEqual(fields[fieldname].get("permlevel", 0), 0)
+			self.assertFalse(fields[fieldname].get("in_list_view"), "Do not expose credentials in default list rows")
+		self.assertEqual(fields["password"]["fieldtype"], "Data")
+		self.assertEqual(fields["secondary_secret"]["fieldtype"], "Data")
+		self.assertEqual(fields["password"]["description"], "Plain-text camera password; readable and exportable by users with Camera read and export access.")
+		camera_permissions = {perm["role"]: perm for perm in camera["permissions"] if not perm.get("permlevel")}
+		self.assertTrue(camera_permissions["CAM Viewer"].get("read"))
+		self.assertTrue(camera_permissions["CAM Viewer"].get("export"))
+		self.assertTrue(camera_permissions["CAM Analyst"].get("read"))
+		self.assertTrue(camera_permissions["CAM Analyst"].get("export"))
+		self.assertTrue(camera_permissions["CAM Operator"].get("read"))
+		self.assertFalse(camera_permissions["CAM Operator"].get("export"))
+		for fieldname in profile_fields:
+			self.assertEqual(fields[fieldname].get("permlevel"), 1)
 		high_perm = [perm for perm in camera["permissions"] if perm.get("permlevel")]
 		self.assertEqual(len(high_perm), 1)
 		self.assertEqual(high_perm[0]["role"], "System Manager")
 		self.assertTrue(high_perm[0].get("read"))
 		self.assertTrue(high_perm[0].get("write"))
-		self.assertFalse(any(perm.get("import") or perm.get("export") for perm in high_perm))
-		# The credential tab is the only place secrets may live; keep it out of search/list surfaces.
 		self.assertNotIn("username", camera["search_fields"])
 		self.assertNotIn("password", camera["search_fields"])
-		for fieldname in credential_fields:
-			self.assertFalse(fields[fieldname].get("in_list_view"))
-			self.assertFalse(fields[fieldname].get("in_global_search"))
-			self.assertFalse(fields[fieldname].get("in_standard_filter"))
+		patches = (Path(__file__).parents[1] / "patches.txt").read_text(encoding="utf-8")
+		self.assertLess(
+			patches.index("camera_archive_management.patches.v1_0.plaintext_camera_credentials"),
+			patches.index("camera_archive_management.patches.v1_0.merge_camera_credentials"),
+			"Preserve pre-existing Camera secrets before the legacy credential merge can overwrite them.",
+		)
 		camera_script = (DOCTYPE_DIR / "camera" / "camera.js").read_text(encoding="utf-8")
-		self.assertIn('frappe.perm.has_perm(frm.doctype, 1, "read", frm.doc)', camera_script)
-		self.assertIn('frm.set_df_property("layout_tab_6", "hidden", 1)', camera_script)
+		self.assertIn("plain text and visible to users with Camera read access", camera_script)
 		self.assertIn('__("Record rotation")', camera_script)
 		self.assertIn("frappe.datetime.now_datetime()", camera_script)
 

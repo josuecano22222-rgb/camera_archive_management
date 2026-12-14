@@ -1,11 +1,9 @@
-"""Merge the retired Camera Credential DocType into Camera's protected credential fields.
+"""Merge the retired Camera Credential DocType into Camera credential fields.
 
-Camera now owns the credential profile at permlevel 1 (System Manager only).
-This patch preserves existing secrets through Frappe's normal document save
-lifecycle so Password values are re-encrypted into ``__Auth`` under Camera,
-promotes any pre-isolation plaintext still sitting in Camera's legacy columns,
-and only then retires the standalone DocType. It is repeatable and fail-closed:
-ambiguous or undecryptable data aborts the migration instead of being discarded.
+This historical patch promotes legacy credentials into Camera. When it runs on
+newer schema versions the value fields are plain-text Data fields; existing
+Password fields are converted separately by ``plaintext_camera_credentials``.
+It remains repeatable and fail-closed for ambiguous or undecryptable source data.
 """
 
 from __future__ import annotations
@@ -145,8 +143,7 @@ def execute() -> None:
 			if secondary_secret:
 				camera.secondary_secret = secondary_secret
 		else:
-			# Pre-isolation plaintext: promote it into the protected fields. Saving
-			# through the document lifecycle encrypts the password into __Auth.
+			# Pre-isolation plaintext: promote it into Camera's credential value fields.
 			camera.credentials_active = 1
 			if plaintext.get("username"):
 				camera.username = plaintext["username"]
@@ -161,7 +158,7 @@ def execute() -> None:
 			frappe.ValidationError,
 		)
 
-	# Secrets were re-encrypted under Camera; remove the legacy __Auth entries and retire the DocType.
+	# Remove legacy __Auth entries and retire the standalone credential DocType.
 	frappe.db.delete("__Auth", {"doctype": LEGACY_DOCTYPE})
 	# Frappe keeps the physical table after DocType deletion; drop it while ownership is
 	# still verifiable so no credential rows survive. sql_ddl commits first, so a failed

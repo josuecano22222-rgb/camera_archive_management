@@ -92,10 +92,9 @@ app_include_css = [
 	_content_versioned_asset("css/camera_natural_earth.css"),
 ]
 
-# Camera credentials live on Camera at permlevel 1: only System Manager holds
-# permlevel-1 read/write, so Frappe hides the fields in forms, strips them from
-# API/list/report reads, and resets unauthorized writes. Password values are
-# encrypted by Frappe's standard __Auth lifecycle.
+# Camera credential values are plain-text Data fields at permlevel 0. Access and
+# export follow Camera DocType permissions; explicit map payloads omit secrets to
+# avoid broadcasting credentials to every map consumer.
 
 doc_events = {
 	"Geo Dataset": {

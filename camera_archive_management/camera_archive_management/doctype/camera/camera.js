@@ -2,7 +2,7 @@ frappe.ui.form.on("Camera", {
 	refresh(frm) {
 		render_camera_gallery(frm);
 		render_camera_location_picker(frm);
-		render_credential_guard(frm);
+		render_credential_notice(frm);
 		if (frm.is_new()) return;
 		frm.add_custom_button(
 			__("Open map"),
@@ -51,27 +51,18 @@ function can_manage_credentials(frm) {
 }
 
 function has_credential_values(frm) {
-	// Password fields arrive as Frappe's "*****" placeholder when a secret exists;
-	// the real value is never sent to the browser.
 	return Boolean(frm.doc.username || frm.doc.password || frm.doc.secondary_secret);
 }
 
-function render_credential_guard(frm) {
-	if (!frappe.perm.has_perm(frm.doctype, 1, "read", frm.doc)) {
-		// Operators must not see an empty credentials tab: every field inside it
-		// is permlevel 1 and already stripped from their form by Frappe.
-		frm.set_df_property("layout_tab_6", "hidden", 1);
-		return;
-	}
-	frm.set_df_property("layout_tab_6", "hidden", 0);
+function render_credential_notice(frm) {
 	const wrapper = frm.fields_dict.layout_section_6_1?.$wrapper?.get(0);
-	if (!wrapper || wrapper.querySelector(".cam-credential-note")) return;
+	if (!wrapper || wrapper.querySelector(".cam-credential-warning")) return;
 	const note = document.createElement("p");
-	note.className = "text-muted cam-credential-note";
+	note.className = "text-warning cam-credential-warning";
 	note.textContent = __(
-		"Restricted to System Managers. Secrets are encrypted by Frappe and never appear in lists, reports, exports, or map data."
+		"Credential values are stored as plain text and visible to users with Camera read access. Export only for authorized recipients."
 	);
-	wrapper.append(note);
+	wrapper.prepend(note);
 }
 
 const CAMERA_IMAGE_EXTENSIONS = new Set([
