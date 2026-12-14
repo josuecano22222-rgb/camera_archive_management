@@ -167,6 +167,20 @@ def _read_bundle(content: bytes) -> tuple[dict, dict[str, bytes]]:
 	return manifest, files
 
 
+def _available_camera_name(value: str | None) -> str | None:
+	"""Avoid a unique-name collision when importing a bundle as a new Camera."""
+	if not value:
+		return value
+	base = value.strip()
+	candidate = base
+	counter = 0
+	while frappe.db.exists("Camera", {"camera_name": candidate}):
+		counter += 1
+		suffix = " (imported)" if counter == 1 else f" (imported {counter})"
+		candidate = f"{base[: 140 - len(suffix)].rstrip()}{suffix}"
+	return candidate
+
+
 def import_camera_bundle_content(content: bytes, camera_name: str | None = None) -> str:
 	"""Create/update a Camera and its private Files from a validated bundle."""
 	manifest, file_payloads = _read_bundle(content)
@@ -193,6 +207,8 @@ def import_camera_bundle_content(content: bytes, camera_name: str | None = None)
 	for key, value in values.items():
 		if key in allowed:
 			camera.set(key, value)
+	if camera.is_new():
+		camera.camera_name = _available_camera_name(camera.camera_name)
 	for field in SECRET_FIELDS:
 		# Never accept credentials embedded in a portable attachment bundle.
 		if not camera_name:

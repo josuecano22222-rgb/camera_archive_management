@@ -1539,3 +1539,51 @@ Camera {0} has a {1} placeholder but no encrypted value; migration stopped.,تح
 Camera {0} has conflicting plaintext and encrypted {1} values; migration stopped.,توجد قيمتان متعارضتان غير مشفرة ومشفرة للحقل {1} في الكاميرا {0}؛ توقف الترحيل.
 Could not decrypt the existing Camera {0} value for {1}; migration stopped.,تعذر فك تشفير قيمة {0} الحالية للكاميرا {1}؛ توقف الترحيل.
 Visible Events,الأحداث المرئية
+A Camera attachment must reference an existing Camera record.,يجب أن يشير مرفق الكاميرا إلى سجل كاميرا موجود.
+A Camera bundle attachment URL is invalid or duplicated.,رابط مرفق حزمة الكاميرا غير صالح أو مكرر.
+A Camera bundle attachment checksum is malformed.,قيمة التحقق لمرفق حزمة الكاميرا غير سليمة.
+A Camera bundle attachment field reference is malformed.,مرجع حقل مرفق حزمة الكاميرا غير سليم.
+A Camera bundle attachment has an invalid file name.,اسم ملف مرفق حزمة الكاميرا غير صالح.
+A Camera bundle attachment is missing.,مرفق حزمة الكاميرا مفقود.
+A Camera bundle attachment record is malformed.,سجل مرفق حزمة الكاميرا غير سليم.
+A Camera bundle references an unknown attachment field.,تشير حزمة الكاميرا إلى حقل مرفق غير معروف.
+Camera attachment verification failed; the original file was retained.,فشل التحقق من مرفق الكاميرا؛ تم الاحتفاظ بالملف الأصلي.
+Camera attachment {0} has no Frappe File record. Upload it through Frappe or use a Camera bundle import.,مرفق الكاميرا {0} ليس له سجل File في Frappe. ارفعه عبر Frappe أو استورده ضمن حزمة كاميرا.
+Camera attachments must be stored as private Frappe Files.,يجب تخزين مرفقات الكاميرا كملفات Frappe خاصة.
+Camera attachments must use a local Frappe file URL.,يجب أن تستخدم مرفقات الكاميرا رابط ملف Frappe محلياً.
+Camera bundle attachment checksum verification failed.,فشل التحقق من قيمة مرفق حزمة الكاميرا.
+Camera version history {0} has an unsupported change list; migration stopped safely.,يحتوي سجل إصدارات الكاميرا {0} على قائمة تغييرات غير مدعومة؛ أُوقف الترحيل بأمان.
+Camera version history {0} has an unsupported format; credential migration stopped safely.,سجل إصدارات الكاميرا {0} بتنسيق غير مدعوم؛ أُوقف ترحيل بيانات الاعتماد بأمان.
+Camera {0} credential verification failed; encrypted source was retained.,فشل التحقق من بيانات اعتماد الكاميرا {0}؛ تم الاحتفاظ بالمصدر المشفر.
+Camera {0} has an unrecoverable {1} placeholder; encrypted data was not found.,لدى الكاميرا {0} عنصر نائب غير قابل للاستعادة للحقل {1}؛ لم يُعثر على البيانات المشفرة.
+Camera {0} has conflicting Camera and legacy {1} values; migration stopped.,لدى الكاميرا {0} قيمتان متعارضتان للحقل {1} في سجل الكاميرا والسجل القديم؛ أُوقف الترحيل.
+Camera {0} has conflicting plain-text and encrypted {1} values; migration stopped.,لدى الكاميرا {0} قيمتان متعارضتان نصية ومشفرة للحقل {1}؛ أُوقف الترحيل.
+Camera {0} {1} verification failed; the encrypted value was retained.,فشل التحقق من الحقل {1} للكاميرا {0}؛ تم الاحتفاظ بالقيمة المشفرة.
+Conflicting Frappe File records use the same Camera attachment URL.,تستخدم سجلات File متعارضة في Frappe رابط مرفق الكاميرا نفسه.
+Could not create the Camera attachment folder.,تعذر إنشاء مجلد مرفقات الكاميرا.
+Could not decrypt Camera {0} value for {1}; encrypted data was retained.,تعذر فك تشفير قيمة {0} للكاميرا {1}؛ تم الاحتفاظ بالبيانات المشفرة.
+Could not inspect Camera version history {0}; credential migration stopped safely.,تعذر فحص سجل إصدارات الكاميرا {0}؛ أُوقف ترحيل بيانات الاعتماد بأمان.
+Credential source refers to missing Camera {0}; resolve the orphan before migration.,يشير مصدر بيانات الاعتماد إلى الكاميرا المفقودة {0}؛ عالج السجل اليتيم قبل الترحيل.
+Encrypted Camera {0} value for missing record {1}; migration stopped.,قيمة {0} مشفرة لسجل كاميرا مفقود {1}؛ أُوقف الترحيل.
+Remote URLs cannot be attached to a Camera; upload a private Frappe File.,لا يمكن إرفاق روابط خارجية بالكاميرا؛ ارفع ملف Frappe خاصاً.
+Remote URLs cannot be used as Camera attachments.,لا يمكن استخدام الروابط الخارجية كمرفقات للكاميرا.
+The Camera attachments exceed the bundle size limit.,تتجاوز مرفقات الكاميرا الحد الأقصى لحجم الحزمة.
+The Camera bundle attachment could not be read.,تعذرت قراءة مرفق حزمة الكاميرا.
+The Camera bundle contains an unsafe path or unsupported entry.,تحتوي حزمة الكاميرا على مسار غير آمن أو عنصر غير مدعوم.
+The Camera bundle contains duplicate paths.,تحتوي حزمة الكاميرا على مسارات مكررة.
+The Camera bundle contains too many attachments.,تحتوي حزمة الكاميرا على مرفقات كثيرة جداً.
+The Camera bundle contains too many entries.,تحتوي حزمة الكاميرا على عناصر كثيرة جداً.
+The Camera bundle contains unlisted files.,تحتوي حزمة الكاميرا على ملفات غير مدرجة في البيان.
+The Camera bundle exceeds the {0} MB download limit.,تتجاوز حزمة الكاميرا حد التنزيل البالغ {0} ميغابايت.
+The Camera bundle format or version is not supported.,تنسيق حزمة الكاميرا أو إصدارها غير مدعوم.
+The Camera bundle is missing a gallery attachment.,ينقص حزمة الكاميرا مرفق من المعرض.
+The Camera bundle is missing an attachment referenced by field {0}.,ينقص حزمة الكاميرا مرفق يشير إليه الحقل {0}.
+The Camera bundle manifest is malformed.,بيان حزمة الكاميرا غير سليم.
+The Camera bundle manifest is missing or too large.,بيان حزمة الكاميرا مفقود أو كبير جداً.
+The Camera bundle manifest is not valid JSON.,بيان حزمة الكاميرا ليس JSON صالحاً.
+The unpacked Camera bundle exceeds the size limit.,يتجاوز محتوى حزمة الكاميرا بعد فك الضغط حد الحجم.
+The uploaded Camera bundle is empty or exceeds the size limit.,حزمة الكاميرا المرفوعة فارغة أو تتجاوز حد الحجم.
+The uploaded file is not a valid Camera bundle.,الملف المرفوع ليس حزمة كاميرا صالحة.
+The uploaded private bundle File is missing or ambiguous.,ملف الحزمة الخاص المرفوع مفقود أو غير محدد بشكل فريد.
+Upload the bundle as a private Frappe File first.,ارفع الحزمة أولاً كملف Frappe خاص.
+You do not have permission to create Cameras.,ليست لديك صلاحية إنشاء سجلات كاميرا.

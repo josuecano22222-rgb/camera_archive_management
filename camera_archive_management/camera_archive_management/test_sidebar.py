@@ -165,7 +165,10 @@ class SidebarContractTests(unittest.TestCase):
 		self.assertIn("Country", linked_doctypes, "the standard Country catalog should be navigable")
 		self.assertEqual(linked_doctypes - {"Country"}, set(doctypes) - tables)
 		self.assertEqual({to for kind, to in keys if kind == "Report"}, set(_named("report")))
-		self.assertEqual({to for kind, to in keys if kind == "Page"}, set(_named("page")))
+		# The reference-catalogs Page is surfaced by its dedicated dock-linked Sidebar
+		# shell rather than duplicated in the canonical module sidebar.
+		page_links = {to for kind, to in keys if kind == "Page"}
+		self.assertEqual(page_links, set(_named("page")) - {"camera-reference-catalogs"})
 
 	def test_sections_nest_their_links_one_level_deep(self):
 		items = _sidebar()["items"]

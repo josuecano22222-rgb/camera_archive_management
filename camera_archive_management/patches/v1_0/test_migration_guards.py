@@ -515,6 +515,7 @@ class TestMigrationGuards(IntegrationTestCase):
 			notes="",
 		)
 		camera_doc = frappe._dict(name="CAM-1")
+		camera_doc.set = Mock(side_effect=lambda fieldname, value: camera_doc.update({fieldname: value}))
 		camera_doc.save = Mock()
 		credential_doc = frappe._dict(name="CRED-1", password="*****", secondary_secret=None)
 		credential_doc.get_password = Mock(

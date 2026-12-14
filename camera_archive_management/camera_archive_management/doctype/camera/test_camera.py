@@ -1,11 +1,20 @@
 from __future__ import annotations
 
+from io import BytesIO
 from unittest.mock import patch
 
 import frappe
 from frappe.tests import IntegrationTestCase
+from PIL import Image
 
 from camera_archive_management.camera_archive_management.doctype.camera.camera import _gallery_items
+
+
+def _test_png() -> bytes:
+	"""Use valid image bytes so sites with JPEG EXIF stripping don't reject fixture uploads."""
+	buffer = BytesIO()
+	Image.new("RGB", (2, 2), color=(12, 34, 56)).save(buffer, format="PNG")
+	return buffer.getvalue()
 
 
 class TestCamera(IntegrationTestCase):
@@ -86,11 +95,12 @@ class TestCamera(IntegrationTestCase):
 		).insert(ignore_permissions=True)
 		self.addCleanup(frappe.delete_doc, "Camera", camera.name, force=True, ignore_permissions=True)
 
+		image_bytes = _test_png()
 		file_doc = frappe.get_doc(
 			{
 				"doctype": "File",
-				"file_name": "camera-lifecycle.jpg",
-				"content": b"camera image bytes",
+				"file_name": "camera-lifecycle.png",
+				"content": image_bytes,
 				"is_private": 1,
 				"attached_to_doctype": "Camera",
 				"attached_to_name": camera.name,
@@ -117,7 +127,7 @@ class TestCamera(IntegrationTestCase):
 		updated_file = frappe.get_doc("File", file_doc.name)
 		self.assertNotEqual(updated_file.folder, first_folder)
 		self.assertTrue(updated_file.is_private)
-		self.assertEqual(updated_file.get_content(), b"camera image bytes")
+		self.assertEqual(updated_file.get_content(), image_bytes)
 
 		camera.camera_photos_json = "[]"
 		camera.save(ignore_permissions=True)
@@ -156,8 +166,8 @@ class TestCamera(IntegrationTestCase):
 		file_doc = frappe.get_doc(
 			{
 				"doctype": "File",
-				"file_name": "camera-duplicate.jpg",
-				"content": b"duplicate photo bytes",
+				"file_name": "camera-duplicate.png",
+				"content": _test_png(),
 				"is_private": 1,
 				"attached_to_doctype": "Camera",
 				"attached_to_name": source.name,

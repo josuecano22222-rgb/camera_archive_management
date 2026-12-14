@@ -28,7 +28,7 @@ class TestReportMetadataFilters(IntegrationTestCase):
 		self.assertEqual(summary[0]["value"], 3)
 
 	def test_motion_event_log_is_a_permission_aware_script_report(self):
-		root = Path(__file__).resolve().parents[1]
+		root = Path(__file__).resolve().parent
 		metadata = json.loads((root / "report" / "motion_event_log" / "motion_event_log.json").read_text())
 		implementation = (root / "report" / "motion_event_log" / "motion_event_log.py").read_text()
 		self.assertEqual(metadata["report_type"], "Script Report")

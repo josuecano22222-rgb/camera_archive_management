@@ -419,9 +419,10 @@ class TestFrappeV16PythonBugFixes(unittest.TestCase):
 						and sub.func.attr == "get_all"
 					):
 						kws = {kw.arg: ast.unparse(kw.value) for kw in sub.keywords}
-						self.assertEqual(kws.get("limit"), "0")
-						found = True
-		self.assertTrue(found, "_validate_image_gallery get_all call not found")
+						if "['in', urls]" in kws.get("filters", ""):
+							self.assertEqual(kws.get("limit"), "0")
+							found = True
+		self.assertTrue(found, "_validate_image_gallery must keep its complete gallery File lookup unlimited")
 
 	def test_motion_event_populate_nearby_cameras_handles_multiple_and_deleted_links(self):
 		fake_frappe = types.ModuleType("frappe")
