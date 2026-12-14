@@ -4,6 +4,8 @@ import frappe
 from frappe import _
 from frappe.utils import getdate
 
+from camera_archive_management.utils.reporting import add_limit_warning, take_limited_rows
+
 
 def execute(filters=None):
 	filters = frappe._dict(filters or {})
@@ -27,8 +29,9 @@ def execute(filters=None):
 		filters=event_conditions,
 		fields=["name", "camera", "vehicle", "motion_type", "detected_at"],
 		order_by="detected_at desc, name desc",
-		limit=20000,
+		limit=20001,
 	)
+	events, events_truncated = take_limited_rows(events, 20000)
 
 	# camera metadata
 	camera_filters = {}
@@ -42,10 +45,20 @@ def execute(filters=None):
 	cameras = frappe.get_list(
 		"Camera",
 		filters=camera_filters,
-		fields=["name", "camera_name", "status", "area", "camera_type", "latitude", "longitude", "is_demo_record"],
+		fields=[
+			"name",
+			"camera_name",
+			"status",
+			"area",
+			"camera_type",
+			"latitude",
+			"longitude",
+			"is_demo_record",
+		],
 		order_by="camera_name asc, name asc",
-		limit=10000,
+		limit=10001,
 	)
+	cameras, cameras_truncated = take_limited_rows(cameras, 10000)
 	allowed = {c.name for c in cameras}
 
 	by_camera: dict[str, dict] = {}
@@ -70,28 +83,9 @@ def execute(filters=None):
 
 	for ev in events:
 		cam = ev.get("camera")
-		if not cam or (allowed and cam not in allowed):
+		if not cam or cam not in allowed:
 			continue
-		row = by_camera.setdefault(
-			cam,
-			{
-				"camera": cam,
-				"camera_name": cam,
-				"status": "",
-				"area": "",
-				"camera_type": "",
-				"total_events": 0,
-				"entries": 0,
-				"exits": 0,
-				"unique_vehicles": set(),
-				"identified_events": 0,
-				"unidentified_events": 0,
-				"last_event": None,
-				"latitude": None,
-				"longitude": None,
-				"is_demo_record": 0,
-			},
-		)
+		row = by_camera[cam]
 		row["total_events"] += 1
 		if ev.get("motion_type") == "Entry":
 			row["entries"] += 1
@@ -133,8 +127,20 @@ def execute(filters=None):
 		{"fieldname": "camera", "label": _("Camera"), "fieldtype": "Link", "options": "Camera", "width": 140},
 		{"fieldname": "camera_name", "label": _("Camera Name"), "fieldtype": "Data", "width": 180},
 		{"fieldname": "status", "label": _("Status"), "fieldtype": "Data", "width": 90},
-		{"fieldname": "area", "label": _("Area"), "fieldtype": "Link", "options": "Camera Area", "width": 140},
-		{"fieldname": "camera_type", "label": _("Type"), "fieldtype": "Link", "options": "Camera Type", "width": 120},
+		{
+			"fieldname": "area",
+			"label": _("Area"),
+			"fieldtype": "Link",
+			"options": "Camera Area",
+			"width": 140,
+		},
+		{
+			"fieldname": "camera_type",
+			"label": _("Type"),
+			"fieldtype": "Link",
+			"options": "Camera Type",
+			"width": 120,
+		},
 		{"fieldname": "total_events", "label": _("Total Events"), "fieldtype": "Int", "width": 110},
 		{"fieldname": "entries", "label": _("Entries"), "fieldtype": "Int", "width": 90},
 		{"fieldname": "exits", "label": _("Exits"), "fieldtype": "Int", "width": 80},
@@ -157,8 +163,14 @@ def execute(filters=None):
 		{"label": _("Active Cameras"), "value": active_cameras, "indicator": "green"},
 		{"label": _("Cameras With Activity"), "value": cameras_with_activity, "indicator": "blue"},
 		{"label": _("Total Events"), "value": total_events, "indicator": "orange"},
-		{"label": _("Unidentified Events"), "value": unidentified, "indicator": "red" if unidentified else "green"},
+		{
+			"label": _("Unidentified Events"),
+			"value": unidentified,
+			"indicator": "red" if unidentified else "green",
+		},
 	]
+	add_limit_warning(report_summary, 20000, events_truncated)
+	add_limit_warning(report_summary, 10000, cameras_truncated)
 
 	top = [r for r in data if r["total_events"] > 0][:15]
 	chart = {

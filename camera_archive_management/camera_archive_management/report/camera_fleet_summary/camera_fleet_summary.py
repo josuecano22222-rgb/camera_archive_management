@@ -3,6 +3,8 @@ from __future__ import annotations
 import frappe
 from frappe import _
 
+from camera_archive_management.utils.reporting import add_limit_warning, take_limited_rows
+
 
 def execute(filters=None):
 	filters = frappe._dict(filters or {})
@@ -37,8 +39,9 @@ def execute(filters=None):
 			"is_demo_record",
 		],
 		order_by="modified desc",
-		limit=10000,
+		limit=10001,
 	)
+	rows, rows_truncated = take_limited_rows(rows, 10000)
 
 	buckets: dict[str, dict] = {}
 	for row in rows:
@@ -87,9 +90,19 @@ def execute(filters=None):
 		{"fieldname": "inactive", "label": _("Inactive"), "fieldtype": "Int", "width": 90},
 		{"fieldname": "maintenance", "label": _("Maintenance"), "fieldtype": "Int", "width": 110},
 		{"fieldname": "with_coordinates", "label": _("With Coordinates"), "fieldtype": "Int", "width": 130},
-		{"fieldname": "missing_coordinates", "label": _("Missing Coordinates"), "fieldtype": "Int", "width": 150},
+		{
+			"fieldname": "missing_coordinates",
+			"label": _("Missing Coordinates"),
+			"fieldtype": "Int",
+			"width": 150,
+		},
 		{"fieldname": "with_admin_area", "label": _("With Admin Area"), "fieldtype": "Int", "width": 130},
-		{"fieldname": "ambiguous_location", "label": _("Ambiguous Location"), "fieldtype": "Int", "width": 140},
+		{
+			"fieldname": "ambiguous_location",
+			"label": _("Ambiguous Location"),
+			"fieldtype": "Int",
+			"width": 140,
+		},
 		{"fieldname": "demo_records", "label": _("Demo Records"), "fieldtype": "Int", "width": 110},
 	]
 
@@ -104,8 +117,13 @@ def execute(filters=None):
 		{"label": _("Active"), "value": active, "indicator": "green"},
 		{"label": _("Inactive"), "value": inactive, "indicator": "gray"},
 		{"label": _("Maintenance"), "value": maintenance, "indicator": "orange"},
-		{"label": _("Missing Coordinates"), "value": missing_coords, "indicator": "red" if missing_coords else "green"},
+		{
+			"label": _("Missing Coordinates"),
+			"value": missing_coords,
+			"indicator": "red" if missing_coords else "green",
+		},
 	]
+	add_limit_warning(report_summary, 10000, rows_truncated)
 
 	chart = {
 		"data": {

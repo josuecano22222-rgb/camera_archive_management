@@ -28,5 +28,6 @@ class TestAppDock(IntegrationTestCase):
 				("Sidebar", "Geographic Camera Management", "geo-pin-soft"),
 				("Sidebar", "Camera Archive Reports", "chart"),
 				("Sidebar", "Camera Archive Settings", "settings"),
+				("Sidebar", "Camera Reference Catalogs", "database"),
 			],
 		)

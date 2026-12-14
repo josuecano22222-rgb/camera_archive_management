@@ -50,6 +50,7 @@ EXPECTED_LAYOUT = [
 	("Link", "Home"),
 	("Section Break", "Operations"),
 	("Link", "Camera"),
+	("Link", "Camera Account"),
 	("Link", "Motion Event"),
 	("Link", "CAM Vehicle"),
 ]
@@ -97,8 +98,10 @@ class SidebarContractTests(unittest.TestCase):
 			self.assertIn(row["type"], {"Link", "Section Break"})
 
 	def test_every_link_resolves_to_a_shipped_record(self):
+		doctypes = _named("doctype")
+		doctypes["Country"] = {"name": "Country"}  # standard Frappe reference DocType
 		targets = {
-			"DocType": _named("doctype"),
+			"DocType": doctypes,
 			"Report": _named("report"),
 			"Page": _named("page"),
 			"Workspace": _named("workspace"),
@@ -106,6 +109,37 @@ class SidebarContractTests(unittest.TestCase):
 		for row in _links(_sidebar()):
 			self.assertIn(row["link_type"], targets, row["label"])
 			self.assertIn(row["link_to"], targets[row["link_type"]], row["label"])
+
+	def test_requested_camera_and_locality_records_are_in_their_domain_sidebars(self):
+		main = _sidebar()
+		settings = _json(MODULE_DIR / "sidebar" / "camera_archive_settings" / "camera_archive_settings.json")
+		geographic = _json(
+			MODULE_DIR / "sidebar" / "geographic_camera_management" / "geographic_camera_management.json"
+		)
+		dock_hub = _json(
+			MODULE_DIR / "sidebar" / "camera_reference_catalogs" / "camera_reference_catalogs.json"
+		)
+		main_targets = {row.get("link_to") for row in _links(main)}
+		settings_targets = {row.get("link_to") for row in _links(settings)}
+		geographic_targets = {row.get("link_to") for row in _links(geographic)}
+		hub_targets = {row.get("link_to") for row in _links(dock_hub)}
+		self.assertIn("Camera Account", main_targets)
+		self.assertIn("Camera Category", settings_targets)
+		self.assertTrue({"Country", "CAM Governorate", "CAM City", "CAM Street"} <= geographic_targets)
+		self.assertTrue(
+			{"Camera Category", "Camera Account", "Country", "CAM Governorate", "CAM City", "CAM Street"}
+			<= hub_targets
+		)
+		locality = next(row for row in geographic["items"] if row["label"] == "Locality Catalog")
+		self.assertEqual(locality["type"], "Section Break")
+		self.assertEqual(
+			[
+				(row["link_type"], row["link_to"])
+				for row in _json(DOCK_PATH)["items"]
+				if row["link_to"] == "Camera Reference Catalogs"
+			],
+			[("Sidebar", "Camera Reference Catalogs")],
+		)
 
 	def test_home_opens_the_module_workspace(self):
 		first = _sidebar()["items"][0]
@@ -115,19 +149,26 @@ class SidebarContractTests(unittest.TestCase):
 
 	def test_every_navigable_record_appears_exactly_once_and_no_child_tables(self):
 		doctypes = _named("doctype")
-		# Collect links across all shipped sidebars (main + geographic etc.)
+		# The dedicated dock hub intentionally mirrors six direct links. Domain sidebars
+		# remain canonical and unique; excluding the hub preserves one primary owner per target.
+		hub_path = MODULE_DIR / "sidebar" / "camera_reference_catalogs" / "camera_reference_catalogs.json"
 		all_links = []
 		for path in sorted((MODULE_DIR / "sidebar").glob("*/*.json")):
-			all_links.extend(_links(_json(path)))
+			if path != hub_path:
+				all_links.extend(_links(_json(path)))
 		keys = [(row["link_type"], row["link_to"]) for row in all_links]
-		self.assertEqual(len(keys), len(set(keys)), "duplicate sidebar links across sidebars")
+		self.assertEqual(len(keys), len(set(keys)), "duplicate canonical sidebar links")
 
 		linked_doctypes = {to for kind, to in keys if kind == "DocType"}
 		tables = {name for name, meta in doctypes.items() if meta.get("istable")}
 		self.assertFalse(linked_doctypes & tables, "child tables have no list view of their own")
-		self.assertEqual(linked_doctypes, set(doctypes) - tables)
+		self.assertIn("Country", linked_doctypes, "the standard Country catalog should be navigable")
+		self.assertEqual(linked_doctypes - {"Country"}, set(doctypes) - tables)
 		self.assertEqual({to for kind, to in keys if kind == "Report"}, set(_named("report")))
-		self.assertEqual({to for kind, to in keys if kind == "Page"}, set(_named("page")))
+		# The reference-catalogs Page is surfaced by its dedicated dock-linked Sidebar
+		# shell rather than duplicated in the canonical module sidebar.
+		page_links = {to for kind, to in keys if kind == "Page"}
+		self.assertEqual(page_links, set(_named("page")) - {"camera-reference-catalogs"})
 
 	def test_sections_nest_their_links_one_level_deep(self):
 		items = _sidebar()["items"]
@@ -151,6 +192,7 @@ class SidebarContractTests(unittest.TestCase):
 		"""Each dock section owns its own sidebar; no section or link is duplicated across sidebars."""
 		seen_sections = {}
 		seen_links = {}
+		hub_path = MODULE_DIR / "sidebar" / "camera_reference_catalogs" / "camera_reference_catalogs.json"
 		for path in sorted((MODULE_DIR / "sidebar").glob("*/*.json")):
 			data = _json(path)
 			for row in data["items"]:
@@ -158,10 +200,14 @@ class SidebarContractTests(unittest.TestCase):
 					label = row["label"]
 					self.assertNotIn(label, seen_sections, f"section {label!r} duplicated across sidebars")
 					seen_sections[label] = path.name
-				elif row["type"] == "Link":
+				elif row["type"] == "Link" and path != hub_path:
 					key = (row.get("link_type"), row.get("link_to"))
-					self.assertNotIn(key, seen_links, f"link {key!r} duplicated across sidebars")
+					self.assertNotIn(key, seen_links, f"canonical link {key!r} duplicated across sidebars")
 					seen_links[key] = path.name
+		self.assertEqual(
+			{row["link_to"] for row in _links(_json(hub_path))},
+			{"Camera Category", "Camera Account", "Country", "CAM Governorate", "CAM City", "CAM Street"},
+		)
 
 	def test_every_label_has_an_arabic_translation(self):
 		with open(ROOT / "translations" / "ar.csv", encoding="utf-8") as handle:
@@ -184,6 +230,7 @@ class SidebarContractTests(unittest.TestCase):
 		sidebar_paths = sorted((MODULE_DIR / "sidebar").glob("*/*.json"))
 		self.assertGreaterEqual(len(sidebar_paths), 1)
 		doctypes = _named("doctype")
+		doctypes["Country"] = {"name": "Country"}  # standard Frappe reference DocType
 		tables = {name for name, meta in doctypes.items() if meta.get("istable")}
 		targets = {
 			"DocType": doctypes,

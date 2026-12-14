@@ -2,7 +2,7 @@
 
 Every endpoint is a Frappe whitelisted method at `/api/method/<dotted.path>`. Authenticate as with any Frappe API, using a session cookie or token auth (`Authorization: token <api_key>:<api_secret>` for a user with an API key). Guests are refused everywhere. Errors use Frappe's standard JSON error shape with HTTP 403 (permission) or 417 (validation), except the tile endpoint, which returns compact JSON errors (see [Tiles](#tiles)).
 
-Standard REST for records (`/api/resource/Camera`, `/api/resource/Motion Event`, …) works as in any Frappe app and honours the role matrix in [configuration.md §2](configuration.md#2-roles-and-permissions). Camera credential fields are never returned to non-System Managers.
+Standard REST for records (`/api/resource/Camera`, `/api/resource/Motion Event`, …) honours the role matrix in [configuration.md §2](configuration.md#2-roles-and-permissions). Camera username, password, and secondary-secret values are plain Data columns restricted to System Managers at permission level 1; permission-aware resource reads and standard exports omit them for other users. Map payloads and the portable bundle omit credential values for everyone. Portable bundles are available at `camera_archive_management.api.camera_bundle.export_camera_bundle` (GET with `camera_name`) and `camera_archive_management.api.camera_bundle.import_camera_bundle` (POST with a previously uploaded private Frappe File URL and optional target Camera name). Export requires Camera read and File read permissions; import requires Camera create or write and validates archive paths and SHA-256 checksums. Bundles include attached file bytes, but never restricted fields. See [Security](security.md).
 
 ```bash
 BASE=https://cam.example.com
@@ -13,6 +13,12 @@ curl -sH "$AUTH" "$BASE/api/method/camera_archive_management.api.natural_earth.g
 All prefixes below are `camera_archive_management.api.`.
 
 ---
+
+## Camera Accounts
+
+### `accounts.get_account_cameras` · GET, POST
+
+Returns permission-filtered, non-credential camera overview fields for one Camera Account. Requires read access to both the requested Camera Account and Camera. It accepts an account DocType name and filters for category, country, governorate, city, street, status, priority, type, and free-text query. Place filters may use either the locality record ID or its title. Results are ordered by Camera name and exclude credential values and profile metadata.
 
 ## Map
 
@@ -56,6 +62,16 @@ All require a signed-in user with Camera read. Data is served from the integrity
 | `natural_earth.get_country_choropleth` · GET | `metric` = `cameras` / `movements` / `population` / `gdp` / `custom`; `method` = `quantile` / `equal_interval`; `classes` (int); `values` (JSON `{ISO: number}`, ≤ 300, for `custom`) | Per-country values, class breaks, min/max and metadata. `cameras` / `movements` count only records the caller can read (≤ 5000 cameras) |
 
 ## Spatial
+
+### `spatial.search_locations` · POST
+
+Searches the active dataset's local gazetteer and administrative areas first; up to eight local matches are returned. Only when the local search is empty does it call the explicitly enabled online provider. Requires a signed-in user with Camera read permission.
+
+| Parameter | Notes |
+|---|---|
+| `query` | 2–180 characters; only the server-configured provider may receive it. Nominatim search is disabled by default and requires a contact-bearing User Agent in CAM Geo Settings. |
+
+Returns a list of `{label, latitude, longitude, address, provider}` objects. Online search sends the typed query off-site; see [Security §3](security.md#3-network-egress) before enabling it.
 
 ### `spatial.resolve_coordinates` · GET, POST
 

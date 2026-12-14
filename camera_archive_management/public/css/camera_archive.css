@@ -244,3 +244,39 @@ html[lang^="ar"] .cam-camera-card-label { letter-spacing: 0; }
 .cam-overview-footnote { margin: 14px 2px 0; color: var(--cam-overview-muted); font-size: 10px; }
 @media (max-width: 1000px) { .cam-overview-kpis { grid-template-columns: repeat(3, minmax(0,1fr)); } .cam-overview-directory { grid-template-columns: repeat(2, minmax(0,1fr)); } }
 @media (max-width: 640px) { .cam-overview-intro, .cam-overview-directory-heading { align-items: flex-start; flex-direction: column; } .cam-overview-kpis { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; } .cam-overview-kpi { padding: 11px; } .cam-overview-charts, .cam-overview-directory { grid-template-columns: 1fr; } .cam-overview-chart-wide { grid-column: auto; } }
+
+.cam-camera-location-map,
+.cam-linked-device-map {
+	width: 100%;
+	min-height: 240px;
+	border: 1px solid var(--border-color);
+	border-radius: 8px;
+	background: var(--control-bg);
+	z-index: 1;
+}
+.cam-camera-location-picker > p { margin-bottom: 8px; }
+
+.cam-account-overview { width: 100%; }
+.cam-account-overview-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+.cam-account-overview-heading h3 { margin: 0 0 4px; font-size: 18px; }
+.cam-account-overview-heading p { margin: 0; }
+.cam-account-overview-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.cam-account-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 12px 0; }
+.cam-account-search { grid-column: span 2; }
+.cam-account-map { width: 100%; height: min(58vh, 560px); min-height: 300px; margin: 12px 0 18px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--control-bg); z-index: 1; }
+.cam-account-camera-table { display: block; max-width: 100%; overflow: auto; }
+.cam-account-camera-table th { white-space: nowrap; }
+.cam-account-camera-thumb { width: 64px; height: 48px; object-fit: cover; border-radius: 5px; }
+.cam-account-map-popup p { margin: 5px 0 9px; }
+.cam-account-count { margin: 8px 0; }
+@media (max-width: 640px) {
+	.cam-account-overview-heading { align-items: flex-start; flex-direction: column; }
+	.cam-account-search { grid-column: auto; }
+	.cam-account-map { height: 42vh; min-height: 260px; }
+}
+.cam-camera-location-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+.cam-camera-location-tools .cam-location-search { flex: 1 1 260px; min-width: 190px; }
+.cam-camera-location-tools .cam-location-status { flex: 1 1 100%; min-height: 18px; }
+.cam-location-search-results { display: grid; gap: 8px; max-height: 55vh; overflow: auto; }
+.cam-location-search-results .btn { overflow-wrap: anywhere; white-space: normal; text-align: left; }
+.cam-account-overview-actions .btn-danger { margin-left: 4px; }

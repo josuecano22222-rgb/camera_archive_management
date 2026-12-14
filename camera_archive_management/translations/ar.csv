@@ -1002,11 +1002,11 @@ Do not mix country datasets or invent codes that resemble source identifiers. Pr
 A Camera Area is the operational inventory taxonomy; it is distinct from Geo Admin Area (jurisdiction) and Geo Boundary (geometry). A camera can have an operational area and separate geographic references. Verify parent/child navigation before assigning cameras.","أنشئ التسلسل التنظيمي أو تسلسل المواقع لتجميع الكاميرات، مثل المدينة ← الحي ← الموقع. احفظ المجموعات الأصل قبل المناطق التابعة، ولا تضع علامة «مجموعة» إلا على عقدة لها أبناء. اختر أسماء قصيرة وفريدة يعرفها المشغلون، ولا تضمن الحالة المؤقتة في اسم المنطقة.
 
 منطقة الكاميرا تصنيف تشغيلي للمخزون، وهي تختلف عن المنطقة الإدارية الجغرافية والحد الجغرافي. قد ترتبط الكاميرا بمنطقة تشغيلية وبمراجع جغرافية مستقلة. تحقق من التنقل بين الأصل والابن قبل إسناد الكاميرات."
-"Create the physical camera record after its area and type exist. Enter a stable camera name, active status, type, operational area, installation/serial identifiers where appropriate, and exact latitude/longitude. Add address and jurisdiction/boundary links only when supported by your source. Record location source and confidence; resolve ambiguous lookups instead of treating a guess as verified.
+"Create the physical camera record after its area and type exist. Enter a stable camera name, active status, type, operational area, installation/serial identifiers where appropriate, and exact latitude/longitude. Select Country, Governorate, City, and Street from the linked CAM locality catalog; each child list is filtered by its parent, and selecting a lower level fills its ancestors. Use Street Address for house/unit details. Add Geo Admin Area and Geo Boundary links only when supported by your source. Record location source and confidence; resolve ambiguous lookups instead of treating a guess as verified.
 
-Connectivity fields can reveal infrastructure; follow your access policy. Store account secrets only in the restricted Access Credentials tab, never in free-text descriptions or notes. Add a main image only when authorized and useful. Save, reopen, and verify the marker, coverage, location snapshots, and related area on the Camera Archive Map.","أنشئ سجل الكاميرا الفعلية بعد وجود منطقتها ونوعها. أدخل اسم كاميرا ثابتاً وحالة نشاط ونوعاً ومنطقة تشغيلية ومعرّفات التركيب/الرقم التسلسلي عند الاقتضاء، وخط عرض وطول دقيقين. أضف العنوان وروابط الاختصاص/الحدود فقط عندما يسندها مصدرك. سجّل مصدر الموقع ودرجة الثقة؛ واحسم عمليات البحث الملتبسة بدلاً من اعتبار التخمين متحققاً.
+Connectivity fields can reveal infrastructure; follow your access policy. Store account credentials in the Access Credentials tab only; all credential values are plain-text Data fields restricted to System Managers. Preserve the site's encryption_key for legacy migrations and other Frappe-encrypted values. Never put secrets in free-text descriptions or notes. Camera Files are private and organized in logical Frappe folders; portable Camera bundles include attachments but omit credentials. Add a main image only when authorized and useful. Save, reopen, and verify the marker, coverage, location snapshots, and related area on the Camera Archive Map.","أنشئ سجل الكاميرا الفعلية بعد وجود منطقتها ونوعها. أدخل اسم كاميرا ثابتاً وحالة ونوعاً ومنطقة تشغيلية ومعرّفات التركيب عند الاقتضاء وإحداثيات دقيقة. اختر Country وGovernorate وCity وStreet من الفهرس المرتبط؛ تُرشح كل قائمة بحسب أصلها ويعبئ اختيار مستوى أدنى أسلافه. استخدم Street Address لتفاصيل المبنى والوحدة. أضف روابط Geo Admin Area وGeo Boundary حين يسندها المصدر. سجّل مصدر الموقع ودرجة الثقة واحسم النتائج الملتبسة.
 
-قد تكشف حقول الاتصال تفاصيل البنية التحتية؛ اتبع سياسة الوصول. خزّن أسرار الحساب فقط في تبويب Access Credentials المقيد، ولا تضعها أبداً في الأوصاف أو الملاحظات الحرة. أضف صورة رئيسية فقط عند التصريح والفائدة. احفظ السجل وأعد فتحه وتحقق من العلامة والتغطية ولقطات المواقع والمنطقة المرتبطة على خريطة أرشيف الكاميرات."
+قد تكشف حقول الاتصال تفاصيل البنية التحتية؛ اتبع سياسة الوصول. خزّن بيانات الحساب في Access Credentials فقط؛ جميع قيم الاعتماد حقول Data نصية عادية ومقيدة بمديري النظام. حافظ على encryption_key للموقع لترحيل القيم القديمة ولسائر بيانات Frappe المشفرة. لا تضع الأسرار في الأوصاف أو الملاحظات الحرة. ملفات الكاميرا خاصة ومنظمة في مجلدات Frappe منطقية؛ تتضمن الحزم المحمولة المرفقات ولا تتضمن بيانات الاعتماد. أضف صورة رئيسية عند التصريح والحاجة، ثم تحقق من الموقع على الخريطة."
 Define camera-area taxonomy,عرّف تصنيف مناطق الكاميرات
 Explore camera coverage and the map,استكشف تغطية الكاميرات والخريطة
 Find missing or ambiguous camera locations; correct source records and rerun this report.,اعثر على مواقع الكاميرات المفقودة أو الملتبسة، وصحح السجلات المصدرية ثم أعد تشغيل التقرير.
@@ -1016,11 +1016,7 @@ The map is a discovery/operations aid, not a substitute for source verification 
 
 الخريطة أداة للاستكشاف والتشغيل وليست بديلاً عن التحقق من المصدر أو البيانات الحدودية المعتمدة. إذا كانت الخريطة الأساسية غير متصلة، راجع دليل البلاطات والتخزين المؤقت دون اتصال وشروط المزود والترخيص."
 Load and verify boundary geometry,حمّل هندسة الحدود وتحقق منها
-"Only a System Manager should do this step. Open the camera and use the restricted Access Credentials tab: store username/password/secondary secret only in the protected permlevel-1 fields, which Frappe encrypts and hides from every other role. Use a non-secret label, rotate and record the rotation date, and keep notes free of passwords, tokens, and keys.
-
-Never paste credentials into a camera description, event, screenshot, CSV, ticket, or onboarding note. Verify that access is limited to authorized System Managers and that backups/logs follow your secret-handling policy. Skip this optional step if the integration does not need stored credentials.","على System Manager فقط تنفيذ هذه الخطوة. افتح الكاميرا واستخدم تبويب Access Credentials المقيد: خزّن اسم المستخدم/كلمة المرور/السر الثانوي فقط في حقول permlevel-1 المحمية، والتي يشفرها Frappe ويخفيها عن كل دور آخر. استخدم تسمية غير سرية، ودوّر الأسرار وسجّل تاريخ التدوير، وأبقِ الملاحظات خالية من كلمات المرور والرموز والمفاتيح.
-
-لا تلصق بيانات الاعتماد أبداً في وصف الكاميرا أو حدث أو لقطة شاشة أو CSV أو تذكرة أو ملاحظة تهيئة. تحقق من اقتصار الوصول على مديري النظام المخولين وأن النسخ الاحتياطية/السجلات تتبع سياسة التعامل مع الأسرار. تخطَّ هذه الخطوة الاختيارية إذا لم يكن التكامل بحاجة إلى بيانات اعتماد مخزنة."
+"Camera username, password and secondary-secret values are plain-text Data fields restricted to System Managers at permission level 1. Normal permission-aware Desk/REST/export access follows this restriction; map payloads and portable bundles omit credential values. Preserve the site's encryption_key for legacy migration and other Frappe-encrypted data, and protect database backups. Keep profile notes free of secrets and record rotation dates. Skip this optional step if credentials are not needed.",قيم اسم المستخدم وكلمة المرور والسر الثانوي حقول Data نصية عادية ومقيدة بمديري النظام عند مستوى الصلاحية 1. تفرض مسارات Desk وREST والتصدير القياسية ذات الصلاحيات هذا القيد؛ وتحذف حمولات الخريطة والحزم المحمولة قيم الاعتماد. حافظ على encryption_key الأصلي لترحيل القيم القديمة ولسائر بيانات Frappe المشفرة، واحمِ النسخ الاحتياطية. أبقِ الملاحظات خالية من الأسرار وسجّل تواريخ التدوير. تخطَّ هذه الخطوة الاختيارية إن لم تكن بيانات الاعتماد مطلوبة.
 Open Geo Settings,افتح الإعدادات الجغرافية
 Open movement timeline,افتح الخط الزمني للحركات
 Open the Camera Archive workspace,افتح مساحة عمل أرشيف الكاميرات
@@ -1065,9 +1061,9 @@ Review vehicle types,راجع أنواع المركبات
 Set vehicle classifications,اضبط تصنيفات المركبات
 "Start at the workspace: the checklist is your setup sequence, the number cards summarize live records, charts expose operational patterns, and the section cards link to every DocType. The dashboard is initially empty until you add records. Work through the steps in order; use the supporting guide in `camera_archive_management/docs/onboarding/` for detailed field notes.
 
-**Before you begin:** confirm your account has the CAM role needed for your work. CAM Operator enters cameras, vehicles, and events; CAM Archive Manager maintains the camera registry and movement records; CAM Geo Administrator manages spatial reference data; CAM Analyst reviews reports; CAM Viewer is read-only. System Manager can administer all areas, including the restricted camera credentials.","ابدأ من مساحة العمل: يحدد دليل التهيئة تسلسل الإعداد، وتلخص بطاقات الأرقام السجلات المباشرة، وتعرض المخططات الأنماط التشغيلية، وتفتح بطاقات الأقسام جميع أنواع المستندات. ستكون لوحة المعلومات فارغة في البداية إلى أن تضيف سجلات. اتبع الخطوات بالترتيب، واستخدم الدليل المساند في `camera_archive_management/docs/onboarding/` للتفاصيل الدقيقة للحقول.
+**Before you begin:** confirm your account has the CAM role needed for your work. CAM Operator enters cameras, vehicles, and events; CAM Archive Manager maintains the camera registry and movement records; CAM Geo Administrator manages spatial reference data; CAM Analyst reviews reports; CAM Viewer is read-only. System Manager can administer all areas, including restricted credential fields; credential values are plain-text Data restricted to System Managers at permission level 1.","ابدأ من مساحة العمل: قائمة التحقق هي تسلسل الإعداد، وتلخص البطاقات السجلات الحية، وتعرض المخططات الأنماط التشغيلية، وتصل بطاقات الأقسام إلى أنواع السجلات. تكون لوحة المعلومات فارغة حتى تضيف سجلات. اتبع الخطوات بالترتيب واستخدم الدليل المساند للتفاصيل.
 
-**قبل البدء:** تحقق من أن حسابك يحمل دور CAM المناسب. يُدخل CAM Operator الكاميرات والمركبات والأحداث؛ ويصون CAM Archive Manager سجل الكاميرات وسجلات الحركة؛ ويدير CAM Geo Administrator البيانات المكانية المرجعية؛ ويراجع CAM Analyst التقارير؛ أما CAM Viewer فصلاحياته للقراءة فقط. يستطيع System Manager إدارة جميع المجالات، بما فيها بيانات اعتماد الكاميرا المقيدة."
+**قبل البدء:** تحقق من امتلاكك دور CAM المناسب. يُدخل CAM Operator الكاميرات والمركبات والأحداث؛ ويصون CAM Archive Manager السجل؛ ويدير CAM Geo Administrator البيانات الجغرافية؛ ويراجع CAM Analyst التقارير؛ أما CAM Viewer فللقراءة فقط. يستطيع System Manager إدارة المجالات، بما فيها بيانات الاعتماد المقيدة؛ قيم الاعتماد حقول Data نصية عادية لا يقرأها إلا مديرو النظام. احمِ النسخ الاحتياطية واحفظ encryption_key الأصلي للترحيل القديم ولسائر بيانات Frappe المشفرة."
 Store camera credentials securely (optional),خزّن بيانات اعتماد الكاميرا بأمان (اختياري)
 "This is the operational quality loop: inspect missing/ambiguous locations, failed datasets, and stale movement records on a regular cadence. Correct issues at the source record, keep provenance, and re-run the relevant report. As your inventory grows, use the workspace cards and charts to spot changes, then drill into records instead of drawing conclusions from an aggregate alone.",هذه هي دورة الجودة التشغيلية: افحص دورياً المواقع المفقودة أو الملتبسة ومجموعات البيانات الفاشلة وسجلات الحركة المتقادمة. صحح المشكلة في سجل المصدر، واحتفظ بمعلومات المصدر، ثم أعد تشغيل التقرير المناسب. ومع نمو المخزون، استخدم بطاقات ومخططات مساحة العمل لاكتشاف التغيرات، ثم ارجع إلى السجلات الأصلية بدلاً من الاستنتاج من المجاميع وحدها.
 Use the timeline to inspect one vehicle or time period across cameras. Check the source event records before acting on an apparent route; timestamps and camera locations must be independently reliable.,استخدم الخط الزمني لفحص مركبة واحدة أو فترة زمنية عبر عدة كاميرات. راجع سجلات الأحداث المصدرية قبل التصرف بناءً على مسار ظاهر؛ ويجب التحقق بصورة مستقلة من الطوابع الزمنية ومواقع الكاميرات.
@@ -1078,20 +1074,16 @@ View coverage,اعرض التغطية
 Start with a small, authorized test dataset. Confirm the importer reports successful features, that the geometry renders in the map and bounds contain the expected region, and that parent/area links are coherent. Keep the bundled coarse world-country shapes clearly distinguished from authoritative operational boundaries.","يرتبط الحد بمجموعة بياناته، وقد يرتبط بحد أصل ومنطقة إدارية. استخدم رمز حد ثابتاً ومعرّف المصدر والتسمية والمستوى وتصنيف المصدر، وأدخل حدود الغرب والجنوب والشرق والشمال كاملة وصفوف هندسة WGS84 صالحة. لا تختزل متطلبات الترخيص أو مصدر البيانات عند إدخال الهندسة.
 
 ابدأ بمجموعة اختبار صغيرة ومصرح بها. تحقق من تسجيل المستورد للمعالم الناجحة، وظهور الهندسة على الخريطة، واحتواء الحدود للمنطقة المتوقعة، واتساق روابط الأصل والمنطقة. ميّز بوضوح الأشكال العامة لدول العالم المضمنة عن الحدود التشغيلية المعتمدة."
-"Operational control room for camera inventory, motion intelligence, vehicle tracking, and local-first geographic context. Start with the setup checklist, monitor the live pulse, and drill into the records, reports, and map behind every signal.","غرفة تحكم تشغيلية لمخزون الكاميرات وبيانات الحركة وتتبع المركبات والسياق الجغرافي المحلي أولاً. ابدأ بقائمة الإعداد، وراقب النبض التشغيلي، ثم تعمّق في السجلات والتقارير والخريطة وراء كل مؤشر."
+"Operational control room for camera inventory, motion intelligence, vehicle tracking, and local-first geographic context. Start with the setup checklist, monitor the live pulse, and drill into the records, reports, and map behind every signal.",غرفة تحكم تشغيلية لمخزون الكاميرات وبيانات الحركة وتتبع المركبات والسياق الجغرافي المحلي أولاً. ابدأ بقائمة الإعداد، وراقب النبض التشغيلي، ثم تعمّق في السجلات والتقارير والخريطة وراء كل مؤشر.
 Credential profile,ملف بيانات الاعتماد
 Credentials Active,بيانات الاعتماد نشطة
 Credential Notes,ملاحظات بيانات الاعتماد
 Event defaults,افتراضيات الأحداث
 Non-secret label for the camera account; visible only to System Managers.,تسمية غير سرية لحساب الكاميرا؛ تظهر لمديري النظام فقط.
-Camera account user name. Restricted to System Managers.,اسم مستخدم حساب الكاميرا. مقيد بمديري النظام.
-"Stored encrypted by Frappe; never exposed in lists, reports, exports, or map payloads.",يُخزن مشفراً بواسطة Frappe؛ ولا يظهر أبداً في القوائم أو التقارير أو التصدير أو حمولات الخريطة.
-"Optional second secret such as an API key, stored encrypted like the password.",سر ثانٍ اختياري مثل مفتاح API، يُخزن مشفراً مثل كلمة المرور.
 "Non-secret handling notes only; never store passwords, tokens, or keys here.",ملاحظات تعامل غير سرية فقط؛ لا تخزن كلمات المرور أو الرموز أو المفاتيح هنا.
 Fallback importance for a Motion Event when the camera has none set.,الأهمية الاحتياطية لحدث الحركة عندما لا تكون محددة في الكاميرا.
 Snapshot active cameras near a Motion Event and alert the operator on save/submit.,التقط الكاميرات النشطة القريبة من حدث الحركة ونبّه المشغل عند الحفظ/الإرسال.
 Cameras within this distance of the detecting camera are considered nearby.,تُعتبر الكاميرات الواقعة ضمن هذه المسافة من الكاميرا الراصدة قريبة.
-"Restricted to System Managers. Secrets are encrypted by Frappe and never appear in lists, reports, exports, or map data.",مقيد بمديري النظام. تُشفّر الأسرار بواسطة Frappe ولا تظهر أبداً في القوائم أو التقارير أو التصدير أو بيانات الخريطة.
 Record rotation,تسجيل التدوير
 Rotation timestamp updated. Save the Camera to keep it.,تم تحديث طابع وقت التدوير. احفظ الكاميرا للاحتفاظ به.
 1:110m overview,نظرة عامة 1:110m
@@ -1462,3 +1454,137 @@ Group By,تجميع حسب
 Start Date,تاريخ البدء
 End Date,تاريخ الانتهاء
 Camera & Coverage,الكاميرات والتغطية
+Account Name is required.,اسم الحساب مطلوب.
+A valid Camera Account is required.,يلزم تحديد حساب كاميرا صالح.
+You do not have permission to view this Camera Account.,ليس لديك إذن لعرض حساب الكاميرات هذا.
+You do not have permission to view cameras.,ليس لديك إذن لعرض الكاميرات.
+Camera Account does not exist.,حساب الكاميرات غير موجود.
+{0} filter is invalid.,مرشح {0} غير صالح.
+Sign in with Camera read permission to search locations.,سجّل الدخول باستخدام صلاحية قراءة الكاميرات للبحث عن المواقع.
+Enter a location search of 2 to 180 characters.,أدخل بحثًا عن موقع يتراوح بين حرفين و180 حرفًا.
+Camera account username; restricted to System Managers.,اسم مستخدم حساب الكاميرا؛ مقيد بمديري النظام.
+Plain-text camera password; restricted to System Managers.,كلمة مرور الكاميرا بنص صريح؛ مقيدة بمديري النظام.
+Plain-text secondary camera secret; restricted to System Managers.,السر الثانوي للكاميرا بنص صريح؛ مقيد بمديري النظام.
+Camera credential values are plain text and restricted to System Managers at field permission level 1.,قيم بيانات اعتماد الكاميرا نص عادي ومقيدة بمديري النظام عند مستوى الصلاحية 1.
+Manage camera credentials (optional),إدارة بيانات اعتماد الكاميرا (اختياري)
+Review credential access,مراجعة صلاحية الوصول لبيانات الاعتماد
+Camera text credential columns are missing after model sync: {0}.,أعمدة بيانات اعتماد Camera النصية غير موجودة بعد مزامنة النموذج: {0}.
+Encrypted camera credential for missing Camera {0}; resolve the orphan before migration.,بيانات اعتماد مشفرة لكاميرا غير موجودة {0}؛ عالج السجل اليتيم قبل الترحيل.
+Could not decrypt {0} for Camera {1}; the encrypted value was retained.,تعذر فك تشفير {0} للكاميرا {1}؛ تم الاحتفاظ بالقيمة المشفرة.
+Camera {0} has a {1} placeholder without a matching encrypted value; migration stopped.,تحتوي الكاميرا {0} على عنصر نائب للحقل {1} دون قيمة مشفرة مطابقة؛ توقف الترحيل.
+A City must belong to an active Governorate.,يجب أن تتبع المدينة محافظة نشطة.
+A City with active streets or linked cameras cannot be deactivated.,لا يمكن تعطيل مدينة تضم شوارع نشطة أو كاميرات مرتبطة.
+A City with linked streets or cameras cannot be moved to another Governorate.,لا يمكن نقل مدينة مرتبطة بشوارع أو كاميرات إلى محافظة أخرى.
+A Governorate with active cities or linked cameras cannot be deactivated.,لا يمكن تعطيل محافظة تضم مدناً نشطة أو كاميرات مرتبطة.
+A Governorate with linked cities or cameras cannot be moved to another country.,لا يمكن نقل محافظة مرتبطة بمدن أو كاميرات إلى بلد آخر.
+A Street assigned to cameras cannot be deactivated.,لا يمكن تعطيل شارع مرتبط بكاميرات.
+A Street assigned to cameras cannot be moved to another City; create a new Street instead.,لا يمكن نقل شارع مرتبط بكاميرات إلى مدينة أخرى؛ أنشئ شارعاً جديداً بدلاً من ذلك.
+A Street must belong to an active City.,يجب أن يتبع الشارع مدينة نشطة.
+Camera location reference fields are missing after model sync; no locations were migrated.,حقول مراجع موقع الكاميرا غير موجودة بعد مزامنة النموذج؛ لم يتم ترحيل المواقع.
+Camera records with Governorate/City but no Country: {0},سجلات الكاميرا التي لديها محافظة/مدينة دون بلد: {0}
+Camera {0} has a City and Governorate that do not match; its old values were retained.,لدى الكاميرا {0} مدينة ومحافظة غير متطابقتين؛ تم الاحتفاظ بالقيم القديمة.
+Camera {0} has a City without a valid Governorate; its old values were retained.,لدى الكاميرا {0} مدينة دون محافظة صالحة؛ تم الاحتفاظ بالقيم القديمة.
+Camera {0} has a Governorate linked to a different Country.,محافظة الكاميرا {0} مرتبطة ببلد مختلف.
+City name and Governorate are required.,اسم المدينة والمحافظة مطلوبان.
+Governorate name and country are required.,اسم المحافظة والبلد مطلوبان.
+Resolve legacy Camera locations before migration ({0}). Existing values were retained.,عالج مواقع الكاميرات القديمة قبل الترحيل ({0}). تم الاحتفاظ بالقيم الحالية.
+Select a valid City for this Street.,اختر مدينة صالحة لهذا الشارع.
+Select a valid Governorate for this City.,اختر محافظة صالحة لهذه المدينة.
+Select an active City from the Camera location catalog.,اختر مدينة نشطة من فهرس مواقع الكاميرات.
+Select an active Governorate from the Camera location catalog.,اختر محافظة نشطة من فهرس مواقع الكاميرات.
+Select an active Street from the Camera location catalog.,اختر شارعاً نشطاً من فهرس مواقع الكاميرات.
+Street name and City are required.,اسم الشارع والمدينة مطلوبان.
+This City already exists in the selected Governorate.,هذه المدينة موجودة بالفعل في المحافظة المحددة.
+This Governorate already exists in the selected country.,هذه المحافظة موجودة بالفعل في البلد المحدد.
+This Street already exists in the selected City.,هذا الشارع موجود بالفعل في المدينة المحددة.
+country values not found in the standard Country list: {0},قيم البلدان غير الموجودة في قائمة Country القياسية: {0}
+Governorate,المحافظة
+Governorate Name,اسم المحافظة
+City Name,اسم المدينة
+Street Name,اسم الشارع
+Street Address,عنوان الشارع
+Location hierarchy,التسلسل الهرمي للموقع
+"Select the country; choosing a Governorate, City, or Street also fills this field.",اختر البلد؛ ويؤدي اختيار المحافظة أو المدينة أو الشارع إلى تعبئة هذا الحقل تلقائياً.
+Filtered by Country; selecting a Governorate fills its Country.,تُرشح القائمة بحسب البلد؛ واختيار المحافظة يعبئ بلدها تلقائياً.
+Filtered by Governorate; selecting a City fills its Governorate and Country.,تُرشح القائمة بحسب المحافظة؛ واختيار المدينة يعبئ محافظتها وبلدها تلقائياً.
+"Filtered by City; selecting a Street fills its City, Governorate, and Country.",تُرشح القائمة بحسب المدينة؛ واختيار الشارع يعبئ مدينته ومحافظته وبلده تلقائياً.
+"Location text was added to Street Address; choose matching Country, Governorate, City, and Street records separately.",أضيف نص الموقع إلى عنوان الشارع؛ اختر سجلات البلد والمحافظة والمدينة والشارع المطابقة بشكل منفصل.
+Country → CAM Governorate → CAM City → CAM Street,البلد → CAM Governorate → CAM City → CAM Street
+CAM Governorate,CAM Governorate
+CAM City,CAM City
+CAM Street,CAM Street
+Identity & Ownership,الهوية والملكية
+Classification & Deployment,التصنيف والنشر
+Identifiers & Contact,المعرّفات وبيانات الاتصال
+Network Connection,اتصال الشبكة
+Credential Profile,ملف بيانات الاعتماد
+Rotation & Handling,التدوير والتعامل
+Locality & Coordinates,الموقع المحلي والإحداثيات
+Geographic References & Verification,المراجع الجغرافية والتحقق
+Administrative References,المراجع الإدارية
+Lookup Provenance,مصدر البحث
+Coverage & Operational Notes,التغطية والملاحظات التشغيلية
+Images & Gallery,الصور والمعرض
+Related Cameras,الكاميرات ذات الصلة
+Locality Catalog,فهرس المواقع
+Camera Account,حساب الكاميرا
+Camera Category,فئة الكاميرا
+Locality,الموقع المحلي
+{0} is required,حقل {0} مطلوب
+Reference Catalogs,فهارس المراجع
+Camera Reference Index,فهرس مراجع الكاميرا
+Partial Results (limit {0}),نتائج جزئية (الحد {0})
+Camera credential columns are missing after model sync: {0}.,أعمدة بيانات اعتماد الكاميرا غير موجودة بعد مزامنة النموذج: {0}.
+Camera {0} has a {1} placeholder but no encrypted value; migration stopped.,تحتوي الكاميرا {0} على عنصر نائب للحقل {1} دون قيمة مشفرة؛ توقف الترحيل.
+Camera {0} has conflicting plaintext and encrypted {1} values; migration stopped.,توجد قيمتان متعارضتان غير مشفرة ومشفرة للحقل {1} في الكاميرا {0}؛ توقف الترحيل.
+Could not decrypt the existing Camera {0} value for {1}; migration stopped.,تعذر فك تشفير قيمة {0} الحالية للكاميرا {1}؛ توقف الترحيل.
+Visible Events,الأحداث المرئية
+A Camera attachment must reference an existing Camera record.,يجب أن يشير مرفق الكاميرا إلى سجل كاميرا موجود.
+A Camera bundle attachment URL is invalid or duplicated.,رابط مرفق حزمة الكاميرا غير صالح أو مكرر.
+A Camera bundle attachment checksum is malformed.,قيمة التحقق لمرفق حزمة الكاميرا غير سليمة.
+A Camera bundle attachment field reference is malformed.,مرجع حقل مرفق حزمة الكاميرا غير سليم.
+A Camera bundle attachment has an invalid file name.,اسم ملف مرفق حزمة الكاميرا غير صالح.
+A Camera bundle attachment is missing.,مرفق حزمة الكاميرا مفقود.
+A Camera bundle attachment record is malformed.,سجل مرفق حزمة الكاميرا غير سليم.
+A Camera bundle references an unknown attachment field.,تشير حزمة الكاميرا إلى حقل مرفق غير معروف.
+Camera attachment verification failed; the original file was retained.,فشل التحقق من مرفق الكاميرا؛ تم الاحتفاظ بالملف الأصلي.
+Camera attachment {0} has no Frappe File record. Upload it through Frappe or use a Camera bundle import.,مرفق الكاميرا {0} ليس له سجل File في Frappe. ارفعه عبر Frappe أو استورده ضمن حزمة كاميرا.
+Camera attachments must be stored as private Frappe Files.,يجب تخزين مرفقات الكاميرا كملفات Frappe خاصة.
+Camera attachments must use a local Frappe file URL.,يجب أن تستخدم مرفقات الكاميرا رابط ملف Frappe محلياً.
+Camera bundle attachment checksum verification failed.,فشل التحقق من قيمة مرفق حزمة الكاميرا.
+Camera version history {0} has an unsupported change list; migration stopped safely.,يحتوي سجل إصدارات الكاميرا {0} على قائمة تغييرات غير مدعومة؛ أُوقف الترحيل بأمان.
+Camera version history {0} has an unsupported format; credential migration stopped safely.,سجل إصدارات الكاميرا {0} بتنسيق غير مدعوم؛ أُوقف ترحيل بيانات الاعتماد بأمان.
+Camera {0} credential verification failed; encrypted source was retained.,فشل التحقق من بيانات اعتماد الكاميرا {0}؛ تم الاحتفاظ بالمصدر المشفر.
+Camera {0} has an unrecoverable {1} placeholder; encrypted data was not found.,لدى الكاميرا {0} عنصر نائب غير قابل للاستعادة للحقل {1}؛ لم يُعثر على البيانات المشفرة.
+Camera {0} has conflicting Camera and legacy {1} values; migration stopped.,لدى الكاميرا {0} قيمتان متعارضتان للحقل {1} في سجل الكاميرا والسجل القديم؛ أُوقف الترحيل.
+Camera {0} has conflicting plain-text and encrypted {1} values; migration stopped.,لدى الكاميرا {0} قيمتان متعارضتان نصية ومشفرة للحقل {1}؛ أُوقف الترحيل.
+Camera {0} {1} verification failed; the encrypted value was retained.,فشل التحقق من الحقل {1} للكاميرا {0}؛ تم الاحتفاظ بالقيمة المشفرة.
+Conflicting Frappe File records use the same Camera attachment URL.,تستخدم سجلات File متعارضة في Frappe رابط مرفق الكاميرا نفسه.
+Could not create the Camera attachment folder.,تعذر إنشاء مجلد مرفقات الكاميرا.
+Could not decrypt Camera {0} value for {1}; encrypted data was retained.,تعذر فك تشفير قيمة {0} للكاميرا {1}؛ تم الاحتفاظ بالبيانات المشفرة.
+Could not inspect Camera version history {0}; credential migration stopped safely.,تعذر فحص سجل إصدارات الكاميرا {0}؛ أُوقف ترحيل بيانات الاعتماد بأمان.
+Credential source refers to missing Camera {0}; resolve the orphan before migration.,يشير مصدر بيانات الاعتماد إلى الكاميرا المفقودة {0}؛ عالج السجل اليتيم قبل الترحيل.
+Encrypted Camera {0} value for missing record {1}; migration stopped.,قيمة {0} مشفرة لسجل كاميرا مفقود {1}؛ أُوقف الترحيل.
+Remote URLs cannot be attached to a Camera; upload a private Frappe File.,لا يمكن إرفاق روابط خارجية بالكاميرا؛ ارفع ملف Frappe خاصاً.
+Remote URLs cannot be used as Camera attachments.,لا يمكن استخدام الروابط الخارجية كمرفقات للكاميرا.
+The Camera attachments exceed the bundle size limit.,تتجاوز مرفقات الكاميرا الحد الأقصى لحجم الحزمة.
+The Camera bundle attachment could not be read.,تعذرت قراءة مرفق حزمة الكاميرا.
+The Camera bundle contains an unsafe path or unsupported entry.,تحتوي حزمة الكاميرا على مسار غير آمن أو عنصر غير مدعوم.
+The Camera bundle contains duplicate paths.,تحتوي حزمة الكاميرا على مسارات مكررة.
+The Camera bundle contains too many attachments.,تحتوي حزمة الكاميرا على مرفقات كثيرة جداً.
+The Camera bundle contains too many entries.,تحتوي حزمة الكاميرا على عناصر كثيرة جداً.
+The Camera bundle contains unlisted files.,تحتوي حزمة الكاميرا على ملفات غير مدرجة في البيان.
+The Camera bundle exceeds the {0} MB download limit.,تتجاوز حزمة الكاميرا حد التنزيل البالغ {0} ميغابايت.
+The Camera bundle format or version is not supported.,تنسيق حزمة الكاميرا أو إصدارها غير مدعوم.
+The Camera bundle is missing a gallery attachment.,ينقص حزمة الكاميرا مرفق من المعرض.
+The Camera bundle is missing an attachment referenced by field {0}.,ينقص حزمة الكاميرا مرفق يشير إليه الحقل {0}.
+The Camera bundle manifest is malformed.,بيان حزمة الكاميرا غير سليم.
+The Camera bundle manifest is missing or too large.,بيان حزمة الكاميرا مفقود أو كبير جداً.
+The Camera bundle manifest is not valid JSON.,بيان حزمة الكاميرا ليس JSON صالحاً.
+The unpacked Camera bundle exceeds the size limit.,يتجاوز محتوى حزمة الكاميرا بعد فك الضغط حد الحجم.
+The uploaded Camera bundle is empty or exceeds the size limit.,حزمة الكاميرا المرفوعة فارغة أو تتجاوز حد الحجم.
+The uploaded file is not a valid Camera bundle.,الملف المرفوع ليس حزمة كاميرا صالحة.
+The uploaded private bundle File is missing or ambiguous.,ملف الحزمة الخاص المرفوع مفقود أو غير محدد بشكل فريد.
+Upload the bundle as a private Frappe File first.,ارفع الحزمة أولاً كملف Frappe خاص.
+You do not have permission to create Cameras.,ليست لديك صلاحية إنشاء سجلات كاميرا.
+Could not remove the encrypted Camera {0} value for {1}; the source was retained.,تعذر إزالة قيمة الكاميرا المشفرة {0} للسجل {1}؛ تم الاحتفاظ بالمصدر.

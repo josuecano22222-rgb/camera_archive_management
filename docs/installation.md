@@ -1,8 +1,10 @@
 # Installing Camera Archive Management from scratch with `bench`
 
-This guide takes a clean Linux machine to a working site with Camera Archive Management **2.0.0** on **Frappe v16**. It covers a development bench, a production bench (nginx + supervisor), and a container image. Every command was checked against the upstream sources current at release time: Frappe `v16.63.1`, frappe-bench `5.31.1`, frappe_docker `main`.
+This guide takes a clean Linux machine to a working site with Camera Archive Management **2.2.0** on **Frappe v16**. It covers a development bench, a production bench (nginx + supervisor), and a container image. Every command was checked against the upstream sources current at release time: Frappe `v16.63.1`, frappe-bench `5.31.1`, frappe_docker `main`.
 
 > Already running the app? You are upgrading, not installing. Use [upgrading.md](upgrading.md).
+>
+> **Credential security:** Camera credential values are plain-text Data columns restricted to System Managers at field permission level 1. The migration requires the original site `encryption_key` to recover any legacy encrypted values; preserve it and protect database backups as plaintext-secret material. See [Security](security.md).
 
 - [1. What you are installing](#1-what-you-are-installing)
 - [2. Requirements](#2-requirements)
@@ -28,7 +30,7 @@ This guide takes a clean Linux machine to a working site with Camera Archive Man
 ```mermaid
 flowchart LR
   subgraph bench["~/frappe-bench"]
-    F[apps/frappe<br/>version-16] --- C[apps/camera_archive_management<br/>2.0.0]
+    F[apps/frappe<br/>version-16] --- C[apps/camera_archive_management<br/>2.2.0]
     F -.optional.- S[apps/siraj_research<br/>v2.9.6 tile companion]
     ENV[env/ Python 3.14 venv]
     SITES[sites/&lt;site&gt;/<br/>site_config.json, files]
@@ -39,7 +41,7 @@ flowchart LR
   bench --> R
 ```
 
-| Component | Version for app 2.0.0 | Notes |
+| Component | Version for app 2.2.0 | Notes |
 |---|---|---|
 | Frappe Framework | **v16** (`version-16` branch). Tested on `v16.62.2` and `v16.63.1` | `required_apps` is empty; ERPNext is **not** needed. Frappe v15 sites use app release `v1.1.0`. |
 | Python | **3.14** | Frappe v16 declares `requires-python = ">=3.14,<3.15"`. |
@@ -212,7 +214,7 @@ What happens:
 | `--branch` | Use it when |
 |---|---|
 | `main` | You want the current release line, updated with `git merge --ff-only`. Recommended. |
-| `v2.0.0` | You want to pin this exact release. The checkout is a detached tag. To update, switch to a newer tag ([upgrading.md §4](upgrading.md#4-updating-within-2x)). |
+| `v2.2.0` | You want to pin this exact release. The checkout is a detached tag. To update, switch to a newer tag ([upgrading.md §4](upgrading.md#4-updating-within-2x)). |
 | `v1.1.0` | You are on **Frappe v15**. This is the last v15 release. |
 
 No sample records are created. The optional synthetic demo is described in [§10.3](#103-optional-synthetic-demo-data).
@@ -333,7 +335,7 @@ bench --site cam.example.com backup --with-files       # on demand
 ls -lh sites/cam.example.com/private/backups/
 ```
 
-Back up `sites/cam.example.com/site_config.json` together with the database: its `encryption_key` is required to decrypt camera credentials (Password fields) after a restore. See [operations.md §3](operations.md#3-backups-and-restore).
+Back up `sites/cam.example.com/site_config.json` together with the database. The original `encryption_key` is required during migration to decrypt legacy Camera Password values and remains required for other Frappe-encrypted data. New Camera credential Data columns are plaintext, so protect database backups accordingly. Do not change or remove the key during upgrade. See [operations.md §3](operations.md#3-backups-and-restore) and [Security](security.md).
 
 ## 13. Container image (frappe_docker)
 
@@ -341,7 +343,7 @@ To bake the app into a production image, follow frappe_docker's *build setup* pr
 
 ```json
 [
-  { "url": "https://github.com/josuecano22222-rgb/camera_archive_management", "branch": "v2.0.0" }
+  { "url": "https://github.com/josuecano22222-rgb/camera_archive_management", "branch": "v2.2.0" }
 ]
 ```
 
@@ -352,7 +354,7 @@ docker build \
   --build-arg=FRAPPE_PATH=https://github.com/frappe/frappe \
   --build-arg=FRAPPE_BRANCH=version-16 \
   --secret=id=apps_json,src=apps.json \
-  --tag=camera-archive:2.0.0 \
+  --tag=camera-archive:2.2.0 \
   --file=images/layered/Containerfile .
 ```
 
@@ -362,7 +364,7 @@ docker build \
 
 ```bash
 cd ~/frappe-bench
-bench version | grep -E "^(frappe|camera_archive_management) "     # frappe 16.x, camera_archive_management 2.0.0
+bench version | grep -E "^(frappe|camera_archive_management) "     # frappe 16.x, camera_archive_management 2.2.0
 bench --site cam.localhost list-apps
 bench doctor                                                          # "Workers online" >= 1 (production / bench start)
 bench --site cam.localhost execute frappe.db.count --args '["Sidebar Item", {"parent": "Camera Archive Management"}]'   # 19 (the shipped layout; edits in the sidebar editor create a separate Custom Sidebar)

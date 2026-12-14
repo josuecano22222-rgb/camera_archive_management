@@ -3,6 +3,7 @@ from __future__ import annotations
 import frappe
 from frappe import _
 
+from camera_archive_management.utils.reporting import add_limit_warning, take_limited_rows
 
 GROUP_BY_MAP = {
 	"Camera Area": "area",
@@ -42,8 +43,9 @@ def execute(filters=None):
 			"lookup_ambiguous",
 		],
 		order_by="camera_name asc, name asc",
-		limit=10000,
+		limit=10001,
 	)
+	cameras, cameras_truncated = take_limited_rows(cameras, 10000)
 
 	if filters.get("only_missing_coordinates"):
 		cameras = [c for c in cameras if c.get("latitude") is None or c.get("longitude") is None]
@@ -96,9 +98,19 @@ def execute(filters=None):
 		{"fieldname": "inactive", "label": _("Inactive"), "fieldtype": "Int", "width": 90},
 		{"fieldname": "maintenance", "label": _("Maintenance"), "fieldtype": "Int", "width": 100},
 		{"fieldname": "with_coordinates", "label": _("With Coordinates"), "fieldtype": "Int", "width": 130},
-		{"fieldname": "missing_coordinates", "label": _("Missing Coordinates"), "fieldtype": "Int", "width": 150},
+		{
+			"fieldname": "missing_coordinates",
+			"label": _("Missing Coordinates"),
+			"fieldtype": "Int",
+			"width": 150,
+		},
 		{"fieldname": "ambiguous_location", "label": _("Ambiguous"), "fieldtype": "Int", "width": 100},
-		{"fieldname": "coordinate_coverage_pct", "label": _("Coordinate Coverage %"), "fieldtype": "Percent", "width": 160},
+		{
+			"fieldname": "coordinate_coverage_pct",
+			"label": _("Coordinate Coverage %"),
+			"fieldtype": "Percent",
+			"width": 160,
+		},
 	]
 
 	total_cameras = sum(r["total_cameras"] for r in data)
@@ -112,6 +124,7 @@ def execute(filters=None):
 		{"label": _("With Coordinates"), "value": with_coords, "indicator": "blue"},
 		{"label": _("Missing Coordinates"), "value": missing, "indicator": "red" if missing else "green"},
 	]
+	add_limit_warning(report_summary, 10000, cameras_truncated)
 
 	chart = {
 		"data": {

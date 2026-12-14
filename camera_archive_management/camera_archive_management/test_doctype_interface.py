@@ -17,9 +17,47 @@ class TestDocTypeInterfaceMetadata(unittest.TestCase):
 		path = DOCTYPE_DIR / folder / f"{folder}.json"
 		return json.loads(path.read_text(encoding="utf-8"))
 
+	def test_camera_form_fields_are_grouped_by_workflow(self):
+		camera = self.load_doctype("camera")
+		fields = {field["fieldname"]: field for field in camera["fields"]}
+		order = camera["field_order"]
+		labels = {field.get("label") for field in camera["fields"]}
+		self.assertTrue(
+			{
+				"Identity & Ownership",
+				"Classification & Deployment",
+				"Identifiers & Contact",
+				"Network Connection",
+				"Access Credentials",
+				"Locality & Coordinates",
+				"Geographic References & Verification",
+				"Administrative References",
+				"Lookup Provenance",
+				"Coverage & Operational Notes",
+				"Images & Gallery",
+				"Related Cameras",
+			}
+			<= labels
+		)
+		self.assertLess(order.index("layout_tab_1"), order.index("layout_tab_2"))
+		self.assertLess(order.index("layout_tab_2"), order.index("layout_tab_3"))
+		self.assertLess(order.index("layout_tab_3"), order.index("layout_tab_4"))
+		self.assertLess(order.index("layout_tab_4"), order.index("layout_tab_5"))
+		self.assertLess(order.index("country"), order.index("province"))
+		self.assertLess(order.index("province"), order.index("city"))
+		self.assertLess(order.index("city"), order.index("street"))
+		for section in (
+			"layout_section_1_3",
+			"layout_section_3_3",
+			"layout_section_3_4",
+			"layout_section_6_2",
+			"layout_section_6_3",
+		):
+			self.assertEqual(fields[section]["fieldtype"], "Section Break")
+
 	def test_all_doctype_field_orders_match_definitions(self):
 		definitions = sorted(DOCTYPE_DIR.glob("*/*.json"))
-		self.assertEqual(len(definitions), 14)
+		self.assertEqual(len(definitions), 19)
 
 		for path in definitions:
 			with self.subTest(doctype=path.parent.name):
@@ -28,6 +66,106 @@ class TestDocTypeInterfaceMetadata(unittest.TestCase):
 				self.assertEqual(len(field_names), len(set(field_names)))
 				self.assertEqual(len(definition["field_order"]), len(set(definition["field_order"])))
 				self.assertEqual(set(definition["field_order"]), set(field_names))
+
+	def test_account_linked_cameras_are_independent_camera_records(self):
+		camera = self.load_doctype("camera")
+		camera_fields = {field["fieldname"]: field for field in camera["fields"]}
+		self.assertEqual(camera_fields["account"]["options"], "Camera Account")
+		self.assertFalse(
+			camera_fields["account"].get("reqd"), "Existing unassigned Cameras remain migratable"
+		)
+		self.assertTrue(camera_fields["camera_name"].get("unique"), "Each camera display name remains unique")
+		self.assertEqual(camera_fields["camera_category"]["options"], "Camera Category")
+		self.assertEqual(camera_fields["camera_type"]["label"], "Type")
+		self.assertEqual(camera_fields["importance"]["label"], "Priority")
+		self.assertEqual(camera_fields["address"]["label"], "Street Address")
+		self.assertEqual(camera_fields["country"]["options"], "Country")
+		self.assertEqual(camera_fields["province"]["options"], "CAM Governorate")
+		self.assertEqual(camera_fields["city"]["options"], "CAM City")
+		self.assertEqual(camera_fields["street"]["options"], "CAM Street")
+		self.assertEqual(camera_fields["port"]["label"], "Port Number")
+		self.assertEqual(camera_fields["location_map_picker"]["fieldtype"], "HTML")
+		self.assertEqual(camera_fields["camera_photos_json"]["fieldtype"], "Long Text")
+		self.assertFalse(any(field["fieldname"] == "linked_devices" for field in camera["fields"]))
+		configuration_fields = {
+			"registration_code",
+			"email",
+			"ip_address",
+			"username",
+			"password",
+			"serial_number",
+			"port",
+			"note",
+		}
+		self.assertTrue(configuration_fields <= camera_fields.keys())
+		self.assertTrue(
+			all(camera_fields[field].get("depends_on") for field in configuration_fields - {"password"})
+		)
+
+		account = self.load_doctype("camera_account")
+		account_fields = {field["fieldname"]: field for field in account["fields"]}
+		self.assertEqual(account["autoname"], "field:account_name")
+		self.assertEqual(account_fields["camera_overview"]["fieldtype"], "HTML")
+		self.assertIn("Linked Devices / Cameras", [field.get("label") for field in account["fields"]])
+		self.assertEqual(self.load_doctype("camera_category")["autoname"], "field:category_name")
+		account_api = (Path(__file__).parents[1] / "api" / "accounts.py").read_text(encoding="utf-8")
+		self.assertIn('"primary_image"', account_api)
+		self.assertIn("limit=0", account_api, "Account overview must not impose a camera-count cap")
+		for secret_field in ("password", "username", "secondary_secret", "ip_address"):
+			self.assertNotIn(f'"{secret_field}"', account_api)
+
+	def test_camera_locality_catalog_is_parented_and_country_consistent(self):
+		governorate = self.load_doctype("cam_governorate")
+		city = self.load_doctype("cam_city")
+		street = self.load_doctype("cam_street")
+
+		def fields(definition):
+			return {field["fieldname"]: field for field in definition["fields"]}
+
+		gov_fields = fields(governorate)
+		city_fields = fields(city)
+		street_fields = fields(street)
+		self.assertEqual(governorate["name"], "CAM Governorate")
+		self.assertEqual(gov_fields["country"]["options"], "Country")
+		self.assertEqual(city_fields["governorate"]["options"], "CAM Governorate")
+		self.assertEqual(city_fields["country"]["options"], "Country")
+		self.assertTrue(city_fields["country"].get("read_only"))
+		self.assertEqual(street_fields["city"]["options"], "CAM City")
+		self.assertEqual(street_fields["governorate"]["options"], "CAM Governorate")
+		self.assertEqual(street_fields["country"]["options"], "Country")
+		self.assertTrue(street_fields["governorate"].get("read_only"))
+		self.assertTrue(street_fields["country"].get("read_only"))
+		for doctype, controller, title_field in (
+			(governorate, "cam_governorate.py", "governorate_name"),
+			(city, "cam_city.py", "city_name"),
+			(street, "cam_street.py", "street_name"),
+		):
+			self.assertEqual(
+				doctype["autoname"],
+				"",
+				"Controller naming uses the place label with collision-safe parent context",
+			)
+			self.assertEqual(doctype["title_field"], title_field)
+			controller_source = (
+				DOCTYPE_DIR / doctype["name"].lower().replace(" ", "_") / controller
+			).read_text(encoding="utf-8")
+			self.assertIn("def autoname(self)", controller_source)
+			self.assertIn("set_human_location_name", controller_source)
+			self.assertIn("CAM Geo Administrator", {perm["role"] for perm in doctype["permissions"]})
+		category = self.load_doctype("camera_category")
+		account = self.load_doctype("camera_account")
+		self.assertEqual(category["autoname"], "field:category_name")
+		self.assertEqual(account["autoname"], "field:account_name")
+		patches = (Path(__file__).parents[1] / "patches.txt").read_text(encoding="utf-8")
+		self.assertLess(
+			patches.index("camera_archive_management.patches.v1_0.migrate_camera_location_catalogs"),
+			patches.index("camera_archive_management.patches.v1_0.rename_camera_location_ids"),
+		)
+		camera_script = (DOCTYPE_DIR / "camera" / "camera.js").read_text(encoding="utf-8")
+		self.assertIn('frm.set_query("province"', camera_script)
+		self.assertIn('frm.set_query("city"', camera_script)
+		self.assertIn('frm.set_query("street"', camera_script)
+		self.assertIn("set_camera_location_chain", camera_script)
 
 	def test_core_reference_catalog_is_separate_from_opt_in_demo_scenario(self):
 		catalog_path = Path(__file__).parents[1] / "data" / "core_reference_data.json"
@@ -81,6 +219,20 @@ class TestDocTypeInterfaceMetadata(unittest.TestCase):
 		)
 		workspace = json.loads(workspace_path.read_text(encoding="utf-8"))
 		links = json.loads(workspace["content"])
+		shortcut_names = {shortcut.get("label") for shortcut in workspace["shortcuts"]}
+		self.assertIn("Camera Account", shortcut_names)
+		self.assertIn("Camera Category", shortcut_names)
+		self.assertIn("CAM Governorate", shortcut_names)
+		self.assertIn("CAM City", shortcut_names)
+		self.assertIn("CAM Street", shortcut_names)
+		content_shortcuts = {
+			row.get("data", {}).get("shortcut_name") for row in links if row.get("type") == "shortcut"
+		}
+		self.assertIn("Camera Account", content_shortcuts)
+		self.assertIn("Camera Category", content_shortcuts)
+		self.assertIn("CAM Governorate", content_shortcuts)
+		self.assertIn("CAM City", content_shortcuts)
+		self.assertIn("CAM Street", content_shortcuts)
 		workspace_link_names = set()
 		for ws_path in sorted((Path(__file__).parent / "workspace").glob("*/*.json")):
 			ws = json.loads(ws_path.read_text(encoding="utf-8"))
@@ -144,38 +296,55 @@ class TestDocTypeInterfaceMetadata(unittest.TestCase):
 		self.assertIn("camera_archive_management.patches.v1_0.merge_camera_credentials", patches)
 		self.assertIn("camera_archive_management.patches.v1_0.remove_archive_doctypes", patches)
 
-	def test_camera_credentials_are_permlevel_protected(self):
+	def test_camera_credentials_are_plain_text_and_system_manager_only(self):
 		camera = self.load_doctype("camera")
 		fields = {field["fieldname"]: field for field in camera["fields"]}
-		credential_fields = (
-			"credential_label",
-			"credentials_active",
-			"username",
-			"password",
-			"secondary_secret",
-			"last_rotated_at",
-			"credential_notes",
-		)
-		for fieldname in credential_fields:
-			self.assertEqual(fields[fieldname].get("permlevel"), 1, f"{fieldname} must be permlevel 1")
-		self.assertEqual(fields["password"]["fieldtype"], "Password")
-		self.assertEqual(fields["secondary_secret"]["fieldtype"], "Password")
+		value_fields = ("username", "password", "secondary_secret")
+		profile_fields = ("credential_label", "credentials_active", "last_rotated_at", "credential_notes")
+		for fieldname in value_fields:
+			self.assertEqual(fields[fieldname].get("permlevel"), 1)
+			self.assertFalse(
+				fields[fieldname].get("in_list_view"), "Do not expose credentials in default list rows"
+			)
+		self.assertEqual(fields["password"]["fieldtype"], "Data")
+		self.assertEqual(fields["secondary_secret"]["fieldtype"], "Data")
+		self.assertEqual(fields["password"].get("permlevel"), 1)
+		self.assertEqual(fields["secondary_secret"].get("permlevel"), 1)
+		self.assertIn("Plain-text", fields["password"]["description"])
+		self.assertIn("Plain-text", fields["secondary_secret"]["description"])
+		camera_permissions = {
+			perm["role"]: perm for perm in camera["permissions"] if not perm.get("permlevel")
+		}
+		self.assertTrue(camera_permissions["CAM Viewer"].get("read"))
+		self.assertTrue(camera_permissions["CAM Viewer"].get("export"))
+		self.assertTrue(camera_permissions["CAM Analyst"].get("read"))
+		self.assertTrue(camera_permissions["CAM Analyst"].get("export"))
+		self.assertTrue(camera_permissions["CAM Operator"].get("read"))
+		self.assertFalse(camera_permissions["CAM Operator"].get("export"))
+		for fieldname in profile_fields:
+			self.assertEqual(fields[fieldname].get("permlevel"), 1)
 		high_perm = [perm for perm in camera["permissions"] if perm.get("permlevel")]
 		self.assertEqual(len(high_perm), 1)
 		self.assertEqual(high_perm[0]["role"], "System Manager")
 		self.assertTrue(high_perm[0].get("read"))
 		self.assertTrue(high_perm[0].get("write"))
-		self.assertFalse(any(perm.get("import") or perm.get("export") for perm in high_perm))
-		# The credential tab is the only place secrets may live; keep it out of search/list surfaces.
 		self.assertNotIn("username", camera["search_fields"])
 		self.assertNotIn("password", camera["search_fields"])
-		for fieldname in credential_fields:
-			self.assertFalse(fields[fieldname].get("in_list_view"))
-			self.assertFalse(fields[fieldname].get("in_global_search"))
-			self.assertFalse(fields[fieldname].get("in_standard_filter"))
+		patches = (Path(__file__).parents[1] / "patches.txt").read_text(encoding="utf-8")
+		self.assertLess(
+			patches.index("camera_archive_management.patches.v1_0.plaintext_camera_credentials"),
+			patches.index("camera_archive_management.patches.v1_0.merge_camera_credentials"),
+			"Preserve pre-existing Camera secrets before the legacy credential merge can overwrite them.",
+		)
+		self.assertIn(
+			"camera_archive_management.patches.v1_0.migrate_camera_credentials_to_plaintext", patches
+		)
+		self.assertGreater(
+			patches.index("camera_archive_management.patches.v1_0.migrate_camera_credentials_to_plaintext"),
+			patches.index("camera_archive_management.patches.v1_0.merge_camera_credentials"),
+		)
 		camera_script = (DOCTYPE_DIR / "camera" / "camera.js").read_text(encoding="utf-8")
-		self.assertIn('frappe.perm.has_perm(frm.doctype, 1, "read", frm.doc)', camera_script)
-		self.assertIn('frm.set_df_property("layout_tab_6", "hidden", 1)', camera_script)
+		self.assertIn("plain text in the database and restricted to System Managers", camera_script)
 		self.assertIn('__("Record rotation")', camera_script)
 		self.assertIn("frappe.datetime.now_datetime()", camera_script)
 

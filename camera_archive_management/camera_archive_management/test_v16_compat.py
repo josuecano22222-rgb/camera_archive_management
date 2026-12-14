@@ -102,7 +102,7 @@ class TestFrappeV16StaticContracts(unittest.TestCase):
 			# Frappe v16 dock icons conventionally use the "-soft" suffix, but some
 			# shipped/core icons (map page, settings gear) have no soft variant in the
 			# module-icons set and are valid Frappe icons.
-			allowed_non_soft = {"map", "settings", "chart"}
+			allowed_non_soft = {"map", "settings", "chart", "database"}
 			self.assertTrue(
 				(item["icon"].endswith("-soft") or item["icon"] in allowed_non_soft) and item["title"],
 				item,
@@ -158,7 +158,7 @@ class TestFrappeV16StaticContracts(unittest.TestCase):
 
 	def test_all_doctypes_use_creation_sort_and_unique_permissions(self):
 		doctype_jsons = sorted((MODULE_ROOT / "doctype").glob("*/*.json"))
-		self.assertEqual(len(doctype_jsons), 14)
+		self.assertEqual(len(doctype_jsons), 19)
 		for path in doctype_jsons:
 			data = json.loads(path.read_text(encoding="utf-8"))
 			self.assertEqual(data.get("sort_field"), "creation", f"{path.name} sort_field must be creation")
@@ -419,9 +419,10 @@ class TestFrappeV16PythonBugFixes(unittest.TestCase):
 						and sub.func.attr == "get_all"
 					):
 						kws = {kw.arg: ast.unparse(kw.value) for kw in sub.keywords}
-						self.assertEqual(kws.get("limit"), "0")
-						found = True
-		self.assertTrue(found, "_validate_image_gallery get_all call not found")
+						if "['in', urls]" in kws.get("filters", ""):
+							self.assertEqual(kws.get("limit"), "0")
+							found = True
+		self.assertTrue(found, "_validate_image_gallery must keep its complete gallery File lookup unlimited")
 
 	def test_motion_event_populate_nearby_cameras_handles_multiple_and_deleted_links(self):
 		fake_frappe = types.ModuleType("frappe")

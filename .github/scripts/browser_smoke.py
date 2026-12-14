@@ -218,7 +218,7 @@ def english_checks(page: Page) -> None:
 	if entry and "Sidebar:Camera Archive Management" not in (entry.get("dock") or []):
 		fail("App dock", f"shipped dock entry missing from boot app_data: {entry.get('dock')}")
 	navbar_logo = page.evaluate("() => (document.querySelector('.navbar-brand img') || {}).src || ''")
-	note("Navbar logo (DEFECT-07: must stay the site/framework logo)", navbar_logo or "(none)")
+	note("Navbar logo (must stay the site/framework logo)", navbar_logo or "(none)")
 
 	goto(page, "/desk/camera-archive-management")
 	try:
@@ -229,8 +229,8 @@ def english_checks(page: Page) -> None:
 	counts = page.evaluate(
 		"""() => ({
 			number_cards: document.querySelectorAll('.number-widget-box').length,
-			charts: document.querySelectorAll('.dashboard-widget-box').length,
-			chart_svgs: document.querySelectorAll('.dashboard-widget-box svg').length,
+			charts: document.querySelectorAll('.widget-charts').length,
+			chart_svgs: document.querySelectorAll('.widget-charts svg').length,
 			shortcuts: document.querySelectorAll('.shortcut-widget-box').length,
 		})"""
 	)
@@ -239,10 +239,62 @@ def english_checks(page: Page) -> None:
 	if counts["number_cards"] < 5:
 		fail("Workspace number cards", f"expected 5, rendered {counts['number_cards']}")
 	if counts["charts"] < 5:
-		fail("Workspace charts (DEFECT-06)", f"expected 5 chart blocks, rendered {counts['charts']}")
+		fail("Workspace charts", f"expected 5 chart blocks, rendered {counts['charts']}")
+	if counts["chart_svgs"] < 5:
+		fail("Workspace chart content", f"expected at least 5 rendered chart SVGs, got {counts['chart_svgs']}")
 	shipped = [row["label"] for row in json.loads(SIDEBAR_FILE.read_text(encoding="utf-8"))["items"]]
 	check_sidebar(page, "en", shipped)
 
+	# The Dock's Reference Catalogs entry must open its separate shipped shell and show every
+	# direct DocType shortcut, not just exist as a database/Dock row.
+	catalog_shell_slug = page.evaluate(
+		"""() => Object.entries(frappe.router.shell_routes || {}).find(([, shell]) =>
+			shell === 'Camera Reference Catalogs' || shell === 'Reference Catalogs'
+		)?.[0] || null"""
+	)
+	if not catalog_shell_slug:
+		fail(
+			"Reference Catalogs sidebar",
+			f"no route for Camera Reference Catalogs in {page.evaluate('() => frappe.router.shell_routes')}",
+		)
+	else:
+		try:
+			# A one-segment URL is the Page itself, not a shell route. Open the actual Dock entry
+			# first, then load the Page under the shell prefix so Frappe keeps its sidebar selected.
+			page.locator('.dock-item[aria-label="Reference Catalogs"]').click(timeout=15000)
+			page.wait_for_function(
+				"() => frappe.app.sidebar.current_module === 'Camera Reference Catalogs'", timeout=15000
+			)
+			goto(page, f"/desk/{catalog_shell_slug}/camera-reference-catalogs")
+			page.wait_for_function(
+				"() => frappe.app.sidebar.current_module === 'Camera Reference Catalogs'", timeout=15000
+			)
+			page.wait_for_selector(".body-sidebar .sidebar-items .sidebar-item-label", timeout=30000)
+			catalog_labels = page.evaluate(
+				"() => [...document.querySelectorAll('.body-sidebar .sidebar-items .sidebar-item-label')]"
+				".map(e => e.textContent.trim()).filter(Boolean)"
+			)
+			catalog_targets = {
+				"Camera Category",
+				"Camera Account",
+				"Country",
+				"CAM Governorate",
+				"CAM City",
+				"CAM Street",
+			}
+			missing_catalogs = sorted(catalog_targets - set(catalog_labels))
+			if missing_catalogs:
+				fail("Reference Catalogs sidebar", f"missing {missing_catalogs}; drawn={catalog_labels}")
+			else:
+				note("Reference Catalogs sidebar", json.dumps(catalog_labels, ensure_ascii=False))
+			page.wait_for_selector(".cam-reference-catalog-grid button", timeout=15000)
+			page_catalogs = page.locator(".cam-reference-catalog-grid button").all_text_contents()
+			if len(page_catalogs) != 6:
+				fail("Reference Catalogs page", f"expected six catalog launchers, rendered {page_catalogs}")
+			else:
+				note("Reference Catalogs page", json.dumps(page_catalogs, ensure_ascii=False))
+		except Exception as exc:
+			fail("Reference Catalogs sidebar", f"could not open shell {catalog_shell_slug}: {exc}")
 	check_map(page, "/desk/camera/view/map", "03-camera-map")
 	check_map(page, "/desk/motion-event/view/map", "04-motion-event-map")
 	# backfill_geo_boundary_centroids / GeoBoundary.validate give every seeded Natural Earth
@@ -300,10 +352,9 @@ def arabic_checks(page: Page) -> None:
 			"() => [...document.querySelectorAll('.body-sidebar .sidebar-items .sidebar-item-label')]"
 			".map(e => e.textContent.trim())"
 		)
-		wanted = ["خريطة أرشيف الكاميرات", "الإعدادات"]  # Camera Archive Map, Setup
-		absent = [label for label in wanted if label not in drawn]
-		if absent:
-			fail("Sidebar (ar)", f"{absent} not drawn; drawn={drawn}")
+		wanted = ["الرئيسية", "العمليات", "الكاميرا", "حساب الكاميرا", "حدث الحركة", "مركبة مراقبة"]
+		if drawn != wanted:
+			fail("Sidebar (ar)", f"expected {wanted}; drawn={drawn}")
 		else:
 			note("Sidebar (ar)", json.dumps(drawn, ensure_ascii=False))
 	except Exception as exc:
@@ -316,7 +367,7 @@ def arabic_checks(page: Page) -> None:
 			timeout=30000,
 		)
 		labels = page.evaluate("() => frappe.query_report.columns.map(c => c.label)")
-		expected = "المنطقة الإدارية"  # "Administrative Area", wrapped in _() during the v16 migration
+		expected = "منطقة الكاميرا"  # Camera Area
 		if expected in labels:
 			note("Arabic report labels", f"{labels}")
 		else:

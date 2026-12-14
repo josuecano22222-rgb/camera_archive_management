@@ -4,6 +4,8 @@ import frappe
 from frappe import _
 from frappe.utils import getdate
 
+from camera_archive_management.utils.reporting import add_limit_warning, take_limited_rows
+
 
 def execute(filters=None):
 	filters = frappe._dict(filters or {})
@@ -20,8 +22,9 @@ def execute(filters=None):
 		filters=area_filters,
 		fields=["name", "area_name", "parent_camera_area", "is_group", "is_demo_record"],
 		order_by="area_name asc, name asc",
-		limit=10000,
+		limit=10001,
 	)
+	areas, areas_truncated = take_limited_rows(areas, 10000)
 	area_names = {a.name for a in areas}
 	# ensure we also show "Unspecified" bucket for cameras with no area
 	by_area = {}
@@ -47,8 +50,9 @@ def execute(filters=None):
 		"Camera",
 		fields=["name", "area", "status"],
 		order_by="name asc",
-		limit=10000,
+		limit=10001,
 	)
+	cameras, cameras_truncated = take_limited_rows(cameras, 10000)
 	camera_area_map = {}
 	for cam in cameras:
 		area = cam.area or _("Unspecified")
@@ -95,8 +99,9 @@ def execute(filters=None):
 		filters=event_conditions,
 		fields=["name", "camera", "vehicle", "motion_type", "detected_at"],
 		order_by="detected_at desc, name desc",
-		limit=20000,
+		limit=20001,
 	)
+	events, events_truncated = take_limited_rows(events, 20000)
 	for ev in events:
 		area = camera_area_map.get(ev.get("camera")) or _("Unspecified")
 		if filters.get("camera_area") and area != filters.camera_area:
@@ -132,29 +137,43 @@ def execute(filters=None):
 
 	data = []
 	for row in by_area.values():
-		data.append({
-			"camera_area": row["camera_area"],
-			"area_name": row["area_name"],
-			"parent_camera_area": row["parent_camera_area"],
-			"is_group": row["is_group"],
-			"total_cameras": row["total_cameras"],
-			"active": row["active"],
-			"inactive": row["inactive"],
-			"maintenance": row["maintenance"],
-			"total_events": row["total_events"],
-			"entries": row["entries"],
-			"exits": row["exits"],
-			"unique_vehicles": len(row["unique_vehicles"]),
-			"last_event": row["last_event"],
-			"is_demo_record": row["is_demo_record"],
-		})
+		data.append(
+			{
+				"camera_area": row["camera_area"],
+				"area_name": row["area_name"],
+				"parent_camera_area": row["parent_camera_area"],
+				"is_group": row["is_group"],
+				"total_cameras": row["total_cameras"],
+				"active": row["active"],
+				"inactive": row["inactive"],
+				"maintenance": row["maintenance"],
+				"total_events": row["total_events"],
+				"entries": row["entries"],
+				"exits": row["exits"],
+				"unique_vehicles": len(row["unique_vehicles"]),
+				"last_event": row["last_event"],
+				"is_demo_record": row["is_demo_record"],
+			}
+		)
 
 	data.sort(key=lambda r: (-r["total_events"], -r["total_cameras"], str(r["area_name"])))
 
 	columns = [
-		{"fieldname": "camera_area", "label": _("Camera Area"), "fieldtype": "Link", "options": "Camera Area", "width": 160},
+		{
+			"fieldname": "camera_area",
+			"label": _("Camera Area"),
+			"fieldtype": "Link",
+			"options": "Camera Area",
+			"width": 160,
+		},
 		{"fieldname": "area_name", "label": _("Area Name"), "fieldtype": "Data", "width": 180},
-		{"fieldname": "parent_camera_area", "label": _("Parent Area"), "fieldtype": "Link", "options": "Camera Area", "width": 160},
+		{
+			"fieldname": "parent_camera_area",
+			"label": _("Parent Area"),
+			"fieldtype": "Link",
+			"options": "Camera Area",
+			"width": 160,
+		},
 		{"fieldname": "total_cameras", "label": _("Total Cameras"), "fieldtype": "Int", "width": 110},
 		{"fieldname": "active", "label": _("Active"), "fieldtype": "Int", "width": 80},
 		{"fieldname": "inactive", "label": _("Inactive"), "fieldtype": "Int", "width": 80},
@@ -176,6 +195,9 @@ def execute(filters=None):
 		{"label": _("Events"), "value": sum(r["total_events"] for r in data), "indicator": "orange"},
 		{"label": _("Unique Vehicles"), "value": len(all_vehicles), "indicator": "purple"},
 	]
+	add_limit_warning(report_summary, 10000, areas_truncated)
+	add_limit_warning(report_summary, 10000, cameras_truncated)
+	add_limit_warning(report_summary, 20000, events_truncated)
 
 	top = data[:15]
 	chart = {

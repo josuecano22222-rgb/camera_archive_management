@@ -17,17 +17,17 @@ The checklist is shown to System Manager, CAM Operator, CAM Archive Manager, and
 | CAM Analyst | Review authorized reports and movement data |
 | CAM Archive Manager | Maintain the camera registry and movement records |
 | CAM Geo Administrator | Maintain geographic datasets, areas, and boundaries |
-| System Manager | Site-wide configuration and restricted camera credentials |
+| System Manager | Site-wide configuration and restricted credential profile metadata |
 
-Camera credentials are narrower than the general onboarding: they live on the Camera form's restricted **Access Credentials** tab (permlevel 1), which only System Manager can read or write. The credential step is optional and should only be opened by an authorized user. If a step is inaccessible, request the correct role; do not broaden DocType permissions just to make onboarding clickable.
+Camera username, password, and secondary-secret values are plain-text Data fields restricted to System Managers. Preserve the original site's `encryption_key` for legacy migration and other Frappe-encrypted values; protect database backups. Map payloads and portable Camera bundles omit all credential values.
 
 ## Recommended sequence
 
 1. **Workspace and access** — identify the responsible operator, analyst, archive manager, and geo administrator.
 2. **Geographic settings and source** — decide whether local/offline data is required; review the active dataset, tile policy, online geocoder, and source licensing. The Motion Events tab holds the default event importance and nearby-camera alert radius.
 3. **Geographic reference data** — register a dataset, build administrative areas, then import/verify boundary geometry. The install includes generalized Natural Earth country outlines only; these are not legal boundaries or detailed local coverage.
-4. **Operational taxonomies** — create Camera Areas (operational hierarchy), review Camera Types, and review Vehicle Types. The app seeds missing core camera/vehicle classifications additively and preserves local changes.
-5. **Inventory** — register the camera with precise coordinates and provenance; store account secrets only in the protected Access Credentials fields when genuinely needed. Add vehicle identities only when supported and authorized.
+4. **Operational taxonomies and localities** — create the Country → CAM Governorate → CAM City → CAM Street chain for deployed locations, then Camera Areas, Camera Types, and Vehicle Types. The locality links are distinct from Geo Admin Area jurisdiction records. The app seeds missing core camera/vehicle classifications additively and preserves local changes.
+5. **Inventory** — register the camera with precise coordinates and provenance; select its Country/Governorate/City/Street from the linked catalogs. Credential fields are plain-text Data restricted to System Managers; preserve the site's original `encryption_key` for migration and other Frappe-encrypted data, and protect database backups. Add vehicle identities only when supported and authorized.
 6. **Observation** — record a movement event with accurate time/direction; link it to a vehicle only when supported by the observation.
 7. **Quality loop** — inspect the map, Camera Coverage, Vehicle Movement Timeline, and Geo Location Quality reports. Fix issues in the source records and re-run the relevant report.
 

@@ -33,7 +33,7 @@ camera_archive_management/                 repository root
 │   ├── hooks.py                           app wiring: fixtures, assets, doc_events, scheduler, after_migrate
 │   ├── patches.txt, patches/v1_0/         data migrations (pre_model_sync / post_model_sync)
 │   ├── camera_archive_management/         the Frappe *module*
-│   │   ├── doctype/                       14 DocTypes (controllers, JSON, list/form JS, tests)
+│   │   ├── doctype/                       19 app DocTypes (controllers, JSON, list/form JS, tests)
 │   │   ├── report/                        3 script reports
 │   │   ├── page/camera_archive_map/       the Leaflet map page
 │   │   ├── workspace/, number_card/, module_onboarding/, onboarding_step/
@@ -124,7 +124,7 @@ flowchart LR
 ```
 
 - **tests** (matrix): fresh bench, `install-app`, full `run-tests`. Fails if fewer than 190 tests are discovered, so a green run that silently tested nothing is impossible.
-- **upgrade:** builds a Frappe v15 site with the last v15 app commit (`fca9add`) and demo data, writes an encrypted credential and backs up. It then restores into a v16 bench and migrates, and verifies row counts, schema, centroids, patch log, files, credential decryption, worker, scheduler, REST, guest denial, workspace and sidebar. A browser smoke run follows.
+- **upgrade:** builds a Frappe v15 site with the last v15 app commit (`fca9add`) and demo data, writes an encrypted Camera credential and backs up. It restores into v16 with the original key and migrates to current code, verifying legacy credentials are recovered into permission-level-1 plaintext Data fields and the obsolete `__Auth` rows are removed, plus row counts, schema, centroids, patch log, Camera Files, worker, scheduler, REST, guest denial, Dock/Sidebar records and browser smoke. Attachment bundle export/re-import should also be included in the integration matrix before release.
 - Results are surfaced as check-run annotations (`::notice` / `::error`), readable through the GitHub API.
 
 ## 7. Making a change
@@ -146,4 +146,4 @@ Use semantic versioning: a major for framework moves or destructive data changes
 5. Tag the merge commit `vX.Y.Z`, push the tag, and create the GitHub release with notes (`gh release create vX.Y.Z --notes-file …`).
 6. Write or update the release runbook in `docs/releases/`.
 
-The 2.0.0 run is documented in [releases/v2.0.0-release-runbook.md](releases/v2.0.0-release-runbook.md).
+The v2.2.0 credential and catalog migration is documented in [releases/v2.2.0-release-runbook.md](releases/v2.2.0-release-runbook.md); the earlier Frappe v16 transition is recorded in [releases/v2.0.0-release-runbook.md](releases/v2.0.0-release-runbook.md).

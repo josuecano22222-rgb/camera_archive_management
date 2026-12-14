@@ -5,6 +5,7 @@ from frappe import _
 from frappe.utils import getdate
 
 from camera_archive_management.utils.files import is_safe_frappe_file_url
+from camera_archive_management.utils.reporting import add_limit_warning, take_limited_rows
 
 
 def _visible_image(value: str | None) -> str | None:
@@ -69,8 +70,11 @@ def execute(filters=None):
 		conditions["camera"] = filters.camera
 	if filters.get("motion_type"):
 		conditions["motion_type"] = filters.motion_type
+	area_filter = (filters.get("camera_area") or "").strip()
+	if area_filter:
+		conditions["camera_area_snapshot"] = area_filter
 
-	events = frappe.get_all(
+	events = frappe.get_list(
 		"Motion Event",
 		filters=conditions,
 		fields=[
@@ -88,17 +92,14 @@ def execute(filters=None):
 			"location_ambiguous_snapshot",
 		],
 		order_by="detected_at desc, name asc",
-		limit=5000,
+		limit=5001,
 	)
-
-	area_filter = (filters.get("camera_area") or "").strip()
-	if area_filter:
-		events = [e for e in events if (e.get("camera_area_snapshot") or "") == area_filter]
+	events, events_truncated = take_limited_rows(events, 5000)
 
 	vehicle_names = sorted({row.vehicle for row in events if row.get("vehicle")})
 	can_read_vehicles = frappe.has_permission("CAM Vehicle", "read")
 	vehicles = (
-		frappe.get_all(
+		frappe.get_list(
 			"CAM Vehicle",
 			filters={"name": ["in", vehicle_names]},
 			fields=["name", "vehicle_name", "vehicle_number", "vehicle_type", "vehicle_image"],
@@ -112,12 +113,12 @@ def execute(filters=None):
 	type_names = sorted({row.vehicle_type for row in vehicles if row.get("vehicle_type")})
 	can_read_vehicle_types = frappe.has_permission("Vehicle Type", "read")
 	types = (
-		frappe.get_all(
+		frappe.get_list(
 			"Vehicle Type",
 			filters={"name": ["in", type_names]},
 			fields=["name", "vehicle_type_image"],
 			order_by="name asc",
-			limit=500,
+			limit=5001,
 		)
 		if type_names and can_read_vehicle_types
 		else []
@@ -155,10 +156,20 @@ def execute(filters=None):
 		{"fieldname": "camera_name_snapshot", "label": _("Camera Name"), "fieldtype": "Data", "width": 170},
 		{"fieldname": "camera_area_snapshot", "label": _("Area"), "fieldtype": "Data", "width": 130},
 		{"fieldname": "latitude_snapshot", "label": _("Latitude (exact)"), "fieldtype": "Data", "width": 140},
-		{"fieldname": "longitude_snapshot", "label": _("Longitude (exact)"), "fieldtype": "Data", "width": 140},
+		{
+			"fieldname": "longitude_snapshot",
+			"label": _("Longitude (exact)"),
+			"fieldtype": "Data",
+			"width": 140,
+		},
 		{"fieldname": "address_snapshot", "label": _("Address Snapshot"), "fieldtype": "Data", "width": 240},
 		{"fieldname": "importance", "label": _("Importance"), "fieldtype": "Data", "width": 90},
-		{"fieldname": "location_ambiguous_snapshot", "label": _("Ambiguous"), "fieldtype": "Check", "width": 90},
+		{
+			"fieldname": "location_ambiguous_snapshot",
+			"label": _("Ambiguous"),
+			"fieldtype": "Check",
+			"width": 90,
+		},
 	]
 
 	data = []
@@ -174,7 +185,9 @@ def execute(filters=None):
 				"name": event.name,
 				"detected_at": event.detected_at,
 				"motion_type": event.motion_type,
-				"vehicle_name": vehicle.vehicle_name if vehicle else (event.get("vehicle") or _("Unidentified vehicle")),
+				"vehicle_name": vehicle.vehicle_name
+				if vehicle
+				else (event.get("vehicle") or _("Unidentified vehicle")),
 				"vehicle_number": vehicle.vehicle_number if vehicle else "",
 				"vehicle_image": image or "",
 				"vehicle": event.get("vehicle"),
@@ -201,6 +214,7 @@ def execute(filters=None):
 		{"label": _("Unique Vehicles"), "value": unique_vehicles, "indicator": "purple"},
 		{"label": _("Cameras"), "value": unique_cameras, "indicator": "gray"},
 	]
+	add_limit_warning(report_summary, 5000, events_truncated)
 
 	by_day = {}
 	for r in data:

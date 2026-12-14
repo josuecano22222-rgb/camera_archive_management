@@ -8,7 +8,7 @@ Camera Archive Management stores where cameras are, what they saw and, optionall
 
 | Asset | Where | Protection in the app |
 |---|---|---|
-| Camera credentials (username, password, secondary secret) | Camera → *Access Credentials* | Password fields encrypted with the site `encryption_key`; permlevel 1, System Manager only; excluded from map payloads, reports, exports for other roles, and diagnostics |
+| Camera credentials (username, password, secondary secret) | Camera → *Access Credentials* | Stored as ordinary Data values in the Camera database row, with all credential fields at permission level 1 and access granted only to System Managers. Frappe permission-aware Desk/REST/list/export paths omit those fields for other users; map and portable Camera bundle payloads omit credential values for everyone. Logs and reports must never serialize the values. Legacy encrypted values are decrypted with the existing site key during migration, verified, then removed from `__Auth`; the key itself is never changed. Camera and legacy Camera Credential Version diffs omit credential/profile fields, and migration scrubs those fields from existing Version records before deleting encrypted sources. |
 | Camera locations and photos | Camera, private files | Role-based read; photos served through Frappe's authenticated file access |
 | Movement history (who/what passed where, when) | Motion Event, CAM Vehicle | Role-based read; submitted events are immutable (cancel/amend leaves an audit trail); Track Changes on every DocType |
 | Boundary datasets | Geo Dataset sources | Must be **private** Files |
@@ -23,16 +23,22 @@ Role matrix: [configuration.md §2](configuration.md#2-roles-and-permissions). O
 - State-changing methods accept **POST only**. External geocoding additionally needs POST *and* `allow_external=1` *and* the setting.
 - The sidebar, dock and apps-screen tile hide what the user cannot open. That is convenience, not a security boundary; the server checks are.
 
+### Camera attachment handling
+
+Camera uploads use native Frappe `File` records linked to the Camera and stored with `is_private=1`. The app organizes them in the logical File folders `Home/Camera Archive Management/<identifier--CameraName>`; it does not invent nested disk paths. Frappe's standard writer keeps physical blobs in its flat `public/files` or `private/files` roots and controls private downloads. Camera write permission is required for native uploads; the bundle API checks Camera read/write or create access and each source File's read permission. The attachment migration copies public legacy Files into private Files, verifies content, updates Camera references, and only then removes the Camera-owned public File row.
+
+Removing an image from the gallery only removes the Camera reference; it intentionally retains the File for recovery/reassignment. Deleting a linked File through Frappe removes stale gallery/Attach references. Identifier changes re-home File records to the new logical folder without changing file bytes. Camera deletion uses Frappe's native attachment lifecycle. Standard Frappe exports do not include file bytes; use the Camera bundle endpoints to package/re-import Files. Bundles omit all restricted fields, reject malformed paths/checksum mismatches and re-create attachments as private Files.
+
 ## 3. Network egress
 
 A default installation makes **no outbound requests**.
 
 | Egress | Enabled by | Safeguards |
 |---|---|---|
-| Reverse geocoding (Nominatim) | CAM Geo Settings: Enable Online Geocoder + provider + User Agent; per request POST + `allow_external=1` | Rate limit (30/min default), result cache (30 days), only coordinates are sent |
+| Location search and reverse geocoding (Nominatim) | CAM Geo Settings: Enable Online Geocoder + provider + contact-bearing User Agent. Location search also requires a signed-in Camera reader; reverse lookup additionally requires POST + `allow_external=1`. | Rate limit (30/min default and one request/second across workers), cache duration from Online Cache Days (30-day default, bounded to 1–365 days). Search sends the typed query; reverse lookup sends coordinates. |
 | Raster tile fetch | CAM *Enable Online Tile Fetch* + Siraj *allow fetch* + not denied by `camera_archive_allow_online_tile_fetch: false` | 2 s / 3 s timeouts, circuit breaker, per-tile lock, layer allow-list from Siraj, zoom ≤ 19 |
 
-**Privacy note:** online geocoding discloses camera coordinates to a third party, and tile fetching discloses the areas users look at, through the server's IP. Run a privacy assessment before enabling either one.
+**Privacy note:** online location search discloses the typed place query and reverse geocoding discloses the selected coordinates to a third party; tile fetching discloses the areas users look at, through the server's IP. Run a privacy assessment before enabling any of these features.
 
 ## 4. Input handling and resource limits
 
@@ -45,8 +51,9 @@ A default installation makes **no outbound requests**.
 
 - [ ] HTTPS only (`bench setup lets-encrypt` or your proxy), HSTS at the proxy.
 - [ ] `developer_mode`, `allow_tests` and `camera_archive_allow_demo_data` **absent** in production `site_config.json`.
-- [ ] Back up `encryption_key` separately from database backups, and protect both ([operations.md §3](operations.md#3-backups-and-restore)).
-- [ ] Give users the narrowest CAM role; keep System Manager to administrators.
+- [ ] Protect database backups, exports, and site files as sensitive material. Camera username, password and secondary-secret values are stored as plain Data in the database and restricted to System Managers by field-level permission. Protect database backups and exports as sensitive material; portable Camera bundles deliberately omit all restricted credential fields.
+- [ ] Preserve the Frappe `encryption_key` separately from database backups. It is required during upgrade to recover legacy encrypted Camera values and remains necessary for other Frappe-encrypted values; never replace or remove it as part of this app migration ([operations.md §3](operations.md#3-backups-and-restore)).
+- [ ] Give users the narrowest CAM role and keep System Manager access to administrators. Camera read/export alone does not expose permission-level-1 credentials; the app's Camera bundle exporter excludes credential fields even for an authorized export.
 - [ ] Use API keys per integration user, never the Administrator's; rotate them.
 - [ ] Keep the online geocoder and tile fetch off unless approved; set `camera_archive_allow_online_tile_fetch: false` as an emergency brake when needed.
 - [ ] Enable offline browser storage only on managed devices.

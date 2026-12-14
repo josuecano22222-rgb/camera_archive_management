@@ -48,6 +48,32 @@ class TestShippedSidebar(IntegrationTestCase):
 			[(row["type"], row["label"], row.get("link_to")) for row in _shipped_items()],
 		)
 
+	def test_reference_catalog_sidebar_is_imported_with_all_six_direct_links(self):
+		doc = frappe.get_doc("Sidebar", "Camera Reference Catalogs")
+		self.assertEqual((doc.app, doc.module, doc.standard), (APP, MODULE, 1))
+		links = {row.link_to for row in doc.items if row.type == "Link" and row.link_type == "DocType"}
+		self.assertEqual(
+			links,
+			{"Camera Category", "Camera Account", "Country", "CAM Governorate", "CAM City", "CAM Street"},
+		)
+
+	def test_reference_catalog_sidebar_route_has_a_permitted_desk_page(self):
+		page = frappe.get_doc("Page", "camera-reference-catalogs")
+		self.assertEqual(
+			(page.page_name, page.module, page.standard), ("camera-reference-catalogs", MODULE, "Yes")
+		)
+		self.assertEqual(
+			{row.role for row in page.roles},
+			{
+				"CAM Viewer",
+				"CAM Operator",
+				"CAM Analyst",
+				"CAM Archive Manager",
+				"CAM Geo Administrator",
+				"System Manager",
+			},
+		)
+
 	def test_icons_exist_in_the_framework_sprite(self):
 		sprite = Path(frappe.get_app_path("frappe", "public", "icons", "lucide", "icons.svg")).read_text(
 			encoding="utf-8"
@@ -66,9 +92,10 @@ class TestShippedSidebar(IntegrationTestCase):
 	def test_labels_are_translated_for_arabic_users(self):
 		frappe.local.lang = "ar"
 		labels = _labels(self._resolve("Administrator"))
-		self.assertIn("خريطة أرشيف الكاميرات", labels)
-		self.assertIn("الإعدادات", labels)
-		self.assertNotIn("Camera Archive Map", labels)
+		self.assertIn("الرئيسية", labels)
+		self.assertIn("العمليات", labels)
+		self.assertIn("حساب الكاميرا", labels)
+		self.assertNotIn("Camera Account", labels)
 
 	def test_items_are_filtered_by_the_users_permissions(self):
 		email = f"cam-sidebar-viewer-{frappe.generate_hash(length=8)}@example.invalid"
@@ -91,11 +118,11 @@ class TestShippedSidebar(IntegrationTestCase):
 		labels = _labels(self._resolve(email))
 		for visible in (
 			"Home",
-			"Camera Archive Map",
+			"Operations",
 			"Camera",
+			"Camera Account",
 			"Motion Event",
-			"Geo Boundary",
-			"Camera Coverage",
+			"CAM Vehicle",
 		):
 			self.assertIn(visible, labels)
 		# CAM Viewer has no permission on these, so the sidebar must not offer them.

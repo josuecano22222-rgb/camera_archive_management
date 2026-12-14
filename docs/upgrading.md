@@ -2,7 +2,7 @@
 
 | You are on | Go to |
 |---|---|
-| App **1.x** on **Frappe v15** | [§2 Upgrade a v15 site to 2.0.0](#2-upgrade-a-frappe-v15-site-1x-to-200) |
+| App **1.x** on **Frappe v15** | [§2 Upgrade a v15 site to current v2.2.1](#2-upgrade-a-frappe-v15-site-1x-to-current-v221) |
 | The pre-release branch `arena/f866aff8-camera-archive-management` (v16 test installs before 2.0.0) | [§3 Move to `main`](#3-move-from-the-pre-release-branch-to-main) |
 | **2.x** on `main` | [§4 Routine update](#4-updating-within-2x) |
 | A clone that `bench get-app` made without `--branch`, or any clone on the wrong branch | [§5 Switch a clone to `main`](#5-switching-an-existing-clone-to-main) |
@@ -13,7 +13,7 @@
 - Run `bench` from the bench directory (`~/frappe-bench`), and `git` either inside `apps/camera_archive_management` or with `git -C`.
 - `bench get-app` names the remote **`upstream`**. The commands look it up with `git remote | head -1` instead of assuming `origin`.
 - Updates are fast-forward only (`git merge --ff-only`). Nothing here uses `git reset --hard`, `git clean` or force operations, so local work is never discarded silently.
-- Take a backup first: `bench --site <site> backup --with-files`, plus a copy of `sites/<site>/site_config.json` (it holds the `encryption_key` that decrypts camera credentials).
+- Take a backup first: `bench --site <site> backup --with-files`, plus a copy of `sites/<site>/site_config.json`. Preserve the original `encryption_key`: the migration needs it to decrypt legacy Camera Password values before storing them in restricted plain-text Data fields; Frappe also uses the key for other encrypted values. Do not change or remove it.
 
 ```bash
 cd ~/frappe-bench
@@ -28,15 +28,18 @@ SITE=<site>
 
 | App release | Frappe | Python | Node | Branch / tag |
 |---|---|---|---|---|
-| **2.0.0** | v16 (16.62.2, 16.63.1 tested) | 3.14 | 24+ | `main`, tag `v2.0.0` |
+| **2.2.0** | v16 (16.62.2, 16.63.1 tested) | 3.14 | 24+ | `main`, tag `v2.2.0` |
+| 2.1.0 / 2.0.0 | v16 | 3.14 | 24+ | prior v16 releases |
 | 1.1.0 | v15 | 3.10–3.12 | 18/20 | tag `v1.1.0` (last v15 release) |
 | 1.0.0 | v15 | 3.10–3.12 | 18/20 | tag `v1.0.0` |
 
 2.0.0 is a **major** release because it requires a Frappe v16 bench: the framework, Python and Node all move. The app's data model is unchanged apart from the additive changes listed in [CHANGELOG.md](../CHANGELOG.md#200--2026-12-04).
 
-## 2. Upgrade a Frappe v15 site (1.x) to 2.0.0
+## 2. Upgrade a Frappe v15 site (1.x) to current v2.2.1
 
-A framework major upgrade is best done **side by side**: build a new v16 bench, restore a backup into it, and keep the v15 bench untouched as your rollback. This is the path the CI `upgrade` job runs on every change (the last v15 `main`, `fca9add` = `v1.1.0` plus one DocType-JSON commit → the current v16 code, with demo data, an encrypted credential, workers, scheduler, REST and browser checks).
+A framework major upgrade is best done **side by side**: build a new v16 bench, restore a backup into it, and keep the v15 bench untouched as your rollback. This is the path the CI `upgrade` job runs on every change, with demo data, a migrated credential, workers, scheduler, REST and browser checks.
+
+> **Credential and attachment migration:** the current migration decrypts legacy Camera Password/secondary-secret values with the original site `encryption_key`, verifies and stores them as plain-text Data fields at permlevel 1, then removes the old `__Auth` records. The key is never changed and remains necessary for other Frappe encrypted data. Missing, undecryptable, orphaned, or conflicting credentials stop migration before their source is discarded. A repeatable attachment patch assigns Camera Files to private Frappe File records and logical per-Camera folders; it does not create nested disk paths. Preserve the original key, rehearse on a staging clone, and keep a restorable database + files backup. A code-only rollback is unsafe after migration: restore the full pre-upgrade backup. See [Security](security.md).
 
 > On **1.0.0**? 1.1.0 contains destructive, fail-closed patches (archive retirement, credential merge). They also run when you jump straight to 2.0.0. Read [releases/v1.1.0-release-runbook.md](releases/v1.1.0-release-runbook.md) before you start.
 
@@ -79,7 +82,7 @@ bench build --app camera_archive_management
 bench --site $SITE clear-cache
 ```
 
-`migrate` runs Frappe's v16 patches, syncs the app's DocTypes and then the app's patches. On a v15 → v16 upgrade, the patch of note is `backfill_geo_boundary_centroids`, which gives every Geo Boundary an interior label point so the Geo Boundary map view shows markers. Then the `after_migrate` hooks seed missing reference data and Number Cards, and Frappe imports the new **module sidebar** and **dock** entry.
+`migrate` runs Frappe's v16 patches, syncs the app's DocTypes and then the app's patches. On a v15 → v16 upgrade, the patches include `backfill_geo_boundary_centroids`, which gives every Geo Boundary an interior label point, plus the credential recovery and Camera File organization patches. The latter uses Frappe's native File folders and private File lifecycle. The `after_migrate` hooks seed missing reference data and Number Cards, and Frappe imports the new **module sidebar** and **dock** entry.
 
 Copy any other custom `site_config.json` keys you rely on (for example `camera_archive_allow_online_tile_fetch`) from the saved file.
 
@@ -117,6 +120,8 @@ The old local branch can stay. Delete it once you are satisfied: `git -C "$APP" 
 
 ## 4. Updating within 2.x
 
+**Before moving from 2.1.x or 2.2.0 to the current release, read the applicable release runbook.** Credential recovery requires the original Frappe encryption key and leaves Camera credential values in restricted plain-text database columns. The runbook should cover the data migration, backup/key handling, staging rehearsal, attachment organization, and full-restore rollback. The routine commands below do not replace that preflight.
+
 ### 4.1 Tracking `main` (recommended)
 
 ```bash
@@ -144,7 +149,7 @@ After the update, users see the release's *What's new* dialog the next time they
 ```bash
 git -C "$APP" fetch "$REMOTE" --tags
 git -C "$APP" tag -l 'v2.*' --sort=-v:refname | head -3
-git -C "$APP" switch --detach v2.0.1                       # the tag you want
+git -C "$APP" switch --detach v2.2.0                       # or another published v2.x tag
 # then: bench setup requirements --python, migrate, build, clear-cache, restart (as in 4.1)
 ```
 

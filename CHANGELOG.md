@@ -4,6 +4,36 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- Corrected Camera credential access: credential Data columns now use permission level 1, readable and writable only by System Managers. Permission-aware interfaces, maps, reports, Version history, and portable bundles omit restricted values for other users; bundles omit them for everyone.
+- Recover legacy encrypted Camera secrets with the original Frappe `encryption_key`, fail closed on missing/decryption/conflict cases, verify before removing legacy `__Auth` entries, and redact existing Camera and retired Camera Credential Version diffs.
+- Centralized Camera File organization using Frappe's native private File handling and logical per-Camera folders; portable Camera bundles now validate and transfer private attachments without embedding credentials.
+
+## [2.2.0] – 2026-12-14
+
+### Added
+
+- **Camera Accounts and Categories** as first-class records, with an account overview that groups independent cameras and filters/maps them by attributes.
+- **Linked locality catalogs:** standard Country plus CAM Governorate → CAM City → CAM Street. Camera locality selection is dependent/validated; IDs use human-readable place names and add parent context only on collision.
+- **Reference Catalogs navigation:** a Dock launcher to the sidebar with direct links to Camera Category, Camera Account, Country, CAM Governorate, CAM City and CAM Street; these links are also present in the relevant domain sidebars.
+- **Camera location search:** a local-first gazetteer/admin-area picker and an opt-in Nominatim search fallback, alongside the existing map and coordinate inputs.
+
+### Changed
+
+- **Camera credential access model:** username, password and secondary-secret are now plain-text Data fields at permission level 0. They are readable by every user with Camera read access and exportable by users with Camera export permission. The separate profile metadata remains restricted. This is a deliberate security-model change; see the upgrade notes below and [Security](docs/security.md).
+- Existing encrypted Camera credential values are decrypted during migration into the Data columns, then their old Camera `__Auth` entries are removed. The original `encryption_key` must be available until the migration completes.
+- Online geocoder search and reverse results now honor the configured cache duration, bounded to 1–365 days.
+
+### Fixed
+
+- Dock and Sidebar discovery, migration and runtime resolution are covered by integration tests; the v15-to-v16 upgrade job now checks the catalog Dock/Sidebar records after migration.
+
+### Upgrade notes
+
+- **From 2.1.x:** this is a Frappe v16 minor update with schema and data migrations. Back up database, public/private files, and `site_config.json`; retain the old `encryption_key` for decrypting existing values; rehearse on a staging clone. Camera credential values become plaintext and available to all Camera readers, so review role assignments and export rights first. A code-only rollback is not safe after migration: restore the full pre-upgrade backup and the prior code/key together. See [the v2.2.0 release runbook](docs/releases/v2.2.0-release-runbook.md).
+- **From 1.x on Frappe v15:** follow the side-by-side v15→v16 instructions in [upgrading.md](docs/upgrading.md#2-upgrade-a-frappe-v15-site-1x-to-current-v221), then read the v2.2.0 runbook before cutover.
+
 ## [2.1.0] – 2026-12-13
 
 ### Added
@@ -30,7 +60,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [2.0.0] – 2026-12-04
 
-**Frappe v16 release.** This version runs on Frappe Framework v16 only. Frappe v15 sites stay on `v1.1.0` until they upgrade the framework; see [docs/upgrading.md §2](docs/upgrading.md#2-upgrade-a-frappe-v15-site-1x-to-200).
+**Frappe v16 release.** This version runs on Frappe Framework v16 only. Frappe v15 sites stay on `v1.1.0` until they upgrade the framework; see [docs/upgrading.md §2](docs/upgrading.md#2-upgrade-a-frappe-v15-site-1x-to-current-v221).
 
 ### Breaking
 
@@ -71,7 +101,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Upgrade notes
 
-- **From 1.1.0 on Frappe v15:** follow the side-by-side procedure in [docs/upgrading.md §2](docs/upgrading.md#2-upgrade-a-frappe-v15-site-1x-to-200). Copy the site's `encryption_key`, or stored camera passwords cannot be decrypted. Patches run automatically. In the CI upgrade (v15 demo data → v16), row counts were identical across all 13 DocTypes and an encrypted v15 credential decrypted on v16.
+- **From 1.1.0 on Frappe v15:** follow the side-by-side procedure in [docs/upgrading.md §2](docs/upgrading.md#2-upgrade-a-frappe-v15-site-1x-to-current-v221). Copy the site's `encryption_key`, or stored camera passwords cannot be decrypted. Patches run automatically. In the CI upgrade (v15 demo data → v16), row counts were identical across all 13 DocTypes and an encrypted v15 credential decrypted on v16.
 - **From the pre-release v16 branch** `arena/f866aff8-camera-archive-management`: fast-forward to `main` ([docs/upgrading.md §3](docs/upgrading.md#3-move-from-the-pre-release-branch-to-main)).
 - **From 1.0.0:** read the 1.1.0 runbook first. The archive retirement and credential merge are destructive.
 
@@ -105,7 +135,9 @@ First release on Frappe v15:
 - opt-in Siraj tile cache integration;
 - the opt-in synthetic demo scenario.
 
-[Unreleased]: https://github.com/josuecano22222-rgb/camera_archive_management/compare/v2.0.0...HEAD
+[Unreleased]: https://github.com/josuecano22222-rgb/camera_archive_management/compare/v2.2.0...HEAD
+[2.2.0]: https://github.com/josuecano22222-rgb/camera_archive_management/compare/v2.1.0...v2.2.0
+[2.1.0]: https://github.com/josuecano22222-rgb/camera_archive_management/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/josuecano22222-rgb/camera_archive_management/compare/v1.1.0...v2.0.0
 [1.1.0]: https://github.com/josuecano22222-rgb/camera_archive_management/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/josuecano22222-rgb/camera_archive_management/releases/tag/v1.0.0

@@ -1,11 +1,20 @@
 from __future__ import annotations
 
+from io import BytesIO
 from unittest.mock import patch
 
 import frappe
 from frappe.tests import IntegrationTestCase
+from PIL import Image
 
 from camera_archive_management.camera_archive_management.doctype.camera.camera import _gallery_items
+
+
+def _test_png() -> bytes:
+	"""Use valid image bytes so sites with JPEG EXIF stripping don't reject fixture uploads."""
+	buffer = BytesIO()
+	Image.new("RGB", (2, 2), color=(12, 34, 56)).save(buffer, format="PNG")
+	return buffer.getvalue()
 
 
 class TestCamera(IntegrationTestCase):
@@ -70,6 +79,135 @@ class TestCamera(IntegrationTestCase):
 			camera.validate()
 		camera.username = "operator"
 		camera.validate()
+
+	def test_camera_files_are_private_reorganized_and_retained_on_gallery_removal(self):
+		frappe.set_user("Administrator")
+		camera = frappe.get_doc(
+			{
+				"doctype": "Camera",
+				"naming_series": "CAM-.####",
+				"camera_name": f"Attachment lifecycle {frappe.generate_hash(length=8)}",
+				"status": "Active",
+				"ip_address": "192.0.2.10",
+				"camera_photos_json": "[]",
+				"nearby_cameras": [],
+			}
+		).insert(ignore_permissions=True)
+		self.addCleanup(frappe.delete_doc, "Camera", camera.name, force=True, ignore_permissions=True)
+
+		image_bytes = _test_png()
+		file_doc = frappe.get_doc(
+			{
+				"doctype": "File",
+				"file_name": "camera-lifecycle.png",
+				"content": image_bytes,
+				"is_private": 1,
+				"attached_to_doctype": "Camera",
+				"attached_to_name": camera.name,
+			}
+		).insert(ignore_permissions=True)
+		self.addCleanup(frappe.delete_doc, "File", file_doc.name, force=True, ignore_permissions=True)
+		self.assertTrue(file_doc.is_private)
+		first_folder = file_doc.folder
+
+		camera.camera_photos_json = frappe.as_json(
+			[
+				{
+					"url": file_doc.file_url,
+					"caption": "Lifecycle",
+					"description": "",
+					"is_primary": True,
+					"sort_order": 0,
+				}
+			]
+		)
+		camera.save(ignore_permissions=True)
+		camera.ip_address = "192.0.2.11"
+		camera.save(ignore_permissions=True)
+		updated_file = frappe.get_doc("File", file_doc.name)
+		self.assertNotEqual(updated_file.folder, first_folder)
+		self.assertTrue(updated_file.is_private)
+		self.assertEqual(updated_file.get_content(), image_bytes)
+
+		camera.camera_photos_json = "[]"
+		camera.save(ignore_permissions=True)
+		self.assertTrue(
+			frappe.db.exists("File", file_doc.name), "Gallery removal must not delete the native File"
+		)
+
+		camera.camera_photos_json = frappe.as_json(
+			[
+				{
+					"url": file_doc.file_url,
+					"caption": "Lifecycle",
+					"description": "",
+					"is_primary": True,
+					"sort_order": 0,
+				}
+			]
+		)
+		camera.save(ignore_permissions=True)
+		frappe.delete_doc("File", file_doc.name, force=True, ignore_permissions=True)
+		reloaded = frappe.get_doc("Camera", camera.name)
+		self.assertEqual(reloaded.camera_photos_json, "[]")
+		self.assertFalse(reloaded.primary_image)
+
+	def test_camera_duplicate_copies_gallery_file_to_new_camera_relationship(self):
+		frappe.set_user("Administrator")
+		source = frappe.get_doc(
+			{
+				"doctype": "Camera",
+				"naming_series": "CAM-.####",
+				"camera_name": f"Attachment source {frappe.generate_hash(length=8)}",
+				"status": "Active",
+				"camera_photos_json": "[]",
+				"nearby_cameras": [],
+			}
+		).insert(ignore_permissions=True)
+		self.addCleanup(frappe.delete_doc, "Camera", source.name, force=True, ignore_permissions=True)
+		file_doc = frappe.get_doc(
+			{
+				"doctype": "File",
+				"file_name": "camera-duplicate.png",
+				"content": _test_png(),
+				"is_private": 1,
+				"attached_to_doctype": "Camera",
+				"attached_to_name": source.name,
+			}
+		).insert(ignore_permissions=True)
+
+		photo = {
+			"url": file_doc.file_url,
+			"caption": "Source",
+			"description": "",
+			"is_primary": True,
+			"sort_order": 0,
+		}
+		source.camera_photos_json = frappe.as_json([photo])
+		source.save(ignore_permissions=True)
+		duplicate = frappe.get_doc(
+			{
+				"doctype": "Camera",
+				"naming_series": "CAM-.####",
+				"camera_name": f"Duplicate {frappe.generate_hash(length=8)}",
+				"status": "Active",
+				"camera_photos_json": frappe.as_json([photo]),
+				"nearby_cameras": [],
+			}
+		).insert(ignore_permissions=True)
+		self.addCleanup(frappe.delete_doc, "Camera", duplicate.name, force=True, ignore_permissions=True)
+
+		photos = frappe.parse_json(duplicate.camera_photos_json)
+		self.assertEqual(len(photos), 1)
+		new_files = frappe.get_all(
+			"File",
+			filters={"attached_to_doctype": "Camera", "attached_to_name": duplicate.name},
+			fields=["name", "file_url", "is_private"],
+			limit=0,
+		)
+		self.assertEqual(len(new_files), 1)
+		self.assertTrue(new_files[0].is_private)
+		self.assertEqual(photos[0]["url"], new_files[0].file_url)
 
 	def test_camera_without_credentials_stays_valid(self):
 		camera = frappe.get_doc(

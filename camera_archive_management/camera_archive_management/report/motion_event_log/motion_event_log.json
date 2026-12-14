@@ -2,29 +2,18 @@
  "doctype": "Report",
  "name": "Motion Event Log",
  "report_name": "Motion Event Log",
- "report_type": "Query Report",
+ "report_type": "Script Report",
  "ref_doctype": "Motion Event",
  "is_standard": "Yes",
  "module": "Camera Archive Management",
  "add_total_row": 0,
  "disabled": 0,
  "prepared_report": 1,
- "query": "SELECT\n  me.name AS \"Event:Link/Motion Event:160\",\n  me.detected_at AS \"Detected At:Datetime:160\",\n  me.motion_type AS \"Movement:Data:90\",\n  me.camera AS \"Camera:Link/Camera:150\",\n  me.camera_name_snapshot AS \"Camera Name:Data:180\",\n  me.camera_area_snapshot AS \"Area:Data:140\",\n  me.vehicle AS \"Vehicle:Link/CAM Vehicle:150\",\n  me.address_snapshot AS \"Address:Data:260\",\n  me.latitude_snapshot AS \"Latitude:Data:130\",\n  me.longitude_snapshot AS \"Longitude:Data:130\",\n  me.importance AS \"Importance:Data:90\"\nFROM `tabMotion Event` me\nWHERE me.docstatus < 2\n  AND (%(from_date)s IS NULL OR DATE(me.detected_at) >= %(from_date)s)\n  AND (%(to_date)s IS NULL OR DATE(me.detected_at) <= %(to_date)s)\n  AND (%(camera)s IS NULL OR %(camera)s = '' OR me.camera = %(camera)s)\n  AND (%(vehicle)s IS NULL OR %(vehicle)s = '' OR me.vehicle = %(vehicle)s)\n  AND (%(motion_type)s IS NULL OR %(motion_type)s = '' OR me.motion_type = %(motion_type)s)\nORDER BY me.detected_at DESC, me.name DESC\nLIMIT 5000",
  "roles": [
-  {
-   "role": "CAM Viewer"
-  },
-  {
-   "role": "CAM Analyst"
-  },
-  {
-   "role": "CAM Archive Manager"
-  },
-  {
-   "role": "CAM Geo Administrator"
-  },
-  {
-   "role": "System Manager"
-  }
+  {"role": "CAM Viewer"},
+  {"role": "CAM Analyst"},
+  {"role": "CAM Archive Manager"},
+  {"role": "CAM Geo Administrator"},
+  {"role": "System Manager"}
  ]
 }

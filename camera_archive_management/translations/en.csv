@@ -760,7 +760,6 @@ submitted,submitted
 saved,saved
 Movement {0}. Other camera coverage is available for this location:,Movement {0}. Other camera coverage is available for this location:
 Trends & coverage,Trends & coverage
-"Restricted to System Managers. Secrets are encrypted by Frappe and never appear in lists, reports, exports, or map data.","Restricted to System Managers. Secrets are encrypted by Frappe and never appear in lists, reports, exports, or map data."
 Record rotation,Record rotation
 Rotation timestamp updated. Save the Camera to keep it.,Rotation timestamp updated. Save the Camera to keep it.
 Access Credentials,Access Credentials
@@ -1021,3 +1020,79 @@ revision,revision
 {0} movements,{0} movements
 Provenance,Provenance
 Cannot retire Archive Settings: legacy settings rows contain different Motion Event defaults. Consolidate them before retrying.,Cannot retire Archive Settings: legacy settings rows contain different Motion Event defaults. Consolidate them before retrying.
+Account Name is required.,Account Name is required.
+A valid Camera Account is required.,A valid Camera Account is required.
+You do not have permission to view this Camera Account.,You do not have permission to view this Camera Account.
+You do not have permission to view cameras.,You do not have permission to view cameras.
+Camera Account does not exist.,Camera Account does not exist.
+{0} filter is invalid.,{0} filter is invalid.
+Sign in with Camera read permission to search locations.,Sign in with Camera read permission to search locations.
+Enter a location search of 2 to 180 characters.,Enter a location search of 2 to 180 characters.
+Camera account username; restricted to System Managers.,Camera account username; restricted to System Managers.
+Plain-text camera password; restricted to System Managers.,Plain-text camera password; restricted to System Managers.
+Plain-text secondary camera secret; restricted to System Managers.,Plain-text secondary camera secret; restricted to System Managers.
+Camera credential values are plain text and restricted to System Managers at field permission level 1.,Camera credential values are plain text and restricted to System Managers at field permission level 1.
+Manage camera credentials (optional),Manage camera credentials (optional)
+Review credential access,Review credential access
+Camera credential values are plain text and restricted to System Managers at field permission level 1. Preserve the site's encryption_key for legacy migration and other Frappe-encrypted values; protect database backups. Camera map payloads and portable bundles omit credential values. Keep profile notes free of secrets and record rotation dates. Skip this optional step if credentials are not needed.,Camera credential values are plain text and restricted to System Managers at field permission level 1. Preserve the site's encryption_key for legacy migration and other Frappe-encrypted values; protect database backups. Camera map payloads and portable bundles omit credential values. Keep profile notes free of secrets and record rotation dates. Skip this optional step if credentials are not needed.
+Camera credential columns are missing after model sync: {0}.,Camera credential columns are missing after model sync: {0}.
+Encrypted camera credential for missing Camera {0}; resolve the orphan before migration.,Encrypted camera credential for missing Camera {0}; resolve the orphan before migration.
+Could not decrypt {0} for Camera {1}; the encrypted value was retained.,Could not decrypt {0} for Camera {1}; the encrypted value was retained.
+A City must belong to an active Governorate.,A City must belong to an active Governorate.
+A City with active streets or linked cameras cannot be deactivated.,A City with active streets or linked cameras cannot be deactivated.
+A City with linked streets or cameras cannot be moved to another Governorate.,A City with linked streets or cameras cannot be moved to another Governorate.
+A Governorate with active cities or linked cameras cannot be deactivated.,A Governorate with active cities or linked cameras cannot be deactivated.
+A Governorate with linked cities or cameras cannot be moved to another country.,A Governorate with linked cities or cameras cannot be moved to another country.
+A Street assigned to cameras cannot be deactivated.,A Street assigned to cameras cannot be deactivated.
+A Street assigned to cameras cannot be moved to another City; create a new Street instead.,A Street assigned to cameras cannot be moved to another City; create a new Street instead.
+A Street must belong to an active City.,A Street must belong to an active City.
+Camera location reference fields are missing after model sync; no locations were migrated.,Camera location reference fields are missing after model sync; no locations were migrated.
+Camera records with Governorate/City but no Country: {0},Camera records with Governorate/City but no Country: {0}
+Camera {0} has a City and Governorate that do not match; its old values were retained.,Camera {0} has a City and Governorate that do not match; its old values were retained.
+Camera {0} has a City without a valid Governorate; its old values were retained.,Camera {0} has a City without a valid Governorate; its old values were retained.
+Camera {0} has a Governorate linked to a different Country.,Camera {0} has a Governorate linked to a different Country.
+City name and Governorate are required.,City name and Governorate are required.
+Governorate name and country are required.,Governorate name and country are required.
+Resolve legacy Camera locations before migration ({0}). Existing values were retained.,Resolve legacy Camera locations before migration ({0}). Existing values were retained.
+Select a valid City for this Street.,Select a valid City for this Street.
+Select a valid Governorate for this City.,Select a valid Governorate for this City.
+Select an active City from the Camera location catalog.,Select an active City from the Camera location catalog.
+Select an active Governorate from the Camera location catalog.,Select an active Governorate from the Camera location catalog.
+Select an active Street from the Camera location catalog.,Select an active Street from the Camera location catalog.
+Street name and City are required.,Street name and City are required.
+This City already exists in the selected Governorate.,This City already exists in the selected Governorate.
+This Governorate already exists in the selected country.,This Governorate already exists in the selected country.
+This Street already exists in the selected City.,This Street already exists in the selected City.
+country values not found in the standard Country list: {0},country values not found in the standard Country list: {0}
+Governorate,Governorate
+Governorate Name,Governorate Name
+City Name,City Name
+Street Name,Street Name
+Street Address,Street Address
+Location hierarchy,Location hierarchy
+"Select the country; choosing a Governorate, City, or Street also fills this field.","Select the country; choosing a Governorate, City, or Street also fills this field."
+Filtered by Country; selecting a Governorate fills its Country.,Filtered by Country; selecting a Governorate fills its Country.
+Filtered by Governorate; selecting a City fills its Governorate and Country.,Filtered by Governorate; selecting a City fills its Governorate and Country.
+"Filtered by City; selecting a Street fills its City, Governorate, and Country.","Filtered by City; selecting a Street fills its City, Governorate, and Country."
+"Location text was added to Street Address; choose matching Country, Governorate, City, and Street records separately.","Location text was added to Street Address; choose matching Country, Governorate, City, and Street records separately."
+Country → CAM Governorate → CAM City → CAM Street,Country → CAM Governorate → CAM City → CAM Street
+CAM Governorate,CAM Governorate
+CAM City,CAM City
+CAM Street,CAM Street
+Identity & Ownership,Identity & Ownership
+Classification & Deployment,Classification & Deployment
+Identifiers & Contact,Identifiers & Contact
+Network Connection,Network Connection
+Credential Profile,Credential Profile
+Rotation & Handling,Rotation & Handling
+Locality & Coordinates,Locality & Coordinates
+Geographic References & Verification,Geographic References & Verification
+Administrative References,Administrative References
+Lookup Provenance,Lookup Provenance
+Coverage & Operational Notes,Coverage & Operational Notes
+Images & Gallery,Images & Gallery
+Related Cameras,Related Cameras
+Locality Catalog,Locality Catalog
+Reference Catalogs,Reference Catalogs
+Camera Reference Index,Camera Reference Index
+Could not decrypt the existing Camera {0} value for {1}; migration stopped.,Could not decrypt the existing Camera {0} value for {1}; migration stopped.

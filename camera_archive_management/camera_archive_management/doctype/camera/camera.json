@@ -11,47 +11,56 @@
   "layout_section_1_1",
   "naming_series",
   "camera_name",
-  "is_demo_record",
-  "column_break_qpbf",
-  "demo_scenario",
+  "account",
+  "layout_section_1_2",
   "status",
+  "camera_category",
   "camera_type",
   "importance",
-  "layout_section_1_2",
+  "column_break_qpbf",
+  "configuration_type",
   "area",
   "installation_date",
-  "column_break_spmy",
-  "serial_number",
+  "layout_section_1_3",
+  "registration_code",
   "camera_number",
-  "layout_section_5_2",
-  "nearby_cameras",
+  "serial_number",
+  "email",
+  "is_demo_record",
+  "demo_scenario",
   "layout_tab_2",
   "layout_section_2_1",
   "ip_address",
-  "port",
   "column_break_tbsw",
+  "port",
+  "note",
+  "layout_section_6_1",
   "username",
   "password",
   "secondary_secret",
-  "layout_section_6_1",
-  "cb_rotation_notes",
-  "last_rotated_at",
-  "credential_notes",
-  "credential_profile_column",
+  "layout_section_6_2",
   "credential_label",
   "credentials_active",
+  "layout_section_6_3",
+  "last_rotated_at",
+  "credential_notes",
   "layout_tab_3",
   "layout_section_3_1",
-  "location",
+  "country",
+  "province",
+  "city",
+  "street",
+  "address",
   "column_break_qizu",
   "latitude",
   "longitude",
-  "address",
+  "location_map_picker",
+  "location",
   "layout_section_3_2",
-  "geographic_references_column",
+  "layout_section_3_3",
   "geo_admin_area",
   "geo_boundary",
-  "lookup_provenance_column",
+  "layout_section_3_4",
   "lookup_source",
   "lookup_confidence",
   "lookup_ambiguous",
@@ -64,7 +73,9 @@
   "layout_section_5_1",
   "primary_image",
   "camera_photos_json",
-  "camera_photo_gallery"
+  "camera_photo_gallery",
+  "layout_section_5_2",
+  "nearby_cameras"
  ],
  "fields": [
   {
@@ -75,7 +86,7 @@
   {
    "fieldname": "layout_section_1_1",
    "fieldtype": "Section Break",
-   "label": "Identification"
+   "label": "Identity & Ownership"
   },
   {
    "default": "CAM-.####",
@@ -96,6 +107,23 @@
    "label": "Camera Name",
    "reqd": 1,
    "unique": 1
+  },
+  {
+   "fieldname": "account",
+   "fieldtype": "Link",
+   "label": "Account",
+   "options": "Camera Account",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "description": "Parent owner account. Cameras remain individual records with independent settings and locations."
+  },
+  {
+   "fieldname": "configuration_type",
+   "fieldtype": "Select",
+   "label": "Configuration Type",
+   "options": "\nRegistration-based\nIP-based\nEmail-based",
+   "in_standard_filter": 1,
+   "description": "Controls which registration/network fields are relevant for this camera."
   },
   {
    "default": "0",
@@ -129,19 +157,20 @@
    "fieldtype": "Link",
    "in_list_view": 1,
    "in_standard_filter": 1,
-   "label": "Camera Type",
+   "label": "Type",
    "options": "Camera Type"
   },
   {
    "fieldname": "importance",
    "fieldtype": "Select",
-   "label": "Importance",
-   "options": "\nLow\nMedium\nHigh\nCritical"
+   "label": "Priority",
+   "options": "\nLow\nMedium\nHigh\nCritical",
+   "in_standard_filter": 1
   },
   {
    "fieldname": "layout_section_1_2",
    "fieldtype": "Section Break",
-   "label": "Deployment"
+   "label": "Classification & Deployment"
   },
   {
    "fieldname": "area",
@@ -156,7 +185,8 @@
    "fieldtype": "Data",
    "in_list_view": 1,
    "in_standard_filter": 1,
-   "label": "Serial Number"
+   "label": "Serial Number",
+   "depends_on": "eval:!doc.configuration_type || doc.configuration_type == 'IP-based'"
   },
   {
    "fieldname": "camera_number",
@@ -176,17 +206,19 @@
   {
    "fieldname": "layout_section_2_1",
    "fieldtype": "Section Break",
-   "label": "Connection details"
+   "label": "Network Connection"
   },
   {
    "fieldname": "ip_address",
    "fieldtype": "Data",
-   "label": "Ip Address"
+   "label": "IP Address",
+   "depends_on": "eval:!doc.configuration_type || doc.configuration_type == 'IP-based'"
   },
   {
    "fieldname": "port",
    "fieldtype": "Int",
-   "label": "Port"
+   "label": "Port Number",
+   "depends_on": "eval:!doc.configuration_type || doc.configuration_type == 'IP-based'"
   },
   {
    "fieldname": "layout_tab_3",
@@ -196,7 +228,7 @@
   {
    "fieldname": "layout_section_3_1",
    "fieldtype": "Section Break",
-   "label": "Position"
+   "label": "Locality & Coordinates"
   },
   {
    "fieldname": "location",
@@ -217,14 +249,15 @@
    "label": "Longitude"
   },
   {
-   "description": "Operator-entered address. Reverse lookup never replaces this field automatically.",
+   "description": "Street address and building details; select a standardized Street below when available.",
    "fieldname": "address",
    "fieldtype": "Small Text",
-   "label": "Address"
+   "label": "Street Address"
   },
   {
    "fieldname": "layout_section_3_2",
-   "fieldtype": "Section Break"
+   "fieldtype": "Section Break",
+   "label": "Geographic References & Verification"
   },
   {
    "fieldname": "geo_admin_area",
@@ -267,7 +300,7 @@
   {
    "fieldname": "layout_section_4_1",
    "fieldtype": "Section Break",
-   "label": "Coverage"
+   "label": "Coverage & Operational Notes"
   },
   {
    "fieldname": "field_of_view",
@@ -287,7 +320,7 @@
   {
    "fieldname": "layout_section_5_1",
    "fieldtype": "Section Break",
-   "label": "Image Gallery & Main Image"
+   "label": "Images & Gallery"
   },
   {
    "fieldname": "primary_image",
@@ -314,7 +347,7 @@
   {
    "fieldname": "layout_section_5_2",
    "fieldtype": "Section Break",
-   "label": "Nearby cameras"
+   "label": "Related Cameras"
   },
   {
    "fieldname": "nearby_cameras",
@@ -324,7 +357,8 @@
   },
   {
    "fieldname": "layout_section_6_1",
-   "fieldtype": "Section Break"
+   "fieldtype": "Section Break",
+   "label": "Access Credentials"
   },
   {
    "description": "Non-secret label for the camera account; visible only to System Managers.",
@@ -341,23 +375,24 @@
    "permlevel": 1
   },
   {
-   "description": "Camera account user name. Restricted to System Managers.",
+   "description": "Camera account username; restricted to System Managers.",
    "fieldname": "username",
    "fieldtype": "Data",
    "label": "Username",
+   "depends_on": "eval:!doc.configuration_type || ['IP-based', 'Email-based'].includes(doc.configuration_type)",
    "permlevel": 1
   },
   {
-   "description": "Stored encrypted by Frappe; never exposed in lists, reports, exports, or map payloads.",
+   "description": "Plain-text camera password stored in the restricted Camera record; only System Managers can access it.",
    "fieldname": "password",
-   "fieldtype": "Password",
+   "fieldtype": "Data",
    "label": "Password",
    "permlevel": 1
   },
   {
-   "description": "Optional second secret such as an API key, stored encrypted like the password.",
+   "description": "Plain-text API key or secondary credential stored in the restricted Camera record; only System Managers can access it.",
    "fieldname": "secondary_secret",
-   "fieldtype": "Password",
+   "fieldtype": "Data",
    "label": "Secondary Secret",
    "permlevel": 1
   },
@@ -376,39 +411,110 @@
   },
   {
    "fieldname": "column_break_qpbf",
-   "fieldtype": "Column Break"
+   "fieldtype": "Column Break",
+   "label": ""
   },
   {
-   "fieldname": "column_break_spmy",
-   "fieldtype": "Column Break"
+   "fieldname": "layout_section_1_3",
+   "fieldtype": "Section Break",
+   "label": "Identifiers & Contact"
   },
   {
    "fieldname": "column_break_qizu",
-   "fieldtype": "Column Break"
+   "fieldtype": "Column Break",
+   "label": ""
   },
   {
-   "fieldname": "geographic_references_column",
-   "fieldtype": "Column Break",
-   "label": "Geographic references"
+   "fieldname": "layout_section_3_3",
+   "fieldtype": "Section Break",
+   "label": "Administrative References"
   },
   {
-   "fieldname": "lookup_provenance_column",
-   "fieldtype": "Column Break",
-   "label": "Lookup provenance"
+   "fieldname": "layout_section_3_4",
+   "fieldtype": "Section Break",
+   "label": "Lookup Provenance"
   },
   {
    "fieldname": "column_break_tbsw",
-   "fieldtype": "Column Break"
+   "fieldtype": "Column Break",
+   "label": ""
   },
   {
-   "fieldname": "cb_rotation_notes",
-   "fieldtype": "Column Break",
-   "label": "Rotation & notes"
+   "fieldname": "layout_section_6_3",
+   "fieldtype": "Section Break",
+   "label": "Rotation & Handling"
   },
   {
-   "fieldname": "credential_profile_column",
-   "fieldtype": "Column Break",
-   "label": "Credential profile"
+   "fieldname": "layout_section_6_2",
+   "fieldtype": "Section Break",
+   "label": "Credential Profile"
+  },
+  {
+   "fieldname": "camera_category",
+   "fieldtype": "Link",
+   "label": "Camera Category",
+   "options": "Camera Category",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "registration_code",
+   "fieldtype": "Data",
+   "label": "Registration Code (ID)",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "unique": 1,
+   "depends_on": "eval:!doc.configuration_type || doc.configuration_type == 'Registration-based'"
+  },
+  {
+   "fieldname": "email",
+   "fieldtype": "Data",
+   "label": "Email",
+   "options": "Email",
+   "depends_on": "eval:!doc.configuration_type || ['Registration-based', 'Email-based'].includes(doc.configuration_type)"
+  },
+  {
+   "fieldname": "note",
+   "fieldtype": "Small Text",
+   "label": "Note",
+   "depends_on": "eval:!doc.configuration_type || ['IP-based', 'Email-based'].includes(doc.configuration_type)"
+  },
+  {
+   "fieldname": "country",
+   "fieldtype": "Link",
+   "label": "Country",
+   "in_standard_filter": 1,
+   "options": "Country",
+   "description": "Select the country; choosing a Governorate, City, or Street also fills this field."
+  },
+  {
+   "fieldname": "province",
+   "fieldtype": "Link",
+   "label": "Governorate",
+   "in_standard_filter": 1,
+   "options": "CAM Governorate",
+   "description": "Filtered by Country; selecting a Governorate fills its Country."
+  },
+  {
+   "fieldname": "city",
+   "fieldtype": "Link",
+   "label": "City",
+   "in_standard_filter": 1,
+   "options": "CAM City",
+   "description": "Filtered by Governorate; selecting a City fills its Governorate and Country."
+  },
+  {
+   "fieldname": "location_map_picker",
+   "fieldtype": "HTML",
+   "label": "Select location on map"
+  },
+  {
+   "fieldname": "street",
+   "fieldtype": "Link",
+   "label": "Street",
+   "options": "CAM Street",
+   "description": "Filtered by City; selecting a Street fills its City, Governorate, and Country.",
+   "in_standard_filter": 1
   }
  ],
  "image_field": "primary_image",
@@ -479,7 +585,7 @@
   }
  ],
  "row_format": "Dynamic",
- "search_fields": "camera_name,serial_number,camera_number",
+ "search_fields": "camera_name,registration_code,serial_number,camera_number,country,province,city,account,camera_category,street",
  "sort_field": "creation",
  "sort_order": "DESC",
  "states": [],
