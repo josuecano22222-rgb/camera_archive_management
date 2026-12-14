@@ -30,15 +30,11 @@ def execute() -> None:
 			frappe.ValidationError,
 		)
 
-	auth_rows = (
-		frappe.db.sql(
-			"SELECT `name`, `fieldname` FROM `__Auth` "
-			"WHERE `doctype` = %s AND `fieldname` IN (%s, %s) ORDER BY `name`, `fieldname`",
-			("Camera", *CREDENTIAL_FIELDS),
-			as_dict=True,
-		)
-		if frappe.db.table_exists("__Auth")
-		else []
+	auth_rows = frappe.db.sql(
+		"SELECT `name`, `fieldname` FROM `__Auth` "
+		"WHERE `doctype` = %s AND `fieldname` IN (%s, %s) ORDER BY `name`, `fieldname`",
+		("Camera", *CREDENTIAL_FIELDS),
+		as_dict=True,
 	)
 	migrated_keys = set()
 	recovered = {}

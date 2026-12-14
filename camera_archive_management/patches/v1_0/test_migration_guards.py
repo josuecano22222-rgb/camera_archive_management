@@ -340,14 +340,14 @@ class TestMigrationGuards(IntegrationTestCase):
 			]
 
 		with (
-			patch.object(frappe.db, "table_exists", return_value=True),
+			patch.object(frappe.db, "table_exists", side_effect=lambda doctype: doctype != "__Auth"),
 			patch.object(frappe.db, "has_column", return_value=True),
 			patch.object(frappe.db, "exists", return_value=True),
 			patch.object(frappe.db, "sql", side_effect=sql),
 			patch.object(
 				plaintext_camera_credentials,
 				"get_decrypted_password",
-				side_effect=["PLAINTEXT_PASSWORD", "PLAINTEXT_SECONDARY"],
+				side_effect=["PLAINTEXT_PASSWORD", "PLAINTEXT_SECONDARY"] * 2,
 			),
 			patch.object(
 				frappe.db, "get_value", side_effect=lambda dt, name, field: stored.get((dt, name, field))

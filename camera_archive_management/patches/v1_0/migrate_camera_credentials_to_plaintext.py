@@ -129,15 +129,11 @@ def execute() -> None:
 			frappe.ValidationError,
 		)
 
-	auth_rows = (
-		frappe.db.sql(
-			"SELECT `name`, `fieldname` FROM `__Auth` "
-			"WHERE `doctype` = %s AND `fieldname` IN (%s, %s) ORDER BY `name`, `fieldname`",
-			("Camera", *SECRET_FIELDS),
-			as_dict=True,
-		)
-		if frappe.db.table_exists("__Auth")
-		else []
+	auth_rows = frappe.db.sql(
+		"SELECT `name`, `fieldname` FROM `__Auth` "
+		"WHERE `doctype` = %s AND `fieldname` IN (%s, %s) ORDER BY `name`, `fieldname`",
+		("Camera", *SECRET_FIELDS),
+		as_dict=True,
 	)
 	for auth_row in auth_rows:
 		if not frappe.db.exists("Camera", auth_row.name):
