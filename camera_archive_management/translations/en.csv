@@ -1096,3 +1096,561 @@ Locality Catalog,Locality Catalog
 Reference Catalogs,Reference Catalogs
 Camera Reference Index,Camera Reference Index
 Could not decrypt the existing Camera {0} value for {1}; migration stopped.,Could not decrypt the existing Camera {0} value for {1}; migration stopped.
+Active Dataset,Active Dataset
+Address Snapshot,Address Snapshot
+Admin Area,Admin Area
+Administrative Hierarchy,Administrative Hierarchy
+Allow Online Setup,Allow Online Setup
+Allow Shared Tile Cache Writes,Allow Shared Tile Cache Writes
+Alternate Names,Alternate Names
+Ambiguity Threshold M,Ambiguity Threshold M
+Area M2,Area M2
+Area Structure,Area Structure
+Attribution,Attribution
+Bearing Compass,Bearing Compass
+Bearing Deg,Bearing Deg
+Boundary Code,Boundary Code
+Boundary Profile,Boundary Profile
+Boundary geometries,Boundary geometries
+Bounding box,Bounding box
+Camera Area Snapshot,Camera Area Snapshot
+Camera Image Gallery Data,Camera Image Gallery Data
+Camera Name Snapshot,Camera Name Snapshot
+Camera Profile,Camera Profile
+Camera Type Snapshot,Camera Type Snapshot
+Camera at detection,Camera at detection
+Catalog details,Catalog details
+Centroid & area,Centroid & area
+Centroid Lat,Centroid Lat
+Centroid Lon,Centroid Lon
+Classification,Classification
+Code,Code
+Connection details,Connection details
+Connectivity,Connectivity
+Country Tags,Country Tags
+Coverage & Notes,Coverage & Notes
+Credential Label,Credential Label
+Dataset,Dataset
+Dataset & identity,Dataset & identity
+Dataset Id,Dataset Id
+Dataset Identity,Dataset Identity
+Dataset Provenance,Dataset Provenance
+Default Search Radius M,Default Search Radius M
+Demo Scenario,Demo Scenario
+Deployment,Deployment
+Detection,Detection
+Distance M,Distance M
+Enable Online Geocoder,Enable Online Geocoder
+Enable Online Tile Fetch,Enable Online Tile Fetch
+Event Overview,Event Overview
+Feature Count,Feature Count
+Feature Type,Feature Type
+Fetch controls,Fetch controls
+Field Of View,Field Of View
+Geo Admin Area Snapshot,Geo Admin Area Snapshot
+Geographic extent,Geographic extent
+Geographic references,Geographic references
+Geojson,Geojson
+Geometries,Geometries
+Geometry Role,Geometry Role
+Hierarchy,Hierarchy
+Identification,Identification
+Identity,Identity
+Identity & hierarchy,Identity & hierarchy
+Illustration,Illustration
+Image & status,Image & status
+Image Gallery & Main Image,Image Gallery & Main Image
+Import & Index,Import & Index
+Import Error,Import Error
+Import Progress,Import Progress
+Import Status,Import Status
+Import source,Import source
+Index Version,Index Version
+Ip Address,Ip Address
+Label,Label
+Last Dataset Import,Last Dataset Import
+Last Imported At,Last Imported At
+Last Rotated At,Last Rotated At
+Last import,Last import
+Latitude Snapshot,Latitude Snapshot
+Level,Level
+Lft,Lft
+License & attribution,License & attribution
+License Id,License Id
+List Image Source,List Image Source
+Location & Mapping,Location & Mapping
+Location & tags,Location & tags
+Location Ambiguous Snapshot,Location Ambiguous Snapshot
+Location Confidence Snapshot,Location Confidence Snapshot
+Location Resolved At Snapshot,Location Resolved At Snapshot
+Location Snapshot,Location Snapshot
+Location Source Snapshot,Location Source Snapshot
+Longitude Snapshot,Longitude Snapshot
+Lookup Ambiguous,Lookup Ambiguous
+Lookup Confidence,Lookup Confidence
+Lookup Resolved At,Lookup Resolved At
+Lookup Source,Lookup Source
+Lookup provenance,Lookup provenance
+Main Image,Main Image
+Manifest,Manifest
+Map Tile Operations,Map Tile Operations
+Media & Proximity,Media & Proximity
+Movement Icon Preview,Movement Icon Preview
+Nearby camera alerts,Nearby camera alerts
+Network timeouts,Network timeouts
+Notes & Proximity,Notes & Proximity
+Online Cache Days,Online Cache Days
+Online Provider,Online Provider
+Online Rate Limit Per Min,Online Rate Limit Per Min
+Online User Agent,Online User Agent
+Online geocoder,Online geocoder
+Operator notes,Operator notes
+Parent Boundary,Parent Boundary
+Parent Camera Area,Parent Camera Area
+Parentage,Parentage
+Place Code,Place Code
+Place Name,Place Name
+Place Profile,Place Profile
+Position,Position
+Progress & outcome,Progress & outcome
+Resolved location,Resolved location
+Rgt,Rgt
+Rotation & notes,Rotation & notes
+Search & Geocoding,Search & Geocoding
+Search precision,Search precision
+Secondary Secret,Secondary Secret
+Secrets,Secrets
+Sha256,Sha256
+Source,Source
+Source & Quality,Source & Quality
+Source File,Source File
+Source Id,Source Id
+Source Kind,Source Kind
+Source Notes,Source Notes
+Spatial Extent,Spatial Extent
+Srid,Srid
+Synthetic Demo Record,Synthetic Demo Record
+Tile Connect Timeout Seconds,Tile Connect Timeout Seconds
+Tile Read Timeout Seconds,Tile Read Timeout Seconds
+Tree maintenance fields,Tree maintenance fields
+Type Profile,Type Profile
+Type details,Type details
+Type identity,Type identity
+Vehicle Classification,Vehicle Classification
+Vehicle Image,Vehicle Image
+Vehicle Movement Icon,Vehicle Movement Icon
+Vehicle Profile,Vehicle Profile
+Vehicle Type Image,Vehicle Type Image
+Verification,Verification
+Version,Version
+Vertex Count,Vertex Count
+From reference data and camera registration to verified movements and coverage review,From reference data and camera registration to verified movements and coverage review
+Camera Nearby Camera,Camera Nearby Camera
+Geo Boundary Geometry,Geo Boundary Geometry
+Motion Event Nearby Camera,Motion Event Nearby Camera
+Camera Archive Management Setup,Camera Archive Management Setup
+Camera Registry & Events,Camera Registry & Events
+Geographic Camera Management,Geographic Camera Management
+Geographic Camera,Geographic Camera
+Administration,Administration
+Map & Geographic Data,Map & Geographic Data
+Quick actions,Quick actions
+Recorded Movements,Recorded Movements
+Registered Vehicles,Registered Vehicles
+Total Cameras,Total Cameras
+Vehicle Movements,Vehicle Movements
+Camera Archive - Camera Status,Camera Archive - Camera Status
+Camera Archive - Cameras by Area,Camera Archive - Cameras by Area
+Camera Archive - Daily Movements,Camera Archive - Daily Movements
+Camera Archive - Movement Direction,Camera Archive - Movement Direction
+Camera Archive - Vehicles by Type,Camera Archive - Vehicles by Type
+Disabled,Disabled
+Display,Display
+Disputed,Disputed
+External,External
+Failed,Failed
+Frappe File,Frappe File
+Imported,Imported
+Manual,Manual
+Nominatim (OpenStreetMap),Nominatim (OpenStreetMap)
+Queued,Queued
+Resolution,Resolution
+Running,Running
+User,User
+Verified,Verified
+Application-managed ordered image gallery metadata; use the gallery controls below.,Application-managed ordered image gallery metadata; use the gallery controls below.
+Comma-separated ISO country/region tags; not an administrative hierarchy.,Comma-separated ISO country/region tags; not an administrative hierarchy.
+Exact decimal string; WGS84 is validated server-side.,Exact decimal string; WGS84 is validated server-side.
+Explicit opt-in. Fetching also requires Siraj Geo Settings > Allow server to fetch from provider. Review provider terms and attribution before enabling.,Explicit opt-in. Fetching also requires Siraj Geo Settings > Allow server to fetch from provider. Review provider terms and attribution before enabling.
+Fallback movement icon when a vehicle has no primary image.,Fallback movement icon when a vehicle has no primary image.
+Identifies a fictional area created for explicitly requested demonstration and test workflows.,Identifies a fictional area created for explicitly requested demonstration and test workflows.
+Identifies a fictional vehicle type created for explicitly requested demonstration and test workflows.,Identifies a fictional vehicle type created for explicitly requested demonstration and test workflows.
+Identifies clearly synthetic records generated only for demonstration and test workflows.,Identifies clearly synthetic records generated only for demonstration and test workflows.
+Operator-entered address. Reverse lookup never replaces this field automatically.,Operator-entered address. Reverse lookup never replaces this field automatically.
+Persist validated provider tiles to the shared private/siraj_tile_cache. Also requires online tile fetching to be enabled.,Persist validated provider tiles to the shared private/siraj_tile_cache. Also requires online tile fetching to be enabled.
+Primary image used for vehicle movement markers and cards.,Primary image used for vehicle movement markers and cards.
+Private GeoJSON FeatureCollection for a background import.,Private GeoJSON FeatureCollection for a background import.
+Required contact identifier when explicitly enabling Nominatim.,Required contact identifier when explicitly enabling Nominatim.
+"Upload, order, caption, and choose the main camera image.","Upload, order, caption, and choose the main camera image."
+WGS84 latitude in decimal degrees.,WGS84 latitude in decimal degrees.
+WGS84 longitude in decimal degrees.,WGS84 longitude in decimal degrees.
+CAM-.####,CAM-.####
+CAM-VEH-.####,CAM-VEH-.####
+MOT-.#####,MOT-.#####
+"<span class=""h4""><b>Quick actions</b></span>","<span class=""h4""><b>Quick actions</b></span>"
+"<span class=""h4""><b>Trends &amp; coverage</b></span>","<span class=""h4""><b>Trends &amp; coverage</b></span>"
+Cameras by area,Cameras by area
+Cameras Needing Attention,Cameras Needing Attention
+Inactive & Maintenance Cameras,Inactive & Maintenance Cameras
+Daily movements,Daily movements
+Movement direction,Movement direction
+Vehicles by type,Vehicles by type
+Add Geo Admin Area,Add Geo Admin Area
+Add Geo Boundary,Add Geo Boundary
+Add Geo Dataset,Add Geo Dataset
+Add a vehicle,Add a vehicle
+Add secure credential,Add secure credential
+Build the administrative area hierarchy,Build the administrative area hierarchy
+"Check camera status, type, area, and coordinate coverage. Use filters that match your operational scope, then follow up on cameras with missing or ambiguous locations. Coverage is only as good as the inventory and boundary sources supplied.","Check camera status, type, area, and coordinate coverage. Use filters that match your operational scope, then follow up on cameras with missing or ambiguous locations. Coverage is only as good as the inventory and boundary sources supplied."
+"Check event times, direction, camera, and vehicle links; verify timezone and chronology.","Check event times, direction, camera, and vehicle links; verify timezone and chronology."
+"Compare camera location and status by area; investigate gaps, duplicates, and stale devices.","Compare camera location and status by area; investigate gaps, duplicates, and stale devices."
+Confirm camera types,Confirm camera types
+Create Camera Area,Create Camera Area
+"Create a reusable vehicle identity with a clear display name, vehicle type, and a stable registration/identifier only where collection and retention are authorized. Status should reflect the record's operational state. Vehicle images are optional and should have an approved source.
+
+Do not create a duplicate vehicle for every detection. A Motion Event can remain unlinked when the vehicle cannot be identified; use uncertainty rather than a speculative identity. Reopen the vehicle and verify its type and identifier before linking events.","Create a reusable vehicle identity with a clear display name, vehicle type, and a stable registration/identifier only where collection and retention are authorized. Status should reflect the record's operational state. Vehicle images are optional and should have an approved source.
+
+Do not create a duplicate vehicle for every detection. A Motion Event can remain unlinked when the vehicle cannot be identified; use uncertainty rather than a speculative identity. Reopen the vehicle and verify its type and identifier before linking events."
+"Create one provenance record for each geographic source: stable lowercase dataset ID (`[a-z0-9][a-z0-9._-]`, max 64 characters), human-readable label, source URL or publisher, version, license, attribution, country tags, and WGS84 coverage bounds. Keep source and license details with the dataset so downstream boundaries can be interpreted and audited.
+
+For a file import, attach the source GeoJSON as a **private** Frappe File, then let the dataset importer process it; do not manually force Running/Complete/Failed status or claim an import completed when it has not. Confirm import status, feature count, timestamps, and error details before proceeding. Review your source's redistribution terms before uploading.","Create one provenance record for each geographic source: stable lowercase dataset ID (`[a-z0-9][a-z0-9._-]`, max 64 characters), human-readable label, source URL or publisher, version, license, attribution, country tags, and WGS84 coverage bounds. Keep source and license details with the dataset so downstream boundaries can be interpreted and audited.
+
+For a file import, attach the source GeoJSON as a **private** Frappe File, then let the dataset importer process it; do not manually force Running/Complete/Failed status or claim an import completed when it has not. Confirm import status, feature count, timestamps, and error details before proceeding. Review your source's redistribution terms before uploading."
+"Create the human-facing jurisdiction hierarchy against the correct Geo Dataset. Use stable source codes, a consistent level convention, explicit parent links, and honest source provenance (Imported, Verified, Manual, or Disputed). A parent must be saved before its child. Use `Is Group` only for nodes intended to contain children.
+
+Do not mix country datasets or invent codes that resemble source identifiers. Preserve disputed/uncertain jurisdiction labels transparently and retain source notes. Check the parent chain and level in the saved record; the map lookup should resolve the intended area rather than a similarly named neighbor.","Create the human-facing jurisdiction hierarchy against the correct Geo Dataset. Use stable source codes, a consistent level convention, explicit parent links, and honest source provenance (Imported, Verified, Manual, or Disputed). A parent must be saved before its child. Use `Is Group` only for nodes intended to contain children.
+
+Do not mix country datasets or invent codes that resemble source identifiers. Preserve disputed/uncertain jurisdiction labels transparently and retain source notes. Check the parent chain and level in the saved record; the map lookup should resolve the intended area rather than a similarly named neighbor."
+"Create the organizational/site hierarchy used to group cameras (for example, city → district → site). Save parent groups before child areas; mark a node as a group only when it has children. Choose concise, unique labels that operators will recognize and avoid encoding temporary status in the area name.
+
+A Camera Area is the operational inventory taxonomy; it is distinct from Geo Admin Area (jurisdiction) and Geo Boundary (geometry). A camera can have an operational area and separate geographic references. Verify parent/child navigation before assigning cameras.","Create the organizational/site hierarchy used to group cameras (for example, city → district → site). Save parent groups before child areas; mark a node as a group only when it has children. Choose concise, unique labels that operators will recognize and avoid encoding temporary status in the area name.
+
+A Camera Area is the operational inventory taxonomy; it is distinct from Geo Admin Area (jurisdiction) and Geo Boundary (geometry). A camera can have an operational area and separate geographic references. Verify parent/child navigation before assigning cameras."
+"Create the physical camera record after its area and type exist. Enter a stable camera name, active status, type, operational area, installation/serial identifiers where appropriate, and exact latitude/longitude. Select Country, Governorate, City, and Street from the linked CAM locality catalog; each child list is filtered by its parent, and selecting a lower level fills its ancestors. Use Street Address for house/unit details. Add Geo Admin Area and Geo Boundary links only when supported by your source. Record location source and confidence; resolve ambiguous lookups instead of treating a guess as verified.
+
+Connectivity fields can reveal infrastructure; follow your access policy. Store account credentials in the Access Credentials tab only; all credential values are plain-text Data fields restricted to System Managers. Preserve the site's encryption_key for legacy migrations and other Frappe-encrypted values. Never put secrets in free-text descriptions or notes. Camera Files are private and organized in logical Frappe folders; portable Camera bundles include attachments but omit credentials. Add a main image only when authorized and useful. Save, reopen, and verify the marker, coverage, location snapshots, and related area on the Camera Archive Map.","Create the physical camera record after its area and type exist. Enter a stable camera name, active status, type, operational area, installation/serial identifiers where appropriate, and exact latitude/longitude. Select Country, Governorate, City, and Street from the linked CAM locality catalog; each child list is filtered by its parent, and selecting a lower level fills its ancestors. Use Street Address for house/unit details. Add Geo Admin Area and Geo Boundary links only when supported by your source. Record location source and confidence; resolve ambiguous lookups instead of treating a guess as verified.
+
+Connectivity fields can reveal infrastructure; follow your access policy. Store account credentials in the Access Credentials tab only; all credential values are plain-text Data fields restricted to System Managers. Preserve the site's encryption_key for legacy migrations and other Frappe-encrypted values. Never put secrets in free-text descriptions or notes. Camera Files are private and organized in logical Frappe folders; portable Camera bundles include attachments but omit credentials. Add a main image only when authorized and useful. Save, reopen, and verify the marker, coverage, location snapshots, and related area on the Camera Archive Map."
+Define camera-area taxonomy,Define camera-area taxonomy
+Explore camera coverage and the map,Explore camera coverage and the map
+Find missing or ambiguous camera locations; correct source records and rerun this report.,Find missing or ambiguous camera locations; correct source records and rerun this report.
+"Inspect registered cameras and recorded movement locations spatially. Confirm markers match the exact saved coordinates, active camera filters behave as expected, and no unexpected network tile/geocoder request occurs under your privacy policy. A missing background tile is not proof that a camera coordinate is missing; use the coordinate and location-quality reports too.
+
+The map is a discovery/operations aid, not a substitute for source verification or authoritative boundary data. If the basemap is offline, review the offline tile/cache guide and its provider/license constraints.","Inspect registered cameras and recorded movement locations spatially. Confirm markers match the exact saved coordinates, active camera filters behave as expected, and no unexpected network tile/geocoder request occurs under your privacy policy. A missing background tile is not proof that a camera coordinate is missing; use the coordinate and location-quality reports too.
+
+The map is a discovery/operations aid, not a substitute for source verification or authoritative boundary data. If the basemap is offline, review the offline tile/cache guide and its provider/license constraints."
+Load and verify boundary geometry,Load and verify boundary geometry
+"Camera username, password and secondary-secret values are plain-text Data fields restricted to System Managers at permission level 1. Normal permission-aware Desk/REST/export access follows this restriction; map payloads and portable bundles omit credential values. Preserve the site's encryption_key for legacy migration and other Frappe-encrypted data, and protect database backups. Keep profile notes free of secrets and record rotation dates. Skip this optional step if credentials are not needed.","Camera username, password and secondary-secret values are plain-text Data fields restricted to System Managers at permission level 1. Normal permission-aware Desk/REST/export access follows this restriction; map payloads and portable bundles omit credential values. Preserve the site's encryption_key for legacy migration and other Frappe-encrypted data, and protect database backups. Keep profile notes free of secrets and record rotation dates. Skip this optional step if credentials are not needed."
+Open Geo Settings,Open Geo Settings
+Open movement timeline,Open movement timeline
+Open the Camera Archive workspace,Open the Camera Archive workspace
+Open workspace,Open workspace
+Record a movement,Record a movement
+Record a vehicle movement event,Record a vehicle movement event
+"Record one observation with the camera, Entry/Exit direction, and the detected-at timestamp in the correct timezone. Link a CAM Vehicle only when identity is sufficiently supported; add importance and concise, factual notes. The event captures camera/location snapshots so later camera edits do not rewrite the observation context.
+
+Check timestamp, direction, and camera before saving: a timezone error or swapped Entry/Exit can distort the timeline and daily chart. Do not put sensitive personal data in notes unless policy and access controls explicitly permit it. Save and verify the event appears on the camera and Vehicle Movement Timeline report.
+
+When nearby-camera alerts are enabled, saving or submitting the movement shows a message listing active cameras inside the configured radius and cameras explicitly linked to the source camera. Review the camera name, distance, direction, and area before acting on the alert.","Record one observation with the camera, Entry/Exit direction, and the detected-at timestamp in the correct timezone. Link a CAM Vehicle only when identity is sufficiently supported; add importance and concise, factual notes. The event captures camera/location snapshots so later camera edits do not rewrite the observation context.
+
+Check timestamp, direction, and camera before saving: a timezone error or swapped Entry/Exit can distort the timeline and daily chart. Do not put sensitive personal data in notes unless policy and access controls explicitly permit it. Save and verify the event appears on the camera and Vehicle Movement Timeline report.
+
+When nearby-camera alerts are enabled, saving or submitting the movement shows a message listing active cameras inside the configured radius and cameras explicitly linked to the source camera. Review the camera name, distance, direction, and area before acting on the alert."
+Register Camera,Register Camera
+Register a camera,Register a camera
+Register a geographic dataset,Register a geographic dataset
+Register a vehicle,Register a vehicle
+Review camera coverage report,Review camera coverage report
+Review camera types,Review camera types
+Review geographic settings,Review geographic settings
+Review location quality,Review location quality
+Review location quality and close the loop,Review location quality and close the loop
+"Review the active dataset and spatial lookup policy before entering locations. The install seeds a coarse Natural Earth world-country dataset; it is a generalized cartographic reference, not a legal boundary layer or detailed street map. Set the active dataset deliberately, check that online geocoding and tile fetching match your privacy policy, and prefer local/offline data where external disclosure is not approved.
+
+The Motion Events tab holds the default event importance and the nearby-camera alert radius used when movement events are recorded. Use exact WGS84 decimal-degree coordinates (latitude −90…90, longitude −180…180). Do not round precise source coordinates. A blank active dataset or missing regional coverage is not fixed by creating a camera; import an authorized dataset first.","Review the active dataset and spatial lookup policy before entering locations. The install seeds a coarse Natural Earth world-country dataset; it is a generalized cartographic reference, not a legal boundary layer or detailed street map. Set the active dataset deliberately, check that online geocoding and tile fetching match your privacy policy, and prefer local/offline data where external disclosure is not approved.
+
+The Motion Events tab holds the default event importance and the nearby-camera alert radius used when movement events are recorded. Use exact WGS84 decimal-degree coordinates (latitude −90…90, longitude −180…180). Do not round precise source coordinates. A blank active dataset or missing regional coverage is not fixed by creating a camera; import an authorized dataset first."
+"Review the seeded camera classifications first; the app installs missing core types additively and does not overwrite local edits. Add only types your organization actually uses, with consistent names, an active flag, and a short definition (for example, fixed, PTZ, ANPR, thermal). Deactivate obsolete types rather than silently reusing their meaning.
+
+This vocabulary drives the camera inventory and coverage analysis. Keep device capabilities in the type description and per-camera fields, not as near-duplicate categories.","Review the seeded camera classifications first; the app installs missing core types additively and does not overwrite local edits. Add only types your organization actually uses, with consistent names, an active flag, and a short definition (for example, fixed, PTZ, ANPR, thermal). Deactivate obsolete types rather than silently reusing their meaning.
+
+This vocabulary drives the camera inventory and coverage analysis. Keep device capabilities in the type description and per-camera fields, not as near-duplicate categories."
+"Review the seeded vehicle types and add the classifications needed by movement analysis. Keep the taxonomy mutually understandable to operators (for example, passenger car, van, bus, bicycle, heavy goods vehicle); mark each active/inactive deliberately. Use illustrations only when you have rights to use them.
+
+Vehicle Type is a reference record; the individual CAM Vehicle record stores the operational identity and any image. Avoid creating a type for every individual make/model unless that distinction is actually used in analysis.","Review the seeded vehicle types and add the classifications needed by movement analysis. Keep the taxonomy mutually understandable to operators (for example, passenger car, van, bus, bicycle, heavy goods vehicle); mark each active/inactive deliberately. Use illustrations only when you have rights to use them.
+
+Vehicle Type is a reference record; the individual CAM Vehicle record stores the operational identity and any image. Avoid creating a type for every individual make/model unless that distinction is actually used in analysis."
+Review vehicle movement timeline,Review vehicle movement timeline
+Review vehicle types,Review vehicle types
+Set vehicle classifications,Set vehicle classifications
+"Start at the workspace: the checklist is your setup sequence, the number cards summarize live records, charts expose operational patterns, and the section cards link to every DocType. The dashboard is initially empty until you add records. Work through the steps in order; use the supporting guide in `camera_archive_management/docs/onboarding/` for detailed field notes.
+
+**Before you begin:** confirm your account has the CAM role needed for your work. CAM Operator enters cameras, vehicles, and events; CAM Archive Manager maintains the camera registry and movement records; CAM Geo Administrator manages spatial reference data; CAM Analyst reviews reports; CAM Viewer is read-only. System Manager can administer all areas, including restricted credential fields; credential values are plain-text Data restricted to System Managers at permission level 1.","Start at the workspace: the checklist is your setup sequence, the number cards summarize live records, charts expose operational patterns, and the section cards link to every DocType. The dashboard is initially empty until you add records. Work through the steps in order; use the supporting guide in `camera_archive_management/docs/onboarding/` for detailed field notes.
+
+**Before you begin:** confirm your account has the CAM role needed for your work. CAM Operator enters cameras, vehicles, and events; CAM Archive Manager maintains the camera registry and movement records; CAM Geo Administrator manages spatial reference data; CAM Analyst reviews reports; CAM Viewer is read-only. System Manager can administer all areas, including restricted credential fields; credential values are plain-text Data restricted to System Managers at permission level 1."
+Store camera credentials securely (optional),Store camera credentials securely (optional)
+"This is the operational quality loop: inspect missing/ambiguous locations, failed datasets, and stale movement records on a regular cadence. Correct issues at the source record, keep provenance, and re-run the relevant report. As your inventory grows, use the workspace cards and charts to spot changes, then drill into records instead of drawing conclusions from an aggregate alone.","This is the operational quality loop: inspect missing/ambiguous locations, failed datasets, and stale movement records on a regular cadence. Correct issues at the source record, keep provenance, and re-run the relevant report. As your inventory grows, use the workspace cards and charts to spot changes, then drill into records instead of drawing conclusions from an aggregate alone."
+Use the timeline to inspect one vehicle or time period across cameras. Check the source event records before acting on an apparent route; timestamps and camera locations must be independently reliable.,Use the timeline to inspect one vehicle or time period across cameras. Check the source event records before acting on an apparent route; timestamps and camera locations must be independently reliable.
+View coverage,View coverage
+"Your Camera Archive workspace is ready. Keep the location, movement, and coverage checks in your operating routine.","Your Camera Archive workspace is ready. Keep the location, movement, and coverage checks in your operating routine."
+"A boundary links to its dataset and may link to a parent boundary and an administrative area. Use a stable boundary code, source ID, label, level, and source classification; include all four west/south/east/north bounds and valid WGS84 geometry rows. Geometry input is not a place to simplify away licensing or provenance.
+
+Start with a small, authorized test dataset. Confirm the importer reports successful features, that the geometry renders in the map and bounds contain the expected region, and that parent/area links are coherent. Keep the bundled coarse world-country shapes clearly distinguished from authoritative operational boundaries.","A boundary links to its dataset and may link to a parent boundary and an administrative area. Use a stable boundary code, source ID, label, level, and source classification; include all four west/south/east/north bounds and valid WGS84 geometry rows. Geometry input is not a place to simplify away licensing or provenance.
+
+Start with a small, authorized test dataset. Confirm the importer reports successful features, that the geometry renders in the map and bounds contain the expected region, and that parent/area links are coherent. Keep the bundled coarse world-country shapes clearly distinguished from authoritative operational boundaries."
+"Operational control room for camera inventory, motion intelligence, vehicle tracking, and local-first geographic context. Start with the setup checklist, monitor the live pulse, and drill into the records, reports, and map behind every signal.","Operational control room for camera inventory, motion intelligence, vehicle tracking, and local-first geographic context. Start with the setup checklist, monitor the live pulse, and drill into the records, reports, and map behind every signal."
+Credential profile,Credential profile
+Credentials Active,Credentials Active
+Credential Notes,Credential Notes
+Event defaults,Event defaults
+Non-secret label for the camera account; visible only to System Managers.,Non-secret label for the camera account; visible only to System Managers.
+"Non-secret handling notes only; never store passwords, tokens, or keys here.","Non-secret handling notes only; never store passwords, tokens, or keys here."
+Fallback importance for a Motion Event when the camera has none set.,Fallback importance for a Motion Event when the camera has none set.
+Snapshot active cameras near a Motion Event and alert the operator on save/submit.,Snapshot active cameras near a Motion Event and alert the operator on save/submit.
+Cameras within this distance of the detecting camera are considered nearby.,Cameras within this distance of the detecting camera are considered nearby.
+Administrative Area,Administrative Area
+Ambiguous,Ambiguous
+Confidence (0-1),Confidence (0-1)
+Dataset ID {0} already belongs to a different source; refusing to replace it.,Dataset ID {0} already belongs to a different source; refusing to replace it.
+GeoJSON must contain at most {0} features.,GeoJSON must contain at most {0} features.
+Image captions must be at most {0} characters.,Image captions must be at most {0} characters.
+Image descriptions must be at most {0} characters.,Image descriptions must be at most {0} characters.
+Latitude (exact string),Latitude (exact string)
+Location Source,Location Source
+Longitude (exact string),Longitude (exact string)
+Resolved At,Resolved At
+Synthetic Demo,Synthetic Demo
+{0} is not owned by {1}; refusing to modify it.,{0} is not owned by {1}; refusing to modify it.
+{0} table exists without DocType metadata; refusing destructive cleanup.,{0} table exists without DocType metadata; refusing destructive cleanup.
+Bundled synthetic demo image is missing: {0},Bundled synthetic demo image is missing: {0}
+Camera Photo {0} does not resolve to exactly one Frappe File; refusing migration.,Camera Photo {0} does not resolve to exactly one Frappe File; refusing migration.
+Camera Photo {0} has an unsafe file URL; refusing migration.,Camera Photo {0} has an unsafe file URL; refusing migration.
+Camera Photo {0} has metadata but no image; refusing to discard it.,Camera Photo {0} has metadata but no image; refusing to discard it.
+Camera Photo {0} is not a recognized image file.,Camera Photo {0} is not a recognized image file.
+Camera credential fields are not present after model sync ({0}); no credentials were migrated.,Camera credential fields are not present after model sync ({0}); no credentials were migrated.
+Camera {0} has duplicate image URLs; refusing to drop gallery rows.,Camera {0} has duplicate image URLs; refusing to drop gallery rows.
+Cannot install {0} dataset/code uniqueness constraint; resolve duplicates first: {1!r},Cannot install {0} dataset/code uniqueness constraint; resolve duplicates first: {1!r}
+Cannot remove the archive DocTypes: {0}.{1} still references {2}. Remove that link first.,Cannot remove the archive DocTypes: {0}.{1} still references {2}. Remove that link first.
+Cannot remove {0}: {1}.{2} still references it.,Cannot remove {0}: {1}.{2} still references it.
+Could not decrypt {0} of Camera Credential {1}; refusing to discard the stored secret.,Could not decrypt {0} of Camera Credential {1}; refusing to discard the stored secret.
+Could not inspect DocType schema {0}: {1},Could not inspect DocType schema {0}: {1}
+Dataset coverage has invalid WGS84 bounds: {0},Dataset coverage has invalid WGS84 bounds: {0}
+DocType name collision: {0!r} is already owned by app {1!r}. Rename the app DocType before migration; existing data was not modified.,DocType name collision: {0!r} is already owned by app {1!r}. Rename the app DocType before migration; existing data was not modified.
+Duplicate boundary code {0!r} in GeoJSON.,Duplicate boundary code {0!r} in GeoJSON.
+"Feature {0} has invalid code, label, or level.","Feature {0} has invalid code, label, or level."
+Feature {0} is not a GeoJSON Feature.,Feature {0} is not a GeoJSON Feature.
+Feature {0} properties must be an object.,Feature {0} properties must be an object.
+Feature {0} requires an integer level property.,Feature {0} requires an integer level property.
+Frappe File for Camera Photo {0} is linked elsewhere; refusing to reassign it.,Frappe File for Camera Photo {0} is linked elsewhere; refusing to reassign it.
+GeoJSON must be valid UTF-8 JSON: {0},GeoJSON must be valid UTF-8 JSON: {0}
+Invalid {0} name.,Invalid {0} name.
+"Migrated {0} of {1} Camera Photo rows; orphaned rows remain, so the table was kept.","Migrated {0} of {1} Camera Photo rows; orphaned rows remain, so the table was kept."
+Multiple Camera Credential records exist for Camera {0}; resolve the duplicates before merging.,Multiple Camera Credential records exist for Camera {0}; resolve the duplicates before merging.
+No write permission for Camera {0}.,No write permission for Camera {0}.
+Unexpected parent link on {0} {1}; refusing to drop the table.,Unexpected parent link on {0} {1}; refusing to drop the table.
+Unknown admin_area_code {0!r} for boundary {1!r}.,Unknown admin_area_code {0!r} for boundary {1!r}.
+Unknown parent_code {0!r} for boundary {1!r}.,Unknown parent_code {0!r} for boundary {1!r}.
+{0} File records still reference {1}; refusing to orphan them.,{0} File records still reference {1}; refusing to orphan them.
+{0} is missing expected columns ({1}); refusing to drop it.,{0} is missing expected columns ({1}); refusing to drop it.
+{0} is not owned by {1}; refusing to remove it.,{0} is not owned by {1}; refusing to remove it.
+{0} must be 0 or 1.,{0} must be 0 or 1.
+{0} must be between 1 and 5 seconds.,{0} must be between 1 and 5 seconds.
+{0} must belong to the same dataset.,{0} must belong to the same dataset.
+The map shows the first {0} records. Narrow the filters to see the rest.,The map shows the first {0} records. Narrow the filters to see the rest.
+Setup,Setup
+Settings,Settings
+Camera Archive Reports,Camera Archive Reports
+Camera Archive Settings,Camera Archive Settings
+Operations,Operations
+Map & Boundaries,Map & Boundaries
+Geo Data & Settings,Geo Data & Settings
+Reference Data,Reference Data
+Map,Map
+Boundaries & Areas,Boundaries & Areas
+Camera & Fleet,Camera & Fleet
+Movement & Vehicles,Movement & Vehicles
+Geographic & Area,Geographic & Area
+Camera Fleet Summary,Camera Fleet Summary
+Camera Activity Report,Camera Activity Report
+Camera Master List,Camera Master List
+Vehicle Activity Report,Vehicle Activity Report
+Unidentified Movement Report,Unidentified Movement Report
+Motion Events Register,Motion Events Register
+Motion Event Log,Motion Event Log
+Area Security Overview,Area Security Overview
+Cameras & Fleet,Cameras & Fleet
+Ambiguous Location,Ambiguous Location
+Areas,Areas
+Cameras Affected,Cameras Affected
+Cameras Seen,Cameras Seen
+Cameras With Activity,Cameras With Activity
+Coordinate Coverage %,Coordinate Coverage %
+Demo,Demo
+Demo Records,Demo Records
+End Date must not be earlier than Start Date.,End Date must not be earlier than Start Date.
+Entries,Entries
+Exits,Exits
+Groups,Groups
+Has Coordinates,Has Coordinates
+Identified,Identified
+Last Address,Last Address
+Last Camera,Last Camera
+Last Event,Last Event
+Last Seen,Last Seen
+Missing Admin Area,Missing Admin Area
+Missing Coordinates,Missing Coordinates
+Resolved,Resolved
+To Date must not be earlier than From Date.,To Date must not be earlier than From Date.
+Total Events,Total Events
+Unidentified,Unidentified
+Unidentified Events,Unidentified Events
+Unidentified Movements,Unidentified Movements
+Unique Vehicles,Unique Vehicles
+Unknown,Unknown
+Unspecified,Unspecified
+Vehicles With Activity,Vehicles With Activity
+With Admin Area,With Admin Area
+With Coordinates,With Coordinates
+Lookup Source / Provenance,Lookup Source / Provenance
+Only Ambiguous,Only Ambiguous
+Only Missing Coordinates,Only Missing Coordinates
+Only Missing Admin Area,Only Missing Admin Area
+Movement Type,Movement Type
+Group By,Group By
+Start Date,Start Date
+End Date,End Date
+Camera & Coverage,Camera & Coverage
+Camera text credential columns are missing after model sync: {0}.,Camera text credential columns are missing after model sync: {0}.
+Camera {0} has a {1} placeholder without a matching encrypted value; migration stopped.,Camera {0} has a {1} placeholder without a matching encrypted value; migration stopped.
+Camera Account,Camera Account
+Camera Category,Camera Category
+Locality,Locality
+{0} is required,{0} is required
+Partial Results (limit {0}),Partial Results (limit {0})
+Camera {0} has a {1} placeholder but no encrypted value; migration stopped.,Camera {0} has a {1} placeholder but no encrypted value; migration stopped.
+Camera {0} has conflicting plaintext and encrypted {1} values; migration stopped.,Camera {0} has conflicting plaintext and encrypted {1} values; migration stopped.
+Visible Events,Visible Events
+A Camera attachment must reference an existing Camera record.,A Camera attachment must reference an existing Camera record.
+A Camera bundle attachment URL is invalid or duplicated.,A Camera bundle attachment URL is invalid or duplicated.
+A Camera bundle attachment checksum is malformed.,A Camera bundle attachment checksum is malformed.
+A Camera bundle attachment field reference is malformed.,A Camera bundle attachment field reference is malformed.
+A Camera bundle attachment has an invalid file name.,A Camera bundle attachment has an invalid file name.
+A Camera bundle attachment is missing.,A Camera bundle attachment is missing.
+A Camera bundle attachment record is malformed.,A Camera bundle attachment record is malformed.
+A Camera bundle references an unknown attachment field.,A Camera bundle references an unknown attachment field.
+Camera attachment verification failed; the original file was retained.,Camera attachment verification failed; the original file was retained.
+Camera attachment {0} has no Frappe File record. Upload it through Frappe or use a Camera bundle import.,Camera attachment {0} has no Frappe File record. Upload it through Frappe or use a Camera bundle import.
+Camera attachments must be stored as private Frappe Files.,Camera attachments must be stored as private Frappe Files.
+Camera attachments must use a local Frappe file URL.,Camera attachments must use a local Frappe file URL.
+Camera bundle attachment checksum verification failed.,Camera bundle attachment checksum verification failed.
+Camera version history {0} has an unsupported change list; migration stopped safely.,Camera version history {0} has an unsupported change list; migration stopped safely.
+Camera version history {0} has an unsupported format; credential migration stopped safely.,Camera version history {0} has an unsupported format; credential migration stopped safely.
+Camera {0} credential verification failed; encrypted source was retained.,Camera {0} credential verification failed; encrypted source was retained.
+Camera {0} has an unrecoverable {1} placeholder; encrypted data was not found.,Camera {0} has an unrecoverable {1} placeholder; encrypted data was not found.
+Camera {0} has conflicting Camera and legacy {1} values; migration stopped.,Camera {0} has conflicting Camera and legacy {1} values; migration stopped.
+Camera {0} has conflicting plain-text and encrypted {1} values; migration stopped.,Camera {0} has conflicting plain-text and encrypted {1} values; migration stopped.
+Camera {0} {1} verification failed; the encrypted value was retained.,Camera {0} {1} verification failed; the encrypted value was retained.
+Conflicting Frappe File records use the same Camera attachment URL.,Conflicting Frappe File records use the same Camera attachment URL.
+Could not create the Camera attachment folder.,Could not create the Camera attachment folder.
+Could not decrypt Camera {0} value for {1}; encrypted data was retained.,Could not decrypt Camera {0} value for {1}; encrypted data was retained.
+Could not inspect Camera version history {0}; credential migration stopped safely.,Could not inspect Camera version history {0}; credential migration stopped safely.
+Credential source refers to missing Camera {0}; resolve the orphan before migration.,Credential source refers to missing Camera {0}; resolve the orphan before migration.
+Encrypted Camera {0} value for missing record {1}; migration stopped.,Encrypted Camera {0} value for missing record {1}; migration stopped.
+Remote URLs cannot be attached to a Camera; upload a private Frappe File.,Remote URLs cannot be attached to a Camera; upload a private Frappe File.
+Remote URLs cannot be used as Camera attachments.,Remote URLs cannot be used as Camera attachments.
+The Camera attachments exceed the bundle size limit.,The Camera attachments exceed the bundle size limit.
+The Camera bundle attachment could not be read.,The Camera bundle attachment could not be read.
+The Camera bundle contains an unsafe path or unsupported entry.,The Camera bundle contains an unsafe path or unsupported entry.
+The Camera bundle contains duplicate paths.,The Camera bundle contains duplicate paths.
+The Camera bundle contains too many attachments.,The Camera bundle contains too many attachments.
+The Camera bundle contains too many entries.,The Camera bundle contains too many entries.
+The Camera bundle contains unlisted files.,The Camera bundle contains unlisted files.
+The Camera bundle exceeds the {0} MB download limit.,The Camera bundle exceeds the {0} MB download limit.
+The Camera bundle format or version is not supported.,The Camera bundle format or version is not supported.
+The Camera bundle is missing a gallery attachment.,The Camera bundle is missing a gallery attachment.
+The Camera bundle is missing an attachment referenced by field {0}.,The Camera bundle is missing an attachment referenced by field {0}.
+The Camera bundle manifest is malformed.,The Camera bundle manifest is malformed.
+The Camera bundle manifest is missing or too large.,The Camera bundle manifest is missing or too large.
+The Camera bundle manifest is not valid JSON.,The Camera bundle manifest is not valid JSON.
+The unpacked Camera bundle exceeds the size limit.,The unpacked Camera bundle exceeds the size limit.
+The uploaded Camera bundle is empty or exceeds the size limit.,The uploaded Camera bundle is empty or exceeds the size limit.
+The uploaded file is not a valid Camera bundle.,The uploaded file is not a valid Camera bundle.
+The uploaded private bundle File is missing or ambiguous.,The uploaded private bundle File is missing or ambiguous.
+Upload the bundle as a private Frappe File first.,Upload the bundle as a private Frappe File first.
+You do not have permission to create Cameras.,You do not have permission to create Cameras.
+Could not remove the encrypted Camera {0} value for {1}; the source was retained.,Could not remove the encrypted Camera {0} value for {1}; the source was retained.
+Actions,Actions
+Add New Camera,Add New Camera
+Address fields populated; review before saving.,Address fields populated; review before saving.
+Address lookup failed. You can enter address fields manually.,Address lookup failed. You can enter address fields manually.
+All {0},All {0}
+Camera locations map,Camera locations map
+Camera main image,Camera main image
+Category,Category
+Choose a location,Choose a location
+Choose a matching location.,Choose a matching location.
+City,City
+Credential fields are plain text in the database and restricted to System Managers through normal app access and export permissions.,Credential fields are plain text in the database and restricted to System Managers through normal app access and export permissions.
+Delete,Delete
+Delete camera {0}? This will not delete the account or any other camera.,Delete camera {0}? This will not delete the account or any other camera.
+"Each camera is an independent record with its own location, images, configuration, and status.","Each camera is an independent record with its own location, images, configuration, and status."
+Enter at least two characters to search.,Enter at least two characters to search.
+Find address,Find address
+Linked Devices / Cameras,Linked Devices / Cameras
+Location search failed.,Location search failed.
+Location selected.,Location selected.
+Looking up address…,Looking up address…
+Map unavailable: {0},Map unavailable: {0}
+No cameras match these filters. Add a camera or adjust the filters.,No cameras match these filters. Add a camera or adjust the filters.
+No local match found. Enable the configured online geocoder or click the map.,No local match found. Enable the configured online geocoder or click the map.
+Save the account to add and manage its individual cameras.,Save the account to add and manage its individual cameras.
+"Search camera name, country, Governorate, city, or street","Search camera name, country, Governorate, city, or street"
+"Search city, address, or place","Search city, address, or place"
+"Search for a place, click the map, or drag the marker. Coordinates and address remain on this camera only.","Search for a place, click the map, or drag the marker. Coordinates and address remain on this camera only."
+Searching locations…,Searching locations…
+Select a map location first.,Select a map location first.
+Street,Street
+The map could not be loaded. Enter latitude and longitude manually.,The map could not be loaded. Enter latitude and longitude manually.
+Unable to load cameras for this account.,Unable to load cameras for this account.
+Unlink,Unlink
+Unlink {0} from this account? The Camera record and its images will be kept.,Unlink {0} from this account? The Camera record and its images will be kept.
+Account,Account
+Account Name,Account Name
+Amended From,Amended From
+Camera Overview,Camera Overview
+"Camera username, password and secondary-secret values are plain-text Data fields restricted to System Managers at permission level 1. Normal permission-aware Desk/REST/export paths enforce this restriction; map payloads and portable Camera bundles omit credential values. Preserve the site's encryption_key for legacy migration and other Frappe-encrypted values, and protect database backups. Keep credential profile notes free of secrets and record rotation dates. Skip this optional step if credentials are not needed.","Camera username, password and secondary-secret values are plain-text Data fields restricted to System Managers at permission level 1. Normal permission-aware Desk/REST/export paths enforce this restriction; map payloads and portable Camera bundles omit credential values. Preserve the site's encryption_key for legacy migration and other Frappe-encrypted values, and protect database backups. Keep credential profile notes free of secrets and record rotation dates. Skip this optional step if credentials are not needed."
+Category Name,Category Name
+Category details,Category details
+City details,City details
+Configuration Type,Configuration Type
+Controls which registration/network fields are relevant for this camera.,Controls which registration/network fields are relevant for this camera.
+Email,Email
+Email-based,Email-based
+Governorate details,Governorate details
+IP-based,IP-based
+Owner / Organization,Owner / Organization
+Parent owner account. Cameras remain individual records with independent settings and locations.,Parent owner account. Cameras remain individual records with independent settings and locations.
+Phone,Phone
+Plain-text API key or secondary credential stored in the restricted Camera record; only System Managers can access it.,Plain-text API key or secondary credential stored in the restricted Camera record; only System Managers can access it.
+Plain-text camera password stored in the restricted Camera record; only System Managers can access it.,Plain-text camera password stored in the restricted Camera record; only System Managers can access it.
+Port Number,Port Number
+Registration Code (ID),Registration Code (ID)
+Registration-based,Registration-based
+Select location on map,Select location on map
+"Start at the workspace: the checklist is your setup sequence, the number cards summarize live records, charts expose operational patterns, and the section cards link to every DocType. The dashboard is initially empty until you add records. Work through the steps in order; use the supporting guide in `camera_archive_management/docs/onboarding/` for detailed field notes.
+
+**Before you begin:** confirm your account has the CAM role needed for your work. CAM Operator enters cameras, vehicles, and events; CAM Archive Manager maintains the camera registry and movement records; CAM Geo Administrator manages spatial reference data; CAM Analyst reviews reports; CAM Viewer is read-only. System Manager can administer all areas, including restricted credential fields; credential values are plain-text Data restricted to System Managers at permission level 1. Protect database backups and preserve the site's original encryption_key for legacy migration.","Start at the workspace: the checklist is your setup sequence, the number cards summarize live records, charts expose operational patterns, and the section cards link to every DocType. The dashboard is initially empty until you add records. Work through the steps in order; use the supporting guide in `camera_archive_management/docs/onboarding/` for detailed field notes.
+
+**Before you begin:** confirm your account has the CAM role needed for your work. CAM Operator enters cameras, vehicles, and events; CAM Archive Manager maintains the camera registry and movement records; CAM Geo Administrator manages spatial reference data; CAM Analyst reviews reports; CAM Viewer is read-only. System Manager can administer all areas, including restricted credential fields; credential values are plain-text Data restricted to System Managers at permission level 1. Protect database backups and preserve the site's original encryption_key for legacy migration."
+Street address and building details; select a standardized Street below when available.,Street address and building details; select a standardized Street below when available.
+Street details,Street details
