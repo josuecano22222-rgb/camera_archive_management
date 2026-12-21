@@ -1510,9 +1510,9 @@ Filtered by Governorate; selecting a City fills its Governorate and Country.,ت�
 "Filtered by City; selecting a Street fills its City, Governorate, and Country.",تُرشح القائمة بحسب المدينة؛ واختيار الشارع يعبئ مدينته ومحافظته وبلده تلقائياً.
 "Location text was added to Street Address; choose matching Country, Governorate, City, and Street records separately.",أضيف نص الموقع إلى عنوان الشارع؛ اختر سجلات البلد والمحافظة والمدينة والشارع المطابقة بشكل منفصل.
 Country → CAM Governorate → CAM City → CAM Street,البلد → CAM Governorate → CAM City → CAM Street
-CAM Governorate,CAM Governorate
-CAM City,CAM City
-CAM Street,CAM Street
+CAM Governorate,محافظة الكاميرا
+CAM City,مدينة الكاميرا
+CAM Street,شارع الكاميرا
 Identity & Ownership,الهوية والملكية
 Classification & Deployment,التصنيف والنشر
 Identifiers & Contact,المعرّفات وبيانات الاتصال
@@ -1588,3 +1588,69 @@ The uploaded private bundle File is missing or ambiguous.,ملف الحزمة ا
 Upload the bundle as a private Frappe File first.,ارفع الحزمة أولاً كملف Frappe خاص.
 You do not have permission to create Cameras.,ليست لديك صلاحية إنشاء سجلات كاميرا.
 Could not remove the encrypted Camera {0} value for {1}; the source was retained.,تعذر إزالة قيمة الكاميرا المشفرة {0} للسجل {1}؛ تم الاحتفاظ بالمصدر.
+Camera credential values are plain text and restricted to System Managers at field permission level 1. Preserve the site's encryption_key for legacy migration and other Frappe-encrypted values; protect database backups. Camera map payloads and portable bundles omit credential values. Keep profile notes free of secrets and record rotation dates. Skip this optional step if credentials are not needed.,تُحفظ قيم بيانات اعتماد الكاميرا كنص عادي ومقصورة على مديري النظام عند مستوى صلاحية الحقل 1. احتفظ بمفتاح التشفير encryption_key للموقع لأغراض الترحيل القديم والقيم المشفرة الأخرى في Frappe، واحمِ النسخ الاحتياطية لقاعدة البيانات. تستبعد حمولات خريطة الكاميرات والحزم المحمولة قيم بيانات الاعتماد. أبقِ ملاحظات الملف خالية من الأسرار وسجّل تواريخ التدوير. تخطَّ هذه الخطوة الاختيارية إذا لم تكن بيانات الاعتماد مطلوبة.
+Actions,الإجراءات
+Add New Camera,إضافة كاميرا جديدة
+Address fields populated; review before saving.,تمت تعبئة حقول العنوان؛ يُرجى المراجعة قبل الحفظ.
+Address lookup failed. You can enter address fields manually.,فشل البحث عن العنوان. يمكنك إدخال حقول العنوان يدوياً.
+All {0},كل {0}
+Camera locations map,خريطة مواقع الكاميرات
+Camera main image,الصورة الرئيسية للكاميرا
+Category,الفئة
+Choose a location,اختر موقعاً
+Choose a matching location.,اختر موقعاً مطابقاً.
+City,المدينة
+Credential fields are plain text in the database and restricted to System Managers through normal app access and export permissions.,حقول بيانات الاعتماد محفوظة كنص عادي في قاعدة البيانات ومقصورة على مديري النظام عبر صلاحيات الوصول والتصدير المعتادة في التطبيق.
+Delete,حذف
+Delete camera {0}? This will not delete the account or any other camera.,هل تريد حذف الكاميرا {0}؟ لن يؤدي ذلك إلى حذف الحساب أو أي كاميرا أخرى.
+"Each camera is an independent record with its own location, images, configuration, and status.",كل كاميرا سجل مستقل له موقعه وصوره وإعداداته وحالته الخاصة.
+Enter at least two characters to search.,أدخل حرفين على الأقل للبحث.
+Find address,البحث عن العنوان
+Linked Devices / Cameras,الأجهزة / الكاميرات المرتبطة
+Location search failed.,فشل البحث عن الموقع.
+Location selected.,تم اختيار الموقع.
+Looking up address…,جارٍ البحث عن العنوان…
+Map unavailable: {0},الخريطة غير متاحة: {0}
+No cameras match these filters. Add a camera or adjust the filters.,لا توجد كاميرات تطابق هذه المرشحات. أضف كاميرا أو عدّل المرشحات.
+No local match found. Enable the configured online geocoder or click the map.,لم يُعثر على مطابقة محلية. فعّل خدمة الترميز الجغرافي عبر الإنترنت المهيأة أو انقر على الخريطة.
+Save the account to add and manage its individual cameras.,احفظ الحساب لإضافة وإدارة الكاميرات الفردية التابعة له.
+"Search camera name, country, Governorate, city, or street",ابحث باسم الكاميرا أو الدولة أو المحافظة أو المدينة أو الشارع
+"Search city, address, or place",ابحث عن مدينة أو عنوان أو مكان
+"Search for a place, click the map, or drag the marker. Coordinates and address remain on this camera only.",ابحث عن مكان أو انقر على الخريطة أو اسحب العلامة. تبقى الإحداثيات والعنوان على هذه الكاميرا فقط.
+Searching locations…,جارٍ البحث عن المواقع…
+Select a map location first.,اختر موقعاً على الخريطة أولاً.
+Street,الشارع
+The map could not be loaded. Enter latitude and longitude manually.,تعذر تحميل الخريطة. أدخل خط العرض وخط الطول يدوياً.
+Unable to load cameras for this account.,تعذر تحميل الكاميرات لهذا الحساب.
+Unlink,فك الارتباط
+Unlink {0} from this account? The Camera record and its images will be kept.,هل تريد فك ارتباط {0} عن هذا الحساب؟ سيتم الاحتفاظ بسجل الكاميرا وصورها.
+Account,الحساب
+Account Name,اسم الحساب
+Amended From,معدّل من
+Camera Overview,نظرة عامة على الكاميرات
+"Camera username, password and secondary-secret values are plain-text Data fields restricted to System Managers at permission level 1. Normal permission-aware Desk/REST/export paths enforce this restriction; map payloads and portable Camera bundles omit credential values. Preserve the site's encryption_key for legacy migration and other Frappe-encrypted values, and protect database backups. Keep credential profile notes free of secrets and record rotation dates. Skip this optional step if credentials are not needed.",قيم اسم مستخدم الكاميرا وكلمة المرور والسر الثانوي هي حقول بيانات نصية عادية مقصورة على مديري النظام عند مستوى الصلاحية 1. تفرض مسارات Desk وREST والتصدير المعتادة المراعية للصلاحيات هذا القيد، كما تستبعد حمولات الخريطة وحزم الكاميرا المحمولة قيم بيانات الاعتماد. احتفظ بمفتاح التشفير encryption_key للموقع لأغراض الترحيل القديم والقيم المشفرة الأخرى في Frappe، واحمِ النسخ الاحتياطية لقاعدة البيانات. أبقِ ملاحظات ملف بيانات الاعتماد خالية من الأسرار وسجّل تواريخ التدوير. تخطَّ هذه الخطوة الاختيارية إذا لم تكن بيانات الاعتماد مطلوبة.
+Category Name,اسم الفئة
+Category details,تفاصيل الفئة
+City details,تفاصيل المدينة
+Configuration Type,نوع الإعداد
+Controls which registration/network fields are relevant for this camera.,يتحكم في حقول التسجيل أو الشبكة ذات الصلة بهذه الكاميرا.
+Email,البريد الإلكتروني
+Email-based,مبني على البريد الإلكتروني
+Governorate details,تفاصيل المحافظة
+IP-based,مبني على عنوان IP
+Owner / Organization,المالك / الجهة
+Parent owner account. Cameras remain individual records with independent settings and locations.,حساب المالك الرئيسي. تبقى الكاميرات سجلات فردية بإعدادات ومواقع مستقلة.
+Phone,الهاتف
+Plain-text API key or secondary credential stored in the restricted Camera record; only System Managers can access it.,مفتاح API أو بيانات اعتماد ثانوية نصية عادية محفوظة في سجل الكاميرا المقيّد؛ لا يمكن الوصول إليها إلا لمديري النظام.
+Plain-text camera password stored in the restricted Camera record; only System Managers can access it.,كلمة مرور الكاميرا النصية العادية المحفوظة في سجل الكاميرا المقيّد؛ لا يمكن الوصول إليها إلا لمديري النظام.
+Port Number,رقم المنفذ
+Registration Code (ID),رمز التسجيل (المعرّف)
+Registration-based,مبني على رمز التسجيل
+Select location on map,اختر الموقع على الخريطة
+"Start at the workspace: the checklist is your setup sequence, the number cards summarize live records, charts expose operational patterns, and the section cards link to every DocType. The dashboard is initially empty until you add records. Work through the steps in order; use the supporting guide in `camera_archive_management/docs/onboarding/` for detailed field notes.
+
+**Before you begin:** confirm your account has the CAM role needed for your work. CAM Operator enters cameras, vehicles, and events; CAM Archive Manager maintains the camera registry and movement records; CAM Geo Administrator manages spatial reference data; CAM Analyst reviews reports; CAM Viewer is read-only. System Manager can administer all areas, including restricted credential fields; credential values are plain-text Data restricted to System Managers at permission level 1. Protect database backups and preserve the site's original encryption_key for legacy migration.","ابدأ من مساحة العمل: قائمة التحقق هي تسلسل الإعداد الخاص بك، وتلخص البطاقات الرقمية السجلات الحية، وتعرض الرسوم البيانية الأنماط التشغيلية، وترتبط بطاقات الأقسام بكل نوع مستند (DocType). تكون لوحة المعلومات فارغة مبدئياً حتى تضيف السجلات. اعمل على الخطوات بالترتيب، واستخدم الدليل المساند في `camera_archive_management/docs/onboarding/` للاطلاع على ملاحظات الحقول التفصيلية.
+
+**قبل أن تبدأ:** تأكد من أن حسابك يمتلك دور CAM المطلوب لعملك. يُدخل مشغّل CAM الكاميرات والمركبات والأحداث؛ ويدير مدير أرشيف CAM سجل الكاميرات وسجلات الحركة؛ ويدير مسؤول البيانات الجغرافية CAM البيانات المرجعية المكانية؛ ويراجع محلل CAM التقارير؛ ويكون مشاهد CAM للقراءة فقط. يمكن لمدير النظام (System Manager) إدارة جميع الأقسام بما في ذلك حقول بيانات الاعتماد المقيّدة؛ حيث تُحفظ قيم بيانات الاعتماد كبيانات نصية عادية مقصورة على مديري النظام عند مستوى الصلاحية 1. احمِ النسخ الاحتياطية لقاعدة البيانات واحتفظ بمفتاح التشفير الأصلي encryption_key للموقع لأغراض الترحيل القديم."
+Street address and building details; select a standardized Street below when available.,عنوان الشارع وتفاصيل المبنى؛ اختر شارعاً موحّداً أدناه عند توفره.
+Street details,تفاصيل الشارع
