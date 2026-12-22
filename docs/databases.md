@@ -166,3 +166,18 @@ done
 ```
 
 A pass on one database says nothing about the other. In a test that expects an error from the database, roll back to a savepoint, or the tests after it fail on PostgreSQL. What was examined and measured is recorded in [audit/database-compatibility.md](audit/database-compatibility.md).
+
+## 10. A trial with your own data
+
+Everything in this document was tried on generated data. Before a production site gets this version, or another database, try a copy of its own data on a machine that is not the production one. Nothing here changes the production site.
+
+1. **Back up.** On production: `bench --site SITE backup --with-files`. Copy the backup files and `site_config.json` away, and never restore into the production site.
+2. **Look for duplicate codes before the update**, with the query in [upgrading.md §4.4](upgrading.md#44-from-220-or-older-check-for-duplicate-codes-first). No output means that the update can run; on PostgreSQL the migration itself lists the records and changes nothing before that.
+3. **Restore into staging** on the same database, with files: `bench --site STAGING restore …-database.sql.gz --with-public-files …-files.tar --with-private-files …-private-files.tar`.
+4. **Write down what the site holds** before the update: `cd sites && ../env/bin/python ../apps/camera_archive_management/.github/scripts/site_state.py write STAGING before.json`. It only reads the fields it lists, and leaves out File records and every credential field.
+5. **Update the staging site** to this version and run `bench migrate`. [upgrading.md §4.4](upgrading.md#44-from-220-or-older-check-for-duplicate-codes-first) names the indexes and patches it adds, and the Error Log titles to look for.
+6. **Compare.** `… write STAGING after.json`, then `python3 …/site_state.py compare before.json after.json`. It reports every record that was lost or changed, with its name.
+7. **Look at the pages that read many records**: the map with its five charts, Camera Activity, Area Security Overview and Vehicle Activity for a year, the account view of an account with many cameras, the location quality report, and a list filtered in another case or with an accent. Then a user limited to one area, and the same pages in Arabic.
+8. **Run the tests on the staging site**: `bench --site STAGING run-tests --app camera_archive_management` (see §9).
+9. **On PostgreSQL**, do the same on a copy, and read §5 first: text filters and link fields behave as Frappe made them, not as MariaDB did.
+10. **Roll back** by leaving production as it is until the trial has passed. Going back from this version on an existing site needs no restored backup ([upgrading.md §8](upgrading.md#8-rolling-back)).

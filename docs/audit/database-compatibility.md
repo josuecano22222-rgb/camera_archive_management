@@ -261,7 +261,7 @@ The last correction adds a lock where a new or changed unique text is checked (D
 
 1. **Stored credentials.** The three patches that handle camera credentials were not examined, on instruction. They contain SQL of their own. All upgrades on PostgreSQL ran with sites that had no stored credentials. Try the upgrade of a PostgreSQL site that has some on a copy first.
 2. **PostgreSQL's log.** The server writes the full text of every failed statement to its log, with the values of the record. MariaDB does not. Protect this log like a backup, or set `log_min_error_statement = panic`.
-3. **Real data.** Everything above ran with generated data. A trial with a copy of real data is still needed before production.
+3. **Real data.** Everything above ran with generated data. A trial with a copy of real data is still needed before production; [databases.md §10](../databases.md#10-a-trial-with-your-own-data) walks through it, including the duplicate-code check that comes first.
 4. **Versions.** PostgreSQL 16 and 17 lie between the tested ones and are expected to work. 19 and MariaDB 10.6 to 11.4 were not tried.
 5. **Frappe.** On PostgreSQL, Frappe 16.67.1 cannot make a number field unique, and synchronizing all its tables by force loses some indexes of its own. Neither concerns this app.
 6. **A site that went from 1.0.0 to 1.1.0 on PostgreSQL** may have lost its setting for nearby-camera alerts then (D16). Look at CAM Geo Settings once.
