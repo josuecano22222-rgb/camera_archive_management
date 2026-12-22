@@ -74,7 +74,7 @@ The full index is in [docs/README.md](docs/README.md).
 
 | App | Frappe | Python | Node | Database | Get it |
 |---|---|---|---|---|---|
-| **2.2.x** | v16 (tested 16.62.2, 16.67.1) | 3.14 | 24 | MariaDB 10.6–11.8. From the next release also PostgreSQL 15–18, which Frappe itself still calls experimental ([Databases](docs/databases.md)) | `--branch main` or tag `v2.2.0` |
+| **2.2.x** | v16 (tested 16.62.2, 16.67.1, 16.68.0) | 3.14 | 24 | MariaDB 10.6–11.8. From the next release also PostgreSQL 15–18, which Frappe itself still calls experimental ([Databases](docs/databases.md)) | `--branch main` or tag `v2.2.0` |
 | 1.1.0 | v15 | 3.10–3.12 | 18/20 | MariaDB 10.6+ | tag `v1.1.0` |
 
 ERPNext is **not** required. Siraj-Research (`v2.9.6`) is an optional companion for shared raster tiles.

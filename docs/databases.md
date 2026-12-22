@@ -17,7 +17,7 @@ The app runs on both databases with the same code, the same records and the same
 | | MariaDB | PostgreSQL |
 |---|---|---|
 | Versions for this app | 10.6 to 11.8, as Frappe v16 accepts | 15 to 18. Tested on 15 and 18; older releases lack a function that the app needs (`REGEXP_LIKE`) |
-| Frappe versions | v16 (tested on 16.62.2 and 16.67.1) | v16 (tested on 16.62.2 and 16.67.1) |
+| Frappe versions | v16 (tested on 16.62.2, 16.67.1 and 16.68.0) | v16 (tested on 16.62.2, 16.67.1 and 16.68.0) |
 | CI of this app | Every pull request, on 11.8 | Every pull request, on 18 and 15 |
 | Support by Frappe | The standard database | `bench new-site` says: *"PostgreSQL support is currently in development and considered experimental"* |
 

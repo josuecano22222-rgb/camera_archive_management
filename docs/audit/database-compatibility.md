@@ -22,7 +22,7 @@ State of 2026-12-22, on top of commit `cf3d854`. How to use the result is descri
 
 ## 2. What was examined, and how
 
-**Code.** All Python, JavaScript, SQL, DocType definitions, hooks, patches, fixtures, reports, jobs, CI and scripts of the app; Frappe's database layer, query builder, naming, charts, jobs and schema code in 16.62.2 and 16.67.1. Patches and fields that handle camera credentials were left out on instruction.
+**Code.** All Python, JavaScript, SQL, DocType definitions, hooks, patches, fixtures, reports, jobs, CI and scripts of the app; Frappe's database layer, query builder, naming, charts, jobs and schema code in 16.62.2, 16.67.1 and 16.68.0. Patches and fields that handle camera credentials were left out on instruction.
 
 **Baseline.** Before any change, the committed code ran on both databases:
 
@@ -227,6 +227,7 @@ Run on 2026-12-22 on local test sites, with the final code.
 |---|---|---|
 | Test suite (441 tests), Frappe 16.67.1 | pass | pass on 18.7 and 15.20 |
 | Test suite, Frappe 16.62.2 | pass | pass on 18.7 |
+| Test suite, Frappe 16.68.0, in CI | 441 pass (3 skipped) | 441 pass on 18.7 and 15.20 |
 | Test suite beside `siraj_research` | pass | pass on 18.7 |
 | Test suite on a site upgraded from v15 | pass | pass on 18.7 |
 | 2,400 questions, as in the baseline | reference | 2,084 equal (2,073 in an earlier run: charts of equal counts can come in another order). The other 316 are Frappe's own list filters, the order of text and groups of equal size. The app's own answers have equal content |
