@@ -1654,3 +1654,5 @@ Select location on map,Select location on map
 **Before you begin:** confirm your account has the CAM role needed for your work. CAM Operator enters cameras, vehicles, and events; CAM Archive Manager maintains the camera registry and movement records; CAM Geo Administrator manages spatial reference data; CAM Analyst reviews reports; CAM Viewer is read-only. System Manager can administer all areas, including restricted credential fields; credential values are plain-text Data restricted to System Managers at permission level 1. Protect database backups and preserve the site's original encryption_key for legacy migration."
 Street address and building details; select a standardized Street below when available.,Street address and building details; select a standardized Street below when available.
 Street details,Street details
+Only the newest {0} movements are shown. Narrow the dates or filters to see older ones.,Only the newest {0} movements are shown. Narrow the dates or filters to see older ones.
+Only the first {0} cameras are shown. Narrow the filters to see the rest.,Only the first {0} cameras are shown. Narrow the filters to see the rest.

@@ -4,7 +4,7 @@ import frappe
 from frappe import _
 from frappe.utils import getdate
 
-from camera_archive_management.utils.reporting import add_limit_warning
+from camera_archive_management.utils.reporting import add_limit_warning, movement_filters
 
 
 def execute(filters=None):
@@ -14,13 +14,7 @@ def execute(filters=None):
 	if start and end and end < start:
 		frappe.throw(_("To Date must not be earlier than From Date."), frappe.ValidationError)
 
-	conditions = {"docstatus": ["<", 2]}
-	if start and end:
-		conditions["detected_at"] = ["between", [f"{start} 00:00:00", f"{end} 23:59:59"]]
-	elif start:
-		conditions["detected_at"] = [">=", f"{start} 00:00:00"]
-	elif end:
-		conditions["detected_at"] = ["<=", f"{end} 23:59:59"]
+	conditions = movement_filters(start, end)
 	for fieldname in ("camera", "vehicle", "motion_type"):
 		if filters.get(fieldname):
 			conditions[fieldname] = filters[fieldname]

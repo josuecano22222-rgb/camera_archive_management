@@ -17,6 +17,7 @@ from frappe import _
 
 from camera_archive_management.geo import natural_earth as ne
 from camera_archive_management.geo.coordinates import validate_pair
+from camera_archive_management.utils.reporting import NOT_CANCELLED
 
 MAX_CHOROPLETH_CAMERAS = 5000
 MAX_CUSTOM_VALUES = 300
@@ -152,6 +153,7 @@ def _movement_country_counts(camera_country: dict) -> dict:
 		frappe.throw(_("You do not have permission to read Motion Event."), frappe.PermissionError)
 	rows = frappe.get_list(
 		"Motion Event",
+		filters=dict(NOT_CANCELLED),
 		fields=["camera", {"COUNT": "name", "as": "total"}],
 		group_by="camera",
 		order_by="camera asc",

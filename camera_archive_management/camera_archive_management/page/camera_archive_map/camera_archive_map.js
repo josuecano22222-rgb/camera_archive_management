@@ -112,6 +112,7 @@ function initialize_map_page(wrapper, leaflet) {
 			<button class="btn btn-primary cam-map-apply">${__("Apply filters")}</button>
 			<button class="btn btn-default cam-map-fit" type="button">${__("Fit results")}</button>
 			<span class="cam-map-filter-note"></span>
+			<span class="cam-map-limit-note" aria-live="polite"></span>
 			<span class="cam-map-tile-status text-muted" aria-live="polite"></span>
 			<span class="cam-map-tile-telemetry text-muted" data-tile-telemetry aria-live="polite"></span>
 		</div>
@@ -345,7 +346,12 @@ function initialize_map_page(wrapper, leaflet) {
 			}),
 			onEachFeature: (feature, layer) => {
 				const label = cam_archive_safe_text(feature.properties?.label);
-				if (label) layer.bindTooltip(label, { sticky: true, direction: "auto" });
+				// Leaflet reads a string as HTML.
+				if (label)
+					layer.bindTooltip(node("span", "", label), {
+						sticky: true,
+						direction: "auto",
+					});
 			},
 		})
 		.addTo(page.cam_map);
@@ -776,6 +782,26 @@ function update_filter_note(page) {
 				"Showing active cameras by default; no exact camera, vehicle, event, or area filter is active."
 		  );
 	if (page.$filter_note) page.$filter_note.text(summary);
+}
+
+// The server caps cameras and movements per request (see api/map.py) and says when it did.
+function map_limit_note(data) {
+	const truncated = data?.truncated || {};
+	const parts = [];
+	if (truncated.movements)
+		parts.push(
+			__(
+				"Only the newest {0} movements are shown. Narrow the dates or filters to see older ones.",
+				[data.limits?.movements]
+			)
+		);
+	if (truncated.cameras)
+		parts.push(
+			__("Only the first {0} cameras are shown. Narrow the filters to see the rest.", [
+				data.limits?.cameras,
+			])
+		);
+	return parts.join(" ");
 }
 
 const CAM_MAP_OFFLINE_DB = "camera_archive_map_offline_v1";
@@ -1649,8 +1675,14 @@ function render_map_insights(page, cameras, movements) {
 	insight.querySelector("[data-kpi-cameras]").textContent = String(cameras.length);
 	insight.querySelector("[data-kpi-movements]").textContent = String(movements.length);
 	insight.querySelector("[data-kpi-vehicles]").textContent = String(vehicles.size);
-	const endValue = host.querySelector(".cam-map-to").value || local_datetime_value(new Date());
-	const startValue = host.querySelector(".cam-map-from").value;
+	// The filters hold browser time, but events are stored and counted in site time.
+	const siteTime = (value) =>
+		moment(value ? new Date(value) : new Date())
+			.tz(frappe.boot.time_zone.system)
+			.format("YYYY-MM-DDTHH:mm");
+	const endValue = siteTime(host.querySelector(".cam-map-to").value);
+	const fromValue = host.querySelector(".cam-map-from").value;
+	const startValue = fromValue && siteTime(fromValue);
 	const parseDay = (value) => {
 		const datePart = String(value || "").split("T", 1)[0];
 		const parts = datePart.split("-").map(Number);
@@ -2573,6 +2605,7 @@ function render_map_payload(page, data, { offline = false, savedAt = null, fit =
 	page.cam_tracks.clearLayers();
 	host.querySelector(".cam-map-movement-list").replaceChildren();
 	page.cam_current_map_data = data;
+	host.querySelector(".cam-map-limit-note").textContent = map_limit_note(data);
 	page.cam_movement_data = (data.movements || [])
 		.slice()
 		.sort(
@@ -2737,6 +2770,7 @@ async function load_map(page, { force = false } = {}) {
 			page.cam_tracks.clearLayers();
 			host.querySelector(".cam-map-movement-list").replaceChildren();
 			page.cam_current_map_data = null;
+			host.querySelector(".cam-map-limit-note").textContent = "";
 			page.cam_camera_count = 0;
 			page.cam_movement_data = [];
 			const slider = host.querySelector(".cam-map-time");

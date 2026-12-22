@@ -84,11 +84,11 @@ def _content_versioned_asset(relative: str) -> str:
 
 
 app_include_js = [
-	"/assets/camera_archive_management/js/camera_geolocation_compat.js",
+	_content_versioned_asset("js/camera_geolocation_compat.js"),
 	_content_versioned_asset("js/camera_natural_earth.js"),
 ]
 app_include_css = [
-	"/assets/camera_archive_management/css/camera_archive.css",
+	_content_versioned_asset("css/camera_archive.css"),
 	_content_versioned_asset("css/camera_natural_earth.css"),
 ]
 

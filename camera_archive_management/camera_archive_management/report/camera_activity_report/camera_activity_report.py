@@ -4,7 +4,12 @@ import frappe
 from frappe import _
 from frappe.utils import getdate
 
-from camera_archive_management.utils.reporting import add_limit_warning, take_limited_rows
+from camera_archive_management.utils.movement_statistics import movement_statistics
+from camera_archive_management.utils.reporting import (
+	add_limit_warning,
+	movement_filters,
+	take_limited_rows,
+)
 
 
 def execute(filters=None):
@@ -14,24 +19,9 @@ def execute(filters=None):
 	if start and end and end < start:
 		frappe.throw(_("To Date must not be earlier than From Date."))
 
-	event_conditions = {}
-	if start and end:
-		event_conditions["detected_at"] = ["between", [f"{start} 00:00:00", f"{end} 23:59:59"]]
-	elif start:
-		event_conditions["detected_at"] = [">=", f"{start} 00:00:00"]
-	elif end:
-		event_conditions["detected_at"] = ["<=", f"{end} 23:59:59"]
+	event_conditions = movement_filters(start, end)
 	if filters.get("camera"):
 		event_conditions["camera"] = filters.camera
-
-	events = frappe.get_list(
-		"Motion Event",
-		filters=event_conditions,
-		fields=["name", "camera", "vehicle", "motion_type", "detected_at"],
-		order_by="detected_at desc, name desc",
-		limit=20001,
-	)
-	events, events_truncated = take_limited_rows(events, 20000)
 
 	# camera metadata
 	camera_filters = {}
@@ -59,65 +49,30 @@ def execute(filters=None):
 		limit=10001,
 	)
 	cameras, cameras_truncated = take_limited_rows(cameras, 10000)
-	allowed = {c.name for c in cameras}
-
-	by_camera: dict[str, dict] = {}
-	for c in cameras:
-		by_camera[c.name] = {
-			"camera": c.name,
-			"camera_name": c.camera_name,
-			"status": c.status,
-			"area": c.area,
-			"camera_type": c.camera_type,
-			"total_events": 0,
-			"entries": 0,
-			"exits": 0,
-			"unique_vehicles": set(),
-			"identified_events": 0,
-			"unidentified_events": 0,
-			"last_event": None,
-			"latitude": c.latitude,
-			"longitude": c.longitude,
-			"is_demo_record": c.is_demo_record,
-		}
-
-	for ev in events:
-		cam = ev.get("camera")
-		if not cam or cam not in allowed:
-			continue
-		row = by_camera[cam]
-		row["total_events"] += 1
-		if ev.get("motion_type") == "Entry":
-			row["entries"] += 1
-		elif ev.get("motion_type") == "Exit":
-			row["exits"] += 1
-		if ev.get("vehicle"):
-			row["unique_vehicles"].add(ev["vehicle"])
-			row["identified_events"] += 1
-		else:
-			row["unidentified_events"] += 1
-		if not row["last_event"] or ev.get("detected_at") > row["last_event"]:
-			row["last_event"] = ev.get("detected_at")
+	statistics = movement_statistics(event_conditions, "camera") if cameras else {}
 
 	data = []
-	for row in by_camera.values():
+	for camera in cameras:
+		stats = statistics.get(camera.name) or frappe._dict()
+		total_events = stats.total_events or 0
+		identified_events = stats.identified_events or 0
 		data.append(
 			{
-				"camera": row["camera"],
-				"camera_name": row["camera_name"],
-				"status": row["status"],
-				"area": row["area"],
-				"camera_type": row["camera_type"],
-				"total_events": row["total_events"],
-				"entries": row["entries"],
-				"exits": row["exits"],
-				"unique_vehicles": len(row["unique_vehicles"]),
-				"identified_events": row["identified_events"],
-				"unidentified_events": row["unidentified_events"],
-				"last_event": row["last_event"],
-				"latitude": row["latitude"],
-				"longitude": row["longitude"],
-				"is_demo_record": row["is_demo_record"],
+				"camera": camera.name,
+				"camera_name": camera.camera_name,
+				"status": camera.status,
+				"area": camera.area,
+				"camera_type": camera.camera_type,
+				"total_events": total_events,
+				"entries": stats.entries or 0,
+				"exits": stats.exits or 0,
+				"unique_vehicles": stats.unique_vehicles or 0,
+				"identified_events": identified_events,
+				"unidentified_events": total_events - identified_events,
+				"last_event": stats.last_event,
+				"latitude": camera.latitude,
+				"longitude": camera.longitude,
+				"is_demo_record": camera.is_demo_record,
 			}
 		)
 
@@ -169,7 +124,6 @@ def execute(filters=None):
 			"indicator": "red" if unidentified else "green",
 		},
 	]
-	add_limit_warning(report_summary, 20000, events_truncated)
 	add_limit_warning(report_summary, 10000, cameras_truncated)
 
 	top = [r for r in data if r["total_events"] > 0][:15]

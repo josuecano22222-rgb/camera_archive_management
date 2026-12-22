@@ -393,26 +393,19 @@ class TestDocTypeInterfaceMetadata(unittest.TestCase):
 		hooks_spec = importlib.util.spec_from_file_location("cam_hooks_under_test", hooks_path)
 		hooks_module = importlib.util.module_from_spec(hooks_spec)
 		hooks_spec.loader.exec_module(hooks_module)
-		self.assertIn(
-			"/assets/camera_archive_management/js/camera_geolocation_compat.js", hooks_module.app_include_js
+		assets = [*hooks_module.app_include_js, *hooks_module.app_include_css]
+		self.assertEqual(
+			[url.partition("?v=")[0] for url in assets],
+			[
+				"/assets/camera_archive_management/js/camera_geolocation_compat.js",
+				"/assets/camera_archive_management/js/camera_natural_earth.js",
+				"/assets/camera_archive_management/css/camera_archive.css",
+				"/assets/camera_archive_management/css/camera_natural_earth.css",
+			],
 		)
-		self.assertTrue(
-			any(
-				url.startswith("/assets/camera_archive_management/js/camera_natural_earth.js?v=")
-				for url in hooks_module.app_include_js
-			),
-			"Natural Earth JS must carry a content-hash cache-busting query",
-		)
-		self.assertIn(
-			"/assets/camera_archive_management/css/camera_archive.css", hooks_module.app_include_css
-		)
-		self.assertTrue(
-			any(
-				url.startswith("/assets/camera_archive_management/css/camera_natural_earth.css?v=")
-				for url in hooks_module.app_include_css
-			),
-			"Natural Earth CSS must carry a content-hash cache-busting query",
-		)
+		# Production serves assets with a cache time of a year, so a changed file needs a new URL.
+		for url in assets:
+			self.assertRegex(url, r"\?v=[0-9a-f]{12}$")
 		camera_list_script = (DOCTYPE_DIR / "camera" / "camera_list.js").read_text(encoding="utf-8")
 		self.assertIn("get_custom_map_coords", camera_list_script)
 		self.assertIn("render_map_data", camera_list_script)

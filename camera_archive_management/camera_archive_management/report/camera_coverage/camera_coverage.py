@@ -48,7 +48,7 @@ def execute(filters=None):
 	cameras, cameras_truncated = take_limited_rows(cameras, 10000)
 
 	if filters.get("only_missing_coordinates"):
-		cameras = [c for c in cameras if c.get("latitude") is None or c.get("longitude") is None]
+		cameras = [c for c in cameras if not (c.get("latitude") and c.get("longitude"))]
 
 	buckets = {}
 	for cam in cameras:
@@ -75,10 +75,11 @@ def execute(filters=None):
 		elif status == "Maintenance":
 			row["maintenance"] += 1
 
-		if cam.get("latitude") is None or cam.get("longitude") is None:
-			row["missing_coordinates"] += 1
-		else:
+		# Exact text, so "0" is a coordinate. A cleared field holds an empty text.
+		if cam.get("latitude") and cam.get("longitude"):
 			row["with_coordinates"] += 1
+		else:
+			row["missing_coordinates"] += 1
 
 		if cam.get("lookup_ambiguous"):
 			row["ambiguous_location"] += 1

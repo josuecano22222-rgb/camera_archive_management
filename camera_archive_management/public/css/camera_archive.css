@@ -27,6 +27,8 @@
 .cam-map-toolbar .cam-map-link-filter .control-label { margin-bottom: 2px; color: var(--text-muted); font-size: 12px; }
 .cam-map-date-preset { min-width: 145px; }
 .cam-map-filter-note { color: var(--text-muted); font-size: 12px; padding-bottom: 8px; }
+.cam-map-limit-note { flex-basis: 100%; color: var(--orange-600, #b45309); font-size: 12px; }
+.cam-map-limit-note:empty { display: none; }
 .cam-map-shell { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 12px; min-height: 68vh; }
 .cam-map-canvas { min-height: 68vh; border: 1px solid var(--border-color); border-radius: 10px; z-index: 1; background: var(--control-bg); }
 .cam-map-sidebar { min-height: 68vh; max-height: 75vh; overflow: auto; border: 1px solid var(--border-color); border-radius: 10px; background: var(--card-bg); padding: 12px; }
