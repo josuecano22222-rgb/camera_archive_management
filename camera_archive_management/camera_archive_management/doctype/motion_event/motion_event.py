@@ -6,11 +6,11 @@ import math
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.query_builder.functions import Cast
 from frappe.utils import get_datetime, now_datetime
 
 from camera_archive_management.geo.coordinates import validate_pair
 from camera_archive_management.geo.geometry import bearing_degrees, compass_8, haversine_m
+from camera_archive_management.utils.database import number
 
 # What the camera looked like when the event was recorded.
 SNAPSHOT_FIELDS = (
@@ -166,8 +166,7 @@ class MotionEvent(Document):
 			lat_delta = radius / 110_574.0
 			lon_delta = min(180.0, radius / (111_320.0 * max(0.01, math.cos(math.radians(lat)))))
 			Camera = frappe.qb.DocType("Camera")
-			latitude = Cast(Camera.latitude, "DECIMAL(65,30)")
-			longitude = Cast(Camera.longitude, "DECIMAL(65,30)")
+			latitude, longitude = number(Camera.latitude), number(Camera.longitude)
 			west, east = lon - lon_delta, lon + lon_delta
 			if west < -180:
 				longitude_matches = (longitude >= west + 360) | (longitude <= east)

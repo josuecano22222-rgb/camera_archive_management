@@ -43,6 +43,12 @@ def count_queries(action: Callable) -> int:
 	return len(statements)
 
 
+def load_meta(*doctypes: str) -> None:
+	"""Load the metadata first, because a test that replaces ``frappe.get_list`` would count its queries."""
+	for doctype in doctypes:
+		frappe.get_meta(doctype)
+
+
 def unique(prefix: str) -> str:
 	"""Return a name that no earlier call in this process returned."""
 	global _counter
@@ -74,12 +80,12 @@ def allow_only(user: str, doctype: str, name: str) -> None:
 	).insert(ignore_permissions=True)
 
 
-def make_area(parent: str | None = None, is_group: int = 0) -> str:
+def make_area(parent: str | None = None, is_group: int = 0, name: str | None = None) -> str:
 	return (
 		frappe.get_doc(
 			{
 				"doctype": "Camera Area",
-				"area_name": unique("Test area"),
+				"area_name": name or unique("Test area"),
 				"is_group": is_group,
 				"parent_camera_area": parent,
 			}

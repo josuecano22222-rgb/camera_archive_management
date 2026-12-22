@@ -1,6 +1,6 @@
 # Architecture
 
-Camera Archive Management is a standard Frappe v16 app: Python controllers and whitelisted methods on the server, desk JavaScript on the client, MariaDB for records, Redis/RQ for background work. Two design rules shape most of the code:
+Camera Archive Management is a standard Frappe v16 app: Python controllers and whitelisted methods on the server, desk JavaScript on the client, MariaDB or PostgreSQL for records, Redis/RQ for background work. Two design rules shape most of the code:
 
 1. **Offline first.** Everything works with no outbound network. Country outlines, Natural Earth layers and Leaflet are bundled. Online geocoding and tile fetching are opt-in, time-boxed and circuit-broken.
 2. **Least surprise for data.** Nothing rewrites records behind the user's back. Saving doesn't geocode, demo data needs an explicit flag, ambiguous lookups never overwrite links, and patches fail closed on ambiguous data.
@@ -25,7 +25,7 @@ flowchart TB
     GEO[geo/ package<br/>geometry · resolver · tile_cache]
     BUNDLE[[data/natural_earth<br/>SHA-256 pinned]]
   end
-  DB[(MariaDB)]
+  DB[(MariaDB or<br/>PostgreSQL)]
   R[(Redis cache + queue)]
   FILES[[private files<br/>photos · GeoJSON · siraj_tile_cache]]
   SIRAJ{{Siraj-Research app<br/>optional companion}}
@@ -70,7 +70,7 @@ All app DocTypes have *Track Changes* on. Naming: `CAM-.####` (Camera), `MOT-.##
 sequenceDiagram
   participant B as Browser (map page)
   participant A as api.map.map_payload
-  participant DB as MariaDB
+  participant DB as Database
   participant C as Offline store
   B->>A: GET filters (camera/vehicle/event/area/time)
   A->>A: session ≠ Guest and Camera read?

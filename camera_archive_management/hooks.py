@@ -95,8 +95,29 @@ app_include_css = [
 # Camera credentials are plain-text Data fields at permlevel 1. Normal Desk/REST/export
 # paths enforce that field level, and the explicit map payload omits all credential values.
 
+# PostgreSQL would accept "GATE 1" beside "Gate 1", which MariaDB refuses.
+_unique_text_events = {
+	"validate": "camera_archive_management.utils.database.refuse_same_text",
+	"before_rename": "camera_archive_management.utils.database.refuse_same_name",
+}
+
 doc_events = {
+	**dict.fromkeys(
+		(
+			"CAM City",
+			"CAM Governorate",
+			"CAM Street",
+			"CAM Vehicle",
+			"Camera Account",
+			"Camera Area",
+			"Camera Category",
+			"Camera Type",
+			"Vehicle Type",
+		),
+		_unique_text_events,
+	),
 	"Camera": {
+		**_unique_text_events,
 		"after_insert": "camera_archive_management.utils.camera_attachments.on_camera_update",
 		"on_update": "camera_archive_management.utils.camera_attachments.on_camera_update",
 		"after_rename": "camera_archive_management.utils.camera_attachments.on_camera_rename",
@@ -108,9 +129,13 @@ doc_events = {
 		"after_delete": "camera_archive_management.utils.camera_attachments.cleanup_empty_camera_folders",
 	},
 	"Geo Dataset": {
+		**_unique_text_events,
 		"on_update": "camera_archive_management.jobs.dispatch.queue_geo_dataset_import",
 	},
 }
+
+# Cameras record events at the same time, and each event takes the next number of one series.
+before_request = ["camera_archive_management.utils.database.wait_for_the_next_number"]
 
 # Events follow their camera: who may not read a camera, may not read its events either.
 permission_query_conditions = {
@@ -120,12 +145,20 @@ has_permission = {
 	"Motion Event": "camera_archive_management.utils.permissions.has_motion_event_permission",
 }
 
+# Frappe v16 cannot sort chart data on PostgreSQL. This function does it for the charts of this app.
+override_whitelisted_methods = {
+	"frappe.desk.doctype.dashboard_chart.dashboard_chart.get": "camera_archive_management.api.charts.get",
+}
+
 scheduler_events = {
 	"daily": ["camera_archive_management.tasks.reconcile.requeue_pending_work"],
 }
 
 # A new site marks all patches as done without running them, and needs these keys as well.
-after_install = "camera_archive_management.patches.v1_0.ensure_unique_keys.execute"
+after_install = [
+	"camera_archive_management.patches.v1_0.ensure_unique_keys.execute",
+	"camera_archive_management.setup.database.ensure_postgres_indexes",
+]
 
 # Install additive reference catalogs and repair app-owned dashboard widgets.
 # Number Card JSON is imported explicitly because Frappe v16 (verified against
@@ -133,6 +166,7 @@ after_install = "camera_archive_management.patches.v1_0.ensure_unique_keys.execu
 # app module folders. Dashboard Charts remain fixtures; a post-migrate repair
 # restores only any missing app-owned chart records needed by the workspace.
 after_migrate = [
+	"camera_archive_management.setup.database.ensure_postgres_indexes",
 	"camera_archive_management.setup.seed.seed_core_reference_data",
 	"camera_archive_management.setup.dashboard.sync_number_cards",
 	"camera_archive_management.setup.dashboard.sync_dashboard_charts",

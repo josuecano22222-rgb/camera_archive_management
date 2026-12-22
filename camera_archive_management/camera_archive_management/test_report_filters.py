@@ -13,11 +13,16 @@ from camera_archive_management.camera_archive_management.report.camera_activity_
 from camera_archive_management.camera_archive_management.report.vehicle_activity_report import (
 	vehicle_activity_report,
 )
+from camera_archive_management.tests.factory import load_meta
 from camera_archive_management.utils.reporting import add_limit_warning, take_limited_rows
 
 
 class TestReportMetadataFilters(IntegrationTestCase):
 	"""An empty metadata match must never turn off the report's event restriction."""
+
+	def setUp(self):
+		super().setUp()
+		load_meta("Camera", "Camera Area", "CAM Vehicle", "Vehicle Type")
 
 	def test_limited_rows_report_whether_the_result_was_truncated(self):
 		self.assertEqual(take_limited_rows([1, 2, 3], 3), ([1, 2, 3], False))

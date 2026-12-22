@@ -3,7 +3,8 @@ from __future__ import annotations
 import frappe
 from frappe import _
 
-from camera_archive_management.utils.reporting import add_limit_warning, take_limited_rows
+from camera_archive_management.utils.database import same_text
+from camera_archive_management.utils.reporting import add_limit_warning, report_filters, take_limited_rows
 
 GROUP_BY_MAP = {
 	"Camera Area": "area",
@@ -14,7 +15,7 @@ GROUP_BY_MAP = {
 
 
 def execute(filters=None):
-	filters = frappe._dict(filters or {})
+	filters = report_filters(filters)
 	group_label = filters.get("group_by") or "Camera Area"
 	group_field = GROUP_BY_MAP.get(group_label, "area")
 
@@ -25,12 +26,13 @@ def execute(filters=None):
 		conditions["camera_type"] = filters.camera_type
 	if filters.get("status"):
 		conditions["status"] = filters.status
+	from_source = {}
 	if filters.get("lookup_source"):
-		conditions["lookup_source"] = filters.lookup_source
+		from_source = same_text(frappe.qb.DocType("Camera").lookup_source, filters.lookup_source)
 
 	cameras = frappe.get_list(
 		"Camera",
-		filters=conditions,
+		filters=[conditions, from_source],
 		fields=[
 			"name",
 			"camera_name",

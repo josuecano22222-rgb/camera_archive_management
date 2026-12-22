@@ -4,11 +4,17 @@ import frappe
 from frappe import _
 from frappe.utils import getdate
 
-from camera_archive_management.utils.reporting import add_limit_warning, movement_filters, take_limited_rows
+from camera_archive_management.utils.database import same_text
+from camera_archive_management.utils.reporting import (
+	add_limit_warning,
+	movement_filters,
+	report_filters,
+	take_limited_rows,
+)
 
 
 def execute(filters=None):
-	filters = frappe._dict(filters or {})
+	filters = report_filters(filters)
 	start = getdate(filters.from_date) if filters.get("from_date") else None
 	end = getdate(filters.to_date) if filters.get("to_date") else None
 	if start and end and end < start:
@@ -21,12 +27,13 @@ def execute(filters=None):
 	if filters.get("motion_type"):
 		conditions["motion_type"] = filters.motion_type
 	area_filter = (filters.get("camera_area") or "").strip()
-	if area_filter:
-		conditions["camera_area_snapshot"] = area_filter
+	in_area = (
+		same_text(frappe.qb.DocType("Motion Event").camera_area_snapshot, area_filter) if area_filter else {}
+	)
 
 	events = frappe.get_list(
 		"Motion Event",
-		filters=conditions,
+		filters=[conditions, in_area],
 		fields=[
 			"name",
 			"detected_at",

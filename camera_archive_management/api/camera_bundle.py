@@ -12,6 +12,7 @@ import frappe
 from frappe import _
 
 from camera_archive_management.utils.camera_attachments import _read_frappe_file, readable_file
+from camera_archive_management.utils.database import find_same, stored_name
 from camera_archive_management.utils.files import is_safe_frappe_file_url
 
 MAX_BUNDLE_BYTES = 50 * 1024 * 1024
@@ -35,7 +36,7 @@ SYSTEM_FIELDS = {
 
 def build_camera_bundle(camera_name: str) -> bytes:
 	"""Build a deterministic ZIP with non-restricted Camera fields and all attached Files."""
-	camera = frappe.get_doc("Camera", camera_name)
+	camera = frappe.get_doc("Camera", stored_name("Camera", camera_name))
 	camera.check_permission("read")
 	data = {"doctype": "Camera"}
 	for field in camera.meta.fields:
@@ -199,7 +200,7 @@ def _available_camera_name(value: str | None) -> str | None:
 	base = value.strip()
 	candidate = base
 	counter = 0
-	while frappe.db.exists("Camera", {"camera_name": candidate}):
+	while find_same("Camera", {"camera_name": candidate}):
 		counter += 1
 		suffix = " (imported)" if counter == 1 else f" (imported {counter})"
 		candidate = f"{base[: 140 - len(suffix)].rstrip()}{suffix}"
@@ -211,7 +212,7 @@ def import_camera_bundle_content(content: bytes, camera_name: str | None = None)
 	manifest, file_payloads = _read_bundle(content)
 	values = manifest["camera"]
 	if camera_name:
-		camera = frappe.get_doc("Camera", camera_name)
+		camera = frappe.get_doc("Camera", stored_name("Camera", camera_name))
 		camera.check_permission("write")
 	else:
 		if not frappe.has_permission("Camera", "create"):

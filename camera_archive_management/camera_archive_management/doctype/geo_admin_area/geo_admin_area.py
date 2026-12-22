@@ -5,6 +5,7 @@ from frappe import _
 
 from camera_archive_management.geo.coordinates import validate_pair
 from camera_archive_management.utils.area_tree import AreaTree
+from camera_archive_management.utils.database import find_same
 
 
 class GeoAdminArea(AreaTree):
@@ -30,8 +31,5 @@ class GeoAdminArea(AreaTree):
 		except ValueError as exc:
 			frappe.throw(str(exc), frappe.ValidationError)
 
-		filters = {"dataset": self.dataset, "code": self.code}
-		if self.name:
-			filters["name"] = ["!=", self.name]
-		if frappe.db.exists("Geo Admin Area", filters):
+		if find_same("Geo Admin Area", {"code": self.code}, {"dataset": self.dataset}, other_than=self.name):
 			frappe.throw(_("This area code already exists within the dataset."), frappe.DuplicateEntryError)

@@ -4,11 +4,11 @@ import frappe
 from frappe import _
 from frappe.utils import getdate
 
-from camera_archive_management.utils.reporting import add_limit_warning, movement_filters
+from camera_archive_management.utils.reporting import add_limit_warning, movement_filters, report_filters
 
 
 def execute(filters=None):
-	filters = frappe._dict(filters or {})
+	filters = report_filters(filters)
 	start = getdate(filters.from_date) if filters.get("from_date") else None
 	end = getdate(filters.to_date) if filters.get("to_date") else None
 	if start and end and end < start:

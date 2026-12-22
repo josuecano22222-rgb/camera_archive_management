@@ -7,10 +7,10 @@ from decimal import Decimal
 
 import frappe
 from frappe import _
-from frappe.query_builder.functions import Cast
 
 from camera_archive_management.geo.coordinates import validate_pair
 from camera_archive_management.geo.geometry import haversine_m, point_in_stored_geometry
+from camera_archive_management.utils.database import number, stored_name
 
 MAX_BOUNDARIES = 5000
 MAX_GAZETTEER_CANDIDATES = 5000
@@ -30,7 +30,7 @@ def get_dataset(dataset: str | None) -> str:
 	"""Return the name of the given Geo Dataset, or of the active one."""
 	if dataset is not None and (not isinstance(dataset, str) or len(dataset) > 140):
 		frappe.throw(_("Invalid Geo Dataset name."), frappe.ValidationError)
-	name = dataset or _settings()["dataset"]
+	name = stored_name("Geo Dataset", dataset) or _settings()["dataset"]
 	if not name:
 		frappe.throw(_("No active Geo Dataset is configured."), frappe.ValidationError)
 	if not frappe.db.exists("Geo Dataset", name):
@@ -40,10 +40,8 @@ def get_dataset(dataset: str | None) -> str:
 
 def _candidate_boundaries(dataset: str, lat: Decimal, lon: Decimal) -> list:
 	Boundary = frappe.qb.DocType("Geo Boundary")
-	west = Cast(Boundary.west, "DECIMAL(65,30)")
-	east = Cast(Boundary.east, "DECIMAL(65,30)")
-	south = Cast(Boundary.south, "DECIMAL(65,30)")
-	north = Cast(Boundary.north, "DECIMAL(65,30)")
+	west, east = number(Boundary.west), number(Boundary.east)
+	south, north = number(Boundary.south), number(Boundary.north)
 	bbox_matches = ((west <= lon) & (east >= lon)) | ((west > east) & ((west <= lon) | (east >= lon)))
 	return (
 		frappe.qb.from_(Boundary)
@@ -156,8 +154,7 @@ def _nearest_gazetteer(dataset: str, lat: Decimal, lon: Decimal, radius_m: int) 
 		str(min(180.0, radius_m / (111_320.0 * max(0.01, math.cos(math.radians(lat_float))))))
 	)
 	Place = frappe.qb.DocType("Geo Gazetteer Place")
-	place_lat = Cast(Place.latitude, "DECIMAL(65,30)")
-	place_lon = Cast(Place.longitude, "DECIMAL(65,30)")
+	place_lat, place_lon = number(Place.latitude), number(Place.longitude)
 	west, east = lon - delta_lon, lon + delta_lon
 	if west < -180:
 		longitude_matches = (place_lon >= west + 360) | (place_lon <= east)

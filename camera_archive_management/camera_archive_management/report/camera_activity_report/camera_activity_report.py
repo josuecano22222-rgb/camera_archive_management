@@ -8,12 +8,13 @@ from camera_archive_management.utils.movement_statistics import movement_statist
 from camera_archive_management.utils.reporting import (
 	add_limit_warning,
 	movement_filters,
+	report_filters,
 	take_limited_rows,
 )
 
 
 def execute(filters=None):
-	filters = frappe._dict(filters or {})
+	filters = report_filters(filters)
 	start = getdate(filters.from_date) if filters.get("from_date") else None
 	end = getdate(filters.to_date) if filters.get("to_date") else None
 	if start and end and end < start:

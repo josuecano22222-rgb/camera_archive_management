@@ -7,6 +7,8 @@ import hashlib
 import frappe
 from frappe import _
 
+from camera_archive_management.utils.database import find_same
+
 MAX_NAME_LENGTH = 140
 
 
@@ -36,12 +38,12 @@ def set_human_location_name(doc, label_field: str, parent_context: list[str] | t
 	if candidate == doc.doctype:
 		context.insert(0, _("Locality"))
 
-	if frappe.db.exists(doc.doctype, candidate):
+	if find_same(doc.doctype, {"name": candidate}):
 		suffix = " - ".join(context) or _("Locality")
 		base = _bounded_name(f"{label} - {suffix}")
 		candidate = base
 		sequence = 2
-		while frappe.db.exists(doc.doctype, candidate):
+		while find_same(doc.doctype, {"name": candidate}):
 			candidate = _bounded_name(f"{base} - {sequence}")
 			sequence += 1
 

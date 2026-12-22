@@ -6,7 +6,7 @@ How to work on Camera Archive Management itself: set up a development bench, fol
 
 ## 1. Development bench
 
-Follow [installation.md](installation.md) §2–§7 (Python 3.14, Node 24, MariaDB, `bench init --frappe-branch version-16`). Then install the app from **your clone** instead of GitHub, so edits are live:
+Follow [installation.md](installation.md) §2–§7 (Python 3.14, Node 24, MariaDB or PostgreSQL, `bench init --frappe-branch version-16`). Then install the app from **your clone** instead of GitHub, so edits are live:
 
 ```bash
 cd ~/frappe-bench
@@ -59,6 +59,7 @@ camera_archive_management/                 repository root
 ## 3. Conventions
 
 - **Python 3.14 and Frappe v16 only.** Use `frappe.qb` or `frappe.get_all` with explicit `fields`, `order_by` and `limit`. v16 `get_all` is unbounded by default, so always cap it.
+- **Both databases.** Use Frappe's functions, and the helpers in `utils/database.py` for text that people type. The rules are in [databases.md §8](databases.md#8-rules-for-developers). Run the suite on MariaDB and on PostgreSQL.
 - **Permissions in the controller and API, not the UI.** Every whitelisted method checks permission explicitly (`frappe.has_permission`, `frappe.throw(..., frappe.PermissionError)`). Guests are rejected. Mutating endpoints use `methods=["POST"]`.
 - **No silent network.** Anything that leaves the server (geocoding, tiles) is off by default, opt-in via CAM Geo Settings, time-boxed and circuit-broken.
 - **Bounded work.** Input sizes are capped (`MAX_*` constants). Background jobs use deterministic `job_id` and `deduplicate=True`.
@@ -74,8 +75,8 @@ There are three layers:
 | Layer | What | Where it runs | Count |
 |---|---|---|---|
 | Offline (stdlib) | Geometry, Natural Earth pack integrity, tile cache, DocType interface, release consistency | Any Python ≥ 3.11, no Frappe | 58 (the command below) |
-| Bench | Everything above plus DocType controllers, API, permissions, patches, sidebar, dock, workspace, reports | `bench run-tests` on a Frappe v16 site | 408 (CI fails below 380) |
-| Live | v15 → v16 upgrade with workers, scheduler, REST, browser smoke (en + ar) | GitHub Actions `upgrade` job | — |
+| Bench | Everything above plus DocType controllers, API, permissions, patches, sidebar, dock, workspace, reports | `bench run-tests` on a Frappe v16 site | 441 (CI fails below 420) |
+| Live | v15 → v16 upgrade with workers, scheduler, REST, simultaneous requests, browser smoke (en + ar) | GitHub Actions `upgrade` and `upgrade-postgres` jobs | — |
 
 **Offline**, from the repository root:
 
@@ -116,15 +117,20 @@ CI additionally runs [Frappe's Semgrep rules](https://github.com/frappe/semgrep-
 
 ```mermaid
 flowchart LR
-  P[pull request / push to main] --> T1[tests: v16.62.2]
-  P --> T2[tests: version-16]
-  P --> T3[tests: version-16 + Siraj-Research v2.9.6]
+  P[pull request / push to main] --> T1[tests: v16.62.2, version-16, version-16 + Siraj-Research<br/>each on MariaDB 11.8 and PostgreSQL 18, one on PostgreSQL 15]
   P --> U[upgrade: v15 bench + demo data → backup → restore on v16 → migrate → live checks → browser smoke]
+  P --> UP[upgrade-postgres: the same way on PostgreSQL 18]
+  T1 --> OK[CI passed on MariaDB and PostgreSQL]
+  U --> OK
+  UP --> OK
   P --> L[Linters on pull requests: Semgrep + dependency check]
 ```
 
-- **tests** (matrix): fresh bench, `install-app`, full `run-tests`. Fails if fewer than 380 tests are discovered, so a green run that silently tested nothing is impossible.
+- **tests** (matrix): fresh bench, `install-app`, full `run-tests`. Fails if fewer than 420 tests are discovered, so a green run that silently tested nothing is impossible. On `version-16` also backup, restore, uninstall and a second installation, on both databases.
 - **upgrade:** builds a Frappe v15 site with the last v15 app commit (`fca9add`) and demo data, writes an encrypted Camera credential and backs up. It restores into v16 with the original key and migrates to current code, verifying legacy credentials are recovered into permission-level-1 plaintext Data fields and the obsolete `__Auth` rows are removed, plus row counts, schema, centroids, patch log, Camera Files, worker, scheduler, REST, guest denial, Dock/Sidebar records and browser smoke. Attachment bundle export/re-import should also be included in the integration matrix before release.
+- **upgrade-postgres:** the same upgrade on PostgreSQL. `site_state.py` compares every record before and after, the full suite runs on the migrated site, and the browser smoke test on top.
+- Both upgrade jobs run `live_concurrency_check.py`: eight clients record events at the same moment, and an import is disturbed while it runs.
+- **CI passed on MariaDB and PostgreSQL** succeeds only when all of these do. Make it a required status check of `main` (repository settings → Branches), and no pull request can be merged while one database fails. Release only commits of `main` that have it.
 - Results are surfaced as check-run annotations (`::notice` / `::error`), readable through the GitHub API.
 
 ## 7. Making a change

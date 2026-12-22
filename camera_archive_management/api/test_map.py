@@ -10,6 +10,7 @@ from camera_archive_management.api import map as map_api
 from camera_archive_management.camera_archive_management.report.vehicle_movement_timeline import (
 	vehicle_movement_timeline as movement_timeline_report,
 )
+from camera_archive_management.tests.factory import load_meta
 
 
 class TestMapEndpoint(IntegrationTestCase):
@@ -476,6 +477,7 @@ class TestMapEndpoint(IntegrationTestCase):
 		self.assertEqual(movement["nearby_cameras"][0]["distance_m"], "125.5")
 
 	def test_empty_area_scope_skips_events_even_with_vehicle_filter(self):
+		load_meta("Camera Area", "CAM Vehicle")
 		with (
 			patch.object(frappe, "has_permission", return_value=True),
 			patch.object(frappe, "get_list", return_value=[]) as get_list,

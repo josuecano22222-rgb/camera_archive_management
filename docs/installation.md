@@ -9,7 +9,7 @@ This guide takes a clean Linux machine to a working site with Camera Archive Man
 - [1. What you are installing](#1-what-you-are-installing)
 - [2. Requirements](#2-requirements)
 - [3. Prepare the operating system](#3-prepare-the-operating-system)
-- [4. MariaDB](#4-mariadb)
+- [4. MariaDB](#4-mariadb) (or [PostgreSQL](databases.md#2-a-site-on-postgresql))
 - [5. Node.js 24 and Yarn](#5-nodejs-24-and-yarn)
 - [6. Python 3.14, uv and bench](#6-python-314-uv-and-bench)
 - [7. Create the bench and a site](#7-create-the-bench-and-a-site)
@@ -35,7 +35,7 @@ flowchart LR
     ENV[env/ Python 3.14 venv]
     SITES[sites/&lt;site&gt;/<br/>site_config.json, files]
   end
-  DB[(MariaDB 10.6–11.8)]
+  DB[(MariaDB 10.6–11.8<br/>or PostgreSQL 15–18)]
   R[(Redis: cache + queue)]
   bench --> DB
   bench --> R
@@ -48,6 +48,7 @@ flowchart LR
 | Node.js | **24** or newer | Frappe v16 declares `engines.node >= 24`. |
 | Yarn | 1.x (classic) | bench runs `yarn install` for each app. |
 | MariaDB | 10.6 – 11.8 | The range Frappe v16 accepts without a warning. CI runs on **11.8**. |
+| or PostgreSQL | 15 – 18 | Works from the release after 2.2.0. Frappe v16 calls it experimental: see [databases.md](databases.md). |
 | Redis | 6 or newer | Used for cache and background queues. bench starts its own instances. |
 | frappe-bench | 5.x (5.31.1 at release) | Uses `uv` for Python environments by default. |
 | Siraj-Research | `v2.9.6` (optional) | Shared raster tile cache. The app works fully without it (see [configuration.md](configuration.md#5-siraj-research-tile-companion-optional)). |
@@ -89,6 +90,8 @@ sudo timedatectl set-timezone Europe/Amsterdam   # adapt
 ```
 
 ## 4. MariaDB
+
+This guide uses MariaDB, which is Frappe's standard database. For PostgreSQL follow [databases.md §2](databases.md#2-a-site-on-postgresql) here and in §7.2, and the rest of this guide unchanged.
 
 ### 4.1 Install
 
@@ -387,6 +390,8 @@ bench --site cam.localhost backup --with-files
 bench --site cam.localhost uninstall-app camera_archive_management   # deletes the app's DocTypes and their data
 bench remove-app camera_archive_management                          # removes it from the bench (all sites must be uninstalled first)
 ```
+
+Do you want to install it again on the same site? Run `bench --site cam.localhost migrate` in between. Frappe removes the dock of an uninstalled app only then, and would otherwise leave the new one empty.
 
 ## 16. Installation problems
 

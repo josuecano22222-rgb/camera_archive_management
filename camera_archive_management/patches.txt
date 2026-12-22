@@ -8,8 +8,9 @@ camera_archive_management.patches.v1_0.ensure_child_table_columns
 camera_archive_management.patches.v1_0.migrate_camera_location_catalogs
 camera_archive_management.patches.v1_0.rename_camera_location_ids
 camera_archive_management.patches.v1_0.migrate_camera_photo_gallery
-# Dated to run once more: sites installed with 2.x have skipped it, like every patch.
-camera_archive_management.patches.v1_0.ensure_unique_keys #2026-12-21
+# Dated to run once more: sites installed with 2.x have skipped it, like every patch. On PostgreSQL
+# it also replaces the keys of earlier versions, which tell "nl" from "NL".
+camera_archive_management.patches.v1_0.ensure_unique_keys #2026-12-22
 camera_archive_management.patches.v1_0.normalize_camera_geolocation
 camera_archive_management.patches.v1_0.remove_camera_archive_overview_page
 camera_archive_management.patches.v1_0.plaintext_camera_credentials

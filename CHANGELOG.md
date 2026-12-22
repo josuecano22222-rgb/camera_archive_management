@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- **PostgreSQL 15 to 18** as a second database, with the same functions and results as MariaDB. Frappe itself still calls its PostgreSQL support experimental. See [docs/databases.md](docs/databases.md).
+
 ### Changed
 
 - Corrected Camera credential access: credential Data columns now use permission level 1, readable and writable only by System Managers. Permission-aware interfaces, maps, reports, Version history, and portable bundles omit restricted values for other users; bundles omit them for everyone.
@@ -38,8 +42,18 @@ All notable changes to this project are documented here. The format follows [Kee
 - A camera that could not be saved undid the results of up to 250 others in a bulk location lookup, and `overwrite` kept an old boundary where nothing matched.
 - Saving a camera or deleting any file on the site queried the folder of every camera.
 
+**Simultaneous work**
+
+- With MariaDB 11.6 or newer, about half of the events that several cameras sent at the same moment were refused with an error. These requests now wait for each other.
+- Uploading a camera bundle while another one arrived could end as *Failed* on PostgreSQL. Bundles now take their number like events and vehicles, and a disturbed import is repeated.
+- Two people adding the same new name in two spellings at the same moment could both be saved on PostgreSQL, where MariaDB refuses the second (23 of 25 pairs in a race). The checks now wait for each other, and the second name is refused as on MariaDB.
+- The request hook sent its statement in maintenance mode too, where a read-only transaction cannot take it, and PostgreSQL then refused the rest of that request. It now sends nothing there.
+
 **Installation and upgrade**
 
+- An upgrade from 1.x stopped when cameras had two spellings of one place, such as "Zürich" and "Zurich".
+- Asking for the cameras of an account in a place that does not exist listed all cameras without a place.
+- Renaming a record to another spelling of a used name ended in a raw database error.
 - Sites installed with 2.x did not have the unique keys for area, boundary and place codes.
 - Sites upgraded from 1.x showed no charts on the workspace.
 - A missing photo, or an edited source or license of the bundled country dataset, stopped `bench migrate`.

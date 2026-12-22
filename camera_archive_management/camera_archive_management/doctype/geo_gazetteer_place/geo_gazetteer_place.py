@@ -5,6 +5,7 @@ from frappe import _
 from frappe.model.document import Document
 
 from camera_archive_management.geo.coordinates import validate_pair
+from camera_archive_management.utils.database import find_same
 
 
 class GeoGazetteerPlace(Document):
@@ -13,10 +14,12 @@ class GeoGazetteerPlace(Document):
 		self.place_name = (self.place_name or "").strip()
 		if not self.place_code or not self.place_name:
 			frappe.throw(_("Gazetteer place code and name are required."), frappe.ValidationError)
-		filters = {"dataset": self.dataset, "place_code": self.place_code}
-		if self.name:
-			filters["name"] = ["!=", self.name]
-		if frappe.db.exists("Geo Gazetteer Place", filters):
+		if find_same(
+			"Geo Gazetteer Place",
+			{"place_code": self.place_code},
+			{"dataset": self.dataset},
+			other_than=self.name,
+		):
 			frappe.throw(
 				_("Gazetteer place code already exists in this dataset."), frappe.DuplicateEntryError
 			)

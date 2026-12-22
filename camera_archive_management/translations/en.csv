@@ -1659,3 +1659,7 @@ Feature {0} has an invalid geometry: {1},Feature {0} has an invalid geometry: {1
 "Import finished: {0} boundaries added, {1} changed, {2} unchanged.","Import finished: {0} boundaries added, {1} changed, {2} unchanged."
 "Not changed, because they are marked as Manual, Verified or Disputed: {0}","Not changed, because they are marked as Manual, Verified or Disputed: {0}"
 "Not in the file, and kept: {0}","Not in the file, and kept: {0}"
+{0} must be unique,{0} must be unique
+{0} {1} already exists,{0} {1} already exists
+"Another {0} with name {1} exists, select another name","Another {0} with name {1} exists, select another name"
+Duplicate Name,Duplicate Name

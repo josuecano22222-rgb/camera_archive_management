@@ -2,14 +2,15 @@
 
 from __future__ import annotations
 
-import unicodedata
-
 import frappe
 from frappe import _
 
+from camera_archive_management.utils.database import fold
+
 
 def _key(value: str | None) -> str:
-	return " ".join(unicodedata.normalize("NFKC", value or "").strip().casefold().split())
+	"""Compare names as the catalog does, which has no second record for "Zurich" beside "Zürich"."""
+	return fold(" ".join((value or "").split()))
 
 
 def _location_doc(doctype: str, **values):

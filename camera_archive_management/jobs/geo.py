@@ -12,11 +12,14 @@ from camera_archive_management.geo.coordinates import validate_pair
 from camera_archive_management.geo.files import resolve_private_source_file
 from camera_archive_management.geo.geometry import dumps_geojson, geometry_bounds, load_geometry
 from camera_archive_management.geo.resolver import get_dataset, resolve_point
+from camera_archive_management.utils.database import (
+	fold,
+	repeat_after_conflict,
+	transaction_was_undone,
+)
 
 MAX_GEOJSON_BYTES = 25 * 1024 * 1024
 MAX_FEATURES = 5000
-# The database has undone the whole job. Frappe runs it again when one of these reaches the worker.
-RETRY = (frappe.QueryDeadlockError, frappe.QueryTimeoutError)
 
 
 def _private_file_content(file_url: str, dataset_name: str | None = None) -> bytes:
@@ -54,6 +57,7 @@ def _some(codes: list[str]) -> str:
 	return ", ".join(codes[:20]) + (" …" if len(codes) > 20 else "")
 
 
+@repeat_after_conflict
 def import_geo_dataset(dataset_name: str) -> None:
 	"""Create or update the boundaries of a dataset from its GeoJSON file, all of them or none."""
 	if not isinstance(dataset_name, str) or len(dataset_name) > 140:
@@ -92,10 +96,11 @@ def import_geo_dataset(dataset_name: str) -> None:
 			order_by="boundary_code asc",
 			limit=0,
 		)
-		boundary_names = {row.boundary_code: row.name for row in existing_rows}
+		# The database takes "nl" and "NL" for the same code.
+		boundary_names = {fold(row.boundary_code): row.name for row in existing_rows}
 		# A person has taken responsibility for these, so a file does not overwrite them.
 		curated = {
-			row.boundary_code for row in existing_rows if row.source_kind not in ("Imported", "", None)
+			fold(row.boundary_code) for row in existing_rows if row.source_kind not in ("Imported", "", None)
 		}
 		admin_area_rows = frappe.get_all(
 			"Geo Admin Area",
@@ -104,7 +109,7 @@ def import_geo_dataset(dataset_name: str) -> None:
 			order_by="code asc",
 			limit=0,
 		)
-		admin_area_names = {row.code: row.name for row in admin_area_rows}
+		admin_area_names = {fold(row.code): row.name for row in admin_area_rows}
 		parsed_features = []
 		seen_codes = set()
 		for index, feature in enumerate(features):
@@ -129,11 +134,11 @@ def import_geo_dataset(dataset_name: str) -> None:
 				frappe.throw(
 					_("Feature {0} has invalid code, label, or level.").format(index), frappe.ValidationError
 				)
-			if code in seen_codes:
+			if fold(code) in seen_codes:
 				frappe.throw(
 					_("Duplicate boundary code {0!r} in GeoJSON.").format(code), frappe.ValidationError
 				)
-			seen_codes.add(code)
+			seen_codes.add(fold(code))
 			try:
 				geometry = load_geometry(feature.get("geometry"))
 				west, south, east, north = geometry_bounds(geometry)
@@ -144,7 +149,7 @@ def import_geo_dataset(dataset_name: str) -> None:
 				)
 			parent_code = properties.get("parent_code")
 			admin_area_code = properties.get("admin_area_code")
-			if admin_area_code and str(admin_area_code).strip() not in admin_area_names:
+			if admin_area_code and fold(str(admin_area_code).strip()) not in admin_area_names:
 				frappe.throw(
 					_("Unknown admin_area_code {0!r} for boundary {1!r}.").format(admin_area_code, code),
 					frappe.ValidationError,
@@ -162,12 +167,12 @@ def import_geo_dataset(dataset_name: str) -> None:
 				}
 			)
 
-		feature_by_code = {feature["code"]: feature for feature in parsed_features}
+		feature_by_code = {fold(feature["code"]): feature for feature in parsed_features}
 		for feature in parsed_features:
 			parent_code = feature["parent_code"]
 			if parent_code:
-				parent_feature = feature_by_code.get(parent_code)
-				if parent_code not in boundary_names and not parent_feature:
+				parent_feature = feature_by_code.get(fold(parent_code))
+				if fold(parent_code) not in boundary_names and not parent_feature:
 					frappe.throw(
 						_("Unknown parent_code {0!r} for boundary {1!r}.").format(
 							parent_code, feature["code"]
@@ -182,8 +187,8 @@ def import_geo_dataset(dataset_name: str) -> None:
 		parsed_features.sort(key=lambda item: (item["level"], item["code"]))
 		added = changed = 0
 		for feature in parsed_features:
-			code = feature["code"]
-			if code in curated:
+			code, key = feature["code"], fold(feature["code"])
+			if key in curated:
 				continue
 			west, south, east, north = feature["bounds"]
 			values = {
@@ -197,12 +202,12 @@ def import_geo_dataset(dataset_name: str) -> None:
 			}
 			# These are optional. A file without them keeps the links that somebody has set.
 			if feature["parent_code"]:
-				values["parent_boundary"] = boundary_names[feature["parent_code"]]
+				values["parent_boundary"] = boundary_names[fold(feature["parent_code"])]
 			if feature["admin_area_code"]:
-				values["admin_area"] = admin_area_names[feature["admin_area_code"]]
+				values["admin_area"] = admin_area_names[fold(feature["admin_area_code"])]
 			geojson = dumps_geojson(feature["geometry"])
-			if code in boundary_names:
-				changed += _update_boundary(boundary_names[code], values, geojson)
+			if key in boundary_names:
+				changed += _update_boundary(boundary_names[key], values, geojson)
 				continue
 			doc = frappe.get_doc(
 				{
@@ -217,7 +222,7 @@ def import_geo_dataset(dataset_name: str) -> None:
 			doc.flags.prevalidated_dataset_links = True
 			doc.flags.prevalidated_boundary_code = True
 			doc.insert(ignore_permissions=True)
-			boundary_names[code] = doc.name
+			boundary_names[key] = doc.name
 			added += 1
 
 		dataset = frappe.get_doc("Geo Dataset", dataset_name)
@@ -230,9 +235,9 @@ def import_geo_dataset(dataset_name: str) -> None:
 		dataset.flags.job_update = True
 		dataset.save(ignore_permissions=True)
 		_report_import(dataset, added, changed, curated & seen_codes, existing_rows, seen_codes)
-	except RETRY:
-		raise
 	except Exception as exc:
+		if transaction_was_undone(exc):
+			raise
 		frappe.db.rollback(save_point=savepoint)
 		failed = frappe.get_doc("Geo Dataset", dataset_name)
 		failed.import_status = "Failed"
@@ -257,12 +262,13 @@ def _report_import(dataset, added: int, changed: int, kept: set, existing_rows: 
 		)
 	]
 	if kept:
+		codes = [row.boundary_code for row in existing_rows if fold(row.boundary_code) in kept]
 		lines.append(
 			_("Not changed, because they are marked as Manual, Verified or Disputed: {0}").format(
-				_some(sorted(kept))
+				_some(codes)
 			)
 		)
-	missing = [row.boundary_code for row in existing_rows if row.boundary_code not in imported]
+	missing = [row.boundary_code for row in existing_rows if fold(row.boundary_code) not in imported]
 	if missing:
 		lines.append(_("Not in the file, and kept: {0}").format(_some(missing)))
 	dataset.add_comment("Info", "<br>".join(frappe.utils.escape_html(line) for line in lines))
@@ -288,6 +294,7 @@ def _store_lookup(camera, result: dict) -> None:
 	camera.lookup_resolved_at = frappe.utils.now_datetime()
 
 
+@repeat_after_conflict
 def resolve_camera_batch(
 	camera_names: list[str], dataset: str | None, overwrite: bool, requested_by: str
 ) -> dict[str, int]:
@@ -315,9 +322,9 @@ def resolve_camera_batch(
 			_store_lookup(camera, resolve_point(lat, lon, dataset=dataset))
 			camera.save(ignore_permissions=True)
 			updated += 1
-		except RETRY:
-			raise
 		except Exception as exc:
+			if transaction_was_undone(exc):
+				raise
 			# One camera that cannot be saved, e.g. because of an old value, must not undo the others.
 			frappe.db.rollback(save_point="cam_lookup")
 			failed.append(f"{name}: {frappe.utils.strip_html(str(exc)) or type(exc).__name__}")

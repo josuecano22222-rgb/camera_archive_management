@@ -168,7 +168,7 @@ done
 
 ### 4.4 From 2.2.0 or older: check for duplicate codes first
 
-The next migration adds unique keys that sites installed with 2.x never got. It **stops** when two records of one dataset have the same code. The forms refuse such records, so they are rare, but look before the maintenance window:
+The next migration adds unique keys that sites installed with 2.x never got. It **stops** when two records of one dataset have the same code. The forms refuse such records, so they are rare, but look before the maintenance window. On PostgreSQL skip this query: the migration itself lists up to ten double codes, also those that differ only in case or accents, and changes no record before that.
 
 ```bash
 bench --site $SITE mariadb <<'SQL'
@@ -250,6 +250,7 @@ bench --site $SITE list-apps
 bench doctor                                                   # Workers online >= 1
 bench --site $SITE execute camera_archive_management.api.tiles.companion_status
 bench --site $SITE mariadb -e "SELECT SUM(IFNULL(centroid_lat,'')<>''), COUNT(*) FROM \`tabGeo Boundary\`"   # equal numbers
+bench --site $SITE postgres -c "SELECT COUNT(NULLIF(centroid_lat,'')), COUNT(*) FROM \"tabGeo Boundary\""      # the same on PostgreSQL
 ```
 
 Open `/desk/camera-archive-management`, the Camera, Motion Event and Geo Boundary map views (`/desk/camera/view/map`, `/desk/motion-event/view/map`, `/desk/geo-boundary/view/map`) and `/desk/camera-archive-map`. If anything is wrong, collect the diagnostics bundle ([operations.md §6](operations.md#6-diagnostics-bundle)).

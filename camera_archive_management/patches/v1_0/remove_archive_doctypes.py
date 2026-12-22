@@ -109,6 +109,9 @@ def _preserve_motion_settings() -> None:
 	if not frappe.db.exists("DocType", "Archive Settings") and not frappe.db.table_exists("Archive Settings"):
 		return
 	for field, value in _motion_settings_values().items():
+		if field != "default_motion_importance":
+			# Frappe makes a Boolean of the text "1". PostgreSQL stores that as "true", which is read as 0.
+			value = frappe.utils.cint(value)
 		frappe.db.set_single_value("CAM Geo Settings", field, value, update_modified=False)
 
 

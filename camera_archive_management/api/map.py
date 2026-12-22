@@ -11,6 +11,7 @@ import frappe
 from frappe import _
 
 from camera_archive_management.geo.coordinates import validate_pair
+from camera_archive_management.utils.database import stored_name
 from camera_archive_management.utils.files import is_safe_frappe_file_url, known_readable
 from camera_archive_management.utils.reporting import NOT_CANCELLED, take_limited_rows
 
@@ -166,8 +167,8 @@ def get_custom_map_coords(
 				filters={"vehicle": ["in", vehicle_names], **NOT_CANCELLED},
 				fields=["vehicle", {"COUNT": "name", "as": "total"}],
 				group_by="vehicle",
-				order_by="vehicle asc",
-				limit=5000,
+				order_by=None,  # Frappe v16 cannot sort grouped rows on PostgreSQL.
+				limit=0,
 			)
 			vehicle_movement_totals = {row.vehicle: _safe_map_count(row.total) for row in count_rows}
 	if doctype == "Motion Event" and frappe.has_permission("CAM Vehicle", "read"):
@@ -445,6 +446,8 @@ def map_payload(
 	for value, label in ((camera, "camera"), (vehicle, "vehicle"), (event, "event"), (area, "area")):
 		if value is not None and (not isinstance(value, str) or not value or len(value) > 140):
 			frappe.throw(_("Invalid {0} name.").format(label), frappe.ValidationError)
+	camera, vehicle = stored_name("Camera", camera), stored_name("CAM Vehicle", vehicle)
+	event, area = stored_name("Motion Event", event), stored_name("Camera Area", area)
 	if camera_status not in (None, "", "all", "Active", "Inactive", "Maintenance"):
 		frappe.throw(_("Invalid camera status filter."), frappe.ValidationError)
 	if camera_status == "":

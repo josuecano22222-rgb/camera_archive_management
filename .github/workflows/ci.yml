@@ -16,7 +16,7 @@ concurrency:
 jobs:
   tests:
     runs-on: ubuntu-latest
-    name: Frappe v16 server tests (${{ matrix.frappe-ref }}${{ matrix.companion && format(' + {0}', matrix.companion) || '' }})
+    name: Frappe v16 server tests (${{ matrix.frappe-ref }}, ${{ matrix.postgres && format('PostgreSQL {0}', matrix.postgres) || 'MariaDB 11.8' }}${{ matrix.companion && format(' + {0}', matrix.companion) || '' }})
     strategy:
       fail-fast: false
       matrix:
@@ -31,6 +31,21 @@ jobs:
             companion: siraj_research
             companion-repo: https://github.com/josuecano22222-rgb/Siraj-Research
             companion-ref: v2.9.6
+          # The same tests on PostgreSQL: on the release that Frappe tests with, and on the oldest one that
+          # this app supports (docs/databases.md).
+          - frappe-ref: version-16
+            postgres: "18"
+          - frappe-ref: v16.62.2
+            postgres: "18"
+          - frappe-ref: version-16
+            postgres: "15"
+          - frappe-ref: version-16
+            postgres: "18"
+            companion: siraj_research
+            companion-repo: https://github.com/josuecano22222-rgb/Siraj-Research
+            companion-ref: v2.9.6
+    env:
+      POSTGRES: ${{ matrix.postgres }}
     services:
       redis-cache:
         image: redis:alpine
@@ -40,8 +55,9 @@ jobs:
         image: redis:alpine
         ports:
           - 11000:6379
+      # An empty image name leaves a service out.
       mariadb:
-        image: mariadb:11.8
+        image: ${{ !matrix.postgres && 'mariadb:11.8' || '' }}
         env:
           MARIADB_ROOT_PASSWORD: root
         ports:
@@ -51,6 +67,17 @@ jobs:
           --health-interval=5s
           --health-timeout=2s
           --health-retries=3
+      postgres:
+        image: ${{ matrix.postgres && format('postgres:{0}', matrix.postgres) || '' }}
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready"
+          --health-interval=5s
+          --health-timeout=2s
+          --health-retries=10
 
     steps:
       - name: Checkout app
@@ -66,7 +93,17 @@ jobs:
         with:
           node-version: "24"
 
+      - name: Install PostgreSQL client
+        if: matrix.postgres
+        run: |
+          # pg_dump has to be as new as the server.
+          sudo apt-get update
+          sudo apt-get install -y postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y "postgresql-client-$POSTGRES"
+
       - name: Install MariaDB client
+        if: ${{ !matrix.postgres }}
         run: |
           sudo apt-get update
           sudo apt-get install -y mariadb-client
@@ -76,8 +113,10 @@ jobs:
         run: |
           pip install frappe-bench
           bench init --frappe-branch "${{ matrix.frappe-ref }}" --skip-redis-config-generation --skip-assets --python "$(which python)" ~/frappe-bench
-          mariadb --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL character_set_server = 'utf8mb4'"
-          mariadb --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL collation_server = 'utf8mb4_unicode_ci'"
+          if [ -z "$POSTGRES" ]; then
+            mariadb --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL character_set_server = 'utf8mb4'"
+            mariadb --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL collation_server = 'utf8mb4_unicode_ci'"
+          fi
 
       - name: Install app on test site
         working-directory: /home/runner/frappe-bench
@@ -86,10 +125,15 @@ jobs:
         run: |
           bench get-app camera_archive_management "$GITHUB_WORKSPACE"
           bench setup requirements --dev
+          if [ -n "$POSTGRES" ]; then
+            bench new-site test_site --db-type postgres --db-host 127.0.0.1 --db-root-username postgres --db-root-password postgres --admin-password admin
+          else
           bench new-site --db-root-password root --admin-password admin test_site
+          fi
           bench --site test_site install-app camera_archive_management
           bench build --app camera_archive_management
-          echo "::notice title=Bench versions (${{ matrix.frappe-ref }})::$(bench version | tr '\n' ' ')"
+          server=$([ -n "$POSTGRES" ] && bench --site test_site postgres -Atc 'SHOW server_version' || bench --site test_site mariadb -Ne 'SELECT VERSION()')
+          echo "::notice title=Versions (${{ matrix.frappe-ref }})::$(bench version | tr '\n' ' ') $([ -n "$POSTGRES" ] && echo PostgreSQL || echo MariaDB) $server"
 
       - name: Install companion app ${{ matrix.companion }}
         if: matrix.companion
@@ -139,10 +183,48 @@ jobs:
           done
           if [ "$status" -ne 0 ]; then exit "$status"; fi
           # Guard against a green run that silently discovered nothing.
-          if [ "$total" -lt 380 ]; then
-            echo "::error title=Too few tests::Expected at least 380 app tests, discovered ${total}"
+          if [ "$total" -lt 420 ]; then
+            echo "::error title=Too few tests::Expected at least 420 app tests, discovered ${total}"
             exit 1
           fi
+
+      # What an administrator does with `bench`: back up, restore as another site, remove the app.
+      - name: Backup, restore and uninstall
+        if: matrix.frappe-ref == 'version-16' && !matrix.companion
+        working-directory: /home/runner/frappe-bench
+        run: |
+          source "$GITHUB_WORKSPACE/.github/scripts/step.sh"
+          if [ -n "$POSTGRES" ]; then
+            root=(--db-root-username postgres --db-root-password postgres)
+            engine=(--db-type postgres --db-host 127.0.0.1)
+          else
+            root=(--db-root-username root --db-root-password root)
+            engine=(--mariadb-user-host-login-scope='%')
+          fi
+          state() { (cd sites && ../env/bin/python "$GITHUB_WORKSPACE/.github/scripts/site_state.py" write "$1" "$RUNNER_TEMP/$1.json"); }
+          bench set-config -g redis_cache redis://127.0.0.1:13000
+          bench set-config -g redis_queue redis://127.0.0.1:11000
+          step bench --site test_site set-config -p camera_archive_allow_demo_data True
+          step bench --site test_site execute camera_archive_management.setup.demo_data.create_demo_scenario
+          step bench --site test_site backup --with-files --backup-path "$RUNNER_TEMP/backup"
+          step bench new-site restored "${engine[@]}" "${root[@]}" --admin-password admin
+          step bench --site restored restore "$(ls "$RUNNER_TEMP"/backup/*-database.sql.gz)" "${root[@]}" --admin-password admin \
+            --with-public-files "$(ls "$RUNNER_TEMP"/backup/*-files.tar | grep -v -- '-private-files\.tar$')" \
+            --with-private-files "$(ls "$RUNNER_TEMP"/backup/*-private-files.tar)" --force
+          step bench --site restored migrate
+          step state test_site
+          step state restored
+          python3 "$GITHUB_WORKSPACE/.github/scripts/site_state.py" compare "$RUNNER_TEMP/test_site.json" "$RUNNER_TEMP/restored.json"
+          step bench --site restored run-tests --module camera_archive_management.setup.test_installation
+          step bench --site restored uninstall-app camera_archive_management --yes --no-backup
+          # `bench execute` prints nothing for a count of zero.
+          left=$(bench --site restored execute frappe.db.count --args '["DocType", {"module": "Camera Archive Management"}]')
+          [ -z "$left" ] || { echo "::error title=Uninstall::${left} DocTypes of the app are left"; exit 1; }
+          # Frappe removes the dock of an app that is gone in the next migrate only.
+          step bench --site restored migrate
+          step bench --site restored install-app camera_archive_management
+          step bench --site restored run-tests --module camera_archive_management.setup.test_installation
+          echo "::notice title=Lifecycle::backup, restore, uninstall and a second installation succeeded"
 
   upgrade:
     runs-on: ubuntu-latest
@@ -191,22 +273,7 @@ jobs:
 
       - name: Install MariaDB client and bench
         run: |
-          # `step` echoes a command's output and, on failure, re-emits its last 40 lines as an
-          # error annotation so failures are readable through the check-runs API.
-          cat > "$RUNNER_TEMP/step.sh" <<'SH'
-          step() {
-            local log rc=0
-            log=$(mktemp)
-            "$@" >"$log" 2>&1 || rc=$?
-            cat "$log"
-            if [ "$rc" -ne 0 ]; then
-              local tail
-              tail=$(tail -n 40 "$log" | cut -c1-300 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
-              echo "::error title=Failed (exit $rc): $1 $2 $3 $4::${tail}"
-            fi
-            return "$rc"
-          }
-          SH
+          cp "$GITHUB_WORKSPACE/.github/scripts/step.sh" "$RUNNER_TEMP/step.sh"
           sudo apt-get update
           sudo apt-get install -y mariadb-client jq
           printf "[client]\nskip-ssl\n" > ~/.my.cnf
@@ -452,6 +519,9 @@ jobs:
             [ "$level" = "warning" ] || exit 1
           fi
 
+      - name: Simultaneous requests and jobs
+        run: python3.14 "$GITHUB_WORKSPACE/.github/scripts/live_concurrency_check.py"
+
       - name: Browser smoke test (Chromium, en + ar)
         working-directory: /home/runner/bench16
         env:
@@ -481,3 +551,157 @@ jobs:
             ${{ runner.temp }}/schedule.log
           if-no-files-found: ignore
 
+  # The upgrade of the same data on PostgreSQL. What the job above checks with SQL statements of MariaDB is
+  # checked here by the app's own tests and by a comparison of every record.
+  upgrade-postgres:
+    runs-on: ubuntu-latest
+    name: v15 to v16 upgrade on PostgreSQL (bench migrate)
+    env:
+      V15_BASELINE_REF: fca9add00fec4d9708e22ab889f6b288366813e1
+      NEW_SITE: --db-type postgres --db-host 127.0.0.1 --db-root-username postgres --db-root-password postgres --admin-password admin
+    services:
+      redis-cache:
+        image: redis:alpine
+        ports:
+          - 13000:6379
+      redis-queue:
+        image: redis:alpine
+        ports:
+          - 11000:6379
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready"
+          --health-interval=5s
+          --health-timeout=2s
+          --health-retries=10
+
+    steps:
+      - name: Checkout app
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python 3.11 (v15) and 3.14 (v16)
+        uses: actions/setup-python@v6
+        with:
+          python-version: |
+            3.11
+            3.14
+
+      - name: Set up Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+
+      - name: Install PostgreSQL client and bench
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-client-18
+          pip install frappe-bench
+
+      - name: Build a v15 site with the v15 app and demo data
+        run: |
+          source "$GITHUB_WORKSPACE/.github/scripts/step.sh"
+          step bench init --frappe-branch version-15 --skip-redis-config-generation --skip-assets --python "$(which python3.11)" ~/bench15
+          git clone "$GITHUB_WORKSPACE" "$RUNNER_TEMP/app-v15"
+          git -C "$RUNNER_TEMP/app-v15" checkout -B v15-baseline "$V15_BASELINE_REF"
+          cd ~/bench15
+          bench set-config -g redis_cache redis://127.0.0.1:13000
+          bench set-config -g redis_queue redis://127.0.0.1:11000
+          bench set-config -g redis_socketio redis://127.0.0.1:13000
+          step bench get-app camera_archive_management "$RUNNER_TEMP/app-v15"
+          step bench new-site v15site $NEW_SITE
+          step bench --site v15site install-app camera_archive_management
+          step bench --site v15site set-config -p camera_archive_allow_demo_data True
+          step bench --site v15site execute camera_archive_management.setup.demo_data.create_demo_scenario | tee "$RUNNER_TEMP/demo.out"
+          grep -q '"created": true' "$RUNNER_TEMP/demo.out" || { echo "::error title=Demo data::v15 demo scenario was not created: $(tail -c 500 "$RUNNER_TEMP/demo.out")"; exit 1; }
+          step bench --site v15site backup --with-files --backup-path "$RUNNER_TEMP/backup"
+          cd sites
+          step ../env/bin/python "$GITHUB_WORKSPACE/.github/scripts/site_state.py" write v15site "$RUNNER_TEMP/v15.json"
+
+      - name: Restore the v15 backup into a v16 bench and migrate
+        run: |
+          source "$GITHUB_WORKSPACE/.github/scripts/step.sh"
+          step bench init --frappe-branch version-16 --skip-redis-config-generation --skip-assets --python "$(which python3.14)" ~/bench16
+          cd ~/bench16
+          bench set-config -g redis_cache redis://127.0.0.1:13000
+          bench set-config -g redis_queue redis://127.0.0.1:11000
+          bench set-config -g redis_socketio redis://127.0.0.1:13000
+          step bench get-app camera_archive_management "$GITHUB_WORKSPACE"
+          step bench setup requirements --dev
+          step bench new-site v16site $NEW_SITE
+          step bench --site v16site restore "$(ls "$RUNNER_TEMP"/backup/*-database.sql.gz)" \
+            --with-public-files "$(ls "$RUNNER_TEMP"/backup/*-files.tar | grep -v -- '-private-files\.tar$')" \
+            --with-private-files "$(ls "$RUNNER_TEMP"/backup/*-private-files.tar)" \
+            --db-root-username postgres --db-root-password postgres --admin-password admin --force
+          step bench --site v16site migrate
+          echo "::notice title=Versions::v15: $(cd ~/bench15 && bench version | tr '\n' ' ') | v16: $(bench version | tr '\n' ' ') | PostgreSQL $(bench --site v16site postgres -Atc 'SHOW server_version')"
+          cd sites
+          step ../env/bin/python "$GITHUB_WORKSPACE/.github/scripts/site_state.py" write v16site "$RUNNER_TEMP/v16.json"
+          python3 "$GITHUB_WORKSPACE/.github/scripts/site_state.py" compare "$RUNNER_TEMP/v15.json" "$RUNNER_TEMP/v16.json"
+
+      - name: App tests on the migrated site
+        working-directory: /home/runner/bench16
+        run: |
+          source "$GITHUB_WORKSPACE/.github/scripts/step.sh"
+          bench --site v16site set-config allow_tests true
+          step bench --site v16site run-tests --app camera_archive_management
+          bench --site v16site set-config allow_tests false
+
+      - name: Build assets, serve the migrated v16 site and start a worker
+        working-directory: /home/runner/bench16
+        run: |
+          source "$GITHUB_WORKSPACE/.github/scripts/step.sh"
+          step bench build
+          step bench --site v16site execute frappe.utils.install.complete_setup_wizard
+          bench use v16site
+          nohup bench --site v16site serve --port 8000 > "$RUNNER_TEMP/serve.log" 2>&1 &
+          nohup bench worker --queue short,default,long > "$RUNNER_TEMP/worker.log" 2>&1 &
+          for _ in $(seq 1 60); do
+            if curl -fsS -o /dev/null http://127.0.0.1:8000/api/method/ping; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:8000/api/method/ping
+
+      - name: Simultaneous requests and jobs
+        run: python3.14 "$GITHUB_WORKSPACE/.github/scripts/live_concurrency_check.py"
+
+      - name: Browser smoke test (Chromium, en + ar)
+        working-directory: /home/runner/bench16
+        env:
+          SMOKE_OUT: ${{ runner.temp }}/browser-smoke
+        run: |
+          python3.14 -m venv "$RUNNER_TEMP/pw"
+          "$RUNNER_TEMP/pw/bin/pip" install --quiet playwright
+          "$RUNNER_TEMP/pw/bin/python" -m playwright install --with-deps chromium > /dev/null
+          "$RUNNER_TEMP/pw/bin/python" "$GITHUB_WORKSPACE/.github/scripts/browser_smoke.py"
+
+      - name: Upload browser screenshots
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: browser-smoke-postgres
+          path: |
+            ${{ runner.temp }}/browser-smoke
+            ${{ runner.temp }}/serve.log
+            ${{ runner.temp }}/worker.log
+          if-no-files-found: ignore
+
+  # One stable name for the branch protection of `main`, whatever the matrix above contains.
+  passed:
+    if: always()
+    needs: [tests, upgrade, upgrade-postgres]
+    runs-on: ubuntu-latest
+    name: CI passed on MariaDB and PostgreSQL
+    steps:
+      - name: Every job succeeded
+        run: |
+          echo "tests=${{ needs.tests.result }} upgrade=${{ needs.upgrade.result }} upgrade-postgres=${{ needs.upgrade-postgres.result }}"
+          [ "${{ needs.tests.result }} ${{ needs.upgrade.result }} ${{ needs.upgrade-postgres.result }}" = "success success success" ]

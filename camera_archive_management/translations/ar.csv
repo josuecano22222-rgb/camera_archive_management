@@ -1659,3 +1659,7 @@ Feature {0} has an invalid geometry: {1},المعلم {0} له شكل هندسي
 "Import finished: {0} boundaries added, {1} changed, {2} unchanged.",اكتمل الاستيراد: أضيف {0} من الحدود، وتغيّر {1}، وبقي {2} دون تغيير.
 "Not changed, because they are marked as Manual, Verified or Disputed: {0}",لم تتغير لأنها مصنفة يدوية أو متحققاً منها أو متنازعاً عليها: {0}
 "Not in the file, and kept: {0}",غير موجودة في الملف وتم الاحتفاظ بها: {0}
+{0} must be unique,{0} يجب أن تكون فريدة من نوعها
+{0} {1} already exists,{0} {1} موجود بالفعل
+"Another {0} with name {1} exists, select another name",آخر {0} مع اسم {1} موجودا، حدد اسم آخر
+Duplicate Name,اسم مكرر

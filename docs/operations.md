@@ -24,7 +24,7 @@ flowchart LR
   U[Browser] -->|HTTPS| N[nginx]
   N --> W[gunicorn<br/>web workers]
   N --> S[socket.io]
-  W --> DB[(MariaDB)]
+  W --> DB[(MariaDB or PostgreSQL)]
   W --> RC[(redis cache)]
   W -->|enqueue| RQ[(redis queue)]
   RQ --> L[long worker<br/>dataset import · bulk resolution]
@@ -105,7 +105,8 @@ Camera photos usually dominate the size of `private/files`; plan disk for photos
 - **Long queue.** Large imports run on the `long` worker. If imports and other apps' long jobs compete, add a worker: in `common_site_config.json` set `"background_workers": 2` (or define a dedicated queue), then `bench setup supervisor && sudo supervisorctl reread && sudo supervisorctl update`.
 - **Tiles.** Requests are rate-limited (1200/min/user) and served from the shared cache. Provider fetches use short timeouts (2 s / 3 s) and a circuit breaker, so a slow provider degrades to cached or placeholder tiles instead of tying up web workers.
 - **Map payloads** are bounded (500 cameras, 2000 movements, 5000 list-map markers) so a busy archive cannot produce unbounded responses. Narrow the filters to see more detail.
-- **Indexes.** Beyond Frappe's standard indexes (name, `modified`, link fields used as parents), the app does not add custom database indexes. On a very large archive, measure slow queries first (`bench --site $SITE mariadb` → `EXPLAIN`) and add an index with a site-level patch or a Customize Form *Index* checkbox.
+- **Indexes.** The app has indexes for the time, camera and vehicle of motion events, for the account, area and status of cameras, and for area trees and codes. On a very large archive, measure slow queries first (`bench --site $SITE db-console` → `EXPLAIN`) and add an index with a site-level patch or a Customize Form *Index* checkbox.
+- **Many cameras that report at once.** Requests that add events, cameras or vehicles wait for each other, so none is refused. A client that *changes* the same record as another one can get HTTP 500 with `QueryDeadlockError` or `SerializationFailure`. Nothing is saved then, and it should send the request again.
 
 ## 6. Diagnostics bundle
 

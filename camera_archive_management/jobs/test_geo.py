@@ -22,6 +22,12 @@ from camera_archive_management.tests.factory import (
 )
 
 
+class SerializationFailure(Exception):
+	"""What PostgreSQL reports when two transactions change the same row."""
+
+	pgcode = "40001"
+
+
 def feature(code: str, *rings: list, level: int = 1, **properties) -> dict:
 	return {
 		"type": "Feature",
@@ -181,10 +187,14 @@ class TestDatasetImport(IntegrationTestCase):
 		self.assertIn("disk full", log.error)
 		self.assertNotIn("CONFIDENTIAL", log.error)
 
-	def test_a_deadlock_is_left_to_the_worker_which_tries_again(self):
-		for error in geo.RETRY:
+	def test_a_conflict_is_left_to_the_worker_which_tries_again(self):
+		for error, seen_by_the_worker in (
+			(frappe.QueryDeadlockError, frappe.QueryDeadlockError),
+			(frappe.QueryTimeoutError, frappe.QueryTimeoutError),
+			(SerializationFailure, frappe.RetryBackgroundJobError),
+		):
 			with self.subTest(error=error.__name__), patch.object(geo, "dumps_geojson", side_effect=error):
-				with self.assertRaises(error):
+				with self.assertRaises(seen_by_the_worker):
 					self.run_import(feature("ANY", square(-30, -50)))
 				self.assertNotEqual(
 					frappe.db.get_value("Geo Dataset", self.dataset.name, "import_status"), "Failed"

@@ -43,7 +43,7 @@ bench --site <your-site> install-app camera_archive_management
 bench --site <your-site> migrate
 ```
 
-Then open `/desk/camera-archive-management`. Starting from a bare server? Follow **[docs/installation.md](docs/installation.md)**. It goes from a fresh Ubuntu/Debian machine to an HTTPS production site, including MariaDB, Node 24, Python 3.14 via uv, bench and the optional components.
+Then open `/desk/camera-archive-management`. Starting from a bare server? Follow **[docs/installation.md](docs/installation.md)**. It goes from a fresh Ubuntu/Debian machine to an HTTPS production site, including the database, Node 24, Python 3.14 via uv, bench and the optional components.
 
 **Want to look around first?** On a throwaway site, load the synthetic demo (12 cameras, 8 vehicles, 72 events, all tagged `CAM-MAP-V1-DEMO`):
 
@@ -61,6 +61,7 @@ bench --site <test-site> execute camera_archive_management.setup.demo_data.creat
 | Configure roles, settings, tiles and geocoding | [Configuration](docs/configuration.md) |
 | Use the app day to day | [User guide](docs/user-guide.md) · [Onboarding (en)](camera_archive_management/docs/onboarding/README.md) · [(ar)](camera_archive_management/docs/ar/onboarding/README.md) |
 | Run it in production: backups, monitoring, troubleshooting | [Operations](docs/operations.md) |
+| Choose between MariaDB and PostgreSQL | [Databases](docs/databases.md) |
 | Understand how it works | [Architecture](docs/architecture.md) |
 | Integrate over HTTP | [API reference](docs/api-reference.md) |
 | Review the security model | [Security](docs/security.md) · [Policy](SECURITY.md) |
@@ -71,10 +72,10 @@ The full index is in [docs/README.md](docs/README.md).
 
 ## Compatibility
 
-| App | Frappe | Python | Node | MariaDB | Get it |
+| App | Frappe | Python | Node | Database | Get it |
 |---|---|---|---|---|---|
-| **2.2.x** | v16 (tested 16.62.2, 16.63.1) | 3.14 | 24 | 10.6–11.8 | `--branch main` or tag `v2.2.0` |
-| 1.1.0 | v15 | 3.10–3.12 | 18/20 | 10.6+ | tag `v1.1.0` |
+| **2.2.x** | v16 (tested 16.62.2, 16.67.1) | 3.14 | 24 | MariaDB 10.6–11.8. From the next release also PostgreSQL 15–18, which Frappe itself still calls experimental ([Databases](docs/databases.md)) | `--branch main` or tag `v2.2.0` |
+| 1.1.0 | v15 | 3.10–3.12 | 18/20 | MariaDB 10.6+ | tag `v1.1.0` |
 
 ERPNext is **not** required. Siraj-Research (`v2.9.6`) is an optional companion for shared raster tiles.
 
@@ -82,8 +83,9 @@ ERPNext is **not** required. Siraj-Research (`v2.9.6`) is an optional companion 
 
 Every pull request and every push to `main` runs:
 
-- the full bench suite on Frappe `v16.62.2`, on `version-16`, and with Siraj-Research installed (CI fails if fewer than 380 app tests are discovered);
-- a **real v15 → v16 upgrade**: backup, restore, migrate, then row counts, the v2.2.0 credential migration, Dock/Sidebar sync, workers, scheduler, REST and a headless browser in English and Arabic;
+- the full bench suite on MariaDB 11.8 and on PostgreSQL 18 and 15, on Frappe `v16.62.2`, on `version-16`, and with Siraj-Research installed (CI fails if fewer than 420 app tests are discovered);
+- backup, restore, uninstall and a second installation on both databases;
+- a **real v15 → v16 upgrade** on both databases: backup, restore, migrate, then a comparison of the records, Dock/Sidebar sync, workers, simultaneous requests and a headless browser in English and Arabic. On MariaDB also the v2.2.0 credential migration, scheduler and REST;
 - on pull requests also Semgrep with Frappe's rules, Ruff, ESLint, Prettier and a check of Shapely and the bundled Leaflet for known vulnerabilities, which runs every week as well.
 
 The offline subset runs anywhere:

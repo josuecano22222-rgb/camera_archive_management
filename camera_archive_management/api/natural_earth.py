@@ -156,8 +156,8 @@ def _movement_country_counts(camera_country: dict) -> dict:
 		filters=dict(NOT_CANCELLED),
 		fields=["camera", {"COUNT": "name", "as": "total"}],
 		group_by="camera",
-		order_by="camera asc",
-		limit=MAX_CHOROPLETH_CAMERAS,
+		order_by=None,  # Frappe v16 cannot sort grouped rows on PostgreSQL.
+		limit=0,
 	)
 	counts: dict[str, int] = {}
 	for row in rows:

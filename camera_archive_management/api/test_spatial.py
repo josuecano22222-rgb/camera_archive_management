@@ -47,7 +47,7 @@ class TestLocationSearch(IntegrationTestCase):
 		self.assertEqual(results[0]["label"], "Dronten, Flevoland")
 		self.assertEqual(results[0]["provider"], "Local Geo Gazetteer")
 		self.assertEqual(results[1]["provider"], "Local Geo Administrative Area")
-		self.assertEqual(get_all.call_args_list[0].kwargs["filters"]["dataset"], "DATASET-1")
+		self.assertEqual(get_all.call_args_list[0].kwargs["filters"][0], {"dataset": "DATASET-1"})
 		external.assert_not_called()
 
 	def test_online_fallback_is_consulted_only_when_local_search_has_no_matches(self):
