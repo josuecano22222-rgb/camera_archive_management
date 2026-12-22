@@ -99,6 +99,7 @@ doc_events = {
 	"Camera": {
 		"after_insert": "camera_archive_management.utils.camera_attachments.on_camera_update",
 		"on_update": "camera_archive_management.utils.camera_attachments.on_camera_update",
+		"after_rename": "camera_archive_management.utils.camera_attachments.on_camera_rename",
 		"after_delete": "camera_archive_management.utils.camera_attachments.cleanup_empty_camera_folders",
 	},
 	"File": {

@@ -13,6 +13,7 @@ from camera_archive_management.geo.coordinates import (
 	point_from_geojson,
 	validate_pair,
 )
+from camera_archive_management.utils.camera_attachments import _file_rows, readable_file
 from camera_archive_management.utils.files import is_safe_frappe_file_url
 
 MAX_PHOTO_CAPTION_LENGTH = 240
@@ -220,24 +221,18 @@ class Camera(Document):
 			for file_doc in files:
 				files_by_url.setdefault(file_doc.file_url, []).append(file_doc)
 			for photo in photos:
+				# One image uploaded twice to this Camera gives two File rows with the same URL.
 				matches = files_by_url.get(photo["url"], [])
-				if len(matches) != 1 and self.is_new():
+				if not matches and self.is_new():
 					# Frappe's duplicate flow copies field values before a new Camera name
 					# exists. Permit a readable source File during validation; the post-insert
 					# hook creates a private Camera-owned copy before the record is returned.
-					source_rows = frappe.get_all(
-						"File",
-						filters={"file_url": photo["url"], "is_folder": 0},
-						fields=["name", "file_name", "attached_to_doctype", "attached_to_name"],
-						limit=2,
-					)
-					if len(source_rows) == 1:
-						source_file = frappe.get_doc("File", source_rows[0].name)
-						source_file.check_permission("read")
+					source_file = readable_file(_file_rows(photo["url"]))
+					if source_file:
 						if source_file.attached_to_doctype == "Camera" and source_file.attached_to_name:
 							frappe.get_doc("Camera", source_file.attached_to_name).check_permission("read")
-						matches = [source_rows[0]]
-				if len(matches) != 1:
+						matches = [source_file]
+				if not matches:
 					frappe.throw(
 						_("Every gallery image must be attached to this Camera as a Frappe File."),
 						frappe.ValidationError,

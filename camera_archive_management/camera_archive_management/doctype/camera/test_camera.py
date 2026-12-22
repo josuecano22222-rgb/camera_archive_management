@@ -80,7 +80,7 @@ class TestCamera(IntegrationTestCase):
 		camera.username = "operator"
 		camera.validate()
 
-	def test_camera_files_are_private_reorganized_and_retained_on_gallery_removal(self):
+	def test_camera_files_are_private_and_retained_on_gallery_removal(self):
 		frappe.set_user("Administrator")
 		camera = frappe.get_doc(
 			{
@@ -125,7 +125,7 @@ class TestCamera(IntegrationTestCase):
 		camera.ip_address = "192.0.2.11"
 		camera.save(ignore_permissions=True)
 		updated_file = frappe.get_doc("File", file_doc.name)
-		self.assertNotEqual(updated_file.folder, first_folder)
+		self.assertEqual(updated_file.folder, first_folder, "The address must not decide the folder name")
 		self.assertTrue(updated_file.is_private)
 		self.assertEqual(updated_file.get_content(), image_bytes)
 

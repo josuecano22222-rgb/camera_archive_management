@@ -11,7 +11,7 @@ from pathlib import PurePosixPath
 import frappe
 from frappe import _
 
-from camera_archive_management.utils.camera_attachments import _read_frappe_file
+from camera_archive_management.utils.camera_attachments import _read_frappe_file, readable_file
 from camera_archive_management.utils.files import is_safe_frappe_file_url
 
 MAX_BUNDLE_BYTES = 50 * 1024 * 1024
@@ -312,11 +312,11 @@ def import_camera_bundle(file_url: str, camera_name: str | None = None) -> dict:
 	"""Import an uploaded private Frappe File bundle into a new or existing Camera."""
 	if not is_safe_frappe_file_url(file_url) or not file_url.startswith("/private/files/"):
 		frappe.throw(_("Upload the bundle as a private Frappe File first."), frappe.ValidationError)
-	rows = frappe.get_all("File", filters={"file_url": file_url, "is_private": 1}, fields=["name"], limit=2)
-	if len(rows) != 1:
+	# A bundle that was uploaded before has a second File row with the same URL and content.
+	rows = frappe.get_all("File", filters={"file_url": file_url, "is_private": 1}, fields=["name"], limit=0)
+	if not rows:
 		frappe.throw(_("The uploaded private bundle File is missing or ambiguous."), frappe.ValidationError)
 
-	file_doc = frappe.get_doc("File", rows[0].name)
-	file_doc.check_permission("read")
+	file_doc = readable_file(rows)
 	name = import_camera_bundle_content(_read_frappe_file(file_doc), camera_name)
 	return {"camera": name}

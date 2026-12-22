@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from contextlib import contextmanager
 from functools import partial
 from pathlib import PurePosixPath
 
@@ -19,7 +20,10 @@ from frappe import _
 from camera_archive_management.utils.files import is_safe_frappe_file_url
 
 APP_FOLDER = "Camera Archive Management"
+ROOT_FOLDER = f"Home/{APP_FOLDER}"
 MAX_FOLDER_TOKEN = 48
+# Folder names of version 2.2.0: ``<IP address or email>--<Camera ID>-<hash>``.
+_LABEL_WITH_ADDRESS = re.compile(r".+--(.+-[0-9a-f]{8})")
 
 
 def _folder_token(value: str) -> str:
@@ -28,33 +32,34 @@ def _folder_token(value: str) -> str:
 	return (value or "camera")[:MAX_FOLDER_TOKEN]
 
 
-def camera_folder_label(camera) -> str:
-	"""Prefer the network identifier and suffix a stable hash to avoid sanitized-name collisions."""
-	identifier = camera.get("ip_address") or camera.get("email") or camera.get("name") or "camera"
-	name = _folder_token(str(camera.name))[:40]
-	suffix = hashlib.sha256(str(camera.name).encode("utf-8")).hexdigest()[:8]
-	return f"{_folder_token(str(identifier))}--{name}-{suffix}"
+def camera_folder_label(camera_name: str) -> str:
+	"""Name the folder by Camera ID, with a stable hash against sanitized-name collisions.
+
+	Every Desk user can list folders, so the name must not contain the camera's IP address or email.
+	"""
+	name = _folder_token(str(camera_name))[:40]
+	suffix = hashlib.sha256(str(camera_name).encode("utf-8")).hexdigest()[:8]
+	return f"{name}-{suffix}"
 
 
-def _ensure_folder(file_name: str, parent: str) -> str:
-	filters = {"is_folder": 1, "file_name": file_name, "folder": parent}
-	name = frappe.db.get_value("File", filters, "name")
-	if name:
-		return name
+def camera_folder_path(camera_name: str) -> str:
+	"""Return the record name of the folder. Frappe names a folder by its path."""
+	return f"{ROOT_FOLDER}/{camera_folder_label(camera_name)}"
 
-	frappe.get_doc({"doctype": "File", "file_name": file_name, "folder": parent, "is_folder": 1}).insert(
-		ignore_permissions=True, ignore_if_duplicate=True
-	)
-	name = frappe.db.get_value("File", filters, "name")
-	if not name:
-		frappe.throw(_("Could not create the Camera attachment folder."), frappe.ValidationError)
-	return name
+
+def _ensure_folder(path: str) -> str:
+	if not frappe.db.exists("File", path):
+		parent, _separator, file_name = path.rpartition("/")
+		frappe.get_doc({"doctype": "File", "file_name": file_name, "folder": parent, "is_folder": 1}).insert(
+			ignore_permissions=True, ignore_if_duplicate=True
+		)
+	return path
 
 
 def ensure_camera_folder(camera) -> str:
-	"""Create the native File folder ``Home/App/identifier--CameraName`` if absent."""
-	root = _ensure_folder(APP_FOLDER, "Home")
-	return _ensure_folder(camera_folder_label(camera), root)
+	"""Create the native File folder ``Home/App/CameraID-hash`` if absent."""
+	_ensure_folder(ROOT_FOLDER)
+	return _ensure_folder(camera_folder_path(camera.name))
 
 
 def _is_private_url(url: str) -> bool:
@@ -75,6 +80,22 @@ def _schedule_public_blob_cleanup(url: str) -> None:
 	callback = partial(_delete_public_blob_if_unreferenced, url)
 	frappe.db.after_commit.add(callback)
 	frappe.db.after_rollback.add(callback)
+
+
+def readable_file(rows: list):
+	"""Return the first of these File rows that the user may read.
+
+	Frappe stores identical content once: every record that uses it has its own File row with the same
+	URL. As in Frappe's download check, one readable row is enough.
+	"""
+	file_doc = None
+	for row in rows:
+		file_doc = frappe.get_doc("File", row.name)
+		if file_doc.has_permission("read"):
+			return file_doc
+	if file_doc:
+		file_doc.check_permission("read")
+	return None
 
 
 def _read_frappe_file(file_doc) -> bytes:
@@ -154,6 +175,7 @@ def _replace_camera_url(camera, old_url: str, new_url: str, *, persist: bool) ->
 				photo["url"] = new_url
 				changed = True
 		if changed:
+			photos = _merge_same_url(photos)
 			camera.camera_photos_json = json.dumps(photos, ensure_ascii=False, separators=(",", ":"))
 			changed_fields.add("camera_photos_json")
 
@@ -162,6 +184,17 @@ def _replace_camera_url(camera, old_url: str, new_url: str, *, persist: bool) ->
 			frappe.db.set_value(
 				"Camera", camera.name, fieldname, camera.get(fieldname), update_modified=False
 			)
+
+
+def _merge_same_url(photos: list[dict]) -> list[dict]:
+	"""Keep one entry per URL: a public and a private copy of one image become the same File."""
+	merged = {}
+	for photo in photos:
+		kept = merged.setdefault(photo.get("url"), photo)
+		kept["is_primary"] = bool(kept.get("is_primary") or photo.get("is_primary"))
+	for index, photo in enumerate(merged.values()):
+		photo["sort_order"] = index
+	return list(merged.values())
 
 
 def _file_rows(url: str) -> list:
@@ -192,17 +225,16 @@ def _ensure_reference(camera, url: str, fieldname: str | None, *, persist: bool)
 	camera_rows = [
 		row for row in rows if row.attached_to_doctype == "Camera" and row.attached_to_name == camera.name
 	]
-	if len(camera_rows) == 1 and camera_rows[0].is_private:
-		row = camera_rows[0]
-		folder = ensure_camera_folder(camera)
-		if row.folder != folder:
-			frappe.db.set_value("File", row.name, "folder", folder, update_modified=False)
-		if fieldname and row.attached_to_field != fieldname:
-			frappe.db.set_value("File", row.name, "attached_to_field", fieldname, update_modified=False)
+	# The same image uploaded twice to one Camera gives two rows with this URL.
+	private_row = next((row for row in camera_rows if row.is_private), None)
+	if private_row:
+		if fieldname and not any(row.attached_to_field == fieldname for row in camera_rows):
+			frappe.db.set_value(
+				"File", private_row.name, "attached_to_field", fieldname, update_modified=False
+			)
 		return
 
-	source_row = camera_rows[0] if camera_rows else (rows[0] if rows else None)
-	if not source_row:
+	if not rows:
 		frappe.throw(
 			_(
 				"Camera attachment {0} has no Frappe File record. Upload it through Frappe or use a Camera bundle import."
@@ -214,8 +246,7 @@ def _ensure_reference(camera, url: str, fieldname: str | None, *, persist: bool)
 			_("Conflicting Frappe File records use the same Camera attachment URL."), frappe.ValidationError
 		)
 
-	source = frappe.get_doc("File", source_row.name)
-	private_file = _private_copy(camera, source, fieldname)
+	private_file = _private_copy(camera, readable_file(camera_rows or rows), fieldname)
 	_replace_camera_url(camera, url, private_file.file_url, persist=persist)
 
 	# Remove only File records owned by this Camera, and only after the new private
@@ -225,18 +256,38 @@ def _ensure_reference(camera, url: str, fieldname: str | None, *, persist: bool)
 	_schedule_public_blob_cleanup(url)
 
 
+@contextmanager
+def _skip_unusable_file_in_patch(camera, url: str):
+	"""Log a photo whose File row or file on disk is gone, instead of stopping the upgrade.
+
+	Versions before 2.2 kept the reference when a user deleted the File of a photo. Nothing is lost by
+	leaving it as it is: these errors are raised before any reference or File row changes.
+	"""
+	try:
+		yield
+	except (frappe.ValidationError, OSError):
+		if not frappe.flags.in_patch:
+			raise
+		frappe.log_error(
+			title="Camera attachment could not be organized",
+			message=f"{url}\n\n{frappe.get_traceback()}",
+			reference_doctype="Camera",
+			reference_name=camera.name,
+		)
+
+
 def prepare_camera_attachment_references(camera) -> None:
 	"""Attach/privatize referenced Attach fields and gallery images before validation."""
 	if not camera.name:
 		return
-	ensure_camera_folder(camera)
 	urls = {}
 	for fieldname in _camera_reference_fields(camera):
 		urls[camera.get(fieldname)] = fieldname
 	for url in _gallery_urls(camera):
 		urls.setdefault(url, None)
 	for url, fieldname in urls.items():
-		_ensure_reference(camera, url, fieldname, persist=not camera.is_new())
+		with _skip_unusable_file_in_patch(camera, url):
+			_ensure_reference(camera, url, fieldname, persist=not camera.is_new())
 
 
 def prepare_camera_file(file_doc, method=None) -> None:
@@ -295,6 +346,8 @@ def prepare_camera_file(file_doc, method=None) -> None:
 					source.check_permission("read")
 				content = _read_frappe_file(source)
 			else:
+				# Frappe only reads a public file through a record that is marked public.
+				file_doc.is_private = 0
 				content = _read_frappe_file(file_doc)
 			file_doc.is_private = 1
 			file_doc.file_url = ""
@@ -319,17 +372,25 @@ def prepare_camera_file(file_doc, method=None) -> None:
 			file_doc.is_private = 1
 
 
+def on_camera_rename(camera, method=None, old=None, new=None, merge=False) -> None:
+	"""Move the photos to the folder of the new Camera ID."""
+	sync_camera_attachments(camera)
+	_delete_folder_if_empty(camera_folder_path(old))
+
+
 def on_camera_update(camera, method=None) -> None:
 	"""Post-save policy for normal requests; migration has its own explicit patch."""
 	if frappe.flags.in_patch or frappe.flags.in_migrate or frappe.flags.in_install:
 		return
+	# Not only with the first photo: of several uploads at the same time, one would create the folder
+	# and the database would refuse the others.
+	ensure_camera_folder(camera)
 	sync_camera_attachments(camera)
 
 
 def sync_camera_attachments(camera, method=None) -> None:
 	"""Repair folders and privatize legacy File rows without deleting unreferenced uploads."""
 	prepare_camera_attachment_references(camera)
-	folder = ensure_camera_folder(camera)
 	rows = frappe.get_all(
 		"File",
 		filters={"attached_to_doctype": "Camera", "attached_to_name": camera.name, "is_folder": 0},
@@ -337,19 +398,24 @@ def sync_camera_attachments(camera, method=None) -> None:
 		order_by="creation asc, name asc",
 		limit=0,
 	)
+	folder = ensure_camera_folder(camera) if rows else None
+	left_folders = set()
 	for row in rows:
 		if row.is_private:
 			if row.folder != folder:
 				frappe.db.set_value("File", row.name, "folder", folder, update_modified=False)
+				left_folders.add(row.folder)
 			continue
-		old_file = frappe.get_doc("File", row.name)
-		new_file = _private_copy(camera, old_file, row.attached_to_field)
-		_replace_camera_url(camera, row.file_url, new_file.file_url, persist=True)
-		frappe.delete_doc("File", row.name, ignore_permissions=True, force=True)
-		_schedule_public_blob_cleanup(row.file_url)
+		with _skip_unusable_file_in_patch(camera, row.file_url):
+			old_file = frappe.get_doc("File", row.name)
+			new_file = _private_copy(camera, old_file, row.attached_to_field)
+			_replace_camera_url(camera, row.file_url, new_file.file_url, persist=True)
+			frappe.delete_doc("File", row.name, ignore_permissions=True, force=True)
+			_schedule_public_blob_cleanup(row.file_url)
 
 	# Removed gallery/Attach references intentionally retain their native File rows.
-	_cleanup_empty_folders(folder)
+	for left_folder in left_folders:
+		_delete_folder_if_empty(left_folder)
 
 
 def handle_camera_file_trash(file_doc, method=None) -> None:
@@ -384,42 +450,87 @@ def handle_camera_file_trash(file_doc, method=None) -> None:
 		gallery = []
 	if any(isinstance(item, dict) and item.get("url") == file_doc.file_url for item in gallery):
 		gallery = [
-			item for item in gallery if not isinstance(item, dict) or item.get("url") != file_doc.file_url
+			item for item in gallery if isinstance(item, dict) and item.get("url") != file_doc.file_url
 		]
-		if gallery and not any(item.get("is_primary") for item in gallery if isinstance(item, dict)):
+		if gallery and not any(item.get("is_primary") for item in gallery):
 			gallery[0]["is_primary"] = True
 		for index, item in enumerate(gallery):
-			if isinstance(item, dict):
-				item["sort_order"] = index
+			item["sort_order"] = index
 		updated = json.dumps(gallery, ensure_ascii=False, separators=(",", ":"))
 		camera.camera_photos_json = updated
 		frappe.db.set_value("Camera", camera.name, "camera_photos_json", updated, update_modified=False)
-		primary = gallery[0].get("url") if gallery else None
+		primary = next((item.get("url") for item in gallery if item.get("is_primary")), None)
 		camera.primary_image = primary
 		frappe.db.set_value("Camera", camera.name, "primary_image", primary, update_modified=False)
 
 
-def _cleanup_empty_folders(current_folder: str | None = None) -> None:
-	root = frappe.db.get_value("File", {"is_folder": 1, "file_name": APP_FOLDER, "folder": "Home"}, "name")
-	if not root:
+def _delete_folder_if_empty(folder: str | None) -> None:
+	"""Remove one per-Camera folder when nothing is left in it. Every other folder stays."""
+	if not folder or folder.rpartition("/")[0] != ROOT_FOLDER:
 		return
-	folders = frappe.get_all("File", filters={"is_folder": 1, "folder": root}, pluck="name", limit=0)
-	for folder_name in folders:
-		if folder_name == current_folder:
-			continue
-		if frappe.get_all("File", filters={"folder": folder_name}, fields=["name"], limit=1):
-			continue
-		frappe.delete_doc("File", folder_name, ignore_permissions=True, force=True)
+	if frappe.db.exists("File", folder) and not frappe.db.exists("File", {"folder": folder}):
+		frappe.delete_doc("File", folder, ignore_permissions=True, force=True)
 
 
-def cleanup_empty_camera_folders(doc=None, method=None) -> None:
-	"""Remove empty per-Camera folders, retaining the shared application folder."""
-	root = frappe.db.get_value("File", {"is_folder": 1, "file_name": APP_FOLDER, "folder": "Home"}, "name")
-	if not root:
-		return
-	for folder in frappe.get_all("File", filters={"is_folder": 1, "folder": root}, pluck="name", limit=0):
-		if not frappe.get_all("File", filters={"folder": folder}, fields=["name"], limit=1):
-			frappe.delete_doc("File", folder, ignore_permissions=True, force=True)
+def cleanup_empty_camera_folders(doc, method=None) -> None:
+	"""Remove the per-Camera folder that a deleted File or a deleted Camera without photos leaves empty.
+
+	This hook runs for every File on the site, so it looks at the folder of that record only.
+	"""
+	_delete_folder_if_empty(camera_folder_path(doc.name) if doc.doctype == "Camera" else doc.folder)
+
+
+def rename_camera_folders() -> int:
+	"""Rename folders of version 2.2.0, which started with the camera's IP address or email.
+
+	Folder rows and the ``folder`` of the File rows inside change. File URLs, files on disk and
+	attachments stay as they are. Empty folders with such a name are removed. Returns the number of
+	folders that lost their old name.
+	"""
+	folders = frappe.get_all(
+		"File", filters={"is_folder": 1, "folder": ROOT_FOLDER}, fields=["name", "file_name"], limit=0
+	)
+	content = {}
+	for row in frappe.get_all(
+		"File",
+		filters={"folder": ["like", f"{ROOT_FOLDER}/%"]},
+		fields=["name", "folder", "attached_to_doctype", "attached_to_name"],
+		limit=0,
+	):
+		content.setdefault(row.folder, []).append(row)
+
+	File = frappe.qb.DocType("File")
+	paths = {folder.name for folder in folders}
+	renamed, obsolete = 0, []
+	for folder in folders:
+		rows = content.get(folder.name, [])
+		label = _label_without_address(folder.file_name, rows)
+		path = f"{ROOT_FOLDER}/{label}"
+		if path == folder.name:
+			continue
+		names = [row.name for row in rows]
+		for offset in range(0, len(names), 500):
+			chunk = {"name": ["in", names[offset : offset + 500]]}
+			frappe.db.set_value("File", chunk, "folder", path, update_modified=False)
+		if not rows or path in paths:
+			obsolete.append(folder.name)
+		else:
+			frappe.qb.update(File).set(File.name, path).set(File.file_name, label).where(
+				File.name == folder.name
+			).run()
+			paths.add(path)
+		renamed += 1
+	for offset in range(0, len(obsolete), 500):
+		frappe.db.delete("File", {"name": ["in", obsolete[offset : offset + 500]], "is_folder": 1})
+	return renamed
+
+
+def _label_without_address(label: str, rows: list) -> str:
+	camera = next((row.attached_to_name for row in rows if row.attached_to_doctype == "Camera"), None)
+	if camera:
+		return camera_folder_label(camera)
+	with_address = _LABEL_WITH_ADDRESS.fullmatch(label)
+	return with_address.group(1) if with_address else label
 
 
 def migrate_camera_attachment_folders() -> int:
