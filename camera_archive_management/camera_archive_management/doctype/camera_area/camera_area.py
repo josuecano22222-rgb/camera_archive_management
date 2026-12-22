@@ -2,10 +2,11 @@ from __future__ import annotations
 
 import frappe
 from frappe import _
-from frappe.model.document import Document
+
+from camera_archive_management.utils.area_tree import AreaTree
 
 
-class CameraArea(Document):
+class CameraArea(AreaTree):
 	def validate(self) -> None:
 		if self.parent_camera_area == self.name:
 			frappe.throw(_("A Camera Area cannot be its own parent."), frappe.ValidationError)

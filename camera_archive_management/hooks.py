@@ -112,6 +112,14 @@ doc_events = {
 	},
 }
 
+# Events follow their camera: who may not read a camera, may not read its events either.
+permission_query_conditions = {
+	"Motion Event": "camera_archive_management.utils.permissions.motion_event_query_conditions",
+}
+has_permission = {
+	"Motion Event": "camera_archive_management.utils.permissions.has_motion_event_permission",
+}
+
 scheduler_events = {
 	"daily": ["camera_archive_management.tasks.reconcile.requeue_pending_work"],
 }

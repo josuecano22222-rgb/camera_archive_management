@@ -104,6 +104,20 @@
  ],
  "permissions": [
   {
+   "read": 1,
+   "report": 1,
+   "role": "CAM Geo Administrator",
+   "select": 1
+  },
+  {
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "CAM Analyst",
+   "select": 1
+  },
+  {
    "role": "CAM Viewer",
    "read": 1,
    "write": 0,

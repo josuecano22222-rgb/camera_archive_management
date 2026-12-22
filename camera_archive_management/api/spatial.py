@@ -139,8 +139,9 @@ def queue_camera_resolution(
 	if len(set(camera_names)) != len(camera_names):
 		frappe.throw(_("Duplicate camera names are not allowed."), frappe.ValidationError)
 	for name in camera_names:
-		if not frappe.has_permission("Camera", "write", name):
-			frappe.throw(_("No write permission for Camera {0}.").format(name), frappe.PermissionError)
+		# The job only fills in the lookup result, so Geo Administrators need no write access to cameras.
+		if not frappe.has_permission("Camera", "read", name):
+			frappe.throw(_("No read permission for Camera {0}.").format(name), frappe.PermissionError)
 	job_material = json.dumps([sorted(camera_names), dataset or "", overwrite], separators=(",", ":"))
 	job_key = hashlib.sha256(job_material.encode("utf-8")).hexdigest()[:20]
 	frappe.enqueue(

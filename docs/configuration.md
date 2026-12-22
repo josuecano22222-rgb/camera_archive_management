@@ -32,23 +32,23 @@ The app installs five roles (as fixtures). Assign the narrowest role that fits t
 | **CAM Operator** | Control-room operator | Creates and edits cameras, vehicles and events; can submit events. Cannot delete. |
 | **CAM Analyst** | Analyst | Reads records and geography for reports. |
 | **CAM Archive Manager** | Registry owner | Full control of cameras, areas, types, vehicles and events, including delete. |
-| **CAM Geo Administrator** | GIS administrator | Full control of datasets, admin areas, boundaries and gazetteer; edits CAM Geo Settings. |
+| **CAM Geo Administrator** | GIS administrator | Full control of datasets, admin areas, boundaries and gazetteer; edits CAM Geo Settings. Reads cameras, events and vehicles for the map and reports, and can run the bulk location lookup. |
 
 Permission matrix (level 0; R = read, W = write, C = create, D = delete, S = submit). It is generated from the DocType definitions. `Standard` for Country means Frappe's own Country permissions apply; CAM does not override them:
 
 | DocType | Viewer | Operator | Analyst | Archive Manager | Geo Administrator | System Manager |
 |---|---|---|---|---|---|---|
-| Camera | R | RWC | R | RWCD | — | RWCD |
+| Camera | R | RWC | R | RWCD | R | RWCD |
 | Camera Account | R | RWC | R | RWCD | — | RWCD |
-| Camera Category | R | RWC | R | RWCD | — | RWCD |
-| Camera Area | R | RWC | — | RWCD | — | RWCD |
-| Camera Type | — | RWC | — | RWCD | — | RWCD |
+| Camera Category | R | RWC | R | RWCD | R | RWCD |
+| Camera Area | R | RWC | R | RWCD | R | RWCD |
+| Camera Type | R | RWC | R | RWCD | R | RWCD |
 | CAM Governorate / CAM City / CAM Street | R | R | R | RWCD | RWCD | RWCD |
 | Country (Frappe standard) | Standard | Standard | Standard | Standard | Standard | Standard |
-| Motion Event (submittable) | R | RWCS | R | RWCD | — | RWCDS |
-| CAM Vehicle | R | RWC | R | RWCD | — | RWCD |
-| Vehicle Type | R | RWC | R | RWCD | — | RWCD |
-| Geo Dataset | R | — | R | — | RWCD | RWCD |
+| Motion Event (submittable) | R | RWCS | R | RWCD | R | RWCDS |
+| CAM Vehicle | R | RWC | R | RWCD | R | RWCD |
+| Vehicle Type | R | RWC | R | RWCD | R | RWCD |
+| Geo Dataset | R | R | R | R | RWCD | RWCD |
 | Geo Admin Area | R | — | R | — | RWCD | RWCD |
 | Geo Boundary | R | — | R | — | RWCD | RWCD |
 | Geo Gazetteer Place | R | — | R | — | RWCD | RWCD |
@@ -58,8 +58,10 @@ Rules worth knowing:
 
 - **Camera credential values** (username, password, secondary secret) are ordinary Data fields restricted to System Managers at permission level 1. Standard permission-aware REST, Desk, reports and exports honor the restriction; map data and portable Camera bundles omit credential values. The migration decrypts legacy Password values using the existing `encryption_key`, verifies the plaintext columns, then removes the old `__Auth` values. Preserve the key for that migration and for other Frappe-encrypted data; rehearse against a restorable staging backup before production.
 - The **map, tiles and Natural Earth endpoints** require a signed-in user with **Camera read**. The apps-screen tile appears for anyone who can read Camera, Motion Event, CAM Vehicle or Geo Dataset.
-- **Reports** (Camera Coverage, Vehicle Movement Timeline, Geo Location Quality) are granted to Viewer, Analyst, Archive Manager, Geo Administrator and System Manager, and only show rows the user may read.
-- The **sidebar** hides any item the user cannot open; for example, a CAM Viewer does not see Camera Type or CAM Geo Settings.
+- The **reports** are granted to Viewer, Analyst, Archive Manager, Geo Administrator and System Manager, and only show rows the user may read.
+- The **sidebar** hides any item the user cannot open; for example, a CAM Viewer does not see CAM Geo Settings.
+- **User Permissions** limit people to a part of the archive. One on a Camera Area or Geo Admin Area includes the areas below it, unless *Hide Descendants* is on. Motion events follow their camera: whoever may not read a camera, may not read its events. A role that reads Motion Event but not Camera is not limited this way. A camera without an area stays visible to everyone, unless **System Settings → Apply Strict User Permissions** is on.
+- A site that changed the permissions of a DocType in the **Role Permission Manager** keeps its own version. App updates do not add new grants there; compare with the table above after an upgrade.
 - Child tables (Camera Nearby Camera, Motion Event Nearby Camera, Geo Boundary Geometry) inherit the parent's permissions.
 
 Don't widen DocType permissions to "make a link work". Assign the role instead.

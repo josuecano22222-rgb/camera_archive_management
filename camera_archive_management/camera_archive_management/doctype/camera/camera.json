@@ -519,13 +519,19 @@
  ],
  "image_field": "primary_image",
  "links": [],
- "modified": "2026-12-03 13:00:59.983648",
+ "modified": "2026-12-21 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Camera Archive Management",
  "name": "Camera",
  "naming_rule": "By \"Naming Series\" field",
  "owner": "Administrator",
  "permissions": [
+  {
+   "read": 1,
+   "report": 1,
+   "role": "CAM Geo Administrator",
+   "select": 1
+  },
   {
    "export": 1,
    "print": 1,

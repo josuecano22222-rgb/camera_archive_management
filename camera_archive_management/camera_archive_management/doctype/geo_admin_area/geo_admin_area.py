@@ -2,12 +2,12 @@ from __future__ import annotations
 
 import frappe
 from frappe import _
-from frappe.model.document import Document
 
 from camera_archive_management.geo.coordinates import validate_pair
+from camera_archive_management.utils.area_tree import AreaTree
 
 
-class GeoAdminArea(Document):
+class GeoAdminArea(AreaTree):
 	def validate(self) -> None:
 		self.code = (self.code or "").strip()
 		self.label = (self.label or "").strip()

@@ -253,6 +253,8 @@ def import_camera_bundle_content(content: bytes, camera_name: str | None = None)
 		camera.set(field, None)
 	camera.camera_photos_json = "[]"
 	camera.primary_image = None
+	# The bundle sets the area, account and other links, so it can put the Camera out of the user's reach.
+	camera.check_permission("create" if camera.is_new() else "write")
 	if camera.is_new():
 		camera.insert(ignore_permissions=True)
 	else:
