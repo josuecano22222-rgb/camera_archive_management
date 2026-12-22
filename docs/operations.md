@@ -36,15 +36,15 @@ flowchart LR
 | Work | Queue | Notes |
 |---|---|---|
 | Geo Dataset import | `long` | One job per dataset (`job_id` = dataset), deduplicated. Up to 25 MiB / 5000 features. |
-| Bulk camera location resolution | `long` | 1–250 cameras per job. |
+| Bulk camera location resolution | `long` | 1–250 cameras per job. A camera that cannot be saved does not stop the others; the Error Log names it. |
 | Daily reconciliation (`requeue_pending_work`) | `long` | Re-queues up to 100 datasets stuck in *Queued*. |
 | Stale tile refresh | `short` | 60 s cool-down per tile; skipped while the provider circuit breaker is open. |
 
-**Logs** (Frappe writes each named logger to `logs/<name>.log` in the bench and in `sites/$SITE/logs/`):
+**Logs** (Frappe writes each named logger to `logs/<name>.log` in the bench and in `sites/$SITE/logs/`; in production errors only, under `bench start` warnings as well):
 
 | Log file | Content |
 |---|---|
-| `camera_archive_management.geo.log` | Import failures, resolver warnings, geocoder throttling, centroid backfill |
+| `camera_archive_management.geo.log` | Import failures, resolver warnings, geocoder throttling |
 | `camera_archive_management.tiles.log` | Companion contract problems, provider errors and breaker state (throttled) |
 | `camera_archive_management.credentials.log` | Credential merge patch summary (no secret values) |
 | `worker.error.log`, `web.error.log`, `scheduler.error.log` | Process-level failures |
@@ -86,7 +86,7 @@ bench --site staging.local mariadb -e "SELECT COUNT(*) AS cameras_with_password 
 
 ### 3.3 Retention and size
 
-Camera photos usually dominate the size of `private/files`; plan disk for photos and the tile cache. Dataset GeoJSON sources are kept as private files so imports can be re-run. Camera attachments use private Frappe Files in logical folders `Home/Camera Archive Management/<identifier--CameraName>`; physical storage remains in Frappe's flat files roots. Database-and-files backups preserve the complete attachment set. Standard DocType exports do not package file bytes; use the Camera bundle API when a portable Camera-plus-attachments archive is required. Bundles omit all restricted credentials.
+Camera photos usually dominate the size of `private/files`; plan disk for photos and the tile cache. Dataset GeoJSON sources are kept as private files so imports can be re-run. Camera attachments use private Frappe Files in logical folders `Home/Camera Archive Management/<Camera ID>-<hash>`; physical storage remains in Frappe's flat files roots. Database-and-files backups preserve the complete attachment set. Standard DocType exports do not package file bytes; use the Camera bundle API when a portable Camera-plus-attachments archive is required. Bundles omit all restricted credentials.
 
 ## 4. Routine maintenance
 

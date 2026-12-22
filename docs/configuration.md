@@ -68,7 +68,7 @@ Don't widen DocType permissions to "make a link work". Assign the role instead.
 
 ### Camera attachments
 
-Camera File rows are private and organized using Frappe's logical folder hierarchy: `Home/Camera Archive Management/<identifier--CameraName>`. Physical files remain in Frappe's standard flat public/private storage roots; changing the IP or email identifier changes the logical folder but not the stored bytes. Gallery removal is non-destructive and retains the File row until an authorized user deletes it. Use `camera_archive_management.api.camera_bundle` export/import to package or re-import a Camera together with its files; bundle exports omit every permission-level-1 field.
+Camera File rows are private and organized using Frappe's logical folder hierarchy: `Home/Camera Archive Management/<Camera ID>-<hash>`. Physical files remain in Frappe's standard flat public/private storage roots; renaming a Camera changes the logical folder but not the stored bytes. Gallery removal is non-destructive and retains the File row until an authorized user deletes it. Use `camera_archive_management.api.camera_bundle` export/import to package or re-import a Camera together with its files; bundle exports omit every permission-level-1 field.
 
 ## 3. CAM Geo Settings
 
@@ -102,7 +102,7 @@ Online provider access is off by default. The Camera form searches local active-
 |---|---|---|
 | Enable Online Tile Fetch | off | Allow the server to fetch missing raster tiles from the provider. |
 | Allow Shared Tile Cache Writes | off | Persist fetched tiles to `private/siraj_tile_cache`. Also requires online fetch. |
-| Tile Connect / Read Timeout (s) | 2 / 3 | Provider timeouts; a circuit breaker backs off on repeated failures. |
+| Tile Connect / Read Timeout (s) | 2 / 3 | Provider timeouts; after a failure a circuit breaker stops requests to that provider for 20 seconds. |
 
 ### 3.4 Motion events
 
@@ -155,7 +155,7 @@ Tile caching and offline storage are covered in depth in [camera_archive_managem
 | Limit | Value | Where |
 |---|---|---|
 | List-view map markers (Camera, Motion Event, Geo Boundary) | 5000 per request; the response says `truncated` and the UI shows an alert | `api.map.get_custom_map_coords` |
-| Archive map cameras / movements | 500 / 2000 | `api.map.map_payload` |
+| Archive map cameras / movements | 500 / 2000 per request. The newest movements are kept; the response says `truncated` for each and the map shows a note | `api.map.map_payload` |
 | Bundled country outlines | 200 | `api.map.get_core_country_boundaries` |
 | Bulk camera resolution | 1–250 cameras per job, no duplicates | `api.spatial.queue_camera_resolution` |
 | Custom choropleth values | 300 ISO codes | `api.natural_earth.get_country_choropleth` |
@@ -166,7 +166,7 @@ Tile caching and offline storage are covered in depth in [camera_archive_managem
 
 - **Module sidebar.** Shipped by the app (layout in [user-guide.md §2](user-guide.md#2-navigating-the-desk)). The desk's **Manage Camera Archive Management Sidebar** dialog edits it in a layer, either *Just for me* or *For everyone*. Each layer is stored as a *Custom Sidebar* record that survives app updates. **Reset to Standard** drops all layers and returns to the shipped layout.
 - **Dock (desk rail).** The app adds one entry, *Camera Archive*. Users and administrators rearrange or hide it in **Manage Dock**.
-- **Workspace.** `Camera Archive Management` is a public, role-scoped workspace: onboarding checklist, 8 curated shortcuts (live count badges on core DocType lists), 6 number cards, 5 charts, 2 quick lists (recent motion events and cameras needing attention), and 3 domain link cards. Customise it in the desk like any Frappe workspace; standard updates ship as JSON and are applied on `migrate`.
+- **Workspace.** `Camera Archive Management` is a public, role-scoped workspace: onboarding checklist, 16 shortcuts (live count badges on core DocType lists), 6 number cards, 5 charts and 2 quick lists (recent motion events and cameras needing attention). Customise it in the desk like any Frappe workspace; standard updates ship as JSON and are applied on `migrate`.
 - **Logo.** The apps screen uses `/assets/camera_archive_management/images/camera_archive_logo.svg`. The app intentionally does **not** set `app_logo_url`, which would replace the site-wide navbar logo.
 
 ## 8. Language and right-to-left

@@ -206,8 +206,8 @@ bench --site cam.localhost migrate
 What happens:
 
 1. `get-app` clones the repository to `apps/camera_archive_management`, installs it into `env/`, and builds its assets. bench names the git remote **`upstream`**, not `origin`.
-2. `install-app` creates the 14 DocTypes, the 5 CAM roles, the workspace, the module sidebar, the dock entry, reports, number cards, dashboard charts and the onboarding checklist.
-3. `migrate` runs the `after_migrate` hooks. These seed the additive reference catalog (camera and vehicle classifications plus the Natural Earth country outlines as the default active dataset when none exists) and import the five Number Cards. Both hooks only *add* missing records and never overwrite site edits.
+2. `install-app` creates the 19 DocTypes (3 of them child tables), the 5 CAM roles, the workspace, the module sidebar, the dock entry, reports, number cards, dashboard charts and the onboarding checklist.
+3. `migrate` runs the `after_migrate` hooks. These seed the additive reference catalog (camera and vehicle classifications plus the Natural Earth country outlines as the default active dataset when none exists) and import the six Number Cards. Reference data is only *added*, never overwritten. The Number Cards are standard records: every `migrate` resets them to the shipped version, so copy a card before you change it.
 
 **Choosing a ref**
 
@@ -367,14 +367,14 @@ cd ~/frappe-bench
 bench version | grep -E "^(frappe|camera_archive_management) "     # frappe 16.x, camera_archive_management 2.2.0
 bench --site cam.localhost list-apps
 bench doctor                                                          # "Workers online" >= 1 (production / bench start)
-bench --site cam.localhost execute frappe.db.count --args '["Sidebar Item", {"parent": "Camera Archive Management"}]'   # 19 (the shipped layout; edits in the sidebar editor create a separate Custom Sidebar)
+bench --site cam.localhost execute frappe.db.count --args '["Sidebar Item", {"parent": "Camera Archive Management"}]'   # 6 (the shipped layout; edits in the sidebar editor create a separate Custom Sidebar)
 bench --site cam.localhost execute camera_archive_management.api.tiles.companion_status
 ```
 
 In the browser:
 
-- `/desk/camera-archive-management` shows the onboarding checklist, 6 number cards, 5 charts, 8 curated shortcuts, 2 quick lists, and 3 domain link cards.
-- The sidebar shows *Home, Camera Archive Map, Camera, Motion Event, CAM Vehicle*, then the *Map & Geographic Data*, *Reports* and *Setup* groups.
+- `/desk/camera-archive-management` shows the onboarding checklist, 6 number cards, 5 charts, 16 shortcuts and 2 quick lists.
+- The sidebar shows *Home*, then *Camera*, *Camera Account*, *Motion Event* and *CAM Vehicle* under *Operations*. The dock opens the other sidebars.
 - `/desk/camera-archive-map` draws the map. On an empty site it shows the Natural Earth country outlines.
 - Switch your user's language to **Arabic** and reload: the desk turns right-to-left and the sidebar, workspace and reports are translated.
 

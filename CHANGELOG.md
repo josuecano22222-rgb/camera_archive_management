@@ -9,6 +9,49 @@ All notable changes to this project are documented here. The format follows [Kee
 - Corrected Camera credential access: credential Data columns now use permission level 1, readable and writable only by System Managers. Permission-aware interfaces, maps, reports, Version history, and portable bundles omit restricted values for other users; bundles omit them for everyone.
 - Recover legacy encrypted Camera secrets with the original Frappe `encryption_key`, fail closed on missing/decryption/conflict cases, verify before removing legacy `__Auth` entries, and redact existing Camera and retired Camera Credential Version diffs.
 - Centralized Camera File organization using Frappe's native private File handling and logical per-Camera folders; portable Camera bundles now validate and transfer private attachments without embedding credentials.
+- **Permissions:** CAM Geo Administrator, CAM Analyst and CAM Viewer can read every record type that their pages and reports show. The bulk location lookup needs read permission on the cameras, no longer write.
+- **User Permissions** on a Camera Area or Geo Admin Area include the areas below it, and hide the motion events of all other cameras as well. Until now only the cameras themselves were hidden.
+- **Dataset import** can be repeated with a new version of the file. It updates known boundaries by code, adds new ones, and leaves alone what a person has made or checked. The timeline of the dataset names what was left alone.
+- **Photo folders** are named by Camera ID. Every Desk user can list folder names, and until now they showed the camera's IP address or email.
+- An amended motion event keeps the camera details of the original event, unless its camera was changed.
+- The rate limit for map tiles counts per user, as documented (Frappe 16.54 or newer).
+- Vehicle Activity, Camera Activity and Area Security Overview count inside the database and cover every event of the period, no longer only the first 20,000.
+- Database indexes for the time, camera and vehicle of motion events and for the account, area and status of cameras.
+
+### Fixed
+
+**Map and reports**
+
+- The date filter of the map compared UTC with the time of the site. On a site three hours east of UTC, the movements of the latest three hours were missing.
+- Above 2,000 events the map silently showed only the oldest ones, and above 500 cameras it left out the rest. It now shows the latest events and says when something is left out.
+- Cancelled events were counted on the map, in the country overlay, in five reports and on the *Recorded Movements* card.
+- The daily chart of the map used the days of the browser instead of those of the site.
+- Camera Coverage counted cameras whose coordinates had been cleared as cameras with coordinates.
+- After a failed tile request, every new request started the 20-second pause again, so a map in use could stay without tiles.
+- Country names in the tooltip of the map are shown as text and no longer read as HTML.
+
+**Photos and data**
+
+- Cameras with an identical photo lost it on the map or could not be saved.
+- Public uploads to a Camera were refused.
+- Deleting any photo of a gallery made the first photo the main one.
+- A camera that could not be saved undid the results of up to 250 others in a bulk location lookup, and `overwrite` kept an old boundary where nothing matched.
+- Saving a camera or deleting any file on the site queried the folder of every camera.
+
+**Installation and upgrade**
+
+- Sites installed with 2.x did not have the unique keys for area, boundary and place codes.
+- Sites upgraded from 1.x showed no charts on the workspace.
+- A missing photo, or an edited source or license of the bundled country dataset, stopped `bench migrate`.
+- Browsers could keep an old version of two of the app's files for a year.
+
+### Upgrade notes
+
+- **Check for duplicate codes before the update.** The migration stops if it finds any: [upgrading.md §4.4](docs/upgrading.md#44-from-220-or-older-check-for-duplicate-codes-first).
+- **Tell people that figures can change.** Movements are lower where events were cancelled, higher where a report had stopped at 20,000 events, and complete for the latest hours.
+- **Check who sees what if you use User Permissions.** People limited to an area now also see the areas below it and no longer see events of cameras elsewhere. A camera without an area stays visible to them unless *Apply Strict User Permissions* is on.
+- Areas that have others below them can no longer be deleted.
+- Sites that changed permissions in the Role Permission Manager keep their own version and do not get the new grants. Compare it with [configuration.md §2](docs/configuration.md#2-roles-and-permissions).
 
 ## [2.2.0] – 2026-12-14
 
@@ -32,7 +75,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Upgrade notes
 
 - **From 2.1.x:** this is a Frappe v16 minor update with schema and data migrations. Back up database, public/private files, and `site_config.json`; retain the old `encryption_key` for decrypting existing values; rehearse on a staging clone. Camera credential values become plaintext and available to all Camera readers, so review role assignments and export rights first. A code-only rollback is not safe after migration: restore the full pre-upgrade backup and the prior code/key together. See [the v2.2.0 release runbook](docs/releases/v2.2.0-release-runbook.md).
-- **From 1.x on Frappe v15:** follow the side-by-side v15→v16 instructions in [upgrading.md](docs/upgrading.md#2-upgrade-a-frappe-v15-site-1x-to-current-v221), then read the v2.2.0 runbook before cutover.
+- **From 1.x on Frappe v15:** follow the side-by-side v15→v16 instructions in [upgrading.md](docs/upgrading.md#2-upgrade-a-frappe-v15-site-1x-to-2x), then read the v2.2.0 runbook before cutover.
 
 ## [2.1.0] – 2026-12-13
 
@@ -60,7 +103,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [2.0.0] – 2026-12-04
 
-**Frappe v16 release.** This version runs on Frappe Framework v16 only. Frappe v15 sites stay on `v1.1.0` until they upgrade the framework; see [docs/upgrading.md §2](docs/upgrading.md#2-upgrade-a-frappe-v15-site-1x-to-current-v221).
+**Frappe v16 release.** This version runs on Frappe Framework v16 only. Frappe v15 sites stay on `v1.1.0` until they upgrade the framework; see [docs/upgrading.md §2](docs/upgrading.md#2-upgrade-a-frappe-v15-site-1x-to-2x).
 
 ### Breaking
 
@@ -101,7 +144,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Upgrade notes
 
-- **From 1.1.0 on Frappe v15:** follow the side-by-side procedure in [docs/upgrading.md §2](docs/upgrading.md#2-upgrade-a-frappe-v15-site-1x-to-current-v221). Copy the site's `encryption_key`, or stored camera passwords cannot be decrypted. Patches run automatically. In the CI upgrade (v15 demo data → v16), row counts were identical across all 13 DocTypes and an encrypted v15 credential decrypted on v16.
+- **From 1.1.0 on Frappe v15:** follow the side-by-side procedure in [docs/upgrading.md §2](docs/upgrading.md#2-upgrade-a-frappe-v15-site-1x-to-2x). Copy the site's `encryption_key`, or stored camera passwords cannot be decrypted. Patches run automatically. In the CI upgrade (v15 demo data → v16), row counts were identical across all 13 DocTypes and an encrypted v15 credential decrypted on v16.
 - **From the pre-release v16 branch** `arena/f866aff8-camera-archive-management`: fast-forward to `main` ([docs/upgrading.md §3](docs/upgrading.md#3-move-from-the-pre-release-branch-to-main)).
 - **From 1.0.0:** read the 1.1.0 runbook first. The archive retirement and credential merge are destructive.
 

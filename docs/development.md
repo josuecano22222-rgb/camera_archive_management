@@ -34,10 +34,10 @@ camera_archive_management/                 repository root
 │   ├── patches.txt, patches/v1_0/         data migrations (pre_model_sync / post_model_sync)
 │   ├── camera_archive_management/         the Frappe *module*
 │   │   ├── doctype/                       19 app DocTypes (controllers, JSON, list/form JS, tests)
-│   │   ├── report/                        3 script reports
+│   │   ├── report/                        11 reports
 │   │   ├── page/camera_archive_map/       the Leaflet map page
 │   │   ├── workspace/, number_card/, module_onboarding/, onboarding_step/
-│   │   ├── sidebar/<name>/<name>.json     shipped v16 Sidebar (19 rows)
+│   │   ├── sidebar/<name>/<name>.json     6 shipped v16 Sidebars
 │   │   └── test_*.py                      module-level tests (workspace, sidebar, dock, v16 compat, release)
 │   ├── api/                               whitelisted endpoints: map, natural_earth, spatial, tiles
 │   ├── geo/                               pure-Python geometry, resolver, Natural Earth, tile cache
@@ -74,7 +74,7 @@ There are three layers:
 | Layer | What | Where it runs | Count |
 |---|---|---|---|
 | Offline (stdlib) | Geometry, Natural Earth pack integrity, tile cache, DocType interface, release consistency | Any Python ≥ 3.11, no Frappe | 58 (the command below) |
-| Bench | Everything above plus DocType controllers, API, permissions, patches, sidebar, dock, workspace, reports | `bench run-tests` on a Frappe v16 site | 226 at 2.0.0 (CI fails below 190) |
+| Bench | Everything above plus DocType controllers, API, permissions, patches, sidebar, dock, workspace, reports | `bench run-tests` on a Frappe v16 site | 408 (CI fails below 380) |
 | Live | v15 → v16 upgrade with workers, scheduler, REST, browser smoke (en + ar) | GitHub Actions `upgrade` job | — |
 
 **Offline**, from the repository root:
@@ -110,20 +110,20 @@ python3 -m venv /tmp/cam-venv && /tmp/cam-venv/bin/pip install pre-commit
 /tmp/cam-venv/bin/pre-commit run --all-files
 ```
 
-CI additionally runs [Frappe's Semgrep rules](https://github.com/frappe/semgrep-rules) and `pip-audit` (workflow **Linters**).
+CI additionally runs [Frappe's Semgrep rules](https://github.com/frappe/semgrep-rules) and checks the optional Shapely (`pip-audit`) and the bundled Leaflet (`npm audit`) for known vulnerabilities (workflow **Linters**). That check also runs every Monday.
 
 ## 6. Continuous integration
 
 ```mermaid
 flowchart LR
-  P[push / pull request] --> T1[tests: v16.62.2]
+  P[pull request / push to main] --> T1[tests: v16.62.2]
   P --> T2[tests: version-16]
   P --> T3[tests: version-16 + Siraj-Research v2.9.6]
   P --> U[upgrade: v15 bench + demo data → backup → restore on v16 → migrate → live checks → browser smoke]
-  P --> L[Linters: Semgrep + pip-audit]
+  P --> L[Linters on pull requests: Semgrep + dependency check]
 ```
 
-- **tests** (matrix): fresh bench, `install-app`, full `run-tests`. Fails if fewer than 190 tests are discovered, so a green run that silently tested nothing is impossible.
+- **tests** (matrix): fresh bench, `install-app`, full `run-tests`. Fails if fewer than 380 tests are discovered, so a green run that silently tested nothing is impossible.
 - **upgrade:** builds a Frappe v15 site with the last v15 app commit (`fca9add`) and demo data, writes an encrypted Camera credential and backs up. It restores into v16 with the original key and migrates to current code, verifying legacy credentials are recovered into permission-level-1 plaintext Data fields and the obsolete `__Auth` rows are removed, plus row counts, schema, centroids, patch log, Camera Files, worker, scheduler, REST, guest denial, Dock/Sidebar records and browser smoke. Attachment bundle export/re-import should also be included in the integration matrix before release.
 - Results are surfaced as check-run annotations (`::notice` / `::error`), readable through the GitHub API.
 

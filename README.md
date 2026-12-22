@@ -28,7 +28,7 @@ A **Frappe v16** app for people who run camera networks. It keeps the camera reg
 | 🚗 **Motion events and vehicles** | Submittable Entry/Exit events that snapshot the camera's context at the time, plus nearby-camera alerts and vehicle registers with per-vehicle timelines. |
 | 🗺️ **Camera Archive Map** | Live filters, movement replay, distance and area tools, an insights panel, basemaps through the optional Siraj tile cache, and an opt-in offline snapshot that never passes for live data. |
 | 🌍 **Local-first geography** | Bundled Natural Earth layers (public domain, SHA-256 pinned), your own GeoJSON boundaries, exact point-in-polygon lookups and confidence scores. Online geocoding is opt-in. |
-| 📊 **Reports and workspace** | Camera Coverage, Vehicle Movement Timeline and Geo Location Quality; number cards, charts, an onboarding checklist and a grouped v16 sidebar. |
+| 📊 **Reports and workspace** | Eleven reports on cameras, movements, vehicles and areas; number cards, charts, an onboarding checklist and a grouped v16 sidebar. |
 | 🔐 **Built for sensitive data** | Five least-privilege roles, permission-filtered APIs, bounded payloads, no default egress and a redacted diagnostics bundle. |
 | 🌐 **English and Arabic** | Full translations with a right-to-left desk and map. |
 
@@ -80,11 +80,11 @@ ERPNext is **not** required. Siraj-Research (`v2.9.6`) is an optional companion 
 
 ## Quality
 
-Every push runs:
+Every pull request and every push to `main` runs:
 
-- the full bench suite on Frappe `v16.62.2`, on `version-16`, and with Siraj-Research installed (CI fails if fewer than 190 app tests are discovered);
+- the full bench suite on Frappe `v16.62.2`, on `version-16`, and with Siraj-Research installed (CI fails if fewer than 380 app tests are discovered);
 - a **real v15 → v16 upgrade**: backup, restore, migrate, then row counts, the v2.2.0 credential migration, Dock/Sidebar sync, workers, scheduler, REST and a headless browser in English and Arabic;
-- Semgrep with Frappe's rules, pip-audit, Ruff, ESLint and Prettier.
+- on pull requests also Semgrep with Frappe's rules, Ruff, ESLint, Prettier and a check of Shapely and the bundled Leaflet for known vulnerabilities, which runs every week as well.
 
 The offline subset runs anywhere:
 
