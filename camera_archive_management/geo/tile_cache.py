@@ -60,6 +60,10 @@ class TileUpstreamUnavailable(TileCacheError):
 	public_message = "No cached copy is available and the map provider is unavailable."
 
 
+class TileNotRequested(TileUpstreamUnavailable):
+	"""The provider was not asked, so this says nothing about whether it works."""
+
+
 class InvalidUpstreamTile(TileCacheError):
 	status_code = 502
 	public_message = "The map provider returned an invalid raster tile."
@@ -457,21 +461,21 @@ def get_tile(
 	):
 		raise TileNotFound()
 	if breaker_open:
-		raise TileUpstreamUnavailable()
+		raise TileNotRequested()
 
 	lock = tile_lock(private_path, layer, variant, z, x, y)
 	if not lock:
 		cached = _cache_status(private_path, layer, variant, z, x, y, cache_days)
 		if cached is not None:
 			return cached
-		raise TileUpstreamUnavailable("Another request is retrieving this tile; retry shortly")
+		raise TileNotRequested("Another request is retrieving this tile; retry shortly")
 	with lock:
 		cached = _cache_status(private_path, layer, variant, z, x, y, cache_days)
 		if cached is not None and (not force_refresh or not cached.stale):
 			return cached
 		variant_name = "overlay" if variant == "overlay" else "base"
 		if not _UPSTREAM_SEMAPHORE.acquire(timeout=1.0):
-			raise TileUpstreamUnavailable("Tile provider request concurrency limit reached")
+			raise TileNotRequested("Tile provider request concurrency limit reached")
 		try:
 			url = _source_url(tile_module, spec, siraj_settings, variant_name, z, x, y)
 			data, content_type = _fetch_image(
