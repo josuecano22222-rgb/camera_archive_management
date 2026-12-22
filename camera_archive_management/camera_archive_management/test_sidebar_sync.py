@@ -31,11 +31,11 @@ class TestShippedSidebar(IntegrationTestCase):
 		frappe.set_user("Administrator")
 		frappe.local.lang = "en"
 
-	def _resolve(self, user: str):
+	def _resolve(self, user: str, sidebar: str = MODULE):
 		from frappe.desk.doctype.sidebar.sidebar import clear_computed_base_cache, resolve_sidebar
 
 		clear_computed_base_cache(MODULE)
-		return resolve_sidebar(MODULE, user)
+		return resolve_sidebar(sidebar, user)
 
 	def test_sidebar_is_imported_as_the_modules_standard_sidebar(self):
 		from frappe.desk.doctype.sidebar.sidebar import get_sidebar
@@ -125,6 +125,8 @@ class TestShippedSidebar(IntegrationTestCase):
 			"CAM Vehicle",
 		):
 			self.assertIn(visible, labels)
-		# CAM Viewer has no permission on these, so the sidebar must not offer them.
-		for hidden in ("Camera Type", "CAM Geo Settings"):
-			self.assertNotIn(hidden, labels)
+		self.assertIn("Camera Type", _labels(self._resolve(email, "Camera Archive Settings")))
+		# CAM Viewer has no permission on the settings, so their sidebar must not offer them.
+		geography = _labels(self._resolve(email, "Geographic Camera Management"))
+		self.assertIn("Geo Dataset", geography)
+		self.assertNotIn("CAM Geo Settings", geography)

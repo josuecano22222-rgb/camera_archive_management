@@ -1421,7 +1421,6 @@ Cameras within this distance of the detecting camera are considered nearby.,Came
 Administrative Area,Administrative Area
 Ambiguous,Ambiguous
 Confidence (0-1),Confidence (0-1)
-Dataset ID {0} already belongs to a different source; refusing to replace it.,Dataset ID {0} already belongs to a different source; refusing to replace it.
 GeoJSON must contain at most {0} features.,GeoJSON must contain at most {0} features.
 Image captions must be at most {0} characters.,Image captions must be at most {0} characters.
 Image descriptions must be at most {0} characters.,Image descriptions must be at most {0} characters.
@@ -1456,7 +1455,7 @@ GeoJSON must be valid UTF-8 JSON: {0},GeoJSON must be valid UTF-8 JSON: {0}
 Invalid {0} name.,Invalid {0} name.
 "Migrated {0} of {1} Camera Photo rows; orphaned rows remain, so the table was kept.","Migrated {0} of {1} Camera Photo rows; orphaned rows remain, so the table was kept."
 Multiple Camera Credential records exist for Camera {0}; resolve the duplicates before merging.,Multiple Camera Credential records exist for Camera {0}; resolve the duplicates before merging.
-No write permission for Camera {0}.,No write permission for Camera {0}.
+No read permission for Camera {0}.,No read permission for Camera {0}.
 Unexpected parent link on {0} {1}; refusing to drop the table.,Unexpected parent link on {0} {1}; refusing to drop the table.
 Unknown admin_area_code {0!r} for boundary {1!r}.,Unknown admin_area_code {0!r} for boundary {1!r}.
 Unknown parent_code {0!r} for boundary {1!r}.,Unknown parent_code {0!r} for boundary {1!r}.
@@ -1654,3 +1653,13 @@ Select location on map,Select location on map
 **Before you begin:** confirm your account has the CAM role needed for your work. CAM Operator enters cameras, vehicles, and events; CAM Archive Manager maintains the camera registry and movement records; CAM Geo Administrator manages spatial reference data; CAM Analyst reviews reports; CAM Viewer is read-only. System Manager can administer all areas, including restricted credential fields; credential values are plain-text Data restricted to System Managers at permission level 1. Protect database backups and preserve the site's original encryption_key for legacy migration."
 Street address and building details; select a standardized Street below when available.,Street address and building details; select a standardized Street below when available.
 Street details,Street details
+Only the newest {0} movements are shown. Narrow the dates or filters to see older ones.,Only the newest {0} movements are shown. Narrow the dates or filters to see older ones.
+Only the first {0} cameras are shown. Narrow the filters to see the rest.,Only the first {0} cameras are shown. Narrow the filters to see the rest.
+Feature {0} has an invalid geometry: {1},Feature {0} has an invalid geometry: {1}
+"Import finished: {0} boundaries added, {1} changed, {2} unchanged.","Import finished: {0} boundaries added, {1} changed, {2} unchanged."
+"Not changed, because they are marked as Manual, Verified or Disputed: {0}","Not changed, because they are marked as Manual, Verified or Disputed: {0}"
+"Not in the file, and kept: {0}","Not in the file, and kept: {0}"
+{0} must be unique,{0} must be unique
+{0} {1} already exists,{0} {1} already exists
+"Another {0} with name {1} exists, select another name","Another {0} with name {1} exists, select another name"
+Duplicate Name,Duplicate Name

@@ -719,7 +719,7 @@ class TestMigrationGuards(IntegrationTestCase):
 			"CAM Geo Settings", "default_motion_importance", "High", update_modified=False
 		)
 		set_single_value.assert_any_call(
-			"CAM Geo Settings", "nearby_camera_radius", "250", update_modified=False
+			"CAM Geo Settings", "nearby_camera_radius", 250, update_modified=False
 		)
 		self.assertEqual(delete_doc.call_count, 3)
 		for call in delete_doc.call_args_list:

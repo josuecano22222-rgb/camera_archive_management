@@ -355,6 +355,8 @@ class TestFrappeV16PythonBugFixes(unittest.TestCase):
 			SimpleNamespace(name="F-3", file_url="/private/files/denied.png", is_private=1),
 			SimpleNamespace(name="F-4", file_url="/files/dup.png", is_private=0),
 			SimpleNamespace(name="F-5", file_url="/files/dup.png", is_private=0),
+			SimpleNamespace(name="F-1x", file_url="/private/files/shared.png", is_private=1),
+			SimpleNamespace(name="F-2", file_url="/private/files/shared.png", is_private=1),
 		]
 		fake_frappe = types.ModuleType("frappe")
 		fake_frappe.get_all = lambda dt, **kw: (queries.append((dt, kw)), fake_rows)[1]
@@ -370,6 +372,7 @@ class TestFrappeV16PythonBugFixes(unittest.TestCase):
 				"/private/files/allowed.png",
 				"/private/files/denied.png",
 				"/files/dup.png",
+				"/private/files/shared.png",
 				"javascript:alert(1)",
 			}
 		)
@@ -380,6 +383,8 @@ class TestFrappeV16PythonBugFixes(unittest.TestCase):
 			{
 				"/files/public.png": "/files/public.png",
 				"/private/files/allowed.png": "/private/files/allowed.png",
+				"/files/dup.png": "/files/dup.png",
+				"/private/files/shared.png": "/private/files/shared.png",
 			},
 		)
 
@@ -403,8 +408,8 @@ class TestFrappeV16PythonBugFixes(unittest.TestCase):
 		fake_frappe.get_all = fake_get_all
 		big_result = mod._load_visible_image_map(big_urls)
 		self.assertEqual(len(chunk_queries), 2)
-		self.assertNotIn("/files/heavily-duplicated.png", big_result)
-		self.assertEqual(len(big_result), 505)
+		self.assertIn("/files/heavily-duplicated.png", big_result)
+		self.assertEqual(len(big_result), 506)
 
 	def test_camera_validate_image_gallery_uses_unlimited_file_lookup(self):
 		text = (MODULE_ROOT / "doctype/camera/camera.py").read_text(encoding="utf-8")
@@ -906,13 +911,14 @@ for (const file of [{json.dumps(camera_js)}, {json.dumps(motion_js)}, {json.dump
 			proc.returncode, 0, f"Node v16 MapView harness failed:\n{proc.stderr}\n{proc.stdout}"
 		)
 
-	def test_parse_map_datetime_uses_utc_normalization(self):
+	def test_parse_map_datetime_converts_to_site_time(self):
 		from datetime import datetime
 
 		fake_frappe = types.ModuleType("frappe")
 		fake_frappe.whitelist = lambda *a, **kw: (lambda fn: fn)
 		fake_frappe.ValidationError = ValueError
 		fake_frappe._ = lambda msg, lang=None, context=None: msg
+		fake_frappe.utils = types.SimpleNamespace(get_system_timezone=lambda: "Asia/Riyadh")
 
 		def _throw(msg, exc=None):
 			raise (exc or ValueError)(msg)
@@ -928,11 +934,11 @@ for (const file of [{json.dumps(camera_js)}, {json.dumps(motion_js)}, {json.dump
 			mod = importlib.import_module(module_name)
 			self.assertEqual(
 				mod._parse_map_datetime("2026-12-04T12:30:45Z"),
-				datetime(2026, 12, 4, 12, 30, 45),
+				datetime(2026, 12, 4, 15, 30, 45),
 			)
 			self.assertEqual(
 				mod._parse_map_datetime("2026-12-04T14:30:45.987+02:00"),
-				datetime(2026, 12, 4, 12, 30, 45),
+				datetime(2026, 12, 4, 15, 30, 45),
 			)
 			self.assertEqual(
 				mod._parse_map_datetime("2026-12-04", end_of_day=True),

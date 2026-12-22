@@ -1,6 +1,6 @@
 # Architecture
 
-Camera Archive Management is a standard Frappe v16 app: Python controllers and whitelisted methods on the server, desk JavaScript on the client, MariaDB for records, Redis/RQ for background work. Two design rules shape most of the code:
+Camera Archive Management is a standard Frappe v16 app: Python controllers and whitelisted methods on the server, desk JavaScript on the client, MariaDB or PostgreSQL for records, Redis/RQ for background work. Two design rules shape most of the code:
 
 1. **Offline first.** Everything works with no outbound network. Country outlines, Natural Earth layers and Leaflet are bundled. Online geocoding and tile fetching are opt-in, time-boxed and circuit-broken.
 2. **Least surprise for data.** Nothing rewrites records behind the user's back. Saving doesn't geocode, demo data needs an explicit flag, ambiguous lookups never overwrite links, and patches fail closed on ambiguous data.
@@ -25,7 +25,7 @@ flowchart TB
     GEO[geo/ package<br/>geometry · resolver · tile_cache]
     BUNDLE[[data/natural_earth<br/>SHA-256 pinned]]
   end
-  DB[(MariaDB)]
+  DB[(MariaDB or<br/>PostgreSQL)]
   R[(Redis cache + queue)]
   FILES[[private files<br/>photos · GeoJSON · siraj_tile_cache]]
   SIRAJ{{Siraj-Research app<br/>optional companion}}
@@ -70,7 +70,7 @@ All app DocTypes have *Track Changes* on. Naming: `CAM-.####` (Camera), `MOT-.##
 sequenceDiagram
   participant B as Browser (map page)
   participant A as api.map.map_payload
-  participant DB as MariaDB
+  participant DB as Database
   participant C as Offline store
   B->>A: GET filters (camera/vehicle/event/area/time)
   A->>A: session ≠ Guest and Camera read?
@@ -116,9 +116,9 @@ Any error rolls back to the savepoint and records *Failed* with the message. The
 | Surface | Implementation |
 |---|---|
 | Apps screen | `add_to_apps_screen` in `hooks.py`, gated by `api.map.has_app_permission` |
-| Module sidebar | Standard `Sidebar` JSON under `<module>/sidebar/` (19 rows), synced by migrate, filtered per user, labels translated |
+| Module sidebar | Six standard `Sidebar` JSON files under `<module>/sidebar/`, synced by migrate, filtered per user, labels translated |
 | Dock | Standard `Dock` record under `dock/` (one entry) |
-| Workspace | Public workspace with onboarding, number cards, charts, shortcuts, link cards |
+| Workspace | Public workspace with onboarding, number cards, charts, shortcuts, quick lists |
 | List map views | `get_coords_method` plus small adapters for v16's rewritten `MapView` (Camera, Motion Event, Geo Boundary) |
 | Change log | `change_log/v2/v2_x_y.md`, shown as *What's new* after updates |
 
@@ -126,7 +126,7 @@ Any error rolls back to the savepoint and records *Failed* with the message. The
 
 - **Authentication:** every API rejects Guest. **Authorisation:** per-DocType permission checks on top of Frappe's, per record through `get_list`.
 - **Credentials:** username, password, and secondary-secret are ordinary Data fields at permlevel 1, with read/write access granted only to System Managers. Desk, permission-aware REST/list/export, report and dashboard paths enforce the field restriction; map and portable bundle payloads omit secrets. Legacy Password values are decrypted with the unchanged site `encryption_key`, verified in the Data columns, then removed from `__Auth`. Keep the key for migration and other Frappe-encrypted values; database backups now contain plaintext Camera credentials.
-- **Camera attachments:** uploads are native private Frappe `File` records linked to Camera and placed in logical folders under `Home/Camera Archive Management/<identifier--CameraName>`. Physical files remain in Frappe's flat public/private roots. The migration copies public legacy files through Frappe's File lifecycle, verifies content before replacement, and preserves stable file bytes. Native File delete updates Camera references; gallery removal intentionally retains the File. Portable Camera bundles package attached bytes but exclude restricted fields.
+- **Camera attachments:** uploads are native private Frappe `File` records linked to Camera and placed in logical folders under `Home/Camera Archive Management/<Camera ID>-<hash>`. Physical files remain in Frappe's flat public/private roots. The migration copies public legacy files through Frappe's File lifecycle, verifies content before replacement, and preserves stable file bytes. Native File delete updates Camera references; gallery removal intentionally retains the File. Portable Camera bundles package attached bytes but exclude restricted fields.
 - **Files:** dataset sources must be registered *private* Files. Tile cache paths are validated against traversal, and reads are atomic.
 - **Network egress:** off by default. Each path needs an explicit setting, and some need an explicit request flag as well.
 - **Input bounds:** every collection input and output is capped (see [configuration.md §6](configuration.md#6-limits-built-into-the-api)).

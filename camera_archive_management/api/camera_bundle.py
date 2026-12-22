@@ -11,7 +11,8 @@ from pathlib import PurePosixPath
 import frappe
 from frappe import _
 
-from camera_archive_management.utils.camera_attachments import _read_frappe_file
+from camera_archive_management.utils.camera_attachments import _read_frappe_file, readable_file
+from camera_archive_management.utils.database import find_same, stored_name
 from camera_archive_management.utils.files import is_safe_frappe_file_url
 
 MAX_BUNDLE_BYTES = 50 * 1024 * 1024
@@ -35,7 +36,7 @@ SYSTEM_FIELDS = {
 
 def build_camera_bundle(camera_name: str) -> bytes:
 	"""Build a deterministic ZIP with non-restricted Camera fields and all attached Files."""
-	camera = frappe.get_doc("Camera", camera_name)
+	camera = frappe.get_doc("Camera", stored_name("Camera", camera_name))
 	camera.check_permission("read")
 	data = {"doctype": "Camera"}
 	for field in camera.meta.fields:
@@ -199,7 +200,7 @@ def _available_camera_name(value: str | None) -> str | None:
 	base = value.strip()
 	candidate = base
 	counter = 0
-	while frappe.db.exists("Camera", {"camera_name": candidate}):
+	while find_same("Camera", {"camera_name": candidate}):
 		counter += 1
 		suffix = " (imported)" if counter == 1 else f" (imported {counter})"
 		candidate = f"{base[: 140 - len(suffix)].rstrip()}{suffix}"
@@ -211,7 +212,7 @@ def import_camera_bundle_content(content: bytes, camera_name: str | None = None)
 	manifest, file_payloads = _read_bundle(content)
 	values = manifest["camera"]
 	if camera_name:
-		camera = frappe.get_doc("Camera", camera_name)
+		camera = frappe.get_doc("Camera", stored_name("Camera", camera_name))
 		camera.check_permission("write")
 	else:
 		if not frappe.has_permission("Camera", "create"):
@@ -253,6 +254,8 @@ def import_camera_bundle_content(content: bytes, camera_name: str | None = None)
 		camera.set(field, None)
 	camera.camera_photos_json = "[]"
 	camera.primary_image = None
+	# The bundle sets the area, account and other links, so it can put the Camera out of the user's reach.
+	camera.check_permission("create" if camera.is_new() else "write")
 	if camera.is_new():
 		camera.insert(ignore_permissions=True)
 	else:
@@ -312,11 +315,11 @@ def import_camera_bundle(file_url: str, camera_name: str | None = None) -> dict:
 	"""Import an uploaded private Frappe File bundle into a new or existing Camera."""
 	if not is_safe_frappe_file_url(file_url) or not file_url.startswith("/private/files/"):
 		frappe.throw(_("Upload the bundle as a private Frappe File first."), frappe.ValidationError)
-	rows = frappe.get_all("File", filters={"file_url": file_url, "is_private": 1}, fields=["name"], limit=2)
-	if len(rows) != 1:
+	# A bundle that was uploaded before has a second File row with the same URL and content.
+	rows = frappe.get_all("File", filters={"file_url": file_url, "is_private": 1}, fields=["name"], limit=0)
+	if not rows:
 		frappe.throw(_("The uploaded private bundle File is missing or ambiguous."), frappe.ValidationError)
 
-	file_doc = frappe.get_doc("File", rows[0].name)
-	file_doc.check_permission("read")
+	file_doc = readable_file(rows)
 	name = import_camera_bundle_content(_read_frappe_file(file_doc), camera_name)
 	return {"camera": name}

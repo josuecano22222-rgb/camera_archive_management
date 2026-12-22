@@ -4,7 +4,7 @@
 
 | Version | Frappe | Status |
 |---|---|---|
-| 2.0.x | v16 | Supported: security fixes |
+| 2.x | v16 | Supported: security fixes in the latest release |
 | 1.1.x | v15 | No new features; security fixes at the maintainer's discretion. Plan the upgrade to 2.x |
 | < 1.1 | — | Unsupported |
 

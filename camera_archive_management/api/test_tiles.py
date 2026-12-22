@@ -2,6 +2,9 @@ from __future__ import annotations
 
 import json
 import tempfile
+import time
+from copy import deepcopy
+from functools import partial
 from pathlib import Path
 from types import SimpleNamespace
 from typing import ClassVar
@@ -9,9 +12,11 @@ from unittest.mock import Mock, patch
 
 import frappe
 from frappe.tests import IntegrationTestCase
+from frappe.utils import set_request
 
 from camera_archive_management.api import tiles
 from camera_archive_management.geo import tile_cache
+from camera_archive_management.tests.factory import make_user
 
 _PNG = b"\x89PNG\r\n\x1a\n" + b"test-tile-payload"
 
@@ -164,6 +169,125 @@ class TestTileEndpoints(IntegrationTestCase):
 		self.assertEqual(response.headers["Retry-After"], str(tiles._BREAKER_SECONDS))
 		self.assertEqual(response.mimetype, "application/json")
 		self.assertEqual(json.loads(response.get_data(as_text=True))["error"], "tile_unavailable")
+
+
+class TestTileBreaker(IntegrationTestCase):
+	"""After a provider failure the server stops asking for some seconds. Only failures may do that."""
+
+	def setUp(self):
+		super().setUp()
+		original_user = frappe.session.user
+		frappe.set_user("Administrator")
+		self.addCleanup(frappe.set_user, original_user)
+		self.temp_dir = tempfile.TemporaryDirectory(prefix="cam-tile-breaker-test-")
+		self.addCleanup(self.temp_dir.cleanup)
+		self.private_path = Path(self.temp_dir.name)
+		catalog = SimpleNamespace(
+			LAYERS=deepcopy(_SirajCatalog.LAYERS),
+			_resolve_url=lambda spec, settings, variant, z: spec["url"],
+		)
+		# A host of its own, so that no other test shares its breaker.
+		self.host = f"{frappe.generate_hash(length=10)}.example.invalid"
+		catalog.LAYERS["standard"]["url"] = f"https://{self.host}/{{z}}/{{x}}/{{y}}.png"
+		siraj_settings = SimpleNamespace(allow_fetch=True, cache_days=90)
+		cam_settings = SimpleNamespace(enable_online_tile_fetch=True, allow_tile_cache_write=True)
+		self.provider = Mock(return_value=(_PNG, "image/png"))
+		for target, name, value in (
+			(frappe, "get_site_path", Mock(return_value=str(self.private_path))),
+			(tiles, "_siraj_module", Mock(return_value=catalog)),
+			(tiles, "_siraj_settings", Mock(return_value=siraj_settings)),
+			(tiles, "_enabled_by_siraj", Mock(return_value=True)),
+			(tiles, "_online_allowed", Mock(return_value=True)),
+			(tiles, "_cam_settings", Mock(return_value=cam_settings)),
+			(tiles, "_log_upstream_failure", Mock()),
+			(tile_cache, "_fetch_image", self.provider),
+		):
+			patcher = patch.object(target, name, value)
+			patcher.start()
+			self.addCleanup(patcher.stop)
+		self.addCleanup(frappe.cache.delete_value, tiles._breaker_key(self.host), shared=True)
+
+	def status(self, x: int) -> int:
+		frappe.local.cache = {}  # Each request starts with an empty one.
+		return tiles.tile("standard", "base", "9", str(x), "208").status_code
+
+	def breaker_is_open(self) -> bool:
+		frappe.local.cache = {}
+		return tiles._breaker_open(self.host)
+
+	def test_tiles_come_back_while_people_keep_moving_the_map(self):
+		self.provider.side_effect = [
+			tile_cache.TileUpstreamUnavailable("provider down"),
+			(_PNG, "image/png"),
+		]
+		with patch.object(tiles, "_BREAKER_SECONDS", 1):
+			self.assertEqual(self.status(300), 503)
+			started = time.monotonic()
+			refused = 0
+			while (status := self.status(301)) == 503 and time.monotonic() - started < 5:
+				refused += 1
+				time.sleep(0.05)
+		self.assertEqual(status, 200)
+		self.assertGreater(refused, 5)
+		self.assertLess(time.monotonic() - started, 2)
+		self.assertEqual(self.provider.call_count, 2)
+
+	def test_a_failure_stops_further_requests_to_the_provider(self):
+		for error in (
+			tile_cache.TileUpstreamUnavailable("down"),
+			tile_cache.InvalidUpstreamTile("not an image"),
+		):
+			with self.subTest(error=type(error).__name__):
+				frappe.cache.delete_value(tiles._breaker_key(self.host), shared=True)
+				self.provider.reset_mock()
+				self.provider.side_effect = error
+				self.assertEqual(self.status(310), error.status_code)
+				self.assertTrue(self.breaker_is_open())
+				self.assertEqual(self.status(311), 503)
+				self.assertEqual(self.provider.call_count, 1)
+
+	def test_a_tile_that_someone_else_is_fetching_does_not_stop_the_others(self):
+		impatient_lock = partial(tile_cache.tile_lock, timeout=0.1)
+		with (
+			tile_cache.tile_lock(self.private_path, "standard", "base", 9, 320, 208),
+			patch.object(tile_cache, "tile_lock", impatient_lock),
+		):
+			self.assertEqual(self.status(320), 503)
+			tiles.refresh_stale_tile("standard", "base", 9, 320, 208)
+		self.assertFalse(self.breaker_is_open())
+		self.assertEqual(self.status(321), 200)
+
+	def test_too_many_parallel_fetches_do_not_stop_the_others(self):
+		with patch.object(tile_cache, "_UPSTREAM_SEMAPHORE", Mock(acquire=Mock(return_value=False))):
+			self.assertEqual(self.status(330), 503)
+		self.assertFalse(self.breaker_is_open())
+		self.assertEqual(self.status(331), 200)
+
+
+class TestTileRateLimit(IntegrationTestCase):
+	def setUp(self):
+		super().setUp()
+		original_user, original_ip = frappe.session.user, getattr(frappe.local, "request_ip", None)
+		self.addCleanup(frappe.set_user, original_user)
+		self.addCleanup(setattr, frappe.local, "request_ip", original_ip)
+		self.addCleanup(setattr, frappe.local, "request", getattr(frappe.local, "request", None))
+		set_request(method="GET", path="/")
+
+	def test_colleagues_behind_one_address_do_not_share_the_limit(self):
+		def tile():
+			return tiles.tile("standard", "base", "9", "512", "0")
+
+		for number, (endpoint, limit) in enumerate(((tiles.config, 60), (tile, 1200)), start=1):
+			with self.subTest(limit=limit):
+				frappe.local.request_ip = f"192.0.2.{number}"
+				first, second = make_user("CAM Viewer"), make_user("CAM Viewer")
+				frappe.set_user(first)
+				for _request in range(limit):
+					endpoint()
+				with self.assertRaises(frappe.RateLimitExceededError):
+					endpoint()
+				frappe.set_user(second)
+				endpoint()
 
 
 class TestSirajCompanionFallback(IntegrationTestCase):

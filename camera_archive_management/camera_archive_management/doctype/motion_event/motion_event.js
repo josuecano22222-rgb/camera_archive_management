@@ -1,6 +1,7 @@
 frappe.ui.form.on("Motion Event", {
 	refresh(frm) {
-		if (!frm.is_new()) {
+		// The map leaves out cancelled movements, so it has nothing to show for one.
+		if (!frm.is_new() && frm.doc.docstatus < 2) {
 			frm.add_custom_button(
 				__("Show movement on map"),
 				() => {

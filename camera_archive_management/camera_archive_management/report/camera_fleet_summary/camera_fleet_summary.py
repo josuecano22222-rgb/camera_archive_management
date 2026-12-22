@@ -3,11 +3,11 @@ from __future__ import annotations
 import frappe
 from frappe import _
 
-from camera_archive_management.utils.reporting import add_limit_warning, take_limited_rows
+from camera_archive_management.utils.reporting import add_limit_warning, report_filters, take_limited_rows
 
 
 def execute(filters=None):
-	filters = frappe._dict(filters or {})
+	filters = report_filters(filters)
 	group_by = filters.get("group_by") or "Camera Area"
 	group_field = {
 		"Camera Area": "area",

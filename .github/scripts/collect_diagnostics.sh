@@ -141,7 +141,18 @@ run() {
 	return 0
 }
 
-sql() { (cd "$BENCH" && bench --site "$SITE" mariadb -e "$1" 2>&1); }
+# The consoles of MariaDB and PostgreSQL. The statements below are valid in both, apart from the quotes.
+sql() { sql_console "$1" 2>&1; }
+sql_values() { sql_console "$1" values 2>/dev/null; }
+sql_console() {
+	local options
+	if [ "$DB_TYPE" = postgres ]; then
+		options=(postgres -A -F $'\t' -P footer=off ${2:+-t} -c "${1//\`/\"}")
+	else
+		options=(mariadb ${2:+-N -B} -e "$1")
+	fi
+	(cd "$BENCH" && bench --site "$SITE" "${options[@]}")
+}
 
 # conf_get <key> [default]: non-secret value from site_config.json, falling back to common_site_config.json.
 conf_get() {
@@ -158,6 +169,8 @@ print(merged.get(key, default))
 PY
 }
 
+DB_TYPE=$(conf_get db_type mariadb)
+
 conf_flags() {
 	for key in developer_mode maintenance_mode pause_scheduler allow_tests; do
 		echo "$key=$(conf_get "$key" 0)"
@@ -172,8 +185,8 @@ conf_flags() {
 	echo "## Apps installed on the site"; (cd "$BENCH" && bench --site "$SITE" list-apps) 2>&1
 	echo "## Python (bench env)"; "$BENCH/env/bin/python" --version 2>&1
 	echo "## Node / yarn"; node --version 2>&1; yarn --version 2>&1
-	echo "## MariaDB client"; (mariadb --version || mysql --version) 2>&1
-	echo "## MariaDB server"; sql "SELECT VERSION()" | tail -n 1
+	echo "## Database client ($DB_TYPE)"; ([ "$DB_TYPE" = postgres ] && psql --version || mariadb --version || mysql --version) 2>&1
+	echo "## Database server"; sql "SELECT VERSION()" | tail -n 1
 	echo "## Redis"; (redis-server --version || echo "redis-server not on PATH") 2>&1
 	echo "## Site config keys (values withheld)"
 	"$BENCH/env/bin/python" -c 'import json,sys; print(sorted(json.load(open(sys.argv[1]))))' "$SITE_DIR/site_config.json" 2>&1
@@ -214,7 +227,7 @@ fi
 	echo "## patches.txt entries missing from Patch Log (expected: none)"
 	while IFS= read -r patch; do
 		case "$patch" in ""|\[*|\#*) continue ;; esac
-		found=$(cd "$BENCH" && bench --site "$SITE" mariadb -N -B -e "SELECT COUNT(*) FROM \`tabPatch Log\` WHERE patch='$patch'" 2>/dev/null)
+		found=$(sql_values "SELECT COUNT(*) FROM \`tabPatch Log\` WHERE patch='$patch'")
 		[ "$found" = "0" ] && echo "MISSING $patch"
 	done < "$APP_DIR/$APP/patches.txt"
 	echo "## Row counts"
@@ -224,26 +237,26 @@ fi
 		printf '%s\t' "$dt"; sql "SELECT COUNT(*) FROM \`tab$dt\`" | tail -n 1
 	done
 	echo "## Geo Boundary centroid coverage (with centroid / total)"
-	sql "SELECT SUM(IFNULL(centroid_lat,'')<>''), COUNT(*) FROM \`tabGeo Boundary\`"
+	sql "SELECT SUM(CASE WHEN centroid_lat <> '' THEN 1 ELSE 0 END), COUNT(*) FROM \`tabGeo Boundary\`"
 	echo "## Geo Dataset import status"
 	sql "SELECT import_status, COUNT(*) FROM \`tabGeo Dataset\` GROUP BY import_status"
 	echo "## Duplicate DocPerm rows in app DocTypes (expected: none)"
-	sql "SELECT parent, role, permlevel, COUNT(*) c FROM tabDocPerm WHERE parent IN (SELECT name FROM tabDocType WHERE module='Camera Archive Management') GROUP BY parent, role, permlevel HAVING c > 1"
+	sql "SELECT parent, role, permlevel, COUNT(*) c FROM \`tabDocPerm\` WHERE parent IN (SELECT name FROM \`tabDocType\` WHERE module='Camera Archive Management') GROUP BY parent, role, permlevel HAVING COUNT(*) > 1"
 	echo "## App DocTypes with a non-creation sort_field (expected: none)"
-	sql "SELECT name, sort_field FROM tabDocType WHERE module='Camera Archive Management' AND IFNULL(sort_field,'') NOT IN ('', 'creation')"
+	sql "SELECT name, sort_field FROM \`tabDocType\` WHERE module='Camera Archive Management' AND COALESCE(sort_field,'') NOT IN ('', 'creation')"
 	echo "## Workspace, Number Cards, Dashboard Charts, Dock"
-	sql "SELECT name, public FROM tabWorkspace WHERE module='Camera Archive Management'"
+	sql "SELECT name, public FROM \`tabWorkspace\` WHERE module='Camera Archive Management'"
 	sql "SELECT COUNT(*) number_cards FROM \`tabNumber Card\` WHERE module='Camera Archive Management'"
 	sql "SELECT COUNT(*) dashboard_charts FROM \`tabDashboard Chart\` WHERE module='Camera Archive Management'"
-	sql "SELECT name, app, standard FROM tabDock WHERE app='$APP'"
+	sql "SELECT name, app, standard FROM \`tabDock\` WHERE app='$APP'"
 	echo "## File rows referenced by app records that are missing on disk (count only)"
 	missing=0
 	while IFS=$'\t' read -r url private; do
 		[ -n "$url" ] || continue
 		base="$SITE_DIR/public"; [ "$private" = "1" ] && base="$SITE_DIR"
 		[ -f "$base$url" ] || missing=$((missing + 1))
-	done < <(cd "$BENCH" && bench --site "$SITE" mariadb -N -B -e \
-		"SELECT DISTINCT file_url, is_private FROM tabFile WHERE IFNULL(is_folder,0)=0 AND file_url LIKE '%/files/%' AND attached_to_doctype IN ('Camera','Motion Event','CAM Vehicle','Vehicle Type','Geo Dataset')" 2>/dev/null)
+	done < <(sql_values \
+		"SELECT DISTINCT file_url, is_private FROM \`tabFile\` WHERE COALESCE(is_folder,0)=0 AND file_url LIKE '%/files/%' AND attached_to_doctype IN ('Camera','Motion Event','CAM Vehicle','Vehicle Type','Geo Dataset')")
 	echo "missing=$missing"
 	echo "## Error Log (newest 30; method/title only)"
 	sql "SELECT creation, LEFT(method, 140) FROM \`tabError Log\` ORDER BY creation DESC LIMIT 30"
@@ -259,7 +272,7 @@ record "Database checks (aggregates only)" - 04-database.txt
 	echo "## Pending jobs"; (cd "$BENCH" && bench --site "$SITE" show-pending-jobs) 2>&1 | tail -n 40
 	echo "## Processes (command names only)"
 	ps -eo pid,etime,args 2>/dev/null | grep -E "frappe|gunicorn|rq|redis-server|node .*socketio|bench (serve|start|worker|schedule)" | grep -v grep | cut -c1-200
-	echo "## supervisor / systemd"; (sudo -n supervisorctl status 2>/dev/null || systemctl --no-pager --type=service 2>/dev/null | grep -Ei "frappe|bench|supervisor|redis|mariadb" || echo "not available without privileges")
+	echo "## supervisor / systemd"; (sudo -n supervisorctl status 2>/dev/null || systemctl --no-pager --type=service 2>/dev/null | grep -Ei "frappe|bench|supervisor|redis|mariadb|postgres" || echo "not available without privileges")
 	echo "## Listening ports"; (ss -ltn 2>/dev/null || netstat -ltn 2>/dev/null) | head -30
 	echo "## Ping"; curl -s -m 10 -o /dev/null -w 'HTTP %{http_code} in %{time_total}s\n' "http://127.0.0.1:$(conf_get webserver_port 8000)/api/method/ping" 2>&1 || true
 	echo "## Siraj-Research companion (names only)"
@@ -350,7 +363,7 @@ Start with SUMMARY.md: every step and its exit code.
 
 | File | Contents |
 |---|---|
-| 01-environment.txt | OS, bench, Frappe/ERPNext/app versions, Python, Node, MariaDB, Redis, site config *key names* |
+| 01-environment.txt | OS, bench, Frappe/ERPNext/app versions, Python, Node, MariaDB or PostgreSQL, Redis, site config *key names* |
 | 02-app.txt | Branch, commit, upstream, ahead/behind and dirty-file count of every app checkout |
 | 03-*.log | Optional migrate / build output |
 | 04-database.txt | Patch log, row counts, centroid coverage, DocPerm duplicates, workspace/cards/charts/dock, Error Log titles |

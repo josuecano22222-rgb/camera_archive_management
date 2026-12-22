@@ -3,13 +3,17 @@
 from __future__ import annotations
 
 import json
-from datetime import UTC, datetime, timedelta
+from collections.abc import Collection
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import frappe
 from frappe import _
 
 from camera_archive_management.geo.coordinates import validate_pair
-from camera_archive_management.utils.files import is_safe_frappe_file_url
+from camera_archive_management.utils.database import stored_name
+from camera_archive_management.utils.files import is_safe_frappe_file_url, known_readable
+from camera_archive_management.utils.reporting import NOT_CANCELLED, take_limited_rows
 
 MAX_CAMERAS = 500
 MAX_EVENTS = 2000
@@ -160,11 +164,11 @@ def get_custom_map_coords(
 		if vehicle_names:
 			count_rows = frappe.get_list(
 				"Motion Event",
-				filters={"vehicle": ["in", vehicle_names]},
+				filters={"vehicle": ["in", vehicle_names], **NOT_CANCELLED},
 				fields=["vehicle", {"COUNT": "name", "as": "total"}],
 				group_by="vehicle",
-				order_by="vehicle asc",
-				limit=5000,
+				order_by=None,  # Frappe v16 cannot sort grouped rows on PostgreSQL.
+				limit=0,
 			)
 			vehicle_movement_totals = {row.vehicle: _safe_map_count(row.total) for row in count_rows}
 	if doctype == "Motion Event" and frappe.has_permission("CAM Vehicle", "read"):
@@ -198,6 +202,9 @@ def get_custom_map_coords(
 		if vehicle_type_images.get(vehicle.vehicle_type):
 			all_urls.add(vehicle_type_images[vehicle.vehicle_type])
 	file_map = _load_file_map(all_urls)
+	readable = {("Camera", name) for name in gallery_by_camera}
+	readable.update(("CAM Vehicle", name) for name in vehicles_by_name)
+	readable.update(("Vehicle Type", name) for name in vehicle_type_images)
 	features = []
 	for row in rows:
 		try:
@@ -212,7 +219,7 @@ def get_custom_map_coords(
 		if doctype == "Camera":
 			photos = []
 			for photo in gallery_by_camera.get(row.name, []):
-				url = _clean_image_url(photo["url"], file_map)
+				url = _clean_image_url(photo["url"], file_map, readable)
 				photos.append(
 					{
 						"url": url,
@@ -251,9 +258,11 @@ def get_custom_map_coords(
 			)
 		elif doctype == "Motion Event":
 			vehicle = vehicles_by_name.get(row.get("vehicle"))
-			vehicle_image = _clean_image_url(vehicle.vehicle_image, file_map) if vehicle else None
+			vehicle_image = _clean_image_url(vehicle.vehicle_image, file_map, readable) if vehicle else None
 			vehicle_type_image = (
-				_clean_image_url(vehicle_type_images.get(vehicle.vehicle_type), file_map) if vehicle else None
+				_clean_image_url(vehicle_type_images.get(vehicle.vehicle_type), file_map, readable)
+				if vehicle
+				else None
 			)
 			properties.update(
 				{
@@ -305,16 +314,18 @@ def _safe_map_count(value) -> int:
 		return 0
 
 
-def _clean_image_url(value: str | None, file_map: dict[str, object]) -> str | None:
+def _clean_image_url(
+	value: str | None, file_map: dict[str, list], readable: Collection[tuple[str, str]] = ()
+) -> str | None:
 	if not is_safe_frappe_file_url(value):
 		return None
-	matches = file_map.get(value, [])
-	if len(matches) != 1:
-		return None
-	file_doc = matches[0]
-	if file_doc.is_private and not frappe.has_permission("File", "read", file_doc.name, throw=False):
-		return None
-	return value
+	# Records with an identical image share its URL, each with an own File row. One readable row is enough.
+	rows = file_map.get(value, [])
+	if known_readable(rows, readable) or any(
+		frappe.has_permission("File", "read", row.name, throw=False) for row in rows
+	):
+		return value
+	return None
 
 
 def _camera_photo_sort_key(photo: dict) -> tuple[bool, int]:
@@ -356,7 +367,7 @@ def _load_file_map(urls: set[str]) -> dict[str, list]:
 		rows = frappe.get_all(
 			"File",
 			filters={"file_url": ["in", ordered_urls[offset : offset + 500]]},
-			fields=["name", "file_url", "is_private"],
+			fields=["name", "file_url", "is_private", "attached_to_doctype", "attached_to_name"],
 			order_by="file_url asc, name asc",
 			limit=0,
 		)
@@ -365,7 +376,22 @@ def _load_file_map(urls: set[str]) -> dict[str, list]:
 	return result
 
 
+def _to_site_time(moment: datetime, *, end_of_range: bool) -> datetime:
+	"""Convert an instant to the naive site time in which Frappe stores ``detected_at``.
+
+	When clocks go back, one hour of site time happens twice and a stored value does not say
+	which pass it belongs to. A bound inside that hour moves outwards by the length of the
+	change, so the range may show a little too much but never hides an event.
+	"""
+	local = moment.astimezone(ZoneInfo(frappe.utils.get_system_timezone()))
+	repeated = local.replace(fold=0).utcoffset() - local.replace(fold=1).utcoffset()
+	if repeated > timedelta(0) and bool(local.fold) == end_of_range:
+		local += repeated if end_of_range else -repeated
+	return local.replace(tzinfo=None)
+
+
 def _parse_map_datetime(value: str, *, end_of_day: bool = False) -> datetime:
+	"""Parse a range bound. A date or a datetime without an offset is already site time."""
 	if not isinstance(value, str) or not value or len(value) > 64:
 		frappe.throw(_("Map dates must be ISO date or datetime values."), frappe.ValidationError)
 	try:
@@ -376,7 +402,7 @@ def _parse_map_datetime(value: str, *, end_of_day: bool = False) -> datetime:
 		else:
 			parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
 		if parsed.tzinfo is not None:
-			parsed = parsed.astimezone(UTC).replace(tzinfo=None)
+			parsed = _to_site_time(parsed, end_of_range=end_of_day)
 		return parsed.replace(microsecond=0)
 	except (TypeError, ValueError, OverflowError):
 		frappe.throw(_("Map dates must be valid ISO dates or datetimes."), frappe.ValidationError)
@@ -420,6 +446,8 @@ def map_payload(
 	for value, label in ((camera, "camera"), (vehicle, "vehicle"), (event, "event"), (area, "area")):
 		if value is not None and (not isinstance(value, str) or not value or len(value) > 140):
 			frappe.throw(_("Invalid {0} name.").format(label), frappe.ValidationError)
+	camera, vehicle = stored_name("Camera", camera), stored_name("CAM Vehicle", vehicle)
+	event, area = stored_name("Motion Event", event), stored_name("Camera Area", area)
 	if camera_status not in (None, "", "all", "Active", "Inactive", "Maintenance"):
 		frappe.throw(_("Invalid camera status filter."), frappe.ValidationError)
 	if camera_status == "":
@@ -471,17 +499,24 @@ def map_payload(
 			"is_demo_record",
 		],
 		order_by="camera_name asc, name asc",
-		limit=MAX_CAMERAS,
+		limit=MAX_CAMERAS + 1,
 	)
+	camera_rows, cameras_truncated = take_limited_rows(camera_rows, MAX_CAMERAS)
 	gallery_by_camera = {row.name: _camera_gallery(row) for row in camera_rows}
 
 	event_rows = []
+	events_truncated = False
 	if frappe.has_permission("Motion Event", "read"):
-		event_filters = _date_filter(start, end)
+		event_filters = {**_date_filter(start, end), **NOT_CANCELLED}
 		if not include_demo:
 			event_filters["is_demo_record"] = 0
 		filter_events_by_camera_scope = bool(area or camera_status in {"Active", "Inactive", "Maintenance"})
 		event_camera_names = [row.name for row in camera_rows] if filter_events_by_camera_scope else []
+		if filter_events_by_camera_scope and cameras_truncated:
+			# The marker cap must not also drop the movements of the cameras beyond it.
+			event_camera_names = frappe.get_list(
+				"Camera", filters=camera_filters, pluck="name", order_by="name asc", limit=0
+			)
 		empty_camera_scope = filter_events_by_camera_scope and not event_camera_names
 		if filter_events_by_camera_scope and not empty_camera_scope:
 			event_filters["camera"] = ["in", event_camera_names]
@@ -516,9 +551,11 @@ def map_payload(
 					"notes",
 					"is_demo_record",
 				],
-				order_by="detected_at asc, name asc",
-				limit=MAX_EVENTS,
+				# Newest first, so a crossed limit drops the oldest movements, not today's.
+				order_by="detected_at desc, name desc",
+				limit=MAX_EVENTS + 1,
 			)
+			event_rows, events_truncated = take_limited_rows(event_rows, MAX_EVENTS)
 
 	nearby_by_event: dict[str, list[dict]] = {}
 	if event_rows:
@@ -529,7 +566,15 @@ def map_payload(
 			order_by="parent asc, distance_m asc, idx asc",
 			limit=MAX_EVENTS * 20,
 		)
+		nearby_names = sorted({row.camera for row in nearby_rows if row.camera})
+		visible_nearby = (
+			set(frappe.get_list("Camera", filters={"name": ["in", nearby_names]}, pluck="name", limit=0))
+			if nearby_names
+			else set()
+		)
 		for row in nearby_rows:
+			if row.camera not in visible_nearby:
+				continue
 			nearby_by_event.setdefault(row.parent, []).append(
 				{
 					"camera": row.camera or "",
@@ -574,11 +619,14 @@ def map_payload(
 	all_urls.update(row.vehicle_image for row in vehicles if row.vehicle_image)
 	all_urls.update(image for image in type_images.values() if image)
 	file_map = _load_file_map(all_urls)
+	readable = {("Camera", row.name) for row in camera_rows}
+	readable.update(("CAM Vehicle", name) for name in vehicle_by_name)
+	readable.update(("Vehicle Type", name) for name in type_images)
 	photos_by_camera = {}
 	for camera_name, items in gallery_by_camera.items():
 		photos = []
 		for item in items:
-			photo_url = _clean_image_url(item["url"], file_map)
+			photo_url = _clean_image_url(item["url"], file_map, readable)
 			photos.append(
 				{
 					"url": photo_url,
@@ -639,8 +687,8 @@ def map_payload(
 		vehicle_image = None
 		vehicle_type_image = None
 		if vehicle:
-			vehicle_image = _clean_image_url(vehicle.vehicle_image, file_map)
-			vehicle_type_image = _clean_image_url(type_images.get(vehicle.vehicle_type), file_map)
+			vehicle_image = _clean_image_url(vehicle.vehicle_image, file_map, readable)
+			vehicle_type_image = _clean_image_url(type_images.get(vehicle.vehicle_type), file_map, readable)
 		movements.append(
 			{
 				"name": event.name,
@@ -680,6 +728,7 @@ def map_payload(
 		"cameras": cameras,
 		"movements": movements,
 		"limits": {"cameras": MAX_CAMERAS, "movements": MAX_EVENTS},
+		"truncated": {"cameras": cameras_truncated, "movements": events_truncated},
 		"tile_layers": [
 			{"id": "standard/base", "label": "Standard", "attribution": "© OpenStreetMap contributors"},
 			{"id": "aerial/base", "label": "Aerial", "attribution": "© Esri"},

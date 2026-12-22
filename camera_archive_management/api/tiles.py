@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import importlib
+import inspect
 import json
 import threading
 import time
@@ -21,6 +22,8 @@ _LOG_LOCK = threading.Lock()
 _LAST_FAILURE_LOG: dict[str, float] = {}
 _BREAKER_SECONDS = 20
 _REFRESH_COOLDOWN_SECONDS = 60
+# Colleagues often share one IP address. Frappe before 16.54 can only count requests per address.
+_PER_USER = {"user_based": True} if "user_based" in inspect.signature(rate_limit).parameters else {}
 
 
 def _json_response(status: int, code: str, message: str, *, headers: dict | None = None) -> Response:
@@ -299,7 +302,7 @@ def _cache_only(private_path, layer: str, variant: str, z: int, x: int, y: int):
 
 
 @frappe.whitelist(methods=["GET"])
-@rate_limit(limit=1200, seconds=60)
+@rate_limit(limit=1200, seconds=60, **_PER_USER)
 def tile(layer: str, variant: str, z: int | str, x: int | str, y: int | str):
 	"""Serve a Siraj cache tile or fetch an enabled provider tile on a cache miss."""
 	_authorize()
@@ -366,6 +369,9 @@ def tile(layer: str, variant: str, z: int | str, x: int | str, y: int | str):
 		):
 			_enqueue_stale_refresh(layer, variant, z, x, y, host)
 		return _tile_response(result)
+	except tile_cache.TileNotRequested as exc:
+		# Opening the breaker for its own refusals would keep it open for as long as people use the map.
+		return _json_response(exc.status_code, "tile_unavailable", exc.public_message)
 	except tile_cache.TileCacheError as exc:
 		if isinstance(exc, (tile_cache.TileUpstreamUnavailable, tile_cache.InvalidUpstreamTile)):
 			_open_breaker(host)
@@ -425,6 +431,8 @@ def refresh_stale_tile(layer: str, variant: str, z: int, x: int, y: int) -> None
 			breaker_open=False,
 			force_refresh=True,
 		)
+	except tile_cache.TileNotRequested:
+		return
 	except (tile_cache.TileUpstreamUnavailable, tile_cache.InvalidUpstreamTile) as exc:
 		try:
 			_open_breaker(tile_cache.provider_host(tile_module, layer, variant))
@@ -444,7 +452,7 @@ def refresh_stale_tile(layer: str, variant: str, z: int, x: int, y: int) -> None
 
 
 @frappe.whitelist(methods=["GET"])
-@rate_limit(limit=60, seconds=60)
+@rate_limit(limit=60, seconds=60, **_PER_USER)
 def config():
 	"""Expose only enabled Siraj raster layers, with attribution and cache mode."""
 	_authorize()

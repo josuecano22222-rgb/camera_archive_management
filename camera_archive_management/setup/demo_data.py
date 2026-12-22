@@ -335,7 +335,10 @@ def delete_demo_scenario() -> dict[str, int | str | bool]:
 	for doctype in ("Motion Event", "Camera", "CAM Vehicle", "Camera Area", "Vehicle Type"):
 		names = _demo_record_names(doctype)
 		for name in names:
-			if doctype == "Camera Area" and frappe.db.exists("Camera", {"area": name}):
+			if doctype == "Camera Area" and (
+				frappe.db.exists("Camera", {"area": name})
+				or frappe.db.exists("Camera Area", {"parent_camera_area": name})
+			):
 				retained_links["camera_areas"] += 1
 				continue
 			if doctype == "Vehicle Type" and frappe.db.exists("CAM Vehicle", {"vehicle_type": name}):

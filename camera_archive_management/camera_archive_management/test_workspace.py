@@ -181,6 +181,8 @@ def _number_cards_use_real_fields():
 		doctype = card["document_type"]
 		assert doctype in doctypes, (name, doctype)
 		fields = {field["fieldname"] for field in doctypes[doctype].get("fields", [])}
+		if doctypes[doctype].get("is_submittable"):
+			fields.add("docstatus")
 		filters = json.loads(card.get("filters_json") or "[]")
 		for filter_row in filters:
 			assert len(filter_row) == 4, (name, filter_row)

@@ -19,6 +19,7 @@ import sys
 from pathlib import Path
 
 from playwright.sync_api import Page, sync_playwright
+from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
 BASE = os.environ.get("SMOKE_BASE_URL", "http://127.0.0.1:8000")
 SITE = os.environ.get("SMOKE_SITE", "v16site")
@@ -30,6 +31,15 @@ OUT.mkdir(parents=True, exist_ok=True)
 
 # Socket.IO is not started in CI; its reconnect noise is not an app problem.
 IGNORED_CONSOLE = re.compile(r"socket\.io|websocket|ERR_CONNECTION_REFUSED|favicon", re.I)
+
+# Titles of the workspace charts that contain a drawing. Frappe v16 draws a chart inside a shadow
+# root, which querySelectorAll does not enter. The SVGs it does find in a chart widget are the icons
+# of its menu buttons, and those are there without any chart.
+DRAWN_CHARTS = """() => [...document.querySelectorAll('.dashboard-widget-box')].filter((widget) => {
+	const island = widget.querySelector('.frappe-ui-chart .frappe-island');
+	const drawing = island && island.shadowRoot && island.shadowRoot.querySelector('svg');
+	return drawing && drawing.querySelector('path, rect');
+}).map((widget) => widget.querySelector('.widget-title').textContent.trim())"""
 
 failures: list[str] = []
 notices: list[str] = []
@@ -150,8 +160,10 @@ def check_sidebar(page: Page, name: str, expected: list[str]) -> None:
 		note(f"Sidebar ({name})", json.dumps(state["boot"], ensure_ascii=False))
 
 
-def run_pass(browser, label: str, checks) -> None:
-	context = browser.new_context(viewport={"width": 1440, "height": 900}, base_url=BASE)
+def run_pass(browser, label: str, checks, time_zone: str | None = None) -> None:
+	context = browser.new_context(
+		viewport={"width": 1440, "height": 900}, base_url=BASE, timezone_id=time_zone
+	)
 	page = context.new_page()
 	console_errors: list[str] = []
 	page_errors: list[str] = []
@@ -223,16 +235,19 @@ def english_checks(page: Page) -> None:
 	goto(page, "/desk/camera-archive-management")
 	try:
 		page.wait_for_selector(".number-widget-box", timeout=30000)
-		page.wait_for_timeout(4000)
 	except Exception as exc:
 		fail("Workspace", f"number cards did not render: {exc}")
+	try:
+		page.wait_for_function(f"() => ({DRAWN_CHARTS})().length >= 5", timeout=30000)
+	except PlaywrightTimeoutError:
+		pass  # Reported below, with the number of charts that were drawn.
 	counts = page.evaluate(
-		"""() => ({
+		f"""() => ({{
 			number_cards: document.querySelectorAll('.number-widget-box').length,
-			charts: document.querySelectorAll('.widget-charts').length,
-			chart_svgs: document.querySelectorAll('.widget-charts svg').length,
+			charts: document.querySelectorAll('.dashboard-widget-box').length,
+			drawn_charts: ({DRAWN_CHARTS})(),
 			shortcuts: document.querySelectorAll('.shortcut-widget-box').length,
-		})"""
+		}})"""
 	)
 	shot(page, "02-workspace")
 	note("Workspace widgets", json.dumps(counts))
@@ -240,8 +255,8 @@ def english_checks(page: Page) -> None:
 		fail("Workspace number cards", f"expected 5, rendered {counts['number_cards']}")
 	if counts["charts"] < 5:
 		fail("Workspace charts", f"expected 5 chart blocks, rendered {counts['charts']}")
-	if counts["chart_svgs"] < 5:
-		fail("Workspace chart content", f"expected at least 5 rendered chart SVGs, got {counts['chart_svgs']}")
+	if len(counts["drawn_charts"]) < 5:
+		fail("Workspace chart content", f"expected 5 drawn charts, got {counts['drawn_charts']}")
 	shipped = [row["label"] for row in json.loads(SIDEBAR_FILE.read_text(encoding="utf-8"))["items"]]
 	check_sidebar(page, "en", shipped)
 
@@ -378,6 +393,22 @@ def arabic_checks(page: Page) -> None:
 		shot(page, "12-report-camera-coverage-ar")
 
 
+def time_zone_checks(page: Page) -> None:
+	"""Events are stored in site time, so the chart of the map has to end with the current day there."""
+	try:
+		goto(page, "/desk/camera-archive-map")
+		page.wait_for_selector(".cam-map-activity-chart title", state="attached", timeout=30000)
+		days = page.locator(".cam-map-activity-chart title").all_text_contents()
+		today = page.evaluate("() => frappe.datetime.system_datetime().slice(0, 10)")
+	except Exception as exc:
+		fail("Map chart days", f"{type(exc).__name__}: {exc}")
+		return
+	if days[-1].startswith(today):
+		note("Map chart days", f"the last day is {today}, as on the site")
+	else:
+		fail("Map chart days", f"the last bar is '{days[-1]}', but the site has {today}")
+
+
 def _bench(*args: str) -> str:
 	result = subprocess.run(
 		["bench", "--site", SITE, *args], cwd=BENCH, check=True, capture_output=True, text=True
@@ -410,6 +441,9 @@ def main() -> int:
 			if original_language not in (None, "", "en"):
 				set_language("en")
 			run_pass(browser, "en", english_checks)
+			# These two are always one day apart, so one of them never has the date of the site.
+			for time_zone in ("Pacific/Honolulu", "Pacific/Kiritimati"):
+				run_pass(browser, time_zone, time_zone_checks, time_zone)
 			set_language("ar")
 			run_pass(browser, "ar", arabic_checks)
 		finally:

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import math
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from decimal import Decimal
 from itertools import pairwise
 from typing import Any
@@ -141,27 +141,36 @@ def _polygon_contains(lon: float, lat: float, rings: list) -> bool:
 	return not any(_ring_contains(lon, lat, hole) for hole in rings[1:])
 
 
-def point_in_geometry(lon: float, lat: float, value: Any) -> bool:
-	"""Containment with boundary points considered inside; Shapely is optional."""
-	geometry = load_geometry(value)
+def containment_test(geometry: dict) -> Callable[[float, float], bool]:
+	"""Prepare a valid geometry of plain numbers for many points, given as longitude and latitude.
+
+	Points on its edge count as inside. Shapely is optional.
+	"""
 	try:
 		from shapely.geometry import Point, shape
-
-		def floats(value):
-			if isinstance(value, dict):
-				return {key: floats(child) for key, child in value.items()}
-			if isinstance(value, list):
-				return [floats(child) for child in value]
-			if isinstance(value, int | float | Decimal) and not isinstance(value, bool):
-				return float(value)
-			return value
-
-		return shape(floats(geometry)).covers(Point(lon, lat))
 	except ImportError:
-		pass
-	if geometry["type"] == "Polygon":
-		return _polygon_contains(lon, lat, geometry["coordinates"])
-	return any(_polygon_contains(lon, lat, polygon) for polygon in geometry["coordinates"])
+		polygons = [geometry["coordinates"]] if geometry["type"] == "Polygon" else geometry["coordinates"]
+		return lambda lon, lat: any(_polygon_contains(lon, lat, polygon) for polygon in polygons)
+	area = shape(geometry)
+	return lambda lon, lat: area.covers(Point(lon, lat))
+
+
+def _floats(value: Any) -> Any:
+	if isinstance(value, list):
+		return [_floats(child) for child in value]
+	return float(value)
+
+
+def point_in_geometry(lon: float, lat: float, value: Any) -> bool:
+	"""Validate any GeoJSON polygon and return whether the point is in it or on its edge."""
+	geometry = load_geometry(value)
+	plain = {"type": geometry["type"], "coordinates": _floats(geometry["coordinates"])}
+	return containment_test(plain)(lon, lat)
+
+
+def point_in_stored_geometry(lon: float, lat: float, geojson: str) -> bool:
+	"""Do the same for the GeoJSON of a Geo Boundary, which was validated when it was saved."""
+	return containment_test(json.loads(geojson))(lon, lat)
 
 
 def _planar_ring_area_centroid(ring: list) -> tuple[float, float, float]:

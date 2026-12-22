@@ -1,9 +1,13 @@
 from __future__ import annotations
 
 import json
+import math
+import random
+import sys
 import unittest
 from decimal import Decimal
 from pathlib import Path
+from unittest.mock import patch
 
 from camera_archive_management.geo.coordinates import (
 	normalize_frappe_geolocation,
@@ -85,6 +89,21 @@ class TestGeometry(unittest.TestCase):
 		self.assertTrue(point_in_geometry(20.5, 20.5, geometry))
 		self.assertGreater(haversine_m(52.0, 4.0, 52.0, 4.01), 600)
 		self.assertEqual(compass_8(bearing_degrees(0, 0, 1, 0)), "N")
+
+	def test_shapely_and_python_agree(self):
+		random.seed(1)
+		outer = [
+			[round(10 * math.cos(angle) * (1 + 0.3 * math.sin(5 * angle)), 6), round(10 * math.sin(angle), 6)]
+			for angle in (2 * math.pi * step / 200 for step in range(200))
+		]
+		hole = [[-2, -2], [2, -2], [2, 2], [-2, 2], [-2, -2]]
+		shape = {"type": "Polygon", "coordinates": [[*outer, outer[0]], hole]}
+		points = [(random.uniform(-14, 14), random.uniform(-11, 11)) for _number in range(500)]
+		first = [point_in_geometry(lon, lat, shape) for lon, lat in points]
+		with patch.dict(sys.modules, {"shapely": None, "shapely.geometry": None}):
+			second = [point_in_geometry(lon, lat, shape) for lon, lat in points]
+		self.assertEqual(first, second)
+		self.assertTrue(100 < sum(first) < 400)
 
 	def test_rejects_out_of_range_geometry(self):
 		with self.assertRaises(ValueError):

@@ -6,7 +6,7 @@ Documentation for **Camera Archive Management 2.0** on Frappe v16. Start with th
 |---|---|---|
 | 🧑‍💼 Operator / analyst | [User guide](user-guide.md) | [Onboarding (en)](../camera_archive_management/docs/onboarding/README.md) · [التهيئة (ar)](../camera_archive_management/docs/ar/onboarding/README.md) |
 | 🛠️ Administrator | [Installation](installation.md) | [Configuration](configuration.md) · [Security](security.md) |
-| 🚦 Site operator / SRE | [Operations](operations.md) | [Upgrading](upgrading.md) |
+| 🚦 Site operator / SRE | [Operations](operations.md) | [Upgrading](upgrading.md) · [Databases](databases.md) |
 | 👩‍💻 Developer / integrator | [Development](development.md) | [Architecture](architecture.md) · [API reference](api-reference.md) |
 
 ## All documents
@@ -21,6 +21,7 @@ Documentation for **Camera Archive Management 2.0** on Frappe v16. Start with th
 - [user-guide.md](user-guide.md): cameras, motion events, vehicles, geographic data, the map, reports.
 - [configuration.md](configuration.md): roles and permission matrix, CAM Geo Settings, `site_config` keys, the Siraj tile companion, API limits.
 - [operations.md](operations.md): health checks, queues and logs, backup/restore drills, scaling, the diagnostics bundle, troubleshooting.
+- [databases.md](databases.md): MariaDB or PostgreSQL, a site on PostgreSQL, remaining differences, rules for developers.
 - [security.md](security.md): data classification, access control, egress, hardening checklist.
 
 ### Building
@@ -40,6 +41,7 @@ Documentation for **Camera Archive Management 2.0** on Frappe v16. Start with th
 
 - [releases/](releases/v2.2.0-release-runbook.md): release runbooks (v1.0.0, v1.1.0, v2.0.0, v2.2.0); v2.2.0 includes a mandatory credential-security migration notice.
 - [migration/v16/](migration/v16/V16_COMPATIBILITY_REPORT.md): the Frappe v15 → v16 migration record, with discovery, plan, compatibility report, changelog, test report, deployment and rollback guides, and known issues.
+- [audit/database-compatibility.md](audit/database-compatibility.md): what was found, corrected and verified for PostgreSQL.
 - [../CHANGELOG.md](../CHANGELOG.md): release history.
 
 ## Conventions used in these docs

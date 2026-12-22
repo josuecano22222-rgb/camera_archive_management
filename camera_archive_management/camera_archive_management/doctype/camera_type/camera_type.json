@@ -63,12 +63,27 @@
   }
  ],
  "links": [],
- "modified": "2026-12-03 13:06:41.592863",
+ "modified": "2026-12-21 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Camera Archive Management",
  "name": "Camera Type",
  "owner": "Administrator",
  "permissions": [
+  {
+   "read": 1,
+   "role": "CAM Geo Administrator",
+   "select": 1
+  },
+  {
+   "read": 1,
+   "role": "CAM Viewer",
+   "select": 1
+  },
+  {
+   "read": 1,
+   "role": "CAM Analyst",
+   "select": 1
+  },
   {
    "create": 1,
    "print": 1,

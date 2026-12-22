@@ -111,23 +111,25 @@ Response:
 
 ### `spatial.queue_camera_resolution` · POST
 
-Bulk-apply lookups to cameras. Requires write on CAM Geo Settings (CAM Geo Administrator, System Manager).
+Bulk-apply lookups to cameras. Requires write on CAM Geo Settings (CAM Geo Administrator, System Manager) and read on every camera in the list. The job writes the lookup result only.
 
 | Parameter | Notes |
 |---|---|
 | `camera_names` | JSON list, 1–250 unique names |
 | `dataset` | Optional dataset |
-| `overwrite` | `1` to replace existing Geo Boundary / Admin Area links |
+| `overwrite` | `1` to look up cameras that already have a Geo Boundary or Admin Area as well |
 
-Returns `{queued: true, count, job_id}`. The job runs on the `long` queue and skips cameras without coordinates. Ambiguous results never overwrite links.
+Returns `{queued: true, count, job_id}`. The job runs on the `long` queue and skips cameras without coordinates. With `overwrite`, the links follow the position: they are replaced by a new match and cleared where nothing matches. An ambiguous result never picks a boundary; an existing link stays only if it is one of the candidates. A camera that cannot be saved is named in the Error Log and does not affect the others.
 
 ### `spatial.queue_geo_dataset_import` · POST
 
-Parameter `dataset_name`. Requires write on that Geo Dataset, which must have a private GeoJSON attached. Returns `{queued: true, dataset}`. Format rules: [user-guide.md §6](user-guide.md#6-geographic-data).
+Parameter `dataset_name`. Requires write on that Geo Dataset, which must have a private GeoJSON attached. Returns `{queued: true, dataset}`. Works for the first import and for a new version of the file. Format rules: [user-guide.md §6](user-guide.md#6-geographic-data).
 
 ## Tiles
 
 ### `tiles.tile` · GET · 1200 requests / 60 s per user
+
+Frappe before 16.54 counts per IP address instead of per user.
 
 | Parameter | Values |
 |---|---|
@@ -142,12 +144,12 @@ Returns the image bytes with cache headers. Errors are JSON `{"error": code, "me
 | 403 | `layer_disabled` | Layer disabled in Siraj Geo Settings |
 | 404 | `tile_missing` | Not cached and fetching not allowed |
 | 4xx/5xx | `cache_invalid` | Cached file failed validation |
-| 5xx | `tile_unavailable` | Provider refused or failed |
+| 5xx | `tile_unavailable` | Provider refused or failed. After a failure the server does not ask the provider for 20 seconds |
 | 503 | `tile_service_unavailable` | Unexpected error while serving (logged) |
 
 Not signed in or no Camera read gives Frappe's standard 403.
 
-### `tiles.config` · GET · 60 / 60 s
+### `tiles.config` · GET · 60 requests / 60 s per user
 
 Returns `layers` (enabled raster layers: `id`, `label`, `attribution`, `minZoom`, `maxZoom`, `overlay`), `fetch_enabled` (true only when online fetching **and** shared-cache writes are allowed in CAM and Siraj), `server_cache` and `browser_offline`. Settings values and provider URLs with keys are never exposed.
 

@@ -19,15 +19,18 @@ Camera Archive Management stores where cameras are, what they saw and, optionall
 Role matrix: [configuration.md §2](configuration.md#2-roles-and-permissions). On top of Frappe's DocType permissions:
 
 - Every whitelisted method rejects **Guest** and checks a specific permission (Camera read for map, tiles and Natural Earth; Geo Dataset read for lookups; CAM Geo Settings write for bulk resolution; Geo Dataset write for imports).
-- Lists and maps use permission-aware queries (`frappe.get_list`), so users only see records they may read, including counts in choropleths.
+- Lists, maps and reports use permission-aware queries, so users only see records they may read, including counts in choropleths.
+- A User Permission on an area includes the areas below it, and also hides the motion events of all other cameras ([configuration.md §2](configuration.md#2-roles-and-permissions)).
+- A motion event lists the cameras near it, as information for whoever handles the event. People limited to an area therefore see the ID, area, status, distance and direction of a nearby camera outside it when they open the event, but not its address, network details or photos. The map leaves such cameras out.
+- Importing a Camera bundle follows the same limits as the form.
 - State-changing methods accept **POST only**. External geocoding additionally needs POST *and* `allow_external=1` *and* the setting.
 - The sidebar, dock and apps-screen tile hide what the user cannot open. That is convenience, not a security boundary; the server checks are.
 
 ### Camera attachment handling
 
-Camera uploads use native Frappe `File` records linked to the Camera and stored with `is_private=1`. The app organizes them in the logical File folders `Home/Camera Archive Management/<identifier--CameraName>`; it does not invent nested disk paths. Frappe's standard writer keeps physical blobs in its flat `public/files` or `private/files` roots and controls private downloads. Camera write permission is required for native uploads; the bundle API checks Camera read/write or create access and each source File's read permission. The attachment migration copies public legacy Files into private Files, verifies content, updates Camera references, and only then removes the Camera-owned public File row.
+Camera uploads use native Frappe `File` records linked to the Camera and stored with `is_private=1`. The app organizes them in the logical File folders `Home/Camera Archive Management/<Camera ID>-<hash>`; it does not invent nested disk paths. Frappe's standard writer keeps physical blobs in its flat `public/files` or `private/files` roots and controls private downloads. Camera write permission is required for native uploads; the bundle API checks Camera read/write or create access and each source File's read permission. The attachment migration copies public legacy Files into private Files, verifies content, updates Camera references, and only then removes the Camera-owned public File row.
 
-Removing an image from the gallery only removes the Camera reference; it intentionally retains the File for recovery/reassignment. Deleting a linked File through Frappe removes stale gallery/Attach references. Identifier changes re-home File records to the new logical folder without changing file bytes. Camera deletion uses Frappe's native attachment lifecycle. Standard Frappe exports do not include file bytes; use the Camera bundle endpoints to package/re-import Files. Bundles omit all restricted fields, reject malformed paths/checksum mismatches and re-create attachments as private Files.
+Removing an image from the gallery only removes the Camera reference; it intentionally retains the File for recovery/reassignment. Deleting a linked File through Frappe removes stale gallery/Attach references. Every Desk user can list folder names, so they contain the Camera ID and never the IP address or email. Renaming a Camera re-homes its File records to the new logical folder without changing file bytes. Camera deletion uses Frappe's native attachment lifecycle. Standard Frappe exports do not include file bytes; use the Camera bundle endpoints to package/re-import Files. Bundles omit all restricted fields, reject malformed paths/checksum mismatches and re-create attachments as private Files.
 
 ## 3. Network egress
 
@@ -65,7 +68,7 @@ A default installation makes **no outbound requests**.
 Each change runs through:
 
 - **Semgrep** with Frappe's ruleset;
-- **pip-audit**;
+- **pip-audit** for Shapely and **npm audit** for the bundled Leaflet, also every week. Frappe and its dependencies are not part of this check: keep the bench up to date;
 - Ruff, ESLint and Prettier;
 - **permission tests** (`api/test_permissions.py`, per-role read/write/deny checks across endpoints);
 - a guest-denial check on the live upgraded site;

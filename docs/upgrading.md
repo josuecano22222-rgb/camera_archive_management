@@ -2,7 +2,7 @@
 
 | You are on | Go to |
 |---|---|
-| App **1.x** on **Frappe v15** | [§2 Upgrade a v15 site to current v2.2.1](#2-upgrade-a-frappe-v15-site-1x-to-current-v221) |
+| App **1.x** on **Frappe v15** | [§2 Upgrade a v15 site to 2.x](#2-upgrade-a-frappe-v15-site-1x-to-2x) |
 | The pre-release branch `arena/f866aff8-camera-archive-management` (v16 test installs before 2.0.0) | [§3 Move to `main`](#3-move-from-the-pre-release-branch-to-main) |
 | **2.x** on `main` | [§4 Routine update](#4-updating-within-2x) |
 | A clone that `bench get-app` made without `--branch`, or any clone on the wrong branch | [§5 Switch a clone to `main`](#5-switching-an-existing-clone-to-main) |
@@ -35,13 +35,15 @@ SITE=<site>
 
 2.0.0 is a **major** release because it requires a Frappe v16 bench: the framework, Python and Node all move. The app's data model is unchanged apart from the additive changes listed in [CHANGELOG.md](../CHANGELOG.md#200--2026-12-04).
 
-## 2. Upgrade a Frappe v15 site (1.x) to current v2.2.1
+## 2. Upgrade a Frappe v15 site (1.x) to 2.x
 
 A framework major upgrade is best done **side by side**: build a new v16 bench, restore a backup into it, and keep the v15 bench untouched as your rollback. This is the path the CI `upgrade` job runs on every change, with demo data, a migrated credential, workers, scheduler, REST and browser checks.
 
 > **Credential and attachment migration:** the current migration decrypts legacy Camera Password/secondary-secret values with the original site `encryption_key`, verifies and stores them as plain-text Data fields at permlevel 1, then removes the old `__Auth` records. The key is never changed and remains necessary for other Frappe encrypted data. Missing, undecryptable, orphaned, or conflicting credentials stop migration before their source is discarded. A repeatable attachment patch assigns Camera Files to private Frappe File records and logical per-Camera folders; it does not create nested disk paths. Preserve the original key, rehearse on a staging clone, and keep a restorable database + files backup. A code-only rollback is unsafe after migration: restore the full pre-upgrade backup. See [Security](security.md).
 
 > On **1.0.0**? 1.1.0 contains destructive, fail-closed patches (archive retirement, credential merge). They also run when you jump straight to 2.0.0. Read [releases/v1.1.0-release-runbook.md](releases/v1.1.0-release-runbook.md) before you start.
+
+Check for duplicate codes as well, with the command in [§4.4](#44-from-220-or-older-check-for-duplicate-codes-first). The migration stops when it finds any.
 
 ### 2.1 On the v15 bench
 
@@ -82,7 +84,7 @@ bench build --app camera_archive_management
 bench --site $SITE clear-cache
 ```
 
-`migrate` runs Frappe's v16 patches, syncs the app's DocTypes and then the app's patches. On a v15 → v16 upgrade, the patches include `backfill_geo_boundary_centroids`, which gives every Geo Boundary an interior label point, plus the credential recovery and Camera File organization patches. The latter uses Frappe's native File folders and private File lifecycle. The `after_migrate` hooks seed missing reference data and Number Cards, and Frappe imports the new **module sidebar** and **dock** entry.
+`migrate` runs Frappe's v16 patches, syncs the app's DocTypes and then the app's patches. On a v15 → v16 upgrade, the patches include `backfill_geo_boundary_centroids`, which gives every Geo Boundary an interior label point, plus the credential recovery and Camera File organization patches. The latter uses Frappe's native File folders and private File lifecycle. A photo whose File or file on disk is missing does not stop the upgrade: the patch leaves it as it is and writes an **Error Log** titled "Camera attachment could not be organized". `rename_camera_attachment_folders` replaces the folder names of v2.2.0, which showed the camera's IP address or email, by the Camera ID; file URLs do not change. The `after_migrate` hooks seed missing reference data and Number Cards, and Frappe imports the new **module sidebar** and **dock** entry.
 
 Copy any other custom `site_config.json` keys you rely on (for example `camera_archive_allow_online_tile_fetch`) from the saved file.
 
@@ -164,6 +166,41 @@ for s in $(ls -d sites/*/ | xargs -n1 basename); do
 done
 ```
 
+### 4.4 From 2.2.0 or older: check for duplicate codes first
+
+The next migration adds unique keys that sites installed with 2.x never got. It **stops** when two records of one dataset have the same code. The forms refuse such records, so they are rare, but look before the maintenance window. On PostgreSQL skip this query: the migration itself lists up to ten double codes, also those that differ only in case or accents, and changes no record before that.
+
+```bash
+bench --site $SITE mariadb <<'SQL'
+SELECT 'Geo Admin Area' AS doctype, dataset, code, GROUP_CONCAT(name) AS records
+  FROM `tabGeo Admin Area` GROUP BY dataset, code HAVING COUNT(*) > 1
+UNION ALL
+SELECT 'Geo Boundary', dataset, boundary_code, GROUP_CONCAT(name)
+  FROM `tabGeo Boundary` GROUP BY dataset, boundary_code HAVING COUNT(*) > 1
+UNION ALL
+SELECT 'Geo Gazetteer Place', dataset, place_code, GROUP_CONCAT(name)
+  FROM `tabGeo Gazetteer Place` GROUP BY dataset, place_code HAVING COUNT(*) > 1;
+SQL
+```
+
+No output means that you can update. Otherwise open the listed records in the desk, keep one of each group and delete the others; Frappe names the records that still link to them. If a migration has already stopped, do the same and run it again: it continues where it stopped.
+
+The same migration also changes the following. Cameras, events and photos stay as they are, also the URLs of private photos.
+
+| Patch or step | Effect |
+|---|---|
+| Indexes | On the time, camera and vehicle of Motion Event, on the account, area and status of Camera, and on the parent of both kinds of area. The whole migration took 8 seconds with 300,000 events on a small test machine |
+| `rename_camera_attachment_folders` | Photo folders are named by Camera ID instead of IP address or email |
+| `rebuild_area_trees` | Camera Areas and Geo Admin Areas get their position in the tree, so that a User Permission on an area includes the areas below it |
+| `replace_untouched_workspace` | A workspace layout from 1.x is replaced, unless somebody has edited it |
+
+Then look for these titles in the **Error Log**. They name records that a person has to correct, and do not stop the migration:
+
+- *Camera Area: areas without a valid parent* (or *Geo Admin Area: …*): set or clear the parent of the listed areas.
+- *Camera attachment could not be organized*: the photo or its File record is missing. Restore the file from a backup or remove the photo from the camera.
+
+Tell the users what changes for them: see *Upgrade notes* in the [changelog](../CHANGELOG.md).
+
 ## 5. Switching an existing clone to `main`
 
 `bench get-app` makes a shallow clone that tracks only the branch it cloned. To move such a clone to `main`:
@@ -213,6 +250,7 @@ bench --site $SITE list-apps
 bench doctor                                                   # Workers online >= 1
 bench --site $SITE execute camera_archive_management.api.tiles.companion_status
 bench --site $SITE mariadb -e "SELECT SUM(IFNULL(centroid_lat,'')<>''), COUNT(*) FROM \`tabGeo Boundary\`"   # equal numbers
+bench --site $SITE postgres -c "SELECT COUNT(NULLIF(centroid_lat,'')), COUNT(*) FROM \"tabGeo Boundary\""      # the same on PostgreSQL
 ```
 
 Open `/desk/camera-archive-management`, the Camera, Motion Event and Geo Boundary map views (`/desk/camera/view/map`, `/desk/motion-event/view/map`, `/desk/geo-boundary/view/map`) and `/desk/camera-archive-map`. If anything is wrong, collect the diagnostics bundle ([operations.md §6](operations.md#6-diagnostics-bundle)).
@@ -220,5 +258,12 @@ Open `/desk/camera-archive-management`, the Camera, Motion Event and Geo Boundar
 ## 8. Rolling back
 
 - **Code only** (no migrate yet): `git -C "$APP" switch --detach <previous tag or commit>`, then `bench build --app camera_archive_management && bench restart`.
-- **After migrate on v16**: restore the backup taken before the update (`bench --site $SITE restore …` with both file archives) and switch the code back as above.
+- **After migrate from 2.2.0**: the changes in §4.4 only add to the database, and version 2.2.0 works with them. Switching the code back as above and running `bench --site $SITE migrate` is enough; no data is lost. Restore a backup only if the data itself is damaged. Patches run only once, so when you update again later, repeat the two that depend on what was entered in the meantime:
+
+  ```bash
+  bench --site $SITE run-patch --force camera_archive_management.patches.v1_0.rename_camera_attachment_folders
+  bench --site $SITE run-patch --force camera_archive_management.patches.v1_0.rebuild_area_trees
+  ```
+
+- **After any other migrate on v16**: restore the backup taken before the update (`bench --site $SITE restore …` with both file archives) and switch the code back as above.
 - **v15 → v16 upgrade**: switch traffic back to the untouched v15 bench. Details: [migration/v16/V16_ROLLBACK_GUIDE.md](migration/v16/V16_ROLLBACK_GUIDE.md).

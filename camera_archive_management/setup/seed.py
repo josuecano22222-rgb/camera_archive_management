@@ -10,6 +10,7 @@ import frappe
 from frappe import _
 
 from camera_archive_management.geo.geometry import geometry_bounds
+from camera_archive_management.utils.database import find_same
 
 _APP_ROOT = Path(__file__).parents[1]
 _REFERENCE_PATH = _APP_ROOT / "data" / "core_reference_data.json"
@@ -36,7 +37,7 @@ def _seed_classifications() -> dict[str, int]:
 	for doctype, key in (("Camera Type", "camera_types"), ("Vehicle Type", "vehicle_types")):
 		for row in catalog[key]:
 			name = row["type_name"]
-			if frappe.db.exists(doctype, name):
+			if find_same(doctype, {"name": name}):
 				continue
 			doc = frappe.get_doc(
 				{
@@ -79,12 +80,12 @@ def _seed_world_country_boundaries() -> dict[str, int]:
 	if dataset_name:
 		dataset = frappe.get_doc("Geo Dataset", dataset_name)
 		if dataset.source != _COUNTRY_SOURCE or dataset.license_id != _COUNTRY_LICENSE:
-			frappe.throw(
-				_("Dataset ID {0} already belongs to a different source; refusing to replace it.").format(
-					_COUNTRY_DATASET_ID
-				),
-				frappe.ValidationError,
+			# Somebody changed this record or made their own with this ID. Leave it as it is. A log file
+			# gets no warnings in production, so tell the person who runs the migration.
+			print(
+				f"Country outlines not updated: Geo Dataset {_COUNTRY_DATASET_ID} has another source or license."
 			)
+			return {"datasets": 0, "country_boundaries": 0, "expected_country_boundaries": len(features)}
 	else:
 		dataset = frappe.get_doc(
 			{

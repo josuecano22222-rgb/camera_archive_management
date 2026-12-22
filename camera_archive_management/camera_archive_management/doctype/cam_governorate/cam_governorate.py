@@ -7,6 +7,7 @@ from frappe.model.document import Document
 from camera_archive_management.camera_archive_management.doctype.location_naming import (
 	set_human_location_name,
 )
+from camera_archive_management.utils.database import find_same
 
 
 class CAMGovernorate(Document):
@@ -45,10 +46,12 @@ class CAMGovernorate(Document):
 					_("A Governorate with active cities or linked cameras cannot be deactivated."),
 					frappe.ValidationError,
 				)
-		filters = {"country": self.country, "governorate_name": self.governorate_name}
-		if self.name:
-			filters["name"] = ["!=", self.name]
-		if frappe.db.exists("CAM Governorate", filters):
+		if find_same(
+			"CAM Governorate",
+			{"governorate_name": self.governorate_name},
+			{"country": self.country},
+			other_than=self.name,
+		):
 			frappe.throw(
 				_("This Governorate already exists in the selected country."), frappe.DuplicateEntryError
 			)

@@ -3,24 +3,26 @@ from __future__ import annotations
 import frappe
 from frappe import _
 
-from camera_archive_management.utils.reporting import add_limit_warning, take_limited_rows
+from camera_archive_management.utils.database import same_text
+from camera_archive_management.utils.reporting import add_limit_warning, report_filters, take_limited_rows
 
 
 def execute(filters=None):
-	filters = frappe._dict(filters or {})
+	filters = report_filters(filters)
 	conditions = {}
 	if filters.get("camera_area"):
 		conditions["area"] = filters.camera_area
 	if filters.get("status"):
 		conditions["status"] = filters.status
+	from_source = {}
 	if filters.get("lookup_source"):
-		conditions["lookup_source"] = filters.lookup_source
+		from_source = same_text(frappe.qb.DocType("Camera").lookup_source, filters.lookup_source)
 	if filters.get("only_ambiguous"):
 		conditions["lookup_ambiguous"] = 1
 
-	rows = frappe.get_list(
+	query = frappe.qb.get_query(
 		"Camera",
-		filters=conditions,
+		filters=[conditions, from_source],
 		fields=[
 			"name",
 			"camera_name",
@@ -37,10 +39,18 @@ def execute(filters=None):
 			"lookup_ambiguous",
 			"lookup_resolved_at",
 		],
-		order_by="lookup_ambiguous desc, lookup_resolved_at desc, camera_name asc, name asc",
 		limit=10001,
+		ignore_permissions=False,
 	)
-	rows, rows_truncated = take_limited_rows(rows, 10000)
+	# Cameras that were never looked up come last. PostgreSQL would put them first by itself.
+	camera, descending = frappe.qb.DocType("Camera"), frappe.qb.desc
+	query = query.orderby(camera.lookup_ambiguous, order=descending).orderby(
+		camera.lookup_resolved_at.isnull()
+	)
+	query = query.orderby(camera.lookup_resolved_at, order=descending).orderby(
+		camera.camera_name, camera.name
+	)
+	rows, rows_truncated = take_limited_rows(query.run(as_dict=True), 10000)
 
 	data = []
 	for row in rows:

@@ -5,7 +5,7 @@
  "type": "Document Type",
  "document_type": "Motion Event",
  "function": "Count",
- "filters_json": "[]",
+ "filters_json": "[[\"Motion Event\",\"docstatus\",\"!=\",2]]",
  "dynamic_filters_json": "[]",
  "is_public": 1,
  "is_standard": 1,

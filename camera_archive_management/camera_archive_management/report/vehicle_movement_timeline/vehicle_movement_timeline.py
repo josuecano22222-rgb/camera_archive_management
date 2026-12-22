@@ -1,27 +1,26 @@
 from __future__ import annotations
 
+from collections.abc import Collection
+
 import frappe
 from frappe import _
 from frappe.utils import getdate
 
-from camera_archive_management.utils.files import is_safe_frappe_file_url
-from camera_archive_management.utils.reporting import add_limit_warning, take_limited_rows
+from camera_archive_management.utils.database import same_text
+from camera_archive_management.utils.files import is_safe_frappe_file_url, known_readable
+from camera_archive_management.utils.reporting import (
+	add_limit_warning,
+	movement_filters,
+	report_filters,
+	take_limited_rows,
+)
 
 
 def _visible_image(value: str | None) -> str | None:
-	if not is_safe_frappe_file_url(value):
-		return None
-	files = frappe.get_all(
-		"File", filters={"file_url": value}, fields=["name", "is_private"], order_by="name asc", limit=2
-	)
-	if len(files) != 1:
-		return None
-	if files[0].is_private and not frappe.has_permission("File", "read", files[0].name, throw=False):
-		return None
-	return value
+	return _load_visible_image_map({value}).get(value)
 
 
-def _load_visible_image_map(urls: set[str]) -> dict[str, str]:
+def _load_visible_image_map(urls: set[str], readable: Collection[tuple[str, str]] = ()) -> dict[str, str]:
 	"""Batch-resolve readable File URLs once per report run to avoid N+1 queries."""
 	safe_urls = sorted(url for url in urls if is_safe_frappe_file_url(url))
 	if not safe_urls:
@@ -32,38 +31,30 @@ def _load_visible_image_map(urls: set[str]) -> dict[str, str]:
 		rows = frappe.get_all(
 			"File",
 			filters={"file_url": ["in", chunk]},
-			fields=["name", "file_url", "is_private"],
+			fields=["name", "file_url", "is_private", "attached_to_doctype", "attached_to_name"],
 			order_by="file_url asc, name asc",
 			limit=0,
 		)
 		for row in rows:
 			by_url.setdefault(row.file_url, []).append(row)
-	visible: dict[str, str] = {}
-	for url, matches in by_url.items():
-		if len(matches) != 1:
-			continue
-		file_row = matches[0]
-		if file_row.is_private and not frappe.has_permission("File", "read", file_row.name, throw=False):
-			continue
-		visible[url] = url
-	return visible
+	return {
+		url: url
+		for url, rows in by_url.items()
+		# Vehicles with an identical image share its URL, each with an own File row.
+		if known_readable(rows, readable)
+		or any(frappe.has_permission("File", "read", row.name, throw=False) for row in rows)
+	}
 
 
 def execute(filters=None):
-	filters = frappe._dict(filters or {})
-	conditions = {}
+	filters = report_filters(filters)
 	start = getdate(filters.start_date) if filters.get("start_date") else None
 	end = getdate(filters.end_date) if filters.get("end_date") else None
 	if start and end and end < start:
 		frappe.throw(_("End Date must not be earlier than Start Date."), frappe.ValidationError)
 	if start and end and (end - start).days > 366:
 		frappe.throw(_("Movement report range cannot exceed 367 days."), frappe.ValidationError)
-	if start and end:
-		conditions["detected_at"] = ["between", [f"{start} 00:00:00", f"{end} 23:59:59"]]
-	elif start:
-		conditions["detected_at"] = [">=", f"{start} 00:00:00"]
-	elif end:
-		conditions["detected_at"] = ["<=", f"{end} 23:59:59"]
+	conditions = movement_filters(start, end)
 	if filters.get("vehicle"):
 		conditions["vehicle"] = filters.vehicle
 	if filters.get("camera"):
@@ -71,12 +62,13 @@ def execute(filters=None):
 	if filters.get("motion_type"):
 		conditions["motion_type"] = filters.motion_type
 	area_filter = (filters.get("camera_area") or "").strip()
-	if area_filter:
-		conditions["camera_area_snapshot"] = area_filter
+	in_area = (
+		same_text(frappe.qb.DocType("Motion Event").camera_area_snapshot, area_filter) if area_filter else {}
+	)
 
 	events = frappe.get_list(
 		"Motion Event",
-		filters=conditions,
+		filters=[conditions, in_area],
 		fields=[
 			"name",
 			"detected_at",
@@ -130,7 +122,8 @@ def execute(filters=None):
 		for url in (vehicle.get("vehicle_image"), type_image.get(vehicle.get("vehicle_type")))
 		if url
 	}
-	visible_images = _load_visible_image_map(candidate_urls)
+	readable = {("CAM Vehicle", name) for name in by_name} | {("Vehicle Type", name) for name in type_image}
+	visible_images = _load_visible_image_map(candidate_urls, readable)
 
 	columns = [
 		{

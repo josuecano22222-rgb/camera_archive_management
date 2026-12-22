@@ -57,7 +57,7 @@ Useful keyboard habits in Frappe: `Ctrl+K` / `Cmd+K` opens the awesome bar ("new
 
 The fields stay in sync and are validated (range, order, finite numbers). The map's place search checks the active local gazetteer first; online Nominatim search and reverse lookup are opt-in and disclose the query or coordinates. Saving does **not** geocode: by design, nothing rewrites a camera's geographic links behind the user's back. Choose the linked locality hierarchy **Country → CAM Governorate → CAM City → CAM Street**; dependent choices are filtered and the parent values are synchronized automatically. Camera links now point to these catalog records rather than free-text place strings. Links to geographic boundary/admin records are filled in one of two ways:
 
-- by **bulk resolution** (below). It sets **Geo Boundary**, **Geo Admin Area**, **Lookup Source**, **Lookup Confidence**, **Lookup Ambiguous** and **Lookup Resolved At**. Ambiguous matches never overwrite links, and existing links are kept unless `overwrite` is requested;
+- by **bulk resolution** (below). It sets **Geo Boundary**, **Geo Admin Area**, **Lookup Source**, **Lookup Confidence**, **Lookup Ambiguous** and **Lookup Resolved At**. An ambiguous match never picks a boundary. Cameras that already have links are skipped unless `overwrite` is requested; then the links follow the camera's position, and disappear where nothing matches;
 - by hand: pick Geo Boundary / Geo Admin Area yourself, for example after checking `api.spatial.resolve_coordinates` ([api-reference.md](api-reference.md#spatial)).
 
 **Camera Account** groups cameras that belong to the same organization or owner. **Camera Category** classifies each device. Open an account to see its linked cameras, filter them by category, location, status, priority or type, and view them on the account map. Each camera remains a separate record; changing or deleting one device does not replace the account or its siblings.
@@ -97,8 +97,17 @@ The app ships with the **Natural Earth 1:110m countries** dataset (public domain
 
 1. Geo Dataset → *+ Add*. Fill in **Dataset Id** (stable, e.g. `nl-municipalities-2026`), **Label**, **Source**, **License Id** and **Attribution**. All are required, because licence tracking is mandatory.
 2. Attach the file as a **private** attachment in **Source File**.
-3. Set **Import Status** to **Queued** and save. A background job on the `long` queue imports it; **Import Progress**, **Feature Count** and **Import Error** update as it runs.
+3. Set **Import Status** to **Queued** and save. A background job on the `long` queue imports it. When it ends, the status is **Complete**, with the **Feature Count**, or **Failed**, with the reason in **Import Error**.
 4. Make it the **Active Dataset** in CAM Geo Settings and bulk-resolve cameras (§3).
+
+**Import a new version of the file:** replace **Source File** and set **Import Status** to **Queued** again. Boundaries are matched by their code:
+
+- a known code gets the new shape, label and level, and cameras keep their link to it;
+- a new code is added;
+- a boundary that is not in the file stays, because cameras may refer to it;
+- a boundary with the **Source Kind** *Manual*, *Verified* or *Disputed* is not changed, because a person has taken responsibility for it.
+
+The timeline of the dataset says how many boundaries were added and changed, and names those that were left alone. Afterwards, bulk-resolve the cameras with `overwrite`.
 
 File requirements:
 
@@ -141,11 +150,21 @@ The Camera, Motion Event and Geo Boundary list views also have a **Map** view (v
 
 ## 8. Reports
 
-| Report | Answers | Typical filter |
-|---|---|---|
-| **Camera Coverage** | Which areas have how many cameras, by status and importance, and where coverage is thin | Area, status |
-| **Vehicle Movement Timeline** | Where a vehicle went, in order, with the camera and area for each event | Vehicle, date range |
-| **Geo Location Quality** | Which cameras lack coordinates, have low confidence or ambiguous lookups | Dataset, confidence |
+| Report | Answers |
+|---|---|
+| **Camera Coverage** | How many cameras each area, type, status or lookup source has, and how many of them have coordinates |
+| **Camera Fleet Summary** | Active, inactive and maintained cameras by area, type or status |
+| **Camera Master List** | The register of cameras, with your own columns and filters |
+| **Geo Location Quality** | Which cameras lack coordinates or an admin area, or have an ambiguous lookup |
+| **Camera Activity Report** | Entries, exits and last event of each camera, also of cameras without any |
+| **Vehicle Activity Report** | The same for each vehicle |
+| **Area Security Overview** | Cameras and movements of each area |
+| **Vehicle Movement Timeline** | Where a vehicle went, in order, with the camera and area for each event |
+| **Unidentified Movement Report** | Movements without a vehicle |
+| **Motion Event Log** | All events of a period, with place and importance |
+| **Motion Events Register** | The register of events, with your own columns and filters |
+
+Cancelled events are not counted. The six movement reports run in the background: press **Generate New Report**, and refresh when it is ready.
 
 All reports respect permissions and can be exported (CSV/Excel) by users with export rights. Credential fields are never included.
 

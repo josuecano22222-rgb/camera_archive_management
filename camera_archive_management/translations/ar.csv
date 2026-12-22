@@ -1345,7 +1345,6 @@ Cannot retire Archive Settings: legacy settings rows contain different Motion Ev
 Administrative Area,المنطقة الإدارية
 Ambiguous,غامض
 Confidence (0-1),درجة الثقة (0-1)
-Dataset ID {0} already belongs to a different source; refusing to replace it.,معرّف مجموعة البيانات {0} يخص مصدراً آخر بالفعل؛ يُرفض استبداله.
 GeoJSON must contain at most {0} features.,يجب أن يحتوي GeoJSON على {0} معلماً كحد أقصى.
 Image captions must be at most {0} characters.,يجب ألا يتجاوز تعليق الصورة {0} حرفاً.
 Image descriptions must be at most {0} characters.,يجب ألا يتجاوز وصف الصورة {0} حرفاً.
@@ -1380,7 +1379,7 @@ GeoJSON must be valid UTF-8 JSON: {0},يجب أن يكون GeoJSON بصيغة JS
 Invalid {0} name.,اسم {0} غير صالح.
 "Migrated {0} of {1} Camera Photo rows; orphaned rows remain, so the table was kept.",تم ترحيل {0} من أصل {1} من صفوف صور الكاميرا؛ لا تزال هناك صفوف يتيمة، لذا تم الإبقاء على الجدول.
 Multiple Camera Credential records exist for Camera {0}; resolve the duplicates before merging.,توجد عدة سجلات بيانات اعتماد للكاميرا {0}؛ عالج التكرارات قبل الدمج.
-No write permission for Camera {0}.,لا توجد صلاحية كتابة للكاميرا {0}.
+No read permission for Camera {0}.,لا توجد صلاحية قراءة للكاميرا {0}.
 Unexpected parent link on {0} {1}; refusing to drop the table.,رابط أصل غير متوقع في {0} {1}؛ يُرفض حذف الجدول.
 Unknown admin_area_code {0!r} for boundary {1!r}.,قيمة admin_area_code غير معروفة {0!r} للحدود {1!r}.
 Unknown parent_code {0!r} for boundary {1!r}.,قيمة parent_code غير معروفة {0!r} للحدود {1!r}.
@@ -1654,3 +1653,13 @@ Select location on map,اختر الموقع على الخريطة
 **قبل أن تبدأ:** تأكد من أن حسابك يمتلك دور CAM المطلوب لعملك. يُدخل مشغّل CAM الكاميرات والمركبات والأحداث؛ ويدير مدير أرشيف CAM سجل الكاميرات وسجلات الحركة؛ ويدير مسؤول البيانات الجغرافية CAM البيانات المرجعية المكانية؛ ويراجع محلل CAM التقارير؛ ويكون مشاهد CAM للقراءة فقط. يمكن لمدير النظام (System Manager) إدارة جميع الأقسام بما في ذلك حقول بيانات الاعتماد المقيّدة؛ حيث تُحفظ قيم بيانات الاعتماد كبيانات نصية عادية مقصورة على مديري النظام عند مستوى الصلاحية 1. احمِ النسخ الاحتياطية لقاعدة البيانات واحتفظ بمفتاح التشفير الأصلي encryption_key للموقع لأغراض الترحيل القديم."
 Street address and building details; select a standardized Street below when available.,عنوان الشارع وتفاصيل المبنى؛ اختر شارعاً موحّداً أدناه عند توفره.
 Street details,تفاصيل الشارع
+Only the newest {0} movements are shown. Narrow the dates or filters to see older ones.,تُعرض أحدث {0} حركة فقط. ضيّق نطاق التواريخ أو عوامل التصفية لرؤية الحركات الأقدم.
+Only the first {0} cameras are shown. Narrow the filters to see the rest.,تُعرض أول {0} كاميرا فقط. ضيّق عوامل التصفية لرؤية البقية.
+Feature {0} has an invalid geometry: {1},المعلم {0} له شكل هندسي غير صالح: {1}
+"Import finished: {0} boundaries added, {1} changed, {2} unchanged.",اكتمل الاستيراد: أضيف {0} من الحدود، وتغيّر {1}، وبقي {2} دون تغيير.
+"Not changed, because they are marked as Manual, Verified or Disputed: {0}",لم تتغير لأنها مصنفة يدوية أو متحققاً منها أو متنازعاً عليها: {0}
+"Not in the file, and kept: {0}",غير موجودة في الملف وتم الاحتفاظ بها: {0}
+{0} must be unique,{0} يجب أن تكون فريدة من نوعها
+{0} {1} already exists,{0} {1} موجود بالفعل
+"Another {0} with name {1} exists, select another name",آخر {0} مع اسم {1} موجودا، حدد اسم آخر
+Duplicate Name,اسم مكرر

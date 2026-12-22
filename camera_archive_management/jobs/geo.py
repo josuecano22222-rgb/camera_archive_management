@@ -11,7 +11,12 @@ from frappe import _
 from camera_archive_management.geo.coordinates import validate_pair
 from camera_archive_management.geo.files import resolve_private_source_file
 from camera_archive_management.geo.geometry import dumps_geojson, geometry_bounds, load_geometry
-from camera_archive_management.geo.resolver import resolve_point
+from camera_archive_management.geo.resolver import get_dataset, resolve_point
+from camera_archive_management.utils.database import (
+	fold,
+	repeat_after_conflict,
+	transaction_was_undone,
+)
 
 MAX_GEOJSON_BYTES = 25 * 1024 * 1024
 MAX_FEATURES = 5000
@@ -30,7 +35,31 @@ def _private_file_content(file_url: str, dataset_name: str | None = None) -> byt
 	return content.encode("utf-8") if isinstance(content, str) else content
 
 
+def _update_boundary(name: str, values: dict, geojson: str) -> bool:
+	"""Bring an imported boundary up to date. Return whether anything was different."""
+	boundary = frappe.get_doc("Geo Boundary", name)
+	shapes = [row.geojson for row in boundary.geometries if row.geometry_role == "Resolution"]
+	new_shape = shapes != [geojson]
+	if not new_shape and all(boundary.get(field) == value for field, value in values.items()):
+		return False
+	boundary.update(values)
+	if new_shape:
+		boundary.set("geometries", [{"geometry_role": "Resolution", "geojson": geojson, "srid": 4326}])
+		# Empty, so that validation finds the label point of the new shape.
+		boundary.update({"centroid_lat": None, "centroid_lon": None})
+	boundary.flags.prevalidated_dataset_links = True
+	boundary.flags.prevalidated_boundary_code = True
+	boundary.save(ignore_permissions=True)
+	return True
+
+
+def _some(codes: list[str]) -> str:
+	return ", ".join(codes[:20]) + (" …" if len(codes) > 20 else "")
+
+
+@repeat_after_conflict
 def import_geo_dataset(dataset_name: str) -> None:
+	"""Create or update the boundaries of a dataset from its GeoJSON file, all of them or none."""
 	if not isinstance(dataset_name, str) or len(dataset_name) > 140:
 		frappe.throw(_("Invalid dataset name."), frappe.ValidationError)
 	dataset = frappe.get_doc("Geo Dataset", dataset_name)
@@ -63,19 +92,24 @@ def import_geo_dataset(dataset_name: str) -> None:
 		existing_rows = frappe.get_all(
 			"Geo Boundary",
 			filters={"dataset": dataset.name},
-			fields=["name", "boundary_code"],
+			fields=["name", "boundary_code", "source_kind"],
 			order_by="boundary_code asc",
-			limit=MAX_FEATURES * 2,
+			limit=0,
 		)
-		boundary_names = {row.boundary_code: row.name for row in existing_rows}
+		# The database takes "nl" and "NL" for the same code.
+		boundary_names = {fold(row.boundary_code): row.name for row in existing_rows}
+		# A person has taken responsibility for these, so a file does not overwrite them.
+		curated = {
+			fold(row.boundary_code) for row in existing_rows if row.source_kind not in ("Imported", "", None)
+		}
 		admin_area_rows = frappe.get_all(
 			"Geo Admin Area",
 			filters={"dataset": dataset.name},
 			fields=["name", "code"],
 			order_by="code asc",
-			limit=MAX_FEATURES * 2,
+			limit=0,
 		)
-		admin_area_names = {row.code: row.name for row in admin_area_rows}
+		admin_area_names = {fold(row.code): row.name for row in admin_area_rows}
 		parsed_features = []
 		seen_codes = set()
 		for index, feature in enumerate(features):
@@ -100,16 +134,22 @@ def import_geo_dataset(dataset_name: str) -> None:
 				frappe.throw(
 					_("Feature {0} has invalid code, label, or level.").format(index), frappe.ValidationError
 				)
-			if code in seen_codes:
+			if fold(code) in seen_codes:
 				frappe.throw(
 					_("Duplicate boundary code {0!r} in GeoJSON.").format(code), frappe.ValidationError
 				)
-			seen_codes.add(code)
-			geometry = load_geometry(feature.get("geometry"))
-			west, south, east, north = geometry_bounds(geometry)
+			seen_codes.add(fold(code))
+			try:
+				geometry = load_geometry(feature.get("geometry"))
+				west, south, east, north = geometry_bounds(geometry)
+			except ValueError as exc:
+				frappe.throw(
+					_("Feature {0} has an invalid geometry: {1}").format(index, str(exc)),
+					frappe.ValidationError,
+				)
 			parent_code = properties.get("parent_code")
 			admin_area_code = properties.get("admin_area_code")
-			if admin_area_code and str(admin_area_code).strip() not in admin_area_names:
+			if admin_area_code and fold(str(admin_area_code).strip()) not in admin_area_names:
 				frappe.throw(
 					_("Unknown admin_area_code {0!r} for boundary {1!r}.").format(admin_area_code, code),
 					frappe.ValidationError,
@@ -127,12 +167,12 @@ def import_geo_dataset(dataset_name: str) -> None:
 				}
 			)
 
-		feature_by_code = {feature["code"]: feature for feature in parsed_features}
+		feature_by_code = {fold(feature["code"]): feature for feature in parsed_features}
 		for feature in parsed_features:
 			parent_code = feature["parent_code"]
 			if parent_code:
-				parent_feature = feature_by_code.get(parent_code)
-				if parent_code not in boundary_names and not parent_feature:
+				parent_feature = feature_by_code.get(fold(parent_code))
+				if fold(parent_code) not in boundary_names and not parent_feature:
 					frappe.throw(
 						_("Unknown parent_code {0!r} for boundary {1!r}.").format(
 							parent_code, feature["code"]
@@ -145,41 +185,45 @@ def import_geo_dataset(dataset_name: str) -> None:
 					)
 
 		parsed_features.sort(key=lambda item: (item["level"], item["code"]))
-		new_names = {}
+		added = changed = 0
 		for feature in parsed_features:
-			if feature["code"] in boundary_names:
-				new_names[feature["code"]] = boundary_names[feature["code"]]
+			code, key = feature["code"], fold(feature["code"])
+			if key in curated:
 				continue
 			west, south, east, north = feature["bounds"]
-			parent_name = new_names.get(feature["parent_code"]) or boundary_names.get(feature["parent_code"])
+			values = {
+				"label": feature["label"],
+				"level": feature["level"],
+				"source_id": feature["source_id"],
+				"west": str(west),
+				"south": str(south),
+				"east": str(east),
+				"north": str(north),
+			}
+			# These are optional. A file without them keeps the links that somebody has set.
+			if feature["parent_code"]:
+				values["parent_boundary"] = boundary_names[fold(feature["parent_code"])]
+			if feature["admin_area_code"]:
+				values["admin_area"] = admin_area_names[fold(feature["admin_area_code"])]
+			geojson = dumps_geojson(feature["geometry"])
+			if key in boundary_names:
+				changed += _update_boundary(boundary_names[key], values, geojson)
+				continue
 			doc = frappe.get_doc(
 				{
 					"doctype": "Geo Boundary",
 					"dataset": dataset.name,
-					"boundary_code": feature["code"],
-					"label": feature["label"],
-					"level": feature["level"],
-					"parent_boundary": parent_name,
-					"admin_area": admin_area_names.get(feature["admin_area_code"]),
-					"source_id": feature["source_id"],
+					"boundary_code": code,
 					"source_kind": "Imported",
-					"west": str(west),
-					"south": str(south),
-					"east": str(east),
-					"north": str(north),
-					"geometries": [
-						{
-							"geometry_role": "Resolution",
-							"geojson": dumps_geojson(feature["geometry"]),
-							"srid": 4326,
-						}
-					],
+					"geometries": [{"geometry_role": "Resolution", "geojson": geojson, "srid": 4326}],
+					**values,
 				}
 			)
 			doc.flags.prevalidated_dataset_links = True
 			doc.flags.prevalidated_boundary_code = True
 			doc.insert(ignore_permissions=True)
-			new_names[feature["code"]] = doc.name
+			boundary_names[key] = doc.name
+			added += 1
 
 		dataset = frappe.get_doc("Geo Dataset", dataset_name)
 		dataset.import_status = "Complete"
@@ -190,13 +234,19 @@ def import_geo_dataset(dataset_name: str) -> None:
 		dataset.import_error = None
 		dataset.flags.job_update = True
 		dataset.save(ignore_permissions=True)
+		_report_import(dataset, added, changed, curated & seen_codes, existing_rows, seen_codes)
 	except Exception as exc:
+		if transaction_was_undone(exc):
+			raise
 		frappe.db.rollback(save_point=savepoint)
 		failed = frappe.get_doc("Geo Dataset", dataset_name)
 		failed.import_status = "Failed"
-		failed.import_error = (
-			"Dataset import failed; check server logs. Source data is intentionally omitted."
-		)
+		if isinstance(exc, frappe.ValidationError):
+			failed.import_error = frappe.utils.strip_html(str(exc))
+		else:
+			failed.import_error = "Dataset import failed unexpectedly; see the Error Log."
+			# Without a message Frappe would add the variables, and with them the source data.
+			frappe.log_error(title="Geo Dataset import failed", message=frappe.get_traceback())
 		failed.flags.job_update = True
 		failed.save(ignore_permissions=True)
 		frappe.logger("camera_archive_management.geo").error(
@@ -204,33 +254,85 @@ def import_geo_dataset(dataset_name: str) -> None:
 		)
 
 
+def _report_import(dataset, added: int, changed: int, kept: set, existing_rows: list, imported: set) -> None:
+	"""Say in the timeline of the dataset what the import did, and what it left alone."""
+	lines = [
+		_("Import finished: {0} boundaries added, {1} changed, {2} unchanged.").format(
+			added, changed, len(imported) - added - changed
+		)
+	]
+	if kept:
+		codes = [row.boundary_code for row in existing_rows if fold(row.boundary_code) in kept]
+		lines.append(
+			_("Not changed, because they are marked as Manual, Verified or Disputed: {0}").format(
+				_some(codes)
+			)
+		)
+	missing = [row.boundary_code for row in existing_rows if fold(row.boundary_code) not in imported]
+	if missing:
+		lines.append(_("Not in the file, and kept: {0}").format(_some(missing)))
+	dataset.add_comment("Info", "<br>".join(frappe.utils.escape_html(line) for line in lines))
+
+
+def _store_lookup(camera, result: dict) -> None:
+	"""Put the result of a lookup into the location fields of a Camera."""
+	boundary = result["boundary"] if not result["ambiguous"] else None
+	possible = {row["name"] for row in (*result["candidates"], *result["hierarchy"])}
+	if boundary:
+		found, admin_area = boundary["name"], boundary["admin_area"]
+	elif result["ambiguous"] and camera.geo_boundary in possible:
+		# Several boundaries fit, and this is one of them. A person may have chosen it for that reason.
+		found, admin_area = camera.geo_boundary, None
+	else:
+		found = admin_area = None
+	if admin_area or found != camera.geo_boundary:
+		camera.geo_admin_area = admin_area
+	camera.geo_boundary = found
+	camera.lookup_source = result["provenance"]
+	camera.lookup_confidence = result["confidence"]
+	camera.lookup_ambiguous = int(result["ambiguous"])
+	camera.lookup_resolved_at = frappe.utils.now_datetime()
+
+
+@repeat_after_conflict
 def resolve_camera_batch(
 	camera_names: list[str], dataset: str | None, overwrite: bool, requested_by: str
-) -> None:
-	"""Resolve up to 250 cameras and only update geographic links by explicit policy."""
+) -> dict[str, int]:
+	"""Look up where up to 250 cameras are. Cameras with a boundary or area need ``overwrite``."""
 	if not isinstance(camera_names, list) or len(camera_names) > 250:
 		frappe.throw(_("Invalid camera batch size."), frappe.ValidationError)
 	if not isinstance(requested_by, str) or not requested_by:
 		frappe.throw(_("Missing requesting user."), frappe.ValidationError)
+	dataset = get_dataset(dataset)
+	updated, skipped, failed = 0, 0, []
 	for name in camera_names:
-		if not frappe.db.exists("Camera", name):
+		camera = frappe.get_doc("Camera", name) if frappe.db.exists("Camera", name) else None
+		if not camera or (not overwrite and (camera.geo_admin_area or camera.geo_boundary)):
+			skipped += 1
 			continue
-		camera = frappe.get_doc("Camera", name)
 		try:
 			lat, lon = validate_pair(camera.latitude, camera.longitude)
 		except ValueError:
-			continue
+			lat = lon = None
 		if lat is None or lon is None:
+			skipped += 1
 			continue
-		result = resolve_point(lat, lon, dataset=dataset)
-		if not overwrite and (camera.geo_admin_area or camera.geo_boundary):
-			continue
-		if result.get("boundary") and not result.get("ambiguous"):
-			camera.geo_boundary = result["boundary"]["name"]
-			if result["boundary"].get("admin_area"):
-				camera.geo_admin_area = result["boundary"]["admin_area"]
-		camera.lookup_source = result.get("provenance")
-		camera.lookup_confidence = result.get("confidence")
-		camera.lookup_ambiguous = int(bool(result.get("ambiguous")))
-		camera.lookup_resolved_at = frappe.utils.now_datetime()
-		camera.save(ignore_permissions=True)
+		frappe.db.savepoint("cam_lookup")
+		try:
+			_store_lookup(camera, resolve_point(lat, lon, dataset=dataset))
+			camera.save(ignore_permissions=True)
+			updated += 1
+		except Exception as exc:
+			if transaction_was_undone(exc):
+				raise
+			# One camera that cannot be saved, e.g. because of an old value, must not undo the others.
+			frappe.db.rollback(save_point="cam_lookup")
+			failed.append(f"{name}: {frappe.utils.strip_html(str(exc)) or type(exc).__name__}")
+	if failed:
+		frappe.log_error(
+			title=f"Location lookup failed for {len(failed)} of {len(camera_names)} cameras",
+			message="\n".join(failed),
+		)
+	counts = {"updated": updated, "skipped": skipped, "failed": len(failed)}
+	frappe.logger("camera_archive_management.geo").info("Location lookup for %s: %s", requested_by, counts)
+	return counts

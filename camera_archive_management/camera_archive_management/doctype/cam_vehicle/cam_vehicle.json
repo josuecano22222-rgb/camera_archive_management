@@ -139,6 +139,12 @@
  ],
  "permissions": [
   {
+   "read": 1,
+   "report": 1,
+   "role": "CAM Geo Administrator",
+   "select": 1
+  },
+  {
    "role": "CAM Viewer",
    "read": 1,
    "write": 0,

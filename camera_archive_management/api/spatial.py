@@ -8,7 +8,8 @@ from frappe import _
 
 from camera_archive_management.geo.coordinates import validate_pair
 from camera_archive_management.geo.online import reverse_lookup, search_lookup
-from camera_archive_management.geo.resolver import resolve_point
+from camera_archive_management.geo.resolver import get_dataset, resolve_point
+from camera_archive_management.utils.database import contains_text, stored_name
 
 
 def _strict_flag(value, name: str) -> bool:
@@ -37,12 +38,10 @@ def search_locations(query: str) -> list[dict]:
 		frappe.throw(_("Enter a location search of 2 to 180 characters."), frappe.ValidationError)
 	query = query.strip()
 	dataset = frappe.db.get_single_value("CAM Geo Settings", "active_dataset")
-	filters = {"place_name": ["like", f"%{query}%"]}
-	if dataset:
-		filters["dataset"] = dataset
+	in_dataset = {"dataset": dataset} if dataset else {}
 	places = frappe.get_all(
 		"Geo Gazetteer Place",
-		filters=filters,
+		filters=[in_dataset, contains_text(frappe.qb.DocType("Geo Gazetteer Place").place_name, query)],
 		fields=["place_name", "latitude", "longitude", "admin_area"],
 		order_by="place_name asc",
 		limit=8,
@@ -62,12 +61,9 @@ def search_locations(query: str) -> list[dict]:
 			}
 		)
 	if len(results) < 8:
-		area_filters = {"label": ["like", f"%{query}%"]}
-		if dataset:
-			area_filters["dataset"] = dataset
 		areas = frappe.get_all(
 			"Geo Admin Area",
-			filters=area_filters,
+			filters=[in_dataset, contains_text(frappe.qb.DocType("Geo Admin Area").label, query)],
 			fields=["label", "latitude", "longitude"],
 			order_by="label asc",
 			limit=8 - len(results),
@@ -104,6 +100,7 @@ def resolve_coordinates(
 	allow_external = _strict_flag(allow_external, "allow_external")
 	if allow_external and getattr(frappe.request, "method", "POST") != "POST":
 		frappe.throw(_("External geocoding requires a POST request."), frappe.PermissionError)
+	dataset = stored_name("Geo Dataset", dataset)
 	_require_read_access(dataset)
 	result = resolve_point(lat, lon, dataset=dataset, radius_m=radius_m)
 	if result.get("provenance") in {"no_local_match", "local_gazetteer"} and allow_external:
@@ -136,11 +133,15 @@ def queue_camera_resolution(
 			_("Every camera name must be a non-empty string of at most 140 characters."),
 			frappe.ValidationError,
 		)
+	camera_names = [stored_name("Camera", name) for name in camera_names]
 	if len(set(camera_names)) != len(camera_names):
 		frappe.throw(_("Duplicate camera names are not allowed."), frappe.ValidationError)
 	for name in camera_names:
-		if not frappe.has_permission("Camera", "write", name):
-			frappe.throw(_("No write permission for Camera {0}.").format(name), frappe.PermissionError)
+		# The job only fills in the lookup result, so Geo Administrators need no write access to cameras.
+		if not frappe.has_permission("Camera", "read", name):
+			frappe.throw(_("No read permission for Camera {0}.").format(name), frappe.PermissionError)
+	# Fail here, where the caller sees it, and not later in the job.
+	_require_read_access(get_dataset(dataset))
 	job_material = json.dumps([sorted(camera_names), dataset or "", overwrite], separators=(",", ":"))
 	job_key = hashlib.sha256(job_material.encode("utf-8")).hexdigest()[:20]
 	frappe.enqueue(
@@ -161,6 +162,7 @@ def queue_camera_resolution(
 def queue_geo_dataset_import(dataset_name: str):
 	if not isinstance(dataset_name, str) or len(dataset_name) > 140:
 		frappe.throw(_("Invalid dataset name."), frappe.ValidationError)
+	dataset_name = stored_name("Geo Dataset", dataset_name)
 	if not frappe.has_permission("Geo Dataset", "write", dataset_name):
 		frappe.throw(_("Only Geo Administrators may import geographic datasets."), frappe.PermissionError)
 	doc = frappe.get_doc("Geo Dataset", dataset_name)

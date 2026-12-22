@@ -90,7 +90,21 @@ step() {
 	return 0
 }
 
-sql() { (cd "$BENCH" && bench --site "$SITE" mariadb -e "$1" 2>&1) | redact; }
+DB_TYPE=mariadb
+grep -Eq '"db_type": *"postgres"' "$SITE_DIR/site_config.json" && DB_TYPE=postgres
+
+# The consoles of MariaDB and PostgreSQL. The statements below are valid in both, apart from the quotes.
+sql() { sql_console "$1" 2>&1 | redact; }
+sql_values() { sql_console "$1" values 2>/dev/null; }
+sql_console() {
+	local options
+	if [ "$DB_TYPE" = postgres ]; then
+		options=(postgres -A -F $'\t' -P footer=off ${2:+-t} -c "${1//\`/\"}")
+	else
+		options=(mariadb ${2:+-N -B} -e "$1")
+	fi
+	(cd "$BENCH" && bench --site "$SITE" "${options[@]}")
+}
 
 # 1. Environment and versions ------------------------------------------------------------------
 {
@@ -100,7 +114,7 @@ sql() { (cd "$BENCH" && bench --site "$SITE" mariadb -e "$1" 2>&1) | redact; }
 	echo "## bench Python"; "$BENCH/env/bin/python" --version 2>&1
 	echo "## node"; node --version 2>&1
 	echo "## yarn"; yarn --version 2>&1
-	echo "## mariadb"; (mariadb --version || mysql --version) 2>&1
+	echo "## $DB_TYPE"; ([ "$DB_TYPE" = postgres ] && psql --version || mariadb --version || mysql --version) 2>&1
 	echo "## redis"; redis-server --version 2>&1
 	echo "## site apps"; (cd "$BENCH" && bench --site "$SITE" list-apps) 2>&1
 	for repo in "$APP_DIR" "$BENCH/apps/frappe"; do
@@ -145,16 +159,16 @@ fi
 		printf '%s\t' "$dt"; sql "SELECT COUNT(*) FROM \`tab$dt\`" | tail -n 1
 	done
 	echo "## App DocTypes with non-creation sort_field (expected: none)"
-	sql "SELECT name, sort_field FROM tabDocType WHERE module IN (SELECT name FROM \`tabModule Def\` WHERE app_name='$APP') AND IFNULL(sort_field,'') NOT IN ('', 'creation')"
+	sql "SELECT name, sort_field FROM \`tabDocType\` WHERE module IN (SELECT name FROM \`tabModule Def\` WHERE app_name='$APP') AND COALESCE(sort_field,'') NOT IN ('', 'creation')"
 	echo "## CAM Geo Settings DocPerm rows (expected 2)"
-	sql "SELECT role, permlevel, \`read\`, \`write\` FROM tabDocPerm WHERE parent='CAM Geo Settings'"
+	sql "SELECT role, permlevel, \`read\`, \`write\` FROM \`tabDocPerm\` WHERE parent='CAM Geo Settings'"
 	echo "## Number Cards for the app module"
 	sql "SELECT name FROM \`tabNumber Card\` WHERE module='Camera Archive Management'"
 	echo "## Geo Boundary centroid coverage"
-	sql "SELECT SUM(IFNULL(centroid_lat,'')<>''), COUNT(*) FROM \`tabGeo Boundary\`"
+	sql "SELECT SUM(CASE WHEN centroid_lat <> '' THEN 1 ELSE 0 END), COUNT(*) FROM \`tabGeo Boundary\`"
 	echo "## Workspace / Dock records"
-	sql "SELECT name, public FROM tabWorkspace WHERE module='Camera Archive Management'"
-	sql "SELECT name FROM tabDock WHERE name LIKE '%amera%'" || true
+	sql "SELECT name, public FROM \`tabWorkspace\` WHERE module='Camera Archive Management'"
+	sql "SELECT name FROM \`tabDock\` WHERE name LIKE '%amera%'" || true
 	echo "## Recent Error Log entries (titles only, newest 30)"
 	sql "SELECT creation, LEFT(method, 140) FROM \`tabError Log\` ORDER BY creation DESC LIMIT 30"
 } > "$OUT/05-db-checks.txt" 2>&1
@@ -170,8 +184,8 @@ while IFS=$'\t' read -r url private; do
 		echo "$url" >> "$OUT/06-files-missing-on-disk.txt"
 		missing=$((missing + 1))
 	fi
-done < <(cd "$BENCH" && bench --site "$SITE" mariadb -N -B -e \
-	"SELECT DISTINCT file_url, is_private FROM tabFile WHERE IFNULL(is_folder,0)=0 AND file_url LIKE '%/files/%'" 2>/dev/null)
+done < <(sql_values \
+	"SELECT DISTINCT file_url, is_private FROM \`tabFile\` WHERE COALESCE(is_folder,0)=0 AND file_url LIKE '%/files/%'")
 echo "| File rows whose bytes are missing on disk | $missing | \`06-files-missing-on-disk.txt\` |" >> "$SUMMARY"
 
 # 4. Linters --------------------------------------------------------------------------------------

@@ -4,11 +4,41 @@ import frappe
 from frappe import _
 from frappe.utils import getdate
 
-from camera_archive_management.utils.reporting import add_limit_warning, take_limited_rows
+from camera_archive_management.utils.movement_statistics import movement_statistics
+from camera_archive_management.utils.reporting import (
+	add_limit_warning,
+	movement_filters,
+	report_filters,
+	take_limited_rows,
+)
+
+
+def _latest_events(statistics: dict, conditions: dict) -> dict:
+	"""Find the event behind each vehicle's latest time, for its camera and address."""
+	latest = {}
+	names = sorted(statistics)
+	for offset in range(0, len(names), 500):
+		batch = names[offset : offset + 500]
+		rows = frappe.get_list(
+			"Motion Event",
+			filters={
+				**conditions,
+				"vehicle": ["in", batch],
+				"detected_at": ["in", sorted({str(statistics[name].last_event) for name in batch})],
+			},
+			fields=["vehicle", "camera", "detected_at", "address_snapshot"],
+			order_by="detected_at desc, name desc",
+			limit=0,
+		)
+		for row in rows:
+			vehicle = statistics.get(row.vehicle)
+			if vehicle and row.detected_at == vehicle.last_event:
+				latest.setdefault(row.vehicle, row)
+	return latest
 
 
 def execute(filters=None):
-	filters = frappe._dict(filters or {})
+	filters = report_filters(filters)
 	start = getdate(filters.from_date) if filters.get("from_date") else None
 	end = getdate(filters.to_date) if filters.get("to_date") else None
 	if start and end and end < start:
@@ -30,80 +60,33 @@ def execute(filters=None):
 		limit=10001,
 	)
 	vehicles, vehicles_truncated = take_limited_rows(vehicles, 10000)
-	allowed = {v.name for v in vehicles}
 
-	event_conditions = {}
-	if start and end:
-		event_conditions["detected_at"] = ["between", [f"{start} 00:00:00", f"{end} 23:59:59"]]
-	elif start:
-		event_conditions["detected_at"] = [">=", f"{start} 00:00:00"]
-	elif end:
-		event_conditions["detected_at"] = ["<=", f"{end} 23:59:59"]
+	event_conditions = movement_filters(start, end)
 	if filters.get("vehicle"):
 		event_conditions["vehicle"] = filters.vehicle
-
-	events = frappe.get_list(
-		"Motion Event",
-		filters=event_conditions,
-		fields=["name", "vehicle", "camera", "motion_type", "detected_at", "address_snapshot"],
-		order_by="detected_at desc, name desc",
-		limit=20001,
-	)
-	events, events_truncated = take_limited_rows(events, 20000)
-
-	by_vehicle = {}
-	for v in vehicles:
-		by_vehicle[v.name] = {
-			"vehicle": v.name,
-			"vehicle_name": v.vehicle_name,
-			"vehicle_number": v.vehicle_number,
-			"vehicle_type": v.vehicle_type,
-			"status": v.status,
-			"total_events": 0,
-			"entries": 0,
-			"exits": 0,
-			"cameras_seen": set(),
-			"last_seen": None,
-			"last_camera": None,
-			"last_address": None,
-			"is_demo_record": v.is_demo_record,
-		}
-
-	for ev in events:
-		vid = ev.get("vehicle")
-		if not vid or vid not in allowed:
-			continue
-		row = by_vehicle[vid]
-		row["total_events"] += 1
-		if ev.get("motion_type") == "Entry":
-			row["entries"] += 1
-		elif ev.get("motion_type") == "Exit":
-			row["exits"] += 1
-		if ev.get("camera"):
-			row["cameras_seen"].add(ev["camera"])
-		detected = ev.get("detected_at")
-		if detected and (not row["last_seen"] or detected > row["last_seen"]):
-			row["last_seen"] = detected
-			row["last_camera"] = ev.get("camera")
-			row["last_address"] = ev.get("address_snapshot")
+	statistics = movement_statistics(event_conditions, "vehicle") if vehicles else {}
+	statistics = {v.name: statistics[v.name] for v in vehicles if v.name in statistics}
+	latest_events = _latest_events(statistics, event_conditions)
 
 	data = []
-	for row in by_vehicle.values():
+	for vehicle in vehicles:
+		stats = statistics.get(vehicle.name) or frappe._dict()
+		latest = latest_events.get(vehicle.name) or frappe._dict()
 		data.append(
 			{
-				"vehicle": row["vehicle"],
-				"vehicle_name": row["vehicle_name"],
-				"vehicle_number": row["vehicle_number"],
-				"vehicle_type": row["vehicle_type"],
-				"status": row["status"],
-				"total_events": row["total_events"],
-				"entries": row["entries"],
-				"exits": row["exits"],
-				"cameras_seen": len(row["cameras_seen"]),
-				"last_seen": row["last_seen"],
-				"last_camera": row["last_camera"],
-				"last_address": row["last_address"],
-				"is_demo_record": row["is_demo_record"],
+				"vehicle": vehicle.name,
+				"vehicle_name": vehicle.vehicle_name,
+				"vehicle_number": vehicle.vehicle_number,
+				"vehicle_type": vehicle.vehicle_type,
+				"status": vehicle.status,
+				"total_events": stats.total_events or 0,
+				"entries": stats.entries or 0,
+				"exits": stats.exits or 0,
+				"cameras_seen": stats.unique_cameras or 0,
+				"last_seen": stats.last_event,
+				"last_camera": latest.camera,
+				"last_address": latest.address_snapshot,
+				"is_demo_record": vehicle.is_demo_record,
 			}
 		)
 
@@ -155,7 +138,6 @@ def execute(filters=None):
 		{"label": _("Exits"), "value": exits, "indicator": "gray"},
 	]
 	add_limit_warning(report_summary, 10000, vehicles_truncated)
-	add_limit_warning(report_summary, 20000, events_truncated)
 
 	top = [r for r in data if r["total_events"] > 0][:15]
 	chart = {

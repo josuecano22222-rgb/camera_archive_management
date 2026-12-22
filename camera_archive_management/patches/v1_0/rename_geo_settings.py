@@ -5,6 +5,8 @@ from __future__ import annotations
 import frappe
 from frappe import _
 
+from camera_archive_management.utils.database import is_postgres
+
 _APP_NAME = "camera_archive_management"
 _OLD_NAME = "Geo Settings"
 _NEW_NAME = "CAM Geo Settings"
@@ -31,6 +33,10 @@ def execute() -> None:
 			_("Both CAM Geo Settings and this app's legacy Geo Settings exist; resolve the conflict.")
 		)
 
+	if is_postgres():
+		# Frappe v16 renames a Single with "update tabSingles", which PostgreSQL reads as "tabsingles".
+		# This view passes the change on, and disappears with the connection.
+		frappe.db.sql('create or replace temporary view tabsingles as select * from "tabSingles"')
 	frappe.rename_doc(
 		"DocType",
 		_OLD_NAME,

@@ -3,6 +3,8 @@ from __future__ import annotations
 import frappe
 from frappe import _
 
+from camera_archive_management.utils.database import same_text, stored_choice, stored_name
+
 _CAMERA_FIELDS = [
 	"name",
 	"camera_name",
@@ -33,12 +35,11 @@ def _clean_filter(value, label: str) -> str | None:
 
 def _place_names(doctype: str, title_field: str, value: str, parent_filter: dict | None = None) -> list[str]:
 	"""Accept either the Link document name or its human-facing title in API filters."""
-	if frappe.db.exists(doctype, value):
-		return [value]
-	filters = {title_field: value}
-	if parent_filter:
-		filters.update(parent_filter)
-	return frappe.get_list(doctype, filters=filters, pluck="name", limit=0)
+	name = stored_name(doctype, value)
+	if frappe.db.exists(doctype, name):
+		return [name]
+	same_title = same_text(frappe.qb.DocType(doctype)[title_field], value)
+	return frappe.get_list(doctype, filters=[parent_filter or {}, same_title], pluck="name", limit=0)
 
 
 def _replace_link_titles(rows: list[dict], fieldname: str, doctype: str, title_field: str) -> None:
@@ -73,6 +74,7 @@ def get_account_cameras(
 	"""Return safe overview fields for an account's independent Camera records."""
 	if not isinstance(account, str) or not account or len(account) > 140:
 		frappe.throw(_("A valid Camera Account is required."), frappe.ValidationError)
+	account = stored_name("Camera Account", account)
 	if not frappe.has_permission("Camera Account", "read", account):
 		frappe.throw(_("You do not have permission to view this Camera Account."), frappe.PermissionError)
 	if not frappe.has_permission("Camera", "read"):
@@ -90,21 +92,25 @@ def get_account_cameras(
 	priority = _clean_filter(priority, "priority")
 	type = _clean_filter(type, "type")
 	query = _clean_filter(query, "Search")
+	country = stored_name("Country", country)
 	for value, fieldname in (
-		(category, "camera_category"),
+		(stored_name("Camera Category", category), "camera_category"),
 		(country, "country"),
-		(status, "status"),
-		(priority, "importance"),
-		(type, "camera_type"),
+		(stored_choice("Camera", "status", status), "status"),
+		(stored_choice("Camera", "importance", priority), "importance"),
+		(stored_name("Camera Type", type), "camera_type"),
 	):
 		if value:
 			filters[fieldname] = value
 
+	# A place that does not exist has no cameras. As a filter, an empty list would find those without one.
 	governorate_names = None
 	if province:
 		governorate_parent = {"country": country} if country else None
 		governorate_names = _place_names("CAM Governorate", "governorate_name", province, governorate_parent)
-		filters["province"] = ["in", governorate_names or [""]]
+		if not governorate_names:
+			return []
+		filters["province"] = ["in", governorate_names]
 	city_names = None
 	if city:
 		if governorate_names:
@@ -112,7 +118,9 @@ def get_account_cameras(
 		else:
 			city_parent = {"country": country} if country else None
 		city_names = _place_names("CAM City", "city_name", city, city_parent)
-		filters["city"] = ["in", city_names or [""]]
+		if not city_names:
+			return []
+		filters["city"] = ["in", city_names]
 	if street:
 		if city_names:
 			street_parent = {"city": ["in", city_names]}
@@ -121,7 +129,9 @@ def get_account_cameras(
 		else:
 			street_parent = {"country": country} if country else None
 		street_names = _place_names("CAM Street", "street_name", street, street_parent)
-		filters["street"] = ["in", street_names or [""]]
+		if not street_names:
+			return []
+		filters["street"] = ["in", street_names]
 
 	fields = list(_CAMERA_FIELDS)
 	if query:

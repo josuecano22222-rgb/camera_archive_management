@@ -10,6 +10,7 @@ from camera_archive_management.api import map as map_api
 from camera_archive_management.camera_archive_management.report.vehicle_movement_timeline import (
 	vehicle_movement_timeline as movement_timeline_report,
 )
+from camera_archive_management.tests.factory import load_meta
 
 
 class TestMapEndpoint(IntegrationTestCase):
@@ -380,8 +381,8 @@ class TestMapEndpoint(IntegrationTestCase):
 		]
 		self.assertEqual(camera_filters[0], {"status": "Active", "is_demo_record": 0})
 		self.assertEqual(camera_filters[1], {"status": "Active"})
-		self.assertEqual(event_filters[0], {"is_demo_record": 0})
-		self.assertEqual(event_filters[1], {})
+		self.assertEqual(event_filters[0], {"is_demo_record": 0, "docstatus": ["<", 2]})
+		self.assertEqual(event_filters[1], {"docstatus": ["<", 2]})
 
 	def test_map_filters_camera_status_area_and_scopes_movements(self):
 		camera = frappe._dict(
@@ -461,7 +462,7 @@ class TestMapEndpoint(IntegrationTestCase):
 		)
 		with (
 			patch.object(frappe, "has_permission", return_value=True),
-			patch.object(frappe, "get_list", side_effect=[[], [event]]),
+			patch.object(frappe, "get_list", side_effect=[[], [event], [nearby.camera]]),
 			patch.object(frappe, "get_all", return_value=[nearby]),
 		):
 			result = map_api.map_payload(start="2026-02-04T10:00", end="2026-02-04T11:00")
@@ -476,6 +477,7 @@ class TestMapEndpoint(IntegrationTestCase):
 		self.assertEqual(movement["nearby_cameras"][0]["distance_m"], "125.5")
 
 	def test_empty_area_scope_skips_events_even_with_vehicle_filter(self):
+		load_meta("Camera Area", "CAM Vehicle")
 		with (
 			patch.object(frappe, "has_permission", return_value=True),
 			patch.object(frappe, "get_list", return_value=[]) as get_list,

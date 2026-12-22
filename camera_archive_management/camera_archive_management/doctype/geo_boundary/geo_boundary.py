@@ -6,6 +6,7 @@ from frappe.model.document import Document
 
 from camera_archive_management.geo.coordinates import parse_coordinate
 from camera_archive_management.geo.geometry import geometry_bounds, label_point
+from camera_archive_management.utils.database import find_same
 
 
 class GeoBoundary(Document):
@@ -15,10 +16,12 @@ class GeoBoundary(Document):
 		if not self.boundary_code or len(self.boundary_code) > 140 or not self.label:
 			frappe.throw(_("Boundary code and label are required."), frappe.ValidationError)
 		if not self.flags.get("prevalidated_boundary_code"):
-			filters = {"dataset": self.dataset, "boundary_code": self.boundary_code}
-			if self.name:
-				filters["name"] = ["!=", self.name]
-			if frappe.db.exists("Geo Boundary", filters):
+			if find_same(
+				"Geo Boundary",
+				{"boundary_code": self.boundary_code},
+				{"dataset": self.dataset},
+				other_than=self.name,
+			):
 				frappe.throw(_("Boundary code already exists in this dataset."), frappe.DuplicateEntryError)
 		if self.parent_boundary == self.name:
 			frappe.throw(_("A boundary cannot be its own parent."), frappe.ValidationError)
