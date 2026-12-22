@@ -46,6 +46,7 @@
   },
   {
    "fieldname": "parent_camera_area",
+   "search_index": 1,
    "fieldtype": "Link",
    "label": "Parent Camera Area",
    "options": "Camera Area"

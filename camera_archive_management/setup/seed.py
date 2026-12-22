@@ -79,12 +79,12 @@ def _seed_world_country_boundaries() -> dict[str, int]:
 	if dataset_name:
 		dataset = frappe.get_doc("Geo Dataset", dataset_name)
 		if dataset.source != _COUNTRY_SOURCE or dataset.license_id != _COUNTRY_LICENSE:
-			frappe.throw(
-				_("Dataset ID {0} already belongs to a different source; refusing to replace it.").format(
-					_COUNTRY_DATASET_ID
-				),
-				frappe.ValidationError,
+			# Somebody changed this record or made their own with this ID. Leave it as it is. A log file
+			# gets no warnings in production, so tell the person who runs the migration.
+			print(
+				f"Country outlines not updated: Geo Dataset {_COUNTRY_DATASET_ID} has another source or license."
 			)
+			return {"datasets": 0, "country_boundaries": 0, "expected_country_boundaries": len(features)}
 	else:
 		dataset = frappe.get_doc(
 			{

@@ -1421,7 +1421,6 @@ Cameras within this distance of the detecting camera are considered nearby.,Came
 Administrative Area,Administrative Area
 Ambiguous,Ambiguous
 Confidence (0-1),Confidence (0-1)
-Dataset ID {0} already belongs to a different source; refusing to replace it.,Dataset ID {0} already belongs to a different source; refusing to replace it.
 GeoJSON must contain at most {0} features.,GeoJSON must contain at most {0} features.
 Image captions must be at most {0} characters.,Image captions must be at most {0} characters.
 Image descriptions must be at most {0} characters.,Image descriptions must be at most {0} characters.

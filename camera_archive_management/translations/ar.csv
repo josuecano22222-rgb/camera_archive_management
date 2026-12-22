@@ -1345,7 +1345,6 @@ Cannot retire Archive Settings: legacy settings rows contain different Motion Ev
 Administrative Area,المنطقة الإدارية
 Ambiguous,غامض
 Confidence (0-1),درجة الثقة (0-1)
-Dataset ID {0} already belongs to a different source; refusing to replace it.,معرّف مجموعة البيانات {0} يخص مصدراً آخر بالفعل؛ يُرفض استبداله.
 GeoJSON must contain at most {0} features.,يجب أن يحتوي GeoJSON على {0} معلماً كحد أقصى.
 Image captions must be at most {0} characters.,يجب ألا يتجاوز تعليق الصورة {0} حرفاً.
 Image descriptions must be at most {0} characters.,يجب ألا يتجاوز وصف الصورة {0} حرفاً.

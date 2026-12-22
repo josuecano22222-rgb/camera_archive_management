@@ -8,7 +8,8 @@ camera_archive_management.patches.v1_0.ensure_child_table_columns
 camera_archive_management.patches.v1_0.migrate_camera_location_catalogs
 camera_archive_management.patches.v1_0.rename_camera_location_ids
 camera_archive_management.patches.v1_0.migrate_camera_photo_gallery
-camera_archive_management.patches.v1_0.ensure_unique_keys
+# Dated to run once more: sites installed with 2.x have skipped it, like every patch.
+camera_archive_management.patches.v1_0.ensure_unique_keys #2026-12-21
 camera_archive_management.patches.v1_0.normalize_camera_geolocation
 camera_archive_management.patches.v1_0.remove_camera_archive_overview_page
 camera_archive_management.patches.v1_0.plaintext_camera_credentials
@@ -19,3 +20,4 @@ camera_archive_management.patches.v1_0.migrate_camera_credentials_to_plaintext
 camera_archive_management.patches.v1_0.organize_camera_attachments
 camera_archive_management.patches.v1_0.rename_camera_attachment_folders
 camera_archive_management.patches.v1_0.rebuild_area_trees
+camera_archive_management.patches.v1_0.replace_untouched_workspace

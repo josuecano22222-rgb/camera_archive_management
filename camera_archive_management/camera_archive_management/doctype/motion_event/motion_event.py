@@ -273,3 +273,9 @@ class MotionEvent(Document):
 
 		for name in sorted(cameras):
 			self.append("nearby_cameras", cameras[name])
+
+
+def on_doctype_update() -> None:
+	"""Index the events of one camera or vehicle by time. Frappe calls this after it created the table."""
+	frappe.db.add_index("Motion Event", ["camera", "detected_at"])
+	frappe.db.add_index("Motion Event", ["vehicle", "detected_at"])

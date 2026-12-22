@@ -124,6 +124,9 @@ scheduler_events = {
 	"daily": ["camera_archive_management.tasks.reconcile.requeue_pending_work"],
 }
 
+# A new site marks all patches as done without running them, and needs these keys as well.
+after_install = "camera_archive_management.patches.v1_0.ensure_unique_keys.execute"
+
 # Install additive reference catalogs and repair app-owned dashboard widgets.
 # Number Card JSON is imported explicitly because Frappe v16 (verified against
 # v16.62.2 IMPORTABLE_DOCTYPES) does not discover Number Cards in third-party
@@ -134,6 +137,7 @@ after_migrate = [
 	"camera_archive_management.setup.dashboard.sync_number_cards",
 	"camera_archive_management.setup.dashboard.sync_dashboard_charts",
 	"camera_archive_management.setup.dashboard.sync_workspace_charts",
+	"camera_archive_management.setup.dashboard.repair_workspace_chart_blocks",
 ]
 
 # Offline assets are local. No tile or geocoder provider is configured here;

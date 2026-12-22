@@ -54,9 +54,8 @@ def sync_dashboard_charts() -> int:
 	return created
 
 
-def sync_workspace_charts() -> int:
-	"""Restore missing Workspace chart links from the shipped Workspace JSON."""
-	workspace_path = Path(
+def workspace_file() -> Path:
+	return Path(
 		frappe.get_app_path(
 			"camera_archive_management",
 			"camera_archive_management",
@@ -65,7 +64,11 @@ def sync_workspace_charts() -> int:
 			"camera_archive_management.json",
 		)
 	)
-	fixture = json.loads(workspace_path.read_text(encoding="utf-8"))
+
+
+def sync_workspace_charts() -> int:
+	"""Restore missing Workspace chart links from the shipped Workspace JSON."""
+	fixture = json.loads(workspace_file().read_text(encoding="utf-8"))
 	if not frappe.db.exists("Workspace", fixture["name"]):
 		return 0
 
@@ -83,3 +86,27 @@ def sync_workspace_charts() -> int:
 		workspace.save(ignore_permissions=True)
 	frappe.logger().info("Camera Archive Management Workspace charts restored: %s", added)
 	return added
+
+
+def repair_workspace_chart_blocks() -> int:
+	"""Let the chart blocks of an edited 1.x layout find their charts.
+
+	Frappe looks up the chart of a block by its label. Version 1.x wrote the name of the Dashboard
+	Chart into the block instead, so the charts stayed invisible.
+	"""
+	name = "Camera Archive Management"
+	if not frappe.db.exists("Workspace", name):
+		return 0
+	workspace = frappe.get_doc("Workspace", name)
+	labels = {row.chart_name: row.label for row in workspace.charts}
+	content = json.loads(workspace.content or "[]")
+	repaired = 0
+	for block in content:
+		chart = block.get("data", {}).get("chart_name")
+		if block.get("type") == "chart" and chart in labels and chart not in labels.values():
+			block["data"]["chart_name"] = labels[chart]
+			repaired += 1
+	if repaired:
+		workspace.content = json.dumps(content)
+		workspace.save(ignore_permissions=True)
+	return repaired
