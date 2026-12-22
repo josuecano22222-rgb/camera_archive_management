@@ -8,7 +8,7 @@ from frappe import _
 
 from camera_archive_management.geo.coordinates import validate_pair
 from camera_archive_management.geo.online import reverse_lookup, search_lookup
-from camera_archive_management.geo.resolver import resolve_point
+from camera_archive_management.geo.resolver import get_dataset, resolve_point
 
 
 def _strict_flag(value, name: str) -> bool:
@@ -142,6 +142,8 @@ def queue_camera_resolution(
 		# The job only fills in the lookup result, so Geo Administrators need no write access to cameras.
 		if not frappe.has_permission("Camera", "read", name):
 			frappe.throw(_("No read permission for Camera {0}.").format(name), frappe.PermissionError)
+	# Fail here, where the caller sees it, and not later in the job.
+	_require_read_access(get_dataset(dataset))
 	job_material = json.dumps([sorted(camera_names), dataset or "", overwrite], separators=(",", ":"))
 	job_key = hashlib.sha256(job_material.encode("utf-8")).hexdigest()[:20]
 	frappe.enqueue(

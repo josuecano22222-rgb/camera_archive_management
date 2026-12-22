@@ -10,7 +10,7 @@ from frappe import _
 from frappe.query_builder.functions import Cast
 
 from camera_archive_management.geo.coordinates import validate_pair
-from camera_archive_management.geo.geometry import haversine_m, point_in_geometry
+from camera_archive_management.geo.geometry import haversine_m, point_in_stored_geometry
 
 MAX_BOUNDARIES = 5000
 MAX_GAZETTEER_CANDIDATES = 5000
@@ -26,7 +26,8 @@ def _settings() -> dict:
 	}
 
 
-def _get_dataset(dataset: str | None) -> str:
+def get_dataset(dataset: str | None) -> str:
+	"""Return the name of the given Geo Dataset, or of the active one."""
 	if dataset is not None and (not isinstance(dataset, str) or len(dataset) > 140):
 		frappe.throw(_("Invalid Geo Dataset name."), frappe.ValidationError)
 	name = dataset or _settings()["dataset"]
@@ -87,12 +88,13 @@ def _matched_boundaries(dataset: str, lat: Decimal, lon: Decimal) -> list[dict]:
 	for row in rows:
 		for geometry in geometry_by_boundary.get(row.name, []):
 			try:
-				if point_in_geometry(float(lon), float(lat), geometry):
+				if point_in_stored_geometry(float(lon), float(lat), geometry):
 					matches.append(row)
 					break
-			except ValueError:
+			except Exception as exc:
+				# Changed without the form. One damaged boundary must not stop every lookup.
 				frappe.logger("camera_archive_management.geo").warning(
-					"Invalid geometry skipped during point resolution: %s", row.name
+					"Invalid geometry skipped during point resolution: %s (%s)", row.name, type(exc).__name__
 				)
 	matches.sort(key=lambda row: (-(row.level or 0), row.area_m2 or float("inf"), row.name))
 	return matches
@@ -214,7 +216,7 @@ def resolve_point(latitude, longitude, dataset: str | None = None, radius_m: int
 	if lat_d is None or lon_d is None:
 		frappe.throw(_("Latitude and longitude are required."), frappe.ValidationError)
 	config = _settings()
-	dataset_name = _get_dataset(dataset)
+	dataset_name = get_dataset(dataset)
 	if radius_m in (None, ""):
 		radius = config["radius_m"]
 	elif isinstance(radius_m, bool) or not str(radius_m).isdigit():

@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import unittest
+from unittest.mock import patch
 
 from camera_archive_management.geo import natural_earth as ne
 from camera_archive_management.geo.geometry import geodesic_area_m2
@@ -77,6 +78,12 @@ class TestCountryIntelligence(unittest.TestCase):
 		france = ne.find_country(2.35, 48.85)
 		self.assertEqual(france.get("ISO_A3"), "-99")
 		self.assertEqual(ne.iso_code(france), "FRA")
+
+	def test_find_country_does_not_check_the_shapes_again(self):
+		"""The country overlay calls it for every camera."""
+		ne._country_index()
+		with patch.object(ne, "load_geometry", side_effect=AssertionError):
+			self.assertEqual(ne.iso_code(ne.find_country(4.90, 52.37)), "NLD")
 
 	def test_find_country_returns_none_over_open_ocean(self):
 		self.assertIsNone(ne.find_country(-30.0, -30.0))  # South Atlantic

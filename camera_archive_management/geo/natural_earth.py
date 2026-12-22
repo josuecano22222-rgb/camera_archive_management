@@ -20,10 +20,10 @@ from pathlib import Path
 from typing import Any
 
 from camera_archive_management.geo.geometry import (
+	containment_test,
 	geodesic_area_m2,
 	geometry_bounds,
 	load_geometry,
-	point_in_geometry,
 )
 
 DATA_DIR = Path(__file__).resolve().parents[1] / "data" / "natural_earth"
@@ -161,7 +161,7 @@ def _clean_number(value: Any) -> float | int | None:
 
 @lru_cache(maxsize=1)
 def _country_index() -> tuple:
-	"""Precompute (properties, bbox, geometry) for every country for fast hit-testing."""
+	"""Precompute (properties, bbox, geometry, containment test) of every country."""
 	index = []
 	for feature in load_layer(COUNTRY_LAYER)["features"]:
 		geometry = feature.get("geometry")
@@ -173,7 +173,7 @@ def _country_index() -> tuple:
 			load_geometry(geometry)
 		except ValueError:
 			continue
-		index.append((properties, bounds, geometry))
+		index.append((properties, bounds, geometry, containment_test(geometry)))
 	return tuple(index)
 
 
@@ -181,17 +181,14 @@ def find_country(longitude: float, latitude: float) -> dict | None:
 	"""Return the country properties containing a WGS84 point (bbox pre-filtered)."""
 	if not (-180 <= longitude <= 180 and -90 <= latitude <= 90):
 		return None
-	for properties, (west, south, east, north), geometry in _country_index():
+	for properties, (west, south, east, north), _geometry, contains in _country_index():
 		if not (south <= latitude <= north):
 			continue
 		in_lon = (west <= longitude <= east) if west <= east else (longitude >= west or longitude <= east)
 		if not in_lon:
 			continue
-		try:
-			if point_in_geometry(longitude, latitude, geometry):
-				return properties
-		except ValueError:
-			continue
+		if contains(longitude, latitude):
+			return properties
 	return None
 
 
@@ -224,7 +221,7 @@ def country_profile(
 	properties = None
 	if code:
 		code = str(code).strip().upper()
-		for candidate, _bounds, _geometry in _country_index():
+		for candidate, *_rest in _country_index():
 			if iso_code(candidate) == code:
 				properties = candidate
 				break
@@ -236,7 +233,7 @@ def country_profile(
 	iso_a3 = iso_code(properties)
 	capital = _capital_index().get(iso_a3)
 	geometry = None
-	for candidate, _bounds, geom in _country_index():
+	for candidate, _bounds, geom, _contains in _country_index():
 		if candidate is properties:
 			geometry = geom
 			break

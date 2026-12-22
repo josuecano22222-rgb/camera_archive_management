@@ -253,6 +253,7 @@
    "fieldname": "nearby_cameras",
    "fieldtype": "Table",
    "label": "Nearby Cameras",
+   "no_copy": 1,
    "options": "Motion Event Nearby Camera",
    "read_only": 1
   },

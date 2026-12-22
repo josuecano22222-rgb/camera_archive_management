@@ -1656,3 +1656,7 @@ Street address and building details; select a standardized Street below when ava
 Street details,تفاصيل الشارع
 Only the newest {0} movements are shown. Narrow the dates or filters to see older ones.,تُعرض أحدث {0} حركة فقط. ضيّق نطاق التواريخ أو عوامل التصفية لرؤية الحركات الأقدم.
 Only the first {0} cameras are shown. Narrow the filters to see the rest.,تُعرض أول {0} كاميرا فقط. ضيّق عوامل التصفية لرؤية البقية.
+Feature {0} has an invalid geometry: {1},المعلم {0} له شكل هندسي غير صالح: {1}
+"Import finished: {0} boundaries added, {1} changed, {2} unchanged.",اكتمل الاستيراد: أضيف {0} من الحدود، وتغيّر {1}، وبقي {2} دون تغيير.
+"Not changed, because they are marked as Manual, Verified or Disputed: {0}",لم تتغير لأنها مصنفة يدوية أو متحققاً منها أو متنازعاً عليها: {0}
+"Not in the file, and kept: {0}",غير موجودة في الملف وتم الاحتفاظ بها: {0}

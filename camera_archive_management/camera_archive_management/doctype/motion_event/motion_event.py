@@ -12,29 +12,51 @@ from frappe.utils import get_datetime, now_datetime
 from camera_archive_management.geo.coordinates import validate_pair
 from camera_archive_management.geo.geometry import bearing_degrees, compass_8, haversine_m
 
+# What the camera looked like when the event was recorded.
+SNAPSHOT_FIELDS = (
+	"camera_name_snapshot",
+	"camera_type_snapshot",
+	"camera_area_snapshot",
+	"address_snapshot",
+	"latitude_snapshot",
+	"longitude_snapshot",
+	"location_snapshot",
+	"geo_admin_area_snapshot",
+	"location_source_snapshot",
+	"location_confidence_snapshot",
+	"location_ambiguous_snapshot",
+	"location_resolved_at_snapshot",
+)
+NEARBY_FIELDS = (
+	"camera",
+	"distance_m",
+	"bearing_deg",
+	"bearing_compass",
+	"area",
+	"camera_status",
+	"note",
+)
+
 
 class MotionEvent(Document):
 	def before_insert(self) -> None:
-		self._snapshot_camera_context()
-		self._populate_nearby_cameras()
+		original = frappe.get_doc("Motion Event", self.amended_from) if self.amended_from else None
+		if original and original.camera == self.camera:
+			# The camera may have moved since. Correcting an event must not move the event with it.
+			self._keep_original_snapshot(original)
+		elif original:
+			self._take_new_snapshot()
+		else:
+			self._snapshot_camera_context()
+			self._populate_nearby_cameras()
 
 	def validate(self) -> None:
 		previous = self.get_doc_before_save()
-		if previous and not self.flags.get("allow_snapshot_edit"):
-			for field in (
-				"camera_name_snapshot",
-				"camera_type_snapshot",
-				"camera_area_snapshot",
-				"address_snapshot",
-				"latitude_snapshot",
-				"longitude_snapshot",
-				"location_snapshot",
-				"geo_admin_area_snapshot",
-				"location_source_snapshot",
-				"location_confidence_snapshot",
-				"location_ambiguous_snapshot",
-				"location_resolved_at_snapshot",
-			):
+		if previous and previous.camera != self.camera:
+			# Only a draft can get here: Frappe rejects a changed camera on a submitted event.
+			self._take_new_snapshot()
+		elif previous and not self.flags.get("allow_snapshot_edit"):
+			for field in SNAPSHOT_FIELDS:
 				if self.get(field) != previous.get(field):
 					frappe.throw(
 						_("Motion Event camera/location snapshots are immutable."), frappe.PermissionError
@@ -51,6 +73,21 @@ class MotionEvent(Document):
 	def before_submit(self) -> None:
 		if not self.camera or not self.detected_at or not self.motion_type:
 			frappe.throw(_("Camera, event time, and motion type are required before submission."))
+
+	def _keep_original_snapshot(self, original: Document) -> None:
+		for field in SNAPSHOT_FIELDS:
+			self.set(field, original.get(field))
+		self.set(
+			"nearby_cameras",
+			[{field: row.get(field) for field in NEARBY_FIELDS} for row in original.nearby_cameras],
+		)
+		self.importance = self.importance or original.importance
+
+	def _take_new_snapshot(self) -> None:
+		"""Describe another camera: the copied nearby cameras belong to the previous one."""
+		self.set("nearby_cameras", [])
+		self._snapshot_camera_context()
+		self._populate_nearby_cameras()
 
 	def _snapshot_camera_context(self) -> None:
 		if not self.camera:

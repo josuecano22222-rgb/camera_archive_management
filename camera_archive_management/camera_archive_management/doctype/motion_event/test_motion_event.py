@@ -4,6 +4,14 @@ import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_to_date, now_datetime
 
+from camera_archive_management.tests.factory import (
+	amend_event,
+	make_area,
+	make_camera,
+	make_event,
+	make_vehicle,
+)
+
 
 class TestMotionEvent(IntegrationTestCase):
 	def test_snapshots_camera_location_and_keeps_it_immutable(self):
@@ -261,3 +269,102 @@ class TestMotionEvent(IntegrationTestCase):
 		self.assertIn(connected_b.name, connected_rows)
 		self.assertEqual(connected_rows[connected_a.name].note, "Configured connection: North approach")
 		self.assertEqual(connected_rows[connected_b.name].note, "Configured connection: South approach")
+
+
+class TestCorrectedMotionEvent(IntegrationTestCase):
+	"""An event tells what its camera saw at that time, also after the event or camera changed."""
+
+	def setUp(self):
+		super().setUp()
+		settings = frappe.get_single("CAM Geo Settings")
+		settings.update({"enable_nearby_camera_alerts": 1, "nearby_camera_radius": 200})
+		settings.save(ignore_permissions=True)
+
+	def move(self, camera, latitude: str, longitude: str, **changes) -> None:
+		camera.reload()
+		camera.update({"latitude": latitude, "longitude": longitude, "location": None, **changes})
+		camera.save(ignore_permissions=True)
+
+	def test_amending_keeps_the_place_where_the_event_happened(self):
+		first_area, second_area = make_area(), make_area()
+		camera = make_camera(latitude="-60.1", longitude="-30.1", area=first_area, address="Old gate")
+		neighbour = make_camera(latitude="-60.1001", longitude="-30.1")
+		event = make_event(camera.name, "2026-02-01 12:00:00")
+		self.assertEqual([row.camera for row in event.nearby_cameras], [neighbour.name])
+
+		self.move(camera, "-61.5", "-31.5", area=second_area, address="New gate", camera_name="Moved camera")
+		amended = amend_event(event, motion_type="Exit", vehicle=make_vehicle().name)
+
+		self.assertEqual(amended.motion_type, "Exit")
+		self.assertEqual((amended.latitude_snapshot, amended.longitude_snapshot), ("-60.1", "-30.1"))
+		self.assertEqual(amended.camera_name_snapshot, event.camera_name_snapshot)
+		self.assertEqual(amended.camera_area_snapshot, first_area)
+		self.assertEqual(amended.address_snapshot, "Old gate")
+		self.assertEqual(amended.location_snapshot, event.location_snapshot)
+		self.assertEqual([row.camera for row in amended.nearby_cameras], [neighbour.name])
+		self.assertEqual(amended.nearby_cameras[0].distance_m, event.nearby_cameras[0].distance_m)
+
+	def test_an_amendment_of_an_amendment_keeps_it_too(self):
+		camera = make_camera(latitude="-60.2", longitude="-30.2")
+		event = make_event(camera.name, "2026-02-01 12:00:00")
+		self.move(camera, "-61.2", "-31.2")
+		amended = amend_event(event)
+		self.move(camera, "-62.2", "-32.2")
+		self.assertEqual(amend_event(amended).latitude_snapshot, "-60.2")
+
+	def test_an_amendment_cannot_bring_its_own_location(self):
+		event = make_event(make_camera(latitude="-60.3").name, "2026-02-01 12:00:00")
+		amended = amend_event(event, latitude_snapshot="10", address_snapshot="Somewhere else")
+		self.assertEqual(amended.latitude_snapshot, "-60.3")
+		self.assertEqual(amended.address_snapshot, event.address_snapshot)
+
+	def test_amending_to_another_camera_describes_that_camera(self):
+		wrong = make_camera(latitude="-60.4", longitude="-30.4", address="Wrong gate")
+		make_camera(latitude="-60.4001", longitude="-30.4")
+		right = make_camera(latitude="-50.4", longitude="-20.4", address="Right gate")
+		neighbour = make_camera(latitude="-50.4001", longitude="-20.4")
+		amended = amend_event(make_event(wrong.name, "2026-02-01 12:00:00"), camera=right.name)
+		self.assertEqual(amended.latitude_snapshot, "-50.4")
+		self.assertEqual(amended.address_snapshot, "Right gate")
+		self.assertEqual(amended.camera_name_snapshot, right.camera_name)
+		self.assertEqual([row.camera for row in amended.nearby_cameras], [neighbour.name])
+
+	def test_a_duplicate_is_a_new_event_at_the_present_place(self):
+		"""Duplicate, unlike Amend, leaves out ``no_copy`` fields."""
+		camera = make_camera(latitude="-60.7", longitude="-30.7")
+		make_camera(latitude="-60.7001", longitude="-30.7")
+		event = make_event(camera.name, "2026-02-01 12:00:00")
+		self.move(camera, "-51.7", "-21.7")
+		neighbour = make_camera(latitude="-51.7001", longitude="-21.7")
+		duplicate = frappe.copy_doc(event, ignore_no_copy=False).insert(ignore_permissions=True)
+		self.assertEqual(duplicate.latitude_snapshot, "-51.7")
+		self.assertEqual([row.camera for row in duplicate.nearby_cameras], [neighbour.name])
+
+	def test_changing_the_camera_of_a_draft_describes_the_new_camera(self):
+		first = make_camera(latitude="-60.5", longitude="-30.5", address="First gate")
+		make_camera(latitude="-60.5001", longitude="-30.5")
+		second = make_camera(latitude="-50.5", longitude="-20.5", address="Second gate")
+		neighbour = make_camera(latitude="-50.5001", longitude="-20.5")
+		draft = make_event(first.name, "2026-02-01 12:00:00", submit=False)
+		draft.camera = second.name
+		draft.save(ignore_permissions=True)
+		draft.reload()
+		self.assertEqual(draft.latitude_snapshot, "-50.5")
+		self.assertEqual(draft.address_snapshot, "Second gate")
+		self.assertEqual(draft.camera_name_snapshot, second.camera_name)
+		self.assertEqual([row.camera for row in draft.nearby_cameras], [neighbour.name])
+
+	def test_a_draft_keeps_its_snapshot_when_only_the_camera_record_changed(self):
+		camera = make_camera(latitude="-60.6", longitude="-30.6")
+		draft = make_event(camera.name, "2026-02-01 12:00:00", submit=False)
+		self.move(camera, "-61.6", "-31.6")
+		draft.notes = "Checked"
+		draft.save(ignore_permissions=True)
+		draft.submit()
+		self.assertEqual(draft.latitude_snapshot, "-60.6")
+
+	def test_the_camera_of_a_submitted_event_stays_fixed(self):
+		event = make_event(make_camera().name, "2026-02-01 12:00:00")
+		event.camera = make_camera().name
+		with self.assertRaises(frappe.UpdateAfterSubmitError):
+			event.save(ignore_permissions=True)
