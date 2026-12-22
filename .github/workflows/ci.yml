@@ -3,8 +3,11 @@ name: CI
 on:
   push:
     branches:
-      - develop
+      - main
   pull_request:
+
+permissions:
+  contents: read
 
 concurrency:
   group: camera-archive-management-${{ github.event.number || github.ref }}
@@ -136,8 +139,8 @@ jobs:
           done
           if [ "$status" -ne 0 ]; then exit "$status"; fi
           # Guard against a green run that silently discovered nothing.
-          if [ "$total" -lt 190 ]; then
-            echo "::error title=Too few tests::Expected at least 190 app tests, discovered ${total}"
+          if [ "$total" -lt 380 ]; then
+            echo "::error title=Too few tests::Expected at least 380 app tests, discovered ${total}"
             exit 1
           fi
 
@@ -277,6 +280,7 @@ jobs:
           fi
           step bench --site v16site run-tests --module camera_archive_management.camera_archive_management.test_dock
           step bench --site v16site run-tests --module camera_archive_management.camera_archive_management.test_sidebar_sync
+          step bench --site v16site run-tests --module camera_archive_management.setup.test_installation
           echo "V16_VERSION=$(bench version | tr '\n' ' ')" >> "$GITHUB_ENV"
 
       - name: Verify data and v16 schema after migrate
