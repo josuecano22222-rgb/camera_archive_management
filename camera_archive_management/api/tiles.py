@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import hashlib
 import importlib
-import inspect
 import json
 import threading
 import time
@@ -15,15 +14,15 @@ from frappe import _
 from frappe.rate_limiter import rate_limit
 from werkzeug.wrappers import Response
 
-from camera_archive_management.geo import tile_cache
+from camera_archive_management.geo import local_tiles, tile_cache
+from camera_archive_management.utils.limits import PER_USER
+from camera_archive_management.utils.settings import int_setting
 
 _SUPPORTED_LAYERS = ("standard", "aerial", "hybrid")
 _LOG_LOCK = threading.Lock()
 _LAST_FAILURE_LOG: dict[str, float] = {}
 _BREAKER_SECONDS = 20
 _REFRESH_COOLDOWN_SECONDS = 60
-# Colleagues often share one IP address. Frappe before 16.54 can only count requests per address.
-_PER_USER = {"user_based": True} if "user_based" in inspect.signature(rate_limit).parameters else {}
 
 
 def _json_response(status: int, code: str, message: str, *, headers: dict | None = None) -> Response:
@@ -302,7 +301,7 @@ def _cache_only(private_path, layer: str, variant: str, z: int, x: int, y: int):
 
 
 @frappe.whitelist(methods=["GET"])
-@rate_limit(limit=1200, seconds=60, **_PER_USER)
+@rate_limit(limit=1200, seconds=60, **PER_USER)
 def tile(layer: str, variant: str, z: int | str, x: int | str, y: int | str):
 	"""Serve a Siraj cache tile or fetch an enabled provider tile on a cache miss."""
 	_authorize()
@@ -395,6 +394,46 @@ def tile(layer: str, variant: str, z: int | str, x: int | str, y: int | str):
 		)
 
 
+def _local_source():
+	"""Return the settings and the path of the local basemap, or None when there is none to use."""
+	settings = _cam_settings()
+	mode = getattr(settings, "local_tile_mode", None) if settings else None
+	if mode not in ("Tile folder", "MBTiles file"):
+		return None
+	try:
+		path = local_tiles.source_path(frappe.get_site_path("private"), mode, settings.local_tile_path or "")
+	except local_tiles.LocalTileError as exc:
+		_log_throttled("local-tiles", 300, "warning", "local basemap unavailable: %s", exc)
+		return None
+	return settings, mode, path
+
+
+@frappe.whitelist(methods=["GET"])
+@rate_limit(limit=1200, seconds=60, **PER_USER)
+def local_tile(z: int | str, x: int | str, y: int | str):
+	"""Serve one image of the basemap that an administrator put on this server."""
+	_authorize()
+	try:
+		z, x, y = tile_cache.parse_xyz(z, x, y)
+	except tile_cache.InvalidTile as exc:
+		return _json_response(400, "invalid_tile", str(exc) or exc.public_message)
+	source = _local_source()
+	if not source:
+		return _json_response(404, "no_local_basemap", "No local basemap is configured.")
+	_settings, mode, path = source
+	try:
+		found = local_tiles.read_tile(path, mode, z, x, y)
+	except local_tiles.LocalTileError as exc:
+		_log_throttled("local-tiles-read", 60, "error", "local basemap failed: %s", exc)
+		return _json_response(503, "local_basemap_unreadable", str(exc))
+	if not found:
+		return _json_response(404, "tile_missing", tile_cache.TileNotFound.public_message)
+	response = Response(found[0], content_type=found[1])
+	response.headers["Cache-Control"] = "private, max-age=86400"
+	response.headers["X-Content-Type-Options"] = "nosniff"
+	return response
+
+
 def refresh_stale_tile(layer: str, variant: str, z: int, x: int, y: int) -> None:
 	"""Bounded background stale-while-revalidate job; never a web endpoint."""
 	try:
@@ -451,8 +490,21 @@ def refresh_stale_tile(layer: str, variant: str, z: int, x: int, y: int) -> None
 		)
 
 
+def _local_config() -> dict | None:
+	source = _local_source()
+	if not source:
+		return None
+	settings = source[0]
+	return {
+		"label": _("Local basemap"),
+		"attribution": settings.local_tile_attribution or "",
+		"minZoom": int_setting("local_tile_min_zoom"),
+		"maxZoom": int_setting("local_tile_max_zoom"),
+	}
+
+
 @frappe.whitelist(methods=["GET"])
-@rate_limit(limit=60, seconds=60, **_PER_USER)
+@rate_limit(limit=60, seconds=60, **PER_USER)
 def config():
 	"""Expose only enabled Siraj raster layers, with attribution and cache mode."""
 	_authorize()
@@ -485,6 +537,7 @@ def config():
 			and tile_cache._strict_true(getattr(cam_settings, "allow_tile_cache_write", False))
 			and tile_cache._strict_true(getattr(siraj_settings, "allow_fetch", False))
 		),
+		"local": _local_config(),
 		"server_cache": True,
 		"browser_offline": False,
 	}

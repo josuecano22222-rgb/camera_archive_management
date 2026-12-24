@@ -619,8 +619,6 @@ Apply filters,تطبيق عوامل التصفية
 Movement timeline,الخط الزمني للحركة
 Camera and vehicle movement map,خريطة حركة الكاميرات والمركبات
 Loading cameras and movements…,جارٍ تحميل الكاميرات والحركات…
-Map tiles use the shared Siraj server cache.,تستخدم مربعات الخريطة ذاكرة التخزين المؤقت المشتركة لخادم Siraj.
-Browser is online; missing tiles use the configured server provider when enabled.,المتصفح متصل؛ تُطلب المربعات المفقودة من مزود الخادم المضبوط عند تفعيله.
 Browser is offline; the Bench server must remain reachable to use cached tiles.,المتصفح غير متصل؛ يجب أن يظل خادم Bench متاحًا لاستخدام المربعات المخزنة.
 Event,الحدث
 Active filters,عوامل التصفية النشطة
@@ -686,14 +684,6 @@ Port {0},المنفذ {0}
 View camera photo gallery,عرض معرض صور الكاميرا
 Camera image unavailable,صورة الكاميرا غير متاحة
 Camera image unavailable offline,صورة الكاميرا غير متاحة دون اتصال
-Loading shared Siraj map tiles…,جارٍ تحميل خرائط سيراج المشتركة…
-No Siraj raster layer is enabled; camera points remain available.,لا توجد طبقة خرائط نقطية مفعّلة في سيراج؛ تظل نقاط الكاميرات متاحة.
-Shared Siraj map tiles loaded.,تم تحميل مربعات خرائط سيراج المشتركة.
-A shared map tile is unavailable; camera points remain available.,مربع خريطة مشترك غير متاح؛ تظل نقاط الكاميرات متاحة.
-Tile missing from shared cache; provider fetching is disabled. Camera points remain available.,المربع غير موجود في الذاكرة المؤقتة المشتركة؛ جلب المزوّد معطّل. تظل نقاط الكاميرات متاحة.
-Using shared Siraj cache and the configured provider.,يُستخدم مخزن سيراج المشترك والمزوّد المُعدّ.
-Using shared Siraj cache only; provider fetching is disabled.,يُستخدم مخزن سيراج المشترك فقط؛ جلب المزوّد معطّل.
-Shared map tiles unavailable; camera points remain available.,مربعات الخرائط المشتركة غير متاحة؛ تظل نقاط الكاميرات متاحة.
 This tile is not in the shared Siraj cache; online provider fetching is disabled. Camera and movement markers still work.,هذا المربع غير موجود في مخزن سيراج المشترك؛ جلب المزوّد عبر الإنترنت معطّل. تظل علامات الكاميرات والحركة متاحة.
 Fit results,احتواء النتائج
 Tile unavailable,المربع غير متاح
@@ -1663,3 +1653,543 @@ Feature {0} has an invalid geometry: {1},المعلم {0} له شكل هندسي
 {0} {1} already exists,{0} {1} موجود بالفعل
 "Another {0} with name {1} exists, select another name",آخر {0} مع اسم {1} موجودا، حدد اسم آخر
 Duplicate Name,اسم مكرر
+Camera bundle,حزمة كاميرا
+Local basemap,خريطة أساس محلية
+Local Basemap,خريطة أساس محلية
+Map images from this server. They need no internet and no other app.,صور خريطة من هذا الخادم. لا تحتاج إلى الإنترنت ولا إلى تطبيق آخر.
+Local Tile Source,مصدر المربعات المحلية
+Tile folder,مجلد مربعات
+MBTiles file,ملف MBTiles
+Name in private/cam_tiles,الاسم داخل private/cam_tiles
+"A folder with {z}/{x}/{y}.png files, or an .mbtiles file, inside private/cam_tiles of this site.",مجلد يحتوي على ملفات {z}/{x}/{y}.png، أو ملف ‎.mbtiles، داخل private/cam_tiles لهذا الموقع.
+Minimum Zoom,أدنى مستوى تكبير
+Maximum Zoom,أقصى مستوى تكبير
+Data Quality,جودة البيانات
+Late Entry Warning (hours),تنبيه الإدخال المتأخر (ساعات)
+Warn when someone logs an event that happened longer ago than this. 0 turns the warning off.,تنبيه عند تسجيل حدث وقع قبل مدة أطول من هذه. القيمة 0 توقف التنبيه.
+Verification Valid For (days),مدة صلاحية التحقق (أيام)
+A field of view that was verified longer ago counts as unverified. 0 means a verification never expires.,مجال الرؤية الذي مضى على التحقق منه أكثر من هذه المدة يُعد غير متحقق منه. القيمة 0 تعني أن التحقق لا تنتهي صلاحيته.
+"Local basemap zoom levels must be from 0 to {0}, lowest first.",يجب أن تكون مستويات تكبير خريطة الأساس المحلية من 0 إلى {0}، والأدنى أولاً.
+Identity card,بطاقة تعريف
+Similar camera,كاميرا مشابهة
+Log event,تسجيل حدث
+Add to case,إضافة إلى قضية
+Add notes,إضافة ملاحظات
+Field of View Notes,ملاحظات مجال الرؤية
+"Free text. The coverage map and all analysis use the structured fields above, never this text.",نص حر. تستخدم خريطة التغطية وكل التحليلات الحقول المنظمة أعلاه، ولا تستخدم هذا النص أبداً.
+Manual map,خريطة يدوية
+GPS entry,إدخال GPS
+Address lookup,بحث بالعنوان
+Location Accuracy (m),دقة الموقع (م)
+How far the real position can be from these coordinates.,أقصى بعد محتمل للموقع الحقيقي عن هذه الإحداثيات.
+Show Field of View,إظهار مجال الرؤية
+Draws the area this camera sees and includes it in coverage analysis.,يرسم المنطقة التي تراها هذه الكاميرا ويدخلها في تحليل التغطية.
+View Shape,شكل مجال الرؤية
+Wedge,قطاع
+Polygon,مضلع
+Bearing (°),الاتجاه (°)
+"Direction of the center of the picture, clockwise from true north. 0 is north, 90 is east.",اتجاه مركز الصورة، مع عقارب الساعة من الشمال الحقيقي. 0 شمال و90 شرق.
+Horizontal View (°),زاوية الرؤية الأفقية (°)
+"Width of the view, from 1 to 360 degrees.",عرض مجال الرؤية من 1 إلى 360 درجة.
+View Range (m),مدى الرؤية (م)
+How far the picture is useful.,المسافة التي تبقى فيها الصورة مفيدة.
+Near Range (m),المدى الأدنى (م)
+Ground directly below the camera that it cannot see.,الأرض الواقعة تحت الكاميرا مباشرة والتي لا تراها.
+View Source,مصدر مجال الرؤية
+Estimated,تقديري
+Surveyed,مقاس ميدانياً
+View Confidence,الثقة في مجال الرؤية
+Coverage Map,خريطة التغطية
+Coverage Map Editor,محرر خريطة التغطية
+View Geometry,هندسة مجال الرؤية
+"GeoJSON that the map and all analysis use. The server builds it for a wedge or circle, and checks it for a drawn polygon.",بيانات GeoJSON التي تستخدمها الخريطة وكل التحليلات. ينشئها الخادم للقطاع أو الدائرة، ويفحصها للمضلع المرسوم.
+View Reach (m),أقصى امتداد للرؤية (م)
+Blind Sectors & Presets,القطاعات العمياء والأوضاع المحفوظة
+Blind Sectors,القطاعات العمياء
+View Presets,أوضاع الرؤية المحفوظة
+Directions that this camera can be turned to. A preset is a record only; it never controls the camera.,اتجاهات يمكن توجيه هذه الكاميرا إليها. الوضع المحفوظ سجل فقط، ولا يتحكم بالكاميرا أبداً.
+Coverage Targets,أهداف التغطية
+Mounting & Optics,التثبيت والبصريات
+Mount Type,نوع التثبيت
+Wall,جدار
+Pole,عمود
+Ceiling,سقف
+Indoor / Outdoor,داخلي / خارجي
+Indoor,داخلي
+Outdoor,خارجي
+Mount Height (m),ارتفاع التثبيت (م)
+Tilt (°),الميل (°)
+"Downward angle of the camera. 0 looks at the horizon, 90 straight down.",زاوية ميل الكاميرا إلى الأسفل. 0 نحو الأفق و90 نحو الأسفل مباشرة.
+Sensor Size,حجم المستشعر
+Focal Length (mm),البعد البؤري (مم)
+Horizontal Resolution (px),الدقة الأفقية (بكسل)
+Verification & Completeness,التحقق والاكتمال
+Last Verified On,آخر تحقق بتاريخ
+Verified By,تحقق منه
+Data Completeness,اكتمال البيانات
+Visible Area (m²),المساحة المرئية (م²)
+Installation Notes,ملاحظات التركيب
+New camera with map,كاميرا جديدة مع خريطة
+Import cameras from CSV,استيراد كاميرات من CSV
+Compare cameras,مقارنة الكاميرات
+"Click the corners of the area, then choose Finish polygon.",انقر زوايا المنطقة، ثم اختر إنهاء المضلع.
+Click the place that a camera must see.,انقر المكان الذي يجب أن تراه كاميرا.
+This outline is used instead of the linked boundary.,يُستخدم هذا المخطط بدلاً من الحدود المرتبطة.
+The linked boundary is used. Draw an outline to replace it.,تُستخدم الحدود المرتبطة. ارسم مخططاً لاستبدالها.
+Draw an outline to measure how much of the area the cameras see.,ارسم مخططاً لقياس مقدار ما تراه الكاميرات من المنطقة.
+Finish polygon,إنهاء المضلع
+Undo corner,التراجع عن الزاوية
+Draw outline,رسم المخطط
+Remove outline,إزالة المخطط
+Add coverage target,إضافة هدف تغطية
+The stored outline cannot be read.,تعذرت قراءة المخطط المخزن.
+Boundary & Coverage,الحدود والتغطية
+Area Outline,مخطط المنطقة
+Used as the outline when no outline is drawn below.,تُستخدم كمخطط عند عدم رسم مخطط أدناه.
+Area Outline Editor,محرر مخطط المنطقة
+Area Outline (GeoJSON),مخطط المنطقة (GeoJSON)
+Places in this area that a camera should see. The Coverage Gap Report checks them.,أماكن في هذه المنطقة يجب أن تراها كاميرا. يفحصها تقرير فجوات التغطية.
+Defaults for New Cameras,القيم الافتراضية للكاميرات الجديدة
+Defaults,القيم الافتراضية
+Will be stored with the event,سيُخزن مع الحدث
+Recent:,الأخيرة:
+Duplicate,تكرار
+Opposite event,الحدث المعاكس
+Where next?,إلى أين بعد ذلك؟
+Cameras to check next,الكاميرات التالية للفحص
+Evidence & Description,الأدلة والوصف
+Event Source,مصدر الحدث
+Manual log,سجل يدوي
+Confidence,الثقة
+Certain,مؤكد
+Probable,مرجح
+Uncertain,غير مؤكد
+Subject Description,وصف الشخص أو المركبة
+Evidence File,ملف الدليل
+Person Count,عدد الأشخاص
+Vehicle Color,لون المركبة
+Reference No.,رقم المرجع
+Track ID,معرّف المسار
+Events with the same Track ID are drawn as one movement.,تُرسم الأحداث ذات معرّف المسار نفسه كحركة واحدة.
+Person Count cannot be negative.,لا يمكن أن يكون عدد الأشخاص سالباً.
+Please check,يرجى التحقق
+This event happened {0} days ago. Check the date and time.,وقع هذا الحدث قبل {0} يوماً. تحقق من التاريخ والوقت.
+Log sequence,تسجيل تسلسل
+Import events from CSV,استيراد أحداث من CSV
+Group as one track,تجميع كمسار واحد
+Blank grid,شبكة فارغة
+Using the basemap that is stored on this server.,تُستخدم خريطة الأساس المخزنة على هذا الخادم.
+Coordinate grid without a basemap image. All tools work.,شبكة إحداثيات بلا صورة أساس. تعمل كل الأدوات.
+bearing {0},الاتجاه {0}
+Camera Incident Case,قضية حادث كاميرا
+CAM Map View,عرض خريطة محفوظ
+Coverage Gap Report,تقرير فجوات التغطية
+Camera Data Quality,جودة بيانات الكاميرات
+CAM Export Log,سجل التصدير
+Case Event Link,ارتباط حدث بقضية
+Camera Blind Sector,قطاع أعمى للكاميرا
+Camera FOV Preset,وضع رؤية محفوظ للكاميرا
+Camera Coverage Target,هدف تغطية الكاميرا
+Legal Hold,حجز قانوني
+"Case {0} is on legal hold and lists this record, so it must be kept.",القضية {0} تحت حجز قانوني وتتضمن هذا السجل، لذا يجب الاحتفاظ به.
+A verification date cannot be in the future.,لا يمكن أن يكون تاريخ التحقق في المستقبل.
+A table cannot hold a drawn view. Leave the view shape empty and draw it on the map.,لا يمكن للجدول أن يحمل مجال رؤية مرسوماً. اترك شكل مجال الرؤية فارغاً وارسمه على الخريطة.
+Choose the order of day and month.,اختر ترتيب اليوم والشهر.
+"Correct the rows with errors, or choose to skip them.",صحح الصفوف التي بها أخطاء، أو اختر تخطيها.
+You do not have permission to export Cameras.,ليس لديك إذن لتصدير الكاميرات.
+"Choose CSV, JSON or GeoJSON.",اختر CSV أو JSON أو GeoJSON.
+Drawn polygon,مضلع مرسوم
+Camera list ({0}),قائمة الكاميرات ({0})
+{0} is missing.,{0} مفقود.
+Another camera has the same serial number.,لكاميرا أخرى الرقم التسلسلي نفسه.
+An export can hold at most {0} cameras. Use more filters.,يمكن أن يحتوي التصدير على {0} كاميرا كحد أقصى. استخدم المزيد من عوامل التصفية.
+{0} {1} was not found.,لم يتم العثور على {0} {1}.
+{0} is not one of: {1}.,{0} ليس واحداً من: {1}.
+{0}: {1} is not a number.,{0}: ‏{1} ليس رقماً.
+{0} is too long.,{0} طويل جداً.
+Case bundle,حزمة القضية
+Case report,تقرير القضية
+Choose at least one event or camera.,اختر حدثاً واحداً أو كاميرا واحدة على الأقل.
+You do not have permission to export cases.,ليس لديك إذن لتصدير القضايا.
+The files of this case exceed the bundle size limit.,تتجاوز ملفات هذه القضية الحد الأقصى لحجم الحزمة.
+Exhibits,المعروضات
+Files,الملفات
+Cancelled,ملغى
+The column mapping is not valid.,تعيين الأعمدة غير صالح.
+Two columns fill the same field.,عمودان يملآن الحقل نفسه.
+You do not have permission to create Motion Events.,ليس لديك إذن لإنشاء أحداث الحركة.
+The Track ID contains characters that are not allowed.,يحتوي معرّف المسار على أحرف غير مسموح بها.
+Choose 1 to 200 events.,اختر من 1 إلى 200 حدث.
+Choose a person or a vehicle.,اختر شخصاً أو مركبة.
+This event has no coordinates.,لا توجد إحداثيات لهذا الحدث.
+The search text is too long.,نص البحث طويل جداً.
+CSV Import,استيراد CSV
+Add 1 to {0} events.,أضف من 1 إلى {0} حدث.
+Unknown fields: {0},حقول غير معروفة: {0}
+Motion Event {0} is cancelled.,حدث الحركة {0} ملغى.
+Camera {0} was not found.,لم يتم العثور على الكاميرا {0}.
+Vehicle {0} was not found.,لم يتم العثور على المركبة {0}.
+Person Count must be a whole number.,يجب أن يكون عدد الأشخاص عدداً صحيحاً.
+Choose a point on the map.,اختر نقطة على الخريطة.
+"The map section must be west, south, east, north.",يجب أن يكون مقطع الخريطة: غرب، جنوب، شرق، شمال.
+The view must be an object.,يجب أن يكون مجال الرؤية كائناً.
+Someone changed this camera after you opened it. Reload it and try again.,غيّر شخص ما هذه الكاميرا بعد أن فتحتها. أعد تحميلها وحاول مجدداً.
+Choose two to four cameras.,اختر من كاميرتين إلى أربع كاميرات.
+A camera with this name exists already.,توجد كاميرا بهذا الاسم بالفعل.
+View Calculator,حاسبة مجال الرؤية
+Use at most {0} scenario cameras.,استخدم {0} كاميرا تجريبية كحد أقصى.
+Scenario {0},التجربة {0}
+Camera {0} has the same serial number.,للكاميرا {0} الرقم التسلسلي نفسه.
+Camera {0} is at almost the same position.,الكاميرا {0} في الموقع نفسه تقريباً.
+The camera is outside the outline of the area {0}.,الكاميرا خارج مخطط المنطقة {0}.
+Unknown file format.,تنسيق ملف غير معروف.
+The export details are not valid.,تفاصيل التصدير غير صالحة.
+Map ({0}),خريطة ({0})
+Export,تصدير
+Logged At,سُجل في
+What,ماذا
+Record Type,نوع السجل
+Content,المحتوى
+File Name,اسم الملف
+SHA-256 of the File,بصمة SHA-256 للملف
+Compare it with the checksum of a received file to prove that the file is unchanged.,قارنها ببصمة الملف المستلم لإثبات أن الملف لم يتغير.
+Filters and Details,عوامل التصفية والتفاصيل
+The export log cannot be changed.,لا يمكن تغيير سجل التصدير.
+View Name,اسم العرض
+Open by Default,الفتح افتراضياً
+View State,حالة العرض
+"Filters, layers and position of the map. The map writes this.",عوامل التصفية والطبقات وموضع الخريطة. تكتبها الخريطة.
+Give the view a name.,أعط العرض اسماً.
+The saved map view is not valid.,عرض الخريطة المحفوظ غير صالح.
+You already have a map view with this name.,لديك بالفعل عرض خريطة بهذا الاسم.
+You can save at most {0} map views.,يمكنك حفظ {0} عرض خريطة كحد أقصى.
+Start Bearing (°),اتجاه البداية (°)
+The sector runs clockwise from start to end. 350 to 10 is 20 degrees across north.,يمتد القطاع مع عقارب الساعة من البداية إلى النهاية. من 350 إلى 10 يعني 20 درجة عبر الشمال.
+End Bearing (°),اتجاه النهاية (°)
+Reason,السبب
+Target Type,نوع الهدف
+Gate,بوابة
+Road,طريق
+Entrance,مدخل
+Yard,ساحة
+"Optional. With a position, the gap report can check whether a camera sees the target.",اختياري. عند إدخال موقع، يستطيع تقرير الفجوات فحص ما إذا كانت كاميرا ترى الهدف.
+Preset Name,اسم الوضع
+Default,افتراضي
+Legal hold: the exhibits of this case cannot be deleted.,حجز قانوني: لا يمكن حذف معروضات هذه القضية.
+Bundle with checksums (ZIP),حزمة مع بصمات التحقق (ZIP)
+Report to print or save as PDF,تقرير للطباعة أو الحفظ بصيغة PDF
+Add events or cameras below. Saved exhibits appear here in order of time.,أضف أحداثاً أو كاميرات أدناه. تظهر المعروضات المحفوظة هنا بترتيب الوقت.
+Case,قضية
+CASE-.YYYY.-.####,CASE-.YYYY.-.####
+Title,العنوان
+In Review,قيد المراجعة
+Closed,مغلقة
+Severity,الخطورة
+Case Owner,مالك القضية
+Events and Cameras,الأحداث والكاميرات
+Case Timeline,الخط الزمني للقضية
+Retention,الاحتفاظ
+"Keeps the case and its exhibits: nobody can delete them, or cancel the linked events, until an Archive Manager lifts the hold.",يحفظ القضية ومعروضاتها: لا يمكن لأحد حذفها أو إلغاء الأحداث المرتبطة إلى أن يرفع مدير الأرشيف الحجز.
+Reason for the Hold,سبب الحجز
+Archived,مؤرشفة
+A closed case that needs no more work. It becomes read-only.,قضية مغلقة لا تحتاج إلى عمل آخر. تصبح للقراءة فقط.
+The case ends before it starts.,تنتهي القضية قبل أن تبدأ.
+Close the case before you archive it.,أغلق القضية قبل أرشفتها.
+Only an Archive Manager can place or lift a legal hold.,يمكن لمدير الأرشيف فقط فرض الحجز القانوني أو رفعه.
+Give the reason for the legal hold.,اذكر سبب الحجز القانوني.
+This case is archived. Take it out of the archive before you change it.,هذه القضية مؤرشفة. أخرجها من الأرشيف قبل تغييرها.
+This case is on legal hold and cannot be deleted.,هذه القضية تحت حجز قانوني ولا يمكن حذفها.
+"This case is on legal hold, so its exhibits cannot be removed.",هذه القضية تحت حجز قانوني، لذا لا يمكن إزالة معروضاتها.
+A case can hold at most {0} exhibits.,يمكن أن تحتوي القضية على {0} معروض كحد أقصى.
+Row {0}: choose a motion event or a camera.,الصف {0}: اختر حدث حركة أو كاميرا.
+Row {0}: this exhibit is listed twice.,الصف {0}: هذا المعروض مدرج مرتين.
+Row {0}: exhibit label {1} is used twice.,الصف {0}: رمز المعروض {1} مستخدم مرتين.
+Row {0}: the motion event is cancelled.,الصف {0}: حدث الحركة ملغى.
+Exhibit,معروض
+"Filled as EX-001, EX-002 and so on when left empty.",يُملأ بالقيم EX-001 وEX-002 وهكذا عند تركه فارغاً.
+Filled from the event when left empty.,يُملأ من الحدث عند تركه فارغاً.
+Problem,المشكلة
+Any,أي
+No field of view,لا يوجد مجال رؤية
+Field of view not verified,مجال الرؤية غير متحقق منه
+No photo,لا توجد صورة
+No area,لا توجد منطقة
+Serial number used twice,الرقم التسلسلي مستخدم مرتين
+Include Demo Records,تضمين السجلات التجريبية
+Average Completeness,متوسط الاكتمال
+Only Gaps,الفجوات فقط
+Checked,العنصر المفحوص
+Covered %,نسبة التغطية %
+Seen by Two or More %,مرئي بكاميرتين أو أكثر %
+Not Covered (m²),غير مغطى (م²)
+Targets Covered,الأهداف المغطاة
+Targets Not Covered,الأهداف غير المغطاة
+Whole area,المنطقة كاملة
+Measured roughly,قياس تقريبي
+Measured,تم القياس
+Covered,مغطى
+Not covered,غير مغطى
+No position,لا يوجد موقع
+The local map library did not load.,لم يتم تحميل مكتبة الخرائط المحلية.
+A polygon needs at least three corners.,يحتاج المضلع إلى ثلاث زوايا على الأقل.
+Camera position,موقع الكاميرا
+Drag to set the range,اسحب لتعيين المدى
+Drag to turn the camera,اسحب لتدوير الكاميرا
+Drag to set the width,اسحب لتعيين العرض
+Bearing,الاتجاه
+All around (360°),من كل الجهات (360°)
+Width (°),العرض (°)
+Range (m),المدى (م)
+Starts at (m),يبدأ عند (م)
+Along a street,على امتداد شارع
+Turn around,الاتجاه المعاكس
+Draw polygon,رسم مضلع
+Reset to wedge,إعادة إلى قطاع
+Lens calculator,حاسبة العدسة
+Show field of view,إظهار مجال الرؤية
+Shape,الشكل
+Snap to round values,التقريب إلى قيم مدورة
+Click the map to place the camera.,انقر الخريطة لوضع الكاميرا.
+"Click the corners of the view, then choose Finish polygon.",انقر زوايا مجال الرؤية، ثم اختر إنهاء المضلع.
+Click a second point along the street.,انقر نقطة ثانية على امتداد الشارع.
+Drag a corner to move it. Double-click a corner to remove it.,اسحب زاوية لتحريكها. انقر زاوية نقراً مزدوجاً لإزالتها.
+Typical lens,عدسة نموذجية
+Use the values below,استخدام القيم أدناه
+Wide (90°),واسعة (90°)
+Standard (60°),قياسية (60°)
+Tele (30°),مقربة (30°)
+The range is where you can still,المدى هو المسافة التي لا يزال بإمكانك عندها
+detect a person (25 px/m),اكتشاف شخص (25 بكسل/م)
+observe a person (62.5 px/m),ملاحظة شخص (62.5 بكسل/م)
+recognize a known person (125 px/m),تمييز شخص معروف (125 بكسل/م)
+identify a person (250 px/m),تحديد هوية شخص (250 بكسل/م)
+Calculate,احسب
+no range without a resolution,لا يوجد مدى بدون دقة
+Use these values,استخدام هذه القيم
+Paste coordinates or a map link,الصق إحداثيات أو رابط خريطة
+Use,استخدام
+Away from the center of the picture,البعد عن مركز الصورة
+No main direction,لا يوجد اتجاه رئيسي
+Confidence of the view,الثقة في مجال الرؤية
+Direction of travel,اتجاه الحركة
+Camera faces the route,الكاميرا تواجه المسار
+Connected camera,كاميرا مرتبطة
+Time since the event,الوقت منذ الحدث
+too far away,بعيدة جداً
+too close to the camera,قريبة جداً من الكاميرا
+the camera looks in another direction,الكاميرا تنظر في اتجاه آخر
+inside a blind sector,داخل قطاع أعمى
+outside the drawn view,خارج مجال الرؤية المرسوم
+Opacity of the views,شفافية مجالات الرؤية
+All priorities,كل الأولويات
+All cameras,كل الكاميرات
+With field of view,مع مجال رؤية
+Without field of view,بدون مجال رؤية
+Not verified,غير متحقق منه
+Find a camera or coordinates,ابحث عن كاميرا أو إحداثيات
+Saved views,العروض المحفوظة
+Export or print,تصدير أو طباعة
+Picture (PNG),صورة (PNG)
+Print or PDF,طباعة أو PDF
+Cameras as CSV,الكاميرات بصيغة CSV
+Cameras as JSON,الكاميرات بصيغة JSON
+Cameras as GeoJSON,الكاميرات بصيغة GeoJSON
+Coverage and analysis,التغطية والتحليل
+Fields of view,مجالات الرؤية
+Overlap,التداخل
+Camera names,أسماء الكاميرات
+Group cameras,تجميع الكاميرات
+Who sees a point?,من يرى نقطة؟
+Click the point on the map.,انقر النقطة على الخريطة.
+Area coverage,تغطية المنطقة
+Plan a camera,تخطيط كاميرا
+Find events,البحث عن أحداث
+Compare,مقارنة
+New camera,كاميرا جديدة
+Save this view,حفظ هذا العرض
+No connection. The map shows what was loaded last.,لا يوجد اتصال. تعرض الخريطة آخر ما تم تحميله.
+Close,إغلاق
+{0} minutes,{0} دقيقة
+{0} cameras,{0} كاميرا
+Zoom in to see the names of the cameras.,كبّر الخريطة لرؤية أسماء الكاميرات.
+{0} cameras at this place,{0} كاميرا في هذا المكان
+Only the first {0} fields of view are shown. Zoom in to see the rest.,يُعرض أول {0} من مجالات الرؤية فقط. كبّر الخريطة لرؤية الباقي.
+Zoom in to see {0} more fields of view.,كبّر الخريطة لرؤية {0} من مجالات الرؤية الأخرى.
+The fields of view could not be updated. Showing the last loaded ones.,تعذر تحديث مجالات الرؤية. يُعرض آخر ما تم تحميله.
+not verified,غير متحقق منه
+Last verified on,آخر تحقق بتاريخ
+Never,أبداً
+Data completeness,اكتمال البيانات
+Still missing,ما زال ناقصاً
+Edit view,تعديل مجال الرؤية
+Save,حفظ
+View saved.,تم حفظ مجال الرؤية.
+Edit view: {0},تعديل مجال الرؤية: {0}
+Nothing is stored until you choose Save.,لا يُخزن شيء حتى تختار حفظ.
+I checked this view today,تحققت من مجال الرؤية هذا اليوم
+Cancel,إلغاء
+Cameras that see this point: {0},الكاميرات التي ترى هذه النقطة: {0}
+No camera sees this point,لا ترى أي كاميرا هذه النقطة
+"Close by, but not in view",قريبة، ولكن ليست في مجال الرؤية
+"Walls, trees and light are not known. Check a view on the spot.",الجدران والأشجار والإضاءة غير معروفة. تحقق من مجال الرؤية في الموقع.
+Plan a camera here,تخطيط كاميرا هنا
+Choose an area or a boundary.,اختر منطقة أو حدوداً.
+Measuring…,جارٍ القياس…
+Measure,قياس
+The coverage could not be measured.,تعذر قياس التغطية.
+covered,مغطى
+not covered,غير مغطى
+no position,لا يوجد موقع
+{0}% without the planned cameras,{0}% بدون الكاميرات المخططة
+Seen by two or more cameras,مرئي بكاميرتين أو أكثر
+Checked every,مسافة الفحص
+This area is large for the size of the views. Measure a smaller area.,هذه المنطقة كبيرة بالنسبة لحجم مجالات الرؤية. قِس منطقة أصغر.
+Too many cameras reach this area. Some are left out.,عدد الكاميرات التي تصل إلى هذه المنطقة كبير جداً. تم استبعاد بعضها.
+Coverage targets,أهداف التغطية
+only this camera: {0}%,هذه الكاميرا وحدها: {0}%
+Only active cameras count. Red is what no camera sees.,تُحسب الكاميرات النشطة فقط. الأحمر هو ما لا تراه أي كاميرا.
+Place the camera on the map first.,ضع الكاميرا على الخريطة أولاً.
+This camera is only on your screen. It is not saved.,هذه الكاميرا على شاشتك فقط. لم يتم حفظها.
+Test in an area,اختبار في منطقة
+Convert to camera,تحويل إلى كاميرا
+Forget {0} planned cameras,نسيان {0} كاميرا مخططة
+Words in the description or notes,كلمات في الوصف أو الملاحظات
+Choose at least one event.,اختر حدثاً واحداً على الأقل.
+"Uses the dates, area, camera and vehicle above the map.",يستخدم التواريخ والمنطقة والكاميرا والمركبة المحددة أعلى الخريطة.
+Only in this section of the map,في هذا المقطع من الخريطة فقط
+Choose {0},اختيار {0}
+Only the newest {0} events are shown.,يُعرض أحدث {0} حدث فقط.
+{0} events,{0} حدث
+Vehicle or person: from the event,مركبة أو شخص: من الحدث
+Person,شخص
+Add a camera,إضافة كاميرا
+{0} cameras found,تم العثور على {0} كاميرا
+No loaded camera matches.,لا توجد كاميرا محملة مطابقة.
+Name,الاسم
+Open the map with this view,فتح الخريطة بهذا العرض
+Dashed line: view not verified,خط متقطع: مجال رؤية غير متحقق منه
+Cameras that see the same place:,الكاميرات التي ترى المكان نفسه:
+Details and photos,التفاصيل والصور
+Review,مراجعة
+Camera like {0},كاميرا مثل {0}
+Next,التالي
+Back,السابق
+Enter a camera name.,أدخل اسم الكاميرا.
+Create camera,إنشاء الكاميرا
+Checking…,جارٍ التحقق…
+Without coordinates this camera is not on the map.,بدون إحداثيات لن تظهر هذه الكاميرا على الخريطة.
+"The camera is saved, but a photo could not be added.",تم حفظ الكاميرا، ولكن تعذرت إضافة صورة.
+Camera {0} created.,تم إنشاء الكاميرا {0}.
+QR code of the camera record,رمز QR لسجل الكاميرا
+Dates in the file,التواريخ في الملف
+Year-month-day (2026-01-31),سنة-شهر-يوم (2026-01-31)
+Day-month-year (31/01/2026),يوم-شهر-سنة (31/01/2026)
+Month-day-year (01/31/2026),شهر-يوم-سنة (01/31/2026)
+Skip rows with errors,تخطي الصفوف التي بها أخطاء
+Submit the events after they are saved,اعتماد الأحداث بعد حفظها
+Import,استيراد
+Choose a CSV file.,اختر ملف CSV.
+Import finished,انتهى الاستيراد
+"{0} records added, {1} rows skipped.",تمت إضافة {0} سجل، وتخطي {1} صف.
+Save the file as UTF-8 text first.,احفظ الملف كنص UTF-8 أولاً.
+Download template,تنزيل القالب
+The file is checked first. Existing records are never changed.,يُفحص الملف أولاً. لا تتغير السجلات الموجودة أبداً.
+Do not import,عدم الاستيراد
+"{0} rows: {1} ready, {2} with errors, {3} already present",{0} صف: {1} جاهز، {2} به أخطاء، {3} موجود بالفعل
+Choose a column for: {0},اختر عموداً لـ: {0}
+Line,السطر
+"Already present, will be skipped",موجود بالفعل، سيتم تخطيه
+Ready,جاهز
+The first {0} rows are shown.,تُعرض أول {0} صف.
+Log a sequence of events,تسجيل تسلسل من الأحداث
+Leave empty to give this movement a new track ID.,اتركه فارغاً لإعطاء هذه الحركة معرّف مسار جديداً.
+"One row for each camera, in any order",صف واحد لكل كاميرا، بأي ترتيب
+Save events,حفظ الأحداث
+Add at least one event.,أضف حدثاً واحداً على الأقل.
+{0} events saved as drafts.,تم حفظ {0} حدث كمسودات.
+Group {0} events,تجميع {0} حدث
+Take them out of their track,إخراجها من مسارها
+Track {0}: {1} events,المسار {0}: {1} حدث
+The events are no longer in a track.,لم تعد الأحداث في مسار.
+Add,إضافة
+{0} exhibits added.,تمت إضافة {0} معروض.
+Everything was in this case already.,كل شيء موجود في هذه القضية بالفعل.
+No active camera is within reach of this event.,لا توجد كاميرا نشطة في متناول هذا الحدث.
+Direction of travel unknown: the event has no earlier event in its track.,اتجاه الحركة غير معروف: لا يوجد حدث أسبق في مسار هذا الحدث.
+look from {0} to {1},ابحث من {0} إلى {1}
+"This is a suggestion from distance, direction and time. It is no evidence.",هذا اقتراح مبني على المسافة والاتجاه والوقت. وهو ليس دليلاً.
+{0} and {1} see {2} together ({3}% of the first view),ترى {0} و{1} معاً {2} ({3}% من مجال رؤية الأولى)
+This browser cannot show the photo.,لا يستطيع هذا المتصفح عرض الصورة.
+Type the text first.,اكتب النص أولاً.
+Color,اللون
+Text,نص
+Arrow,سهم
+Box,مربع
+Free line,خط حر
+Notes on the photo,ملاحظات على الصورة
+Save as a new photo,حفظ كصورة جديدة
+Draw something first.,ارسم شيئاً أولاً.
+with notes,مع ملاحظات
+Undo,تراجع
+Invalid priority filter.,عامل تصفية الأولوية غير صالح.
+Invalid field of view filter.,عامل تصفية مجال الرؤية غير صالح.
+Set the camera's coordinates before you show its field of view.,حدد إحداثيات الكاميرا قبل إظهار مجال رؤيتها.
+Only one view preset can be the default.,يمكن أن يكون وضع رؤية واحد فقط هو الافتراضي.
+Draw the polygon of the field of view on the coverage map.,ارسم مضلع مجال الرؤية على خريطة التغطية.
+The drawn view did not move with the camera. Check it on the coverage map.,لم يتحرك مجال الرؤية المرسوم مع الكاميرا. تحقق منه على خريطة التغطية.
+The position or view changed after it was verified on {0}. Verify it again.,تغير الموقع أو مجال الرؤية بعد التحقق منه في {0}. تحقق منه مرة أخرى.
+{0} must be from {1} to {2}.,يجب أن يكون {0} من {1} إلى {2}.
+Coverage target {0}: {1},هدف التغطية {0}: {1}
+Choose one area or one boundary.,اختر منطقة واحدة أو حدوداً واحدة.
+"{0} has no outline. Draw one on its form, or link a Geo Boundary.",ليس لـ {0} مخطط. ارسم مخططاً في نموذجه، أو اربط حدوداً جغرافية.
+Bearing must be from 0 to below 360 degrees,يجب أن يكون الاتجاه من 0 إلى أقل من 360 درجة
+Horizontal field of view must be above 0 and at most 360 degrees,يجب أن تكون زاوية الرؤية الأفقية أكبر من 0 ولا تتجاوز 360 درجة
+View range must be above 0 and at most 20000 meters,يجب أن يكون مدى الرؤية أكبر من 0 ولا يتجاوز 20000 متر
+Near range must be zero or more and smaller than the view range,يجب أن يكون المدى الأدنى صفراً أو أكثر وأصغر من مدى الرؤية
+The blind sectors hide the whole field of view,تحجب القطاعات العمياء مجال الرؤية بالكامل
+A field of view cannot cross the 180° meridian or a pole,لا يمكن أن يعبر مجال الرؤية خط الطول 180° أو أحد القطبين
+Draw one polygon without holes,ارسم مضلعاً واحداً بدون ثقوب
+A drawn polygon can have at most 200 corners,يمكن أن يحتوي المضلع المرسوم على 200 زاوية كحد أقصى
+The edges of the polygon cross each other,تتقاطع أضلاع المضلع مع بعضها
+The polygon has no area,ليس للمضلع مساحة
+Unknown lens preset,عدسة نموذجية غير معروفة
+Choose a listed sensor size,اختر حجم مستشعر من القائمة
+Focal length must be from 0.5 to 1000 mm,يجب أن يكون البعد البؤري من 0.5 إلى 1000 مم
+Horizontal resolution must be from 100 to 100000 pixels,يجب أن تكون الدقة الأفقية من 100 إلى 100000 بكسل
+Mount height must be above 0 and at most 500 meters,يجب أن يكون ارتفاع التثبيت أكبر من 0 ولا يتجاوز 500 متر
+"Give both hemisphere letters or none, such as 31.9539 N, 35.9106 E","اكتب حرفي الجهة كليهما أو لا تكتب أياً منهما، مثل 31.9539 N, 35.9106 E"
+Use either a minus sign or a hemisphere letter,استخدم علامة السالب أو حرف الجهة، وليس كليهما
+Paste one latitude and one longitude,الصق خط عرض واحداً وخط طول واحداً
+Paste one position,الصق موقعاً واحداً
+This link holds no coordinates. Copy the coordinates themselves,لا يحتوي هذا الرابط على إحداثيات. انسخ الإحداثيات نفسها
+Minutes and seconds must be below 60,يجب أن تكون الدقائق والثواني أقل من 60
+The area has no size,ليس للمنطقة مساحة
+The file is empty,الملف فارغ
+The file is too large,الملف كبير جداً
+The first line must hold the column names,يجب أن يحتوي السطر الأول على أسماء الأعمدة
+Two columns have the same name,لعمودين الاسم نفسه
+A file can hold at most 2000 rows,يمكن أن يحتوي الملف على 2000 صف كحد أقصى
+The file is not a valid CSV table,الملف ليس جدول CSV صالحاً
+The file has column names but no rows,يحتوي الملف على أسماء أعمدة بلا صفوف
+Write the time as 2026-01-31 14:05,اكتب الوقت بالشكل 2026-01-31 14:05
+"Write the time as 2026-01-31 14:05, or choose the order of day and month",اكتب الوقت بالشكل 2026-01-31 14:05، أو اختر ترتيب اليوم والشهر
+The hour does not fit AM or PM,لا تتوافق الساعة مع AM أو PM
+This date does not exist,هذا التاريخ غير موجود
+Place the scenario camera on the map first,ضع الكاميرا التجريبية على الخريطة أولاً
+Verified field of view,مجال رؤية متحقق منه
+Location accuracy,دقة الموقع
+Mounting details,تفاصيل التثبيت
+"Paste one latitude and one longitude, such as 31.9539, 35.9106","الصق خط عرض واحداً وخط طول واحداً، مثل 31.9539, 35.9106"
+"Range = pixels / (pixels per meter × 2 × tan(view / 2)), densities of EN 62676-4",المدى = البكسلات / (بكسل لكل متر × 2 × ظا(زاوية الرؤية / 2))، والكثافات وفق EN 62676-4
+Ground distance = mount height / tan(angle below the horizon),المسافة على الأرض = ارتفاع التثبيت / ظا(الزاوية تحت الأفق)
+Row {0}: {1},الصف {0}: {1}
+The blind sectors must be a list.,يجب أن تكون القطاعات العمياء قائمة.
+"You may not read these exhibits, so the case cannot be exported: {0}",لا يحق لك قراءة هذه الأدلة، لذا لا يمكن تصدير القضية: {0}
+Local map: images are stored on this server,خريطة محلية: الصور مخزنة على هذا الخادم
+"Shared map cache on this server, no outside requests",مخزن خرائط مشترك على هذا الخادم، دون طلبات خارجية
+"External map provider, turned on by the administrator",مزوّد خرائط خارجي، فعّله المسؤول
+No local map available: coordinate grid,لا تتوفر خريطة محلية: شبكة إحداثيات
+some images are missing here,بعض الصور غير متوفرة هنا
+Change this row in its {0}.,غيّر هذا الصف من داخل {0}.
+The browser is connected again.,عاد اتصال المتصفح.
+"Coordinate grid, no map images",شبكة إحداثيات بدون صور خريطة

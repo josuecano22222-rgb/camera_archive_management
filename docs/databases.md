@@ -92,6 +92,8 @@ These come from Frappe or from the databases themselves. The app cannot change t
 
 On **both** databases a request can fail because another one changed the same record in the same moment (`QueryDeadlockError`, or `SerializationFailure` on PostgreSQL). Nothing is saved then, and the client should send the request again. New events, cameras, vehicles and camera bundles do not have this problem: their requests wait for each other. Background jobs of the app are repeated.
 
+**A login can fail this way on PostgreSQL.** Frappe v16 writes the time of the login into the User record. If a job or another person changes the same User in that moment, the login answers HTTP 500 with `SerializationFailure`, and works when it is sent again. It happens most easily right after the setup wizard, whose job `set_timezone` writes the Administrator and Guest records. Frappe has a guard for this (`update_user_metadata` in `sessions.py`), but v16 does not count PostgreSQL's error 40001 as a conflict. The development branch does (commit `bc730bb9a7`); this app does not patch Frappe. After the setup wizard, or in a script, let the queue finish before the first login: `bench worker --queue short,default,long --burst`.
+
 Two requests that add *the same new name in two spellings* at the very same moment are held one at a time on PostgreSQL (`lock_name_checks`): the second one waits for the first to finish, then finds the name and refuses it, as MariaDB's unique index does. A save that leaves the unique text as it is takes no lock.
 
 ## 6. Troubleshooting

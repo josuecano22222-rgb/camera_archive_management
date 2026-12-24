@@ -1,0 +1,66 @@
+{
+ "doctype": "DocType",
+ "name": "Case Event Link",
+ "module": "Camera Archive Management",
+ "engine": "InnoDB",
+ "creation": "2026-12-23 23:00:00.000000",
+ "modified": "2026-12-23 23:00:00.000000",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "fields": [
+  {
+   "fieldname": "exhibit_label",
+   "fieldtype": "Data",
+   "label": "Exhibit",
+   "in_list_view": 1,
+   "columns": 1,
+   "description": "Filled as EX-001, EX-002 and so on when left empty."
+  },
+  {
+   "fieldname": "motion_event",
+   "fieldtype": "Link",
+   "label": "Motion Event",
+   "options": "Motion Event",
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "camera",
+   "fieldtype": "Link",
+   "label": "Camera",
+   "options": "Camera",
+   "in_list_view": 1,
+   "search_index": 1,
+   "description": "Filled from the event when left empty."
+  },
+  {
+   "fieldname": "detected_at",
+   "fieldtype": "Datetime",
+   "label": "Detected At",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "note",
+   "fieldtype": "Small Text",
+   "label": "Note",
+   "in_list_view": 1
+  }
+ ],
+ "field_order": [
+  "exhibit_label",
+  "motion_event",
+  "camera",
+  "detected_at",
+  "note"
+ ],
+ "permissions": [],
+ "istable": 1,
+ "issingle": 0,
+ "is_tree": 0,
+ "editable_grid": 1,
+ "track_changes": 0,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "links": []
+}

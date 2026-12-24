@@ -196,9 +196,9 @@ def check_two_spellings_of_a_name() -> bool:
 
 def main() -> int:
 	# The administrator of the throwaway site, as in the other checks of this workflow.
-	status, _answer = call("POST", "/api/method/login", {"usr": "Administrator", "pwd": "admin"})
+	status, answer = call("POST", "/api/method/login", {"usr": "Administrator", "pwd": "admin"})
 	if status != 200:
-		annotate(False, "Live concurrency", f"login answered HTTP {status}")
+		annotate(False, "Live concurrency", f"login answered HTTP {status}: {str(answer)[-1500:]}")
 		return 1
 	results = [
 		check_simultaneous_events(),

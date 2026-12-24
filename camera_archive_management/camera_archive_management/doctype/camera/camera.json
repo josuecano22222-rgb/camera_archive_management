@@ -54,6 +54,8 @@
   "column_break_qizu",
   "latitude",
   "longitude",
+  "location_source",
+  "location_accuracy_m",
   "location_map_picker",
   "location",
   "layout_section_3_2",
@@ -66,6 +68,41 @@
   "lookup_ambiguous",
   "lookup_resolved_at",
   "layout_tab_4",
+  "layout_section_4_2",
+  "fov_enabled",
+  "fov_shape",
+  "bearing_deg",
+  "horizontal_fov_deg",
+  "column_break_fov1",
+  "view_range_m",
+  "near_range_m",
+  "fov_source",
+  "fov_confidence",
+  "layout_section_4_3",
+  "fov_editor",
+  "fov_geometry",
+  "fov_reach_m",
+  "layout_section_4_4",
+  "blind_sectors",
+  "fov_presets",
+  "layout_section_4_5",
+  "coverage_targets",
+  "layout_section_4_6",
+  "mount_type",
+  "indoor_outdoor",
+  "mount_height_m",
+  "tilt_deg",
+  "column_break_fov2",
+  "sensor_size",
+  "focal_length_mm",
+  "resolution_px",
+  "layout_section_4_7",
+  "last_verified_on",
+  "verified_by",
+  "column_break_fov3",
+  "data_completeness_pct",
+  "fov_area_m2",
+  "installation_notes",
   "layout_section_4_1",
   "field_of_view",
   "description",
@@ -308,7 +345,8 @@
   {
    "fieldname": "field_of_view",
    "fieldtype": "Small Text",
-   "label": "Field Of View"
+   "label": "Field of View Notes",
+   "description": "Free text. The coverage map and all analysis use the structured fields above, never this text."
   },
   {
    "fieldname": "description",
@@ -518,11 +556,251 @@
    "options": "CAM Street",
    "description": "Filtered by City; selecting a Street fills its City, Governorate, and Country.",
    "in_standard_filter": 1
+  },
+  {
+   "fieldname": "location_source",
+   "fieldtype": "Select",
+   "label": "Location Source",
+   "options": "\nManual map\nGPS entry\nAddress lookup\nImported"
+  },
+  {
+   "fieldname": "location_accuracy_m",
+   "fieldtype": "Float",
+   "label": "Location Accuracy (m)",
+   "precision": "1",
+   "non_negative": 1,
+   "description": "How far the real position can be from these coordinates."
+  },
+  {
+   "fieldname": "layout_section_4_2",
+   "fieldtype": "Section Break",
+   "label": "Field of View"
+  },
+  {
+   "fieldname": "fov_enabled",
+   "fieldtype": "Check",
+   "label": "Show Field of View",
+   "default": "0",
+   "description": "Draws the area this camera sees and includes it in coverage analysis."
+  },
+  {
+   "fieldname": "fov_shape",
+   "fieldtype": "Select",
+   "label": "View Shape",
+   "options": "Wedge\n360\nPolygon",
+   "default": "Wedge",
+   "depends_on": "eval:doc.fov_enabled"
+  },
+  {
+   "fieldname": "bearing_deg",
+   "fieldtype": "Float",
+   "label": "Bearing (°)",
+   "precision": "1",
+   "depends_on": "eval:doc.fov_enabled && doc.fov_shape==='Wedge'",
+   "description": "Direction of the center of the picture, clockwise from true north. 0 is north, 90 is east."
+  },
+  {
+   "fieldname": "horizontal_fov_deg",
+   "fieldtype": "Float",
+   "label": "Horizontal View (°)",
+   "precision": "1",
+   "depends_on": "eval:doc.fov_enabled && doc.fov_shape==='Wedge'",
+   "description": "Width of the view, from 1 to 360 degrees."
+  },
+  {
+   "fieldname": "column_break_fov1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "view_range_m",
+   "fieldtype": "Float",
+   "label": "View Range (m)",
+   "precision": "1",
+   "depends_on": "eval:doc.fov_enabled && doc.fov_shape!=='Polygon'",
+   "description": "How far the picture is useful."
+  },
+  {
+   "fieldname": "near_range_m",
+   "fieldtype": "Float",
+   "label": "Near Range (m)",
+   "precision": "1",
+   "default": "0",
+   "depends_on": "eval:doc.fov_enabled && doc.fov_shape!=='Polygon'",
+   "description": "Ground directly below the camera that it cannot see."
+  },
+  {
+   "fieldname": "fov_source",
+   "fieldtype": "Select",
+   "label": "View Source",
+   "options": "\nManual\nEstimated\nSurveyed\nImported",
+   "depends_on": "eval:doc.fov_enabled"
+  },
+  {
+   "fieldname": "fov_confidence",
+   "fieldtype": "Select",
+   "label": "View Confidence",
+   "options": "\nLow\nMedium\nHigh",
+   "depends_on": "eval:doc.fov_enabled"
+  },
+  {
+   "fieldname": "layout_section_4_3",
+   "fieldtype": "Section Break",
+   "label": "Coverage Map"
+  },
+  {
+   "fieldname": "fov_editor",
+   "fieldtype": "HTML",
+   "label": "Coverage Map Editor"
+  },
+  {
+   "fieldname": "fov_geometry",
+   "fieldtype": "Long Text",
+   "label": "View Geometry",
+   "hidden": 1,
+   "read_only": 1,
+   "description": "GeoJSON that the map and all analysis use. The server builds it for a wedge or circle, and checks it for a drawn polygon."
+  },
+  {
+   "fieldname": "fov_reach_m",
+   "fieldtype": "Float",
+   "label": "View Reach (m)",
+   "hidden": 1,
+   "read_only": 1,
+   "no_copy": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "layout_section_4_4",
+   "fieldtype": "Section Break",
+   "label": "Blind Sectors & Presets",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "blind_sectors",
+   "fieldtype": "Table",
+   "label": "Blind Sectors",
+   "options": "Camera Blind Sector",
+   "depends_on": "eval:doc.fov_enabled && doc.fov_shape!=='Polygon'"
+  },
+  {
+   "fieldname": "fov_presets",
+   "fieldtype": "Table",
+   "label": "View Presets",
+   "options": "Camera FOV Preset",
+   "description": "Directions that this camera can be turned to. A preset is a record only; it never controls the camera."
+  },
+  {
+   "fieldname": "layout_section_4_5",
+   "fieldtype": "Section Break",
+   "label": "Coverage Targets",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "coverage_targets",
+   "fieldtype": "Table",
+   "label": "Coverage Targets",
+   "options": "Camera Coverage Target"
+  },
+  {
+   "fieldname": "layout_section_4_6",
+   "fieldtype": "Section Break",
+   "label": "Mounting & Optics"
+  },
+  {
+   "fieldname": "mount_type",
+   "fieldtype": "Select",
+   "label": "Mount Type",
+   "options": "\nWall\nPole\nCeiling"
+  },
+  {
+   "fieldname": "indoor_outdoor",
+   "fieldtype": "Select",
+   "label": "Indoor / Outdoor",
+   "options": "\nIndoor\nOutdoor"
+  },
+  {
+   "fieldname": "mount_height_m",
+   "fieldtype": "Float",
+   "label": "Mount Height (m)",
+   "precision": "1",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "tilt_deg",
+   "fieldtype": "Float",
+   "label": "Tilt (°)",
+   "precision": "1",
+   "description": "Downward angle of the camera. 0 looks at the horizon, 90 straight down."
+  },
+  {
+   "fieldname": "column_break_fov2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "sensor_size",
+   "fieldtype": "Select",
+   "label": "Sensor Size",
+   "options": "\n1/4\"\n1/3.2\"\n1/3\"\n1/2.9\"\n1/2.8\"\n1/2.7\"\n1/2.5\"\n1/2\"\n1/1.8\"\n1/1.2\"\n2/3\"\n1\""
+  },
+  {
+   "fieldname": "focal_length_mm",
+   "fieldtype": "Float",
+   "label": "Focal Length (mm)",
+   "precision": "2",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "resolution_px",
+   "fieldtype": "Int",
+   "label": "Horizontal Resolution (px)",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "layout_section_4_7",
+   "fieldtype": "Section Break",
+   "label": "Verification & Completeness"
+  },
+  {
+   "fieldname": "last_verified_on",
+   "fieldtype": "Date",
+   "label": "Last Verified On",
+   "no_copy": 1
+  },
+  {
+   "fieldname": "verified_by",
+   "fieldtype": "Link",
+   "label": "Verified By",
+   "options": "User",
+   "no_copy": 1
+  },
+  {
+   "fieldname": "column_break_fov3",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "data_completeness_pct",
+   "fieldtype": "Percent",
+   "label": "Data Completeness",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "fov_area_m2",
+   "fieldtype": "Float",
+   "label": "Visible Area (m²)",
+   "precision": "0",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "installation_notes",
+   "fieldtype": "Small Text",
+   "label": "Installation Notes"
   }
  ],
  "image_field": "primary_image",
  "links": [],
- "modified": "2026-12-21 18:00:00.000000",
+ "modified": "2026-12-23 23:00:00.000000",
  "modified_by": "Administrator",
  "module": "Camera Archive Management",
  "name": "Camera",

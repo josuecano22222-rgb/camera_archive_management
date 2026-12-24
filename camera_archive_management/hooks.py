@@ -86,10 +86,16 @@ def _content_versioned_asset(relative: str) -> str:
 app_include_js = [
 	_content_versioned_asset("js/camera_geolocation_compat.js"),
 	_content_versioned_asset("js/camera_natural_earth.js"),
+	_content_versioned_asset("js/camera_fov.js"),
+	_content_versioned_asset("js/camera_geo_tools.js"),
+	_content_versioned_asset("js/camera_offline_maps.js"),
+	_content_versioned_asset("js/camera_map_tools.js"),
+	_content_versioned_asset("js/camera_workflows.js"),
 ]
 app_include_css = [
 	_content_versioned_asset("css/camera_archive.css"),
 	_content_versioned_asset("css/camera_natural_earth.css"),
+	_content_versioned_asset("css/camera_geo_tools.css"),
 ]
 
 # Camera credentials are plain-text Data fields at permlevel 1. Normal Desk/REST/export
@@ -117,15 +123,32 @@ doc_events = {
 		_unique_text_events,
 	),
 	"Camera": {
-		**_unique_text_events,
+		"validate": _unique_text_events["validate"],
+		"before_rename": [
+			_unique_text_events["before_rename"],
+			"camera_archive_management.utils.permissions.refuse_merge_if_held",
+		],
 		"after_insert": "camera_archive_management.utils.camera_attachments.on_camera_update",
 		"on_update": "camera_archive_management.utils.camera_attachments.on_camera_update",
 		"after_rename": "camera_archive_management.utils.camera_attachments.on_camera_rename",
+		"on_trash": "camera_archive_management.utils.permissions.refuse_if_held",
 		"after_delete": "camera_archive_management.utils.camera_attachments.cleanup_empty_camera_folders",
 	},
+	"Motion Event": {
+		"validate": "camera_archive_management.utils.permissions.refuse_to_rewrite_if_held",
+		"before_rename": "camera_archive_management.utils.permissions.refuse_merge_if_held",
+		"before_cancel": "camera_archive_management.utils.permissions.refuse_if_held",
+		"on_trash": "camera_archive_management.utils.permissions.refuse_if_held",
+	},
 	"File": {
-		"before_validate": "camera_archive_management.utils.camera_attachments.prepare_camera_file",
-		"on_trash": "camera_archive_management.utils.camera_attachments.handle_camera_file_trash",
+		"before_validate": [
+			"camera_archive_management.utils.permissions.refuse_to_detach_if_held",
+			"camera_archive_management.utils.camera_attachments.prepare_camera_file",
+		],
+		"on_trash": [
+			"camera_archive_management.utils.permissions.refuse_if_held",
+			"camera_archive_management.utils.camera_attachments.handle_camera_file_trash",
+		],
 		"after_delete": "camera_archive_management.utils.camera_attachments.cleanup_empty_camera_folders",
 	},
 	"Geo Dataset": {
@@ -140,9 +163,13 @@ before_request = ["camera_archive_management.utils.database.wait_for_the_next_nu
 # Events follow their camera: who may not read a camera, may not read its events either.
 permission_query_conditions = {
 	"Motion Event": "camera_archive_management.utils.permissions.motion_event_query_conditions",
+	"Camera Incident Case": "camera_archive_management.utils.permissions.case_query_conditions",
+	"File": "camera_archive_management.utils.permissions.file_query_conditions",
 }
 has_permission = {
 	"Motion Event": "camera_archive_management.utils.permissions.has_motion_event_permission",
+	"Camera Incident Case": "camera_archive_management.utils.permissions.has_case_permission",
+	"CAM Map View": "camera_archive_management.utils.permissions.has_map_view_permission",
 }
 
 # Frappe v16 cannot sort chart data on PostgreSQL. This function does it for the charts of this app.

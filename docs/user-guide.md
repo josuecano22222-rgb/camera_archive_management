@@ -75,6 +75,21 @@ bench --site <site> execute camera_archive_management.api.spatial.queue_camera_r
   --kwargs '{"camera_names": ["CAM-0001", "CAM-0002"]}'
 ```
 
+**New camera with map** (Camera list, or *New camera* on the map) asks for the same facts in five steps: identity, location, coverage, details and photos, review. The last step warns about a serial number, name or position that is already in use, and saves nothing before you choose *Create camera*. *Similar camera* on a camera starts the steps with its type, account, area and view filled in.
+
+**Position from elsewhere:** paste `31.9539, 35.9106`, `31°57'14"N 35°54'38"E` or a map link that contains coordinates into *Paste coordinates or a map link*. The app reads the text; it never opens the link.
+
+**Field of view** (tab *Coverage & Notes*):
+
+1. Tick *Show field of view* and choose a wedge, all around (360°) or a drawn polygon.
+2. Drag the orange handle to turn the camera, the square handles for the width and the round one for the range, or type the numbers. *Along a street* takes the direction from two points. *Lens calculator* derives width and range from the sensor and focal length.
+3. List directions that something blocks under **Blind Sectors**, and directions the camera can be turned to under **View Presets**. A preset is a note; the app never controls a camera.
+4. Set **Last Verified On** after somebody compared the view with the real picture. Views that nobody verified have a dashed line on the map.
+
+The view is a flat estimate: walls, trees, hills and light are not known. **Data Completeness** shows how many useful facts are filled in.
+
+**Import from CSV** (Camera list → menu): download the template, choose the file, check the columns and the result of each row, then import. Existing cameras are never changed. **Identity card** prints a card with a QR code. **Add notes** on a photo draws arrows, boxes and text on a copy; the original stays as it is.
+
 The *Open camera image map* button in the Camera list jumps to the archive map focused on cameras.
 
 ## 4. Motion events
@@ -84,6 +99,21 @@ The *Open camera image map* button in the Camera list jumps to the archive map f
 Lifecycle: *Draft* → **Submit** (locks the record; Operators can submit) → *Cancel* → *Amend* (creates `MOT-xxxxx-1` linked by *Amended From*). Use amendment, not deletion, to correct a submitted event; the audit trail stays intact.
 
 On save you see a **nearby-camera alert**: active cameras within the configured radius (default 500 m) plus the camera's listed nearby cameras. The list is stored on the event so investigators see what was nearby *then*.
+
+The form also takes who or what was seen (**Subject Description**, **Person Count**, **Vehicle Color**), how certain that is (**Confidence**), an **Evidence File** and a **Reference No.** An event that happened more than 72 hours ago gives a warning, because that is often a typing mistake.
+
+**Several events at once:** *Log sequence* in the list takes one row for each camera that a vehicle or person passed. *Import events from CSV* reads a file, with the same check as for cameras. *Duplicate* and *Opposite event* on a saved event start the next one with the same details.
+
+**Tracks:** events with the same **Track ID** are one movement. *Group as one track* in the list sets it, also on submitted events; nothing else on them changes. *Where next?* on an event lists the cameras to check next, with the reasons: distance, direction of travel, direction of the camera and time. It is a suggestion, not evidence.
+
+### Incident cases
+
+**Camera Incident Case** collects events and cameras as numbered exhibits with a timeline. Analysts and Archive Managers use it.
+
+- *Export → Bundle with checksums (ZIP)* holds the records, photos and evidence files, and a manifest with the SHA-256 checksum of each file.
+- *Export → Report to print or save as PDF* prints through the browser.
+- **Legal Hold** keeps the case, its records and files from being deleted, and its draft events from being rewritten. **Archived** makes a closed case read-only.
+- Each export is written to **CAM Export Log** with its checksum.
 
 ## 5. Vehicles
 
@@ -140,9 +170,15 @@ An import is all-or-nothing: any invalid feature fails the whole file with a pre
 - **Cameras** coloured by status. Popups show photo, type, area, address and coordinates (click to copy), plus recent events.
 - **Movement tracks** for vehicles, with a **timeline** you can *Play* / *Pause* to replay movements in order.
 - **Filters:** date range (*Last 24 hours*, *Last 30 days* or custom), camera status, area, vehicle. *Apply filters*, then *Fit results*.
-- **Basemap:** Standard / Aerial / Hybrid when tile layers are enabled; otherwise bundled country outlines are drawn without any network access.
+- **Basemap:** Standard / Aerial / Hybrid when tile layers are enabled; your own images from the server when an administrator added them ([configuration.md §3.5](configuration.md#35-local-basemap)); otherwise a grid with bundled country outlines. None of the last two needs a network connection.
 - **Geography layers:** Natural Earth countries, capitals and a country choropleth (cameras per country or custom values).
 - **Tools:** *Locate me* (browser geolocation; asks permission), *Measure distance*, **Area** measurement, *Clear tools*.
+- **Coverage:** *Fields of view* draws what each camera sees, *Overlap* colours places by the number of cameras that see them. Click a view or camera to see its details and *Edit view* right there; nothing is stored until you choose *Save*.
+- **Who sees a point?** ranks the cameras that see the place you click, with the reasons, and names cameras close by that miss it.
+- **Area coverage** measures how much of an area or boundary the active cameras see, and marks the rest in red. An area needs an outline: draw it on its form, or link a Geo Boundary.
+- **Plan a camera** tries out a camera that does not exist. *Test in an area* shows the effect; *Convert to camera* opens the steps for a new camera.
+- **Find events** searches by period, area, track and words, and draws the result.
+- **Saved views** keep filters, layers and position for you. **Export or print** makes a picture with legend, filters, time, scale and north arrow, or a table of the cameras.
 - **Insights panel:** daily movement rhythm, movement type breakdown, recent motion events.
 - **Offline (opt-in, off by default):** tick **Save map snapshot, details and images offline** to keep recent filtered maps, opened popups and viewed images in this browser (IndexedDB, per site and user, size-bounded). When the server can't be reached, a matching snapshot is shown with an **OFFLINE CACHED SNAPSHOT** / **SAVED SNAPSHOT (not live)** banner and never passes as live data. Use it only on trusted managed devices; **Clear offline data** removes it. Details in [offline-storage.md](../camera_archive_management/docs/offline-storage.md).
 
@@ -155,6 +191,8 @@ The Camera, Motion Event and Geo Boundary list views also have a **Map** view (v
 | **Camera Coverage** | How many cameras each area, type, status or lookup source has, and how many of them have coordinates |
 | **Camera Fleet Summary** | Active, inactive and maintained cameras by area, type or status |
 | **Camera Master List** | The register of cameras, with your own columns and filters |
+| **Coverage Gap Report** | What the active cameras miss: the share of each area, and its coverage targets such as gates and roads |
+| **Camera Data Quality** | Which cameras lack coordinates, a field of view, a verification, a photo or an area, or share a serial number |
 | **Geo Location Quality** | Which cameras lack coordinates or an admin area, or have an ambiguous lookup |
 | **Camera Activity Report** | Entries, exits and last event of each camera, also of cameras without any |
 | **Vehicle Activity Report** | The same for each vehicle |

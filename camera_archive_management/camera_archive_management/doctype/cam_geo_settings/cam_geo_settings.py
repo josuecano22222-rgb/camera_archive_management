@@ -4,6 +4,8 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 
+from camera_archive_management.geo import local_tiles
+
 
 class CAMGeoSettings(Document):
 	def validate(self) -> None:
@@ -48,3 +50,18 @@ class CAMGeoSettings(Document):
 			frappe.throw(
 				_("Nearby-camera radius must be between 0 and 100000 meters."), frappe.ValidationError
 			)
+		if (self.local_tile_mode or "Disabled") != "Disabled":
+			minimum, maximum = int(self.local_tile_min_zoom or 0), int(self.local_tile_max_zoom or 0)
+			if not 0 <= minimum <= maximum <= local_tiles.MAX_ZOOM:
+				frappe.throw(
+					_("Local basemap zoom levels must be from 0 to {0}, lowest first.").format(
+						local_tiles.MAX_ZOOM
+					),
+					frappe.ValidationError,
+				)
+			try:
+				local_tiles.source_path(
+					frappe.get_site_path("private"), self.local_tile_mode, self.local_tile_path or ""
+				)
+			except local_tiles.LocalTileError as exc:
+				frappe.throw(_(str(exc)), frappe.ValidationError, title=_("Local Basemap"))

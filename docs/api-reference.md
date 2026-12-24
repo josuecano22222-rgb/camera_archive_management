@@ -2,7 +2,7 @@
 
 Every endpoint is a Frappe whitelisted method at `/api/method/<dotted.path>`. Authenticate as with any Frappe API, using a session cookie or token auth (`Authorization: token <api_key>:<api_secret>` for a user with an API key). Guests are refused everywhere. Errors use Frappe's standard JSON error shape with HTTP 403 (permission) or 417 (validation), except the tile endpoint, which returns compact JSON errors (see [Tiles](#tiles)).
 
-Standard REST for records (`/api/resource/Camera`, `/api/resource/Motion Event`, …) honours the role matrix in [configuration.md §2](configuration.md#2-roles-and-permissions). Camera username, password, and secondary-secret values are plain Data columns restricted to System Managers at permission level 1; permission-aware resource reads and standard exports omit them for other users. Map payloads and the portable bundle omit credential values for everyone. Portable bundles are available at `camera_archive_management.api.camera_bundle.export_camera_bundle` (GET with `camera_name`) and `camera_archive_management.api.camera_bundle.import_camera_bundle` (POST with a previously uploaded private Frappe File URL and optional target Camera name). Export requires Camera read and File read permissions; import requires Camera create or write and validates archive paths and SHA-256 checksums. Bundles include attached file bytes, but never restricted fields. See [Security](security.md).
+Standard REST for records (`/api/resource/Camera`, `/api/resource/Motion Event`, …) honours the role matrix in [configuration.md §2](configuration.md#2-roles-and-permissions). Camera username, password, and secondary-secret values are plain Data columns restricted to System Managers at permission level 1; permission-aware resource reads and standard exports omit them for other users. Map payloads and the portable bundle omit credential values for everyone. Portable bundles are available at `camera_archive_management.api.camera_bundle.export_camera_bundle` (GET with `camera_name`) and `camera_archive_management.api.camera_bundle.import_camera_bundle` (POST with a previously uploaded private Frappe File URL and optional target Camera name). Export requires Camera export, Camera read and File read permissions; import requires Camera create or write and validates archive paths and SHA-256 checksums. Bundles include attached file bytes, but never restricted fields. See [Security](security.md).
 
 ```bash
 BASE=https://cam.example.com
@@ -60,6 +60,45 @@ All require a signed-in user with Camera read. Data is served from the integrity
 | `natural_earth.get_layer` · GET | `layer_id` (≤ 64 chars, from the catalog) | One layer as a `FeatureCollection` |
 | `natural_earth.get_country_profile` · GET | `code` (ISO) **or** `latitude` + `longitude` | `{profile, attribution}`. The profile holds name, `name_ar`, long and sovereign names, code, capital, continent, region, subregion, population and GDP (with year), economy, income group and label point. Static bundle data, no record counts |
 | `natural_earth.get_country_choropleth` · GET | `metric` = `cameras` / `movements` / `population` / `gdp` / `custom`; `method` = `quantile` / `equal_interval`; `classes` (int); `values` (JSON `{ISO: number}`, ≤ 300, for `custom`) | Per-country values, class breaks, min/max and metadata. `cameras` / `movements` count only records the caller can read (≤ 5000 cameras) |
+
+## Coverage
+
+All of these need Camera read and only use cameras that the caller may read. Requests are limited per user.
+
+| Method | Parameters | Returns |
+|---|---|---|
+| `fov.map_views` · GET | `bbox` (`west,south,east,north`), `zoom`, camera filters | `views` with `geometry`, `truncated`, `too_small` |
+| `fov.cameras_seeing_point` · GET | `latitude`, `longitude` | `cameras` with `score` and `reasons`, `missing` with `reason` |
+| `fov.camera_view` · GET | `camera` | view values, presets, completeness |
+| `fov.save_view` · POST | `camera`, `values`, `modified` | the saved view; refused when someone else saved in between |
+| `fov.parse_position` · GET | `text` | `latitude`, `longitude` |
+| `fov.estimate_view` · GET | `sensor`, `focal_length_mm` or `preset`, `resolution_px`, `mount_height_m`, `tilt_deg` | width, ranges in meters, formulas |
+| `fov.area_shape` · GET | `area` | outline, targets, defaults |
+| `fov.area_coverage` · POST | `area` or `boundary`, `scenario` (at most 20 views) | coverage in percent, gaps, targets; saves nothing |
+| `fov.possible_duplicates` · GET | name, serial number, position, area | hints before a camera is created |
+| `fov.compare_cameras` · GET | `cameras` (two to four) | facts side by side, shared view |
+
+## Tables, events and cases
+
+Import calls take the text of the file in `content`, a `mapping` from column to field, and `date_order` (`YMD`, `DMY`, `MDY`). Call the preview first: it reports each row and saves nothing.
+
+| Method | Purpose |
+|---|---|
+| `camera_table.preview_camera_import`, `camera_table.import_cameras` · POST | Cameras from CSV; needs Camera create |
+| `camera_table.camera_import_template` · GET | An empty file with the known columns |
+| `camera_table.export_cameras` · GET | `file_format` = `csv`, `json` or `geojson`; never holds connection data |
+| `camera_table.camera_card` · GET | Facts and QR code for an identity card |
+| `events.preview_event_import`, `events.import_events` · POST | Motion events from CSV |
+| `events.event_import_template` · GET | An empty file with the known columns |
+| `events.create_sequence` · POST | Up to 50 events as one track |
+| `events.set_track` · POST | Puts events in a track, or takes them out |
+| `events.search_events` · GET | By period, area, section of the map, camera, vehicle, track and words |
+| `events.next_cameras` · GET | Cameras to check after an event, with reasons |
+| `events.recent_vehicles` · GET | Vehicles seen last, first those of one camera |
+| `cases.case_timeline` · GET, `cases.add_exhibits` · POST | Exhibits of a case |
+| `cases.export_case` · GET, `cases.case_report` · GET | ZIP with SHA-256 manifest; HTML for printing. Both are logged |
+| `map_views.list_views` · GET, `map_views.save_view` · POST, `map_views.delete_view` · POST | Saved map views of the caller |
+| `map_views.log_map_export` · POST | Records that a picture of the map was exported |
 
 ## Spatial
 
@@ -152,6 +191,12 @@ Not signed in or no Camera read gives Frappe's standard 403.
 ### `tiles.config` · GET · 60 requests / 60 s per user
 
 Returns `layers` (enabled raster layers: `id`, `label`, `attribution`, `minZoom`, `maxZoom`, `overlay`), `fetch_enabled` (true only when online fetching **and** shared-cache writes are allowed in CAM and Siraj), `server_cache` and `browser_offline`. Settings values and provider URLs with keys are never exposed.
+
+The key `local` describes the basemap that is stored on this server (`label`, `attribution`, `minZoom`, `maxZoom`), or is `null`.
+
+### `tiles.local_tile` · GET
+
+`z`, `x`, `y` → one image from the folder or MBTiles file in `private/cam_tiles`.
 
 ### `tiles.companion_status` (server-side only)
 

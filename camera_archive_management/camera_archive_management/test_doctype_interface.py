@@ -57,7 +57,7 @@ class TestDocTypeInterfaceMetadata(unittest.TestCase):
 
 	def test_all_doctype_field_orders_match_definitions(self):
 		definitions = sorted(DOCTYPE_DIR.glob("*/*.json"))
-		self.assertEqual(len(definitions), 19)
+		self.assertEqual(len(definitions), 26)
 
 		for path in definitions:
 			with self.subTest(doctype=path.parent.name):
@@ -66,6 +66,12 @@ class TestDocTypeInterfaceMetadata(unittest.TestCase):
 				self.assertEqual(len(field_names), len(set(field_names)))
 				self.assertEqual(len(definition["field_order"]), len(set(definition["field_order"])))
 				self.assertEqual(set(definition["field_order"]), set(field_names))
+
+	def test_only_motion_event_is_submittable(self):
+		"""Frappe reads a missing flag as 0, so losing it would silently end submit, cancel and amend."""
+		definitions = [json.loads(path.read_text(encoding="utf-8")) for path in DOCTYPE_DIR.glob("*/*.json")]
+		submittable = {row["name"]: row["is_submittable"] for row in definitions if row.get("is_submittable")}
+		self.assertEqual(submittable, {"Motion Event": 1})
 
 	def test_account_linked_cameras_are_independent_camera_records(self):
 		camera = self.load_doctype("camera")
@@ -399,8 +405,14 @@ class TestDocTypeInterfaceMetadata(unittest.TestCase):
 			[
 				"/assets/camera_archive_management/js/camera_geolocation_compat.js",
 				"/assets/camera_archive_management/js/camera_natural_earth.js",
+				"/assets/camera_archive_management/js/camera_fov.js",
+				"/assets/camera_archive_management/js/camera_geo_tools.js",
+				"/assets/camera_archive_management/js/camera_offline_maps.js",
+				"/assets/camera_archive_management/js/camera_map_tools.js",
+				"/assets/camera_archive_management/js/camera_workflows.js",
 				"/assets/camera_archive_management/css/camera_archive.css",
 				"/assets/camera_archive_management/css/camera_natural_earth.css",
+				"/assets/camera_archive_management/css/camera_geo_tools.css",
 			],
 		)
 		# Production serves assets with a cache time of a year, so a changed file needs a new URL.

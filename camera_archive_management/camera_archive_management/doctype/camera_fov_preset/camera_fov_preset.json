@@ -1,0 +1,69 @@
+{
+ "doctype": "DocType",
+ "name": "Camera FOV Preset",
+ "module": "Camera Archive Management",
+ "engine": "InnoDB",
+ "creation": "2026-12-23 23:00:00.000000",
+ "modified": "2026-12-23 23:00:00.000000",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "fields": [
+  {
+   "fieldname": "preset_name",
+   "fieldtype": "Data",
+   "label": "Preset Name",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "bearing_deg",
+   "fieldtype": "Float",
+   "label": "Bearing (°)",
+   "in_list_view": 1,
+   "precision": "1"
+  },
+  {
+   "fieldname": "horizontal_fov_deg",
+   "fieldtype": "Float",
+   "label": "Horizontal View (°)",
+   "in_list_view": 1,
+   "precision": "1"
+  },
+  {
+   "fieldname": "view_range_m",
+   "fieldtype": "Float",
+   "label": "View Range (m)",
+   "in_list_view": 1,
+   "precision": "1"
+  },
+  {
+   "fieldname": "is_default",
+   "fieldtype": "Check",
+   "label": "Default",
+   "in_list_view": 1,
+   "default": "0"
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Data",
+   "label": "Notes"
+  }
+ ],
+ "field_order": [
+  "preset_name",
+  "bearing_deg",
+  "horizontal_fov_deg",
+  "view_range_m",
+  "is_default",
+  "notes"
+ ],
+ "permissions": [],
+ "istable": 1,
+ "issingle": 0,
+ "is_tree": 0,
+ "editable_grid": 1,
+ "track_changes": 0,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "links": []
+}

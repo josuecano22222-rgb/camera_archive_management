@@ -86,6 +86,91 @@
    "label": "Old Parent",
    "hidden": 1,
    "read_only": 1
+  },
+  {
+   "fieldname": "layout_tab_2",
+   "fieldtype": "Tab Break",
+   "label": "Boundary & Coverage"
+  },
+  {
+   "fieldname": "layout_section_2_1",
+   "fieldtype": "Section Break",
+   "label": "Area Outline"
+  },
+  {
+   "fieldname": "geo_boundary",
+   "fieldtype": "Link",
+   "label": "Geo Boundary",
+   "options": "Geo Boundary",
+   "description": "Used as the outline when no outline is drawn below."
+  },
+  {
+   "fieldname": "area_editor",
+   "fieldtype": "HTML",
+   "label": "Area Outline Editor"
+  },
+  {
+   "fieldname": "area_geometry",
+   "fieldtype": "Long Text",
+   "label": "Area Outline (GeoJSON)",
+   "hidden": 1
+  },
+  {
+   "fieldname": "layout_section_2_2",
+   "fieldtype": "Section Break",
+   "label": "Coverage Targets"
+  },
+  {
+   "fieldname": "coverage_targets",
+   "fieldtype": "Table",
+   "label": "Coverage Targets",
+   "options": "Camera Coverage Target",
+   "description": "Places in this area that a camera should see. The Coverage Gap Report checks them."
+  },
+  {
+   "fieldname": "layout_tab_3",
+   "fieldtype": "Tab Break",
+   "label": "Defaults for New Cameras"
+  },
+  {
+   "fieldname": "layout_section_3_1",
+   "fieldtype": "Section Break",
+   "label": "Defaults"
+  },
+  {
+   "fieldname": "default_country",
+   "fieldtype": "Link",
+   "label": "Country",
+   "options": "Country"
+  },
+  {
+   "fieldname": "default_governorate",
+   "fieldtype": "Link",
+   "label": "Governorate",
+   "options": "CAM Governorate"
+  },
+  {
+   "fieldname": "default_city",
+   "fieldtype": "Link",
+   "label": "City",
+   "options": "CAM City"
+  },
+  {
+   "fieldname": "column_break_def1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "default_camera_type",
+   "fieldtype": "Link",
+   "label": "Camera Type",
+   "options": "Camera Type"
+  },
+  {
+   "fieldname": "default_view_range_m",
+   "fieldtype": "Float",
+   "label": "View Range (m)",
+   "precision": "1",
+   "non_negative": 1
   }
  ],
  "field_order": [
@@ -98,6 +183,21 @@
   "parent_camera_area",
   "layout_section_1_2",
   "description",
+  "layout_tab_2",
+  "layout_section_2_1",
+  "geo_boundary",
+  "area_editor",
+  "area_geometry",
+  "layout_section_2_2",
+  "coverage_targets",
+  "layout_tab_3",
+  "layout_section_3_1",
+  "default_country",
+  "default_governorate",
+  "default_city",
+  "column_break_def1",
+  "default_camera_type",
+  "default_view_range_m",
   "layout_section_1_3",
   "lft",
   "rgt",
@@ -178,5 +278,7 @@
  "autoname": "field:area_name",
  "nsm_parent_field": "parent_camera_area",
  "title_field": "area_name",
- "allow_import": 1
+ "allow_import": 1,
+ "modified": "2026-12-23 23:00:00.000000",
+ "creation": "2026-11-28 16:15:00.000000"
 }

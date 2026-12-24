@@ -14,6 +14,7 @@ from camera_archive_management.geo.coordinates import (
 	validate_pair,
 )
 from camera_archive_management.utils.camera_attachments import _file_rows, readable_file
+from camera_archive_management.utils.camera_fov import completeness, show_view_warnings, validate_view
 from camera_archive_management.utils.files import is_safe_frappe_file_url
 
 MAX_PHOTO_CAPTION_LENGTH = 240
@@ -117,6 +118,9 @@ class Camera(Document):
 			for field, value in current_values.items():
 				self.set(field, value)
 
+	def onload(self) -> None:
+		self.set_onload("missing_data", completeness(self)[1])
+
 	def validate(self) -> None:
 		try:
 			latitude, longitude = validate_pair(self.latitude, self.longitude)
@@ -154,6 +158,10 @@ class Camera(Document):
 			parent = frappe.db.get_value("Camera Area", self.area, "is_group")
 			if parent is None:
 				frappe.throw(_("Selected Camera Area does not exist."), frappe.ValidationError)
+
+		validate_view(self)
+		self.data_completeness_pct = completeness(self)[0]
+		show_view_warnings(self)
 
 	def _validate_location_catalog(self) -> None:
 		"""A selected lower-level place is authoritative and fills its ancestors."""

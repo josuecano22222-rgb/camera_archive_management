@@ -183,8 +183,8 @@ jobs:
           done
           if [ "$status" -ne 0 ]; then exit "$status"; fi
           # Guard against a green run that silently discovered nothing.
-          if [ "$total" -lt 420 ]; then
-            echo "::error title=Too few tests::Expected at least 420 app tests, discovered ${total}"
+          if [ "$total" -lt 500 ]; then
+            echo "::error title=Too few tests::Expected at least 500 app tests, discovered ${total}"
             exit 1
           fi
 
@@ -206,12 +206,24 @@ jobs:
           bench set-config -g redis_queue redis://127.0.0.1:11000
           step bench --site test_site set-config -p camera_archive_allow_demo_data True
           step bench --site test_site execute camera_archive_management.setup.demo_data.create_demo_scenario
+          recovery() { (cd sites && ../env/bin/python "$GITHUB_WORKSPACE/.github/scripts/recovery_check.py" "$@"); }
+          step bench --site test_site migrate
+          step recovery seed test_site
+          step recovery write test_site "$RUNNER_TEMP/before.json"
           step bench --site test_site backup --with-files --backup-path "$RUNNER_TEMP/backup"
           step bench new-site restored "${engine[@]}" "${root[@]}" --admin-password admin
           step bench --site restored restore "$(ls "$RUNNER_TEMP"/backup/*-database.sql.gz)" "${root[@]}" --admin-password admin \
             --with-public-files "$(ls "$RUNNER_TEMP"/backup/*-files.tar | grep -v -- '-private-files\.tar$')" \
             --with-private-files "$(ls "$RUNNER_TEMP"/backup/*-private-files.tar)" --force
+          # The backup holds neither the map images nor an active site configuration (docs/operations.md §3).
+          cp -r sites/test_site/private/cam_tiles sites/restored/private/
+          step bench --site restored set-config -p camera_archive_allow_demo_data True
+          key=$(python3 -c 'import json; print(json.load(open("sites/test_site/site_config.json")).get("encryption_key", ""))')
+          [ -z "$key" ] || bench --site restored set-config -- encryption_key "$key" > /dev/null
           step bench --site restored migrate
+          step recovery write restored "$RUNNER_TEMP/after.json"
+          recovery compare "$RUNNER_TEMP/before.json" "$RUNNER_TEMP/after.json"
+          recovery use restored
           step state test_site
           step state restored
           python3 "$GITHUB_WORKSPACE/.github/scripts/site_state.py" compare "$RUNNER_TEMP/test_site.json" "$RUNNER_TEMP/restored.json"
@@ -411,7 +423,7 @@ jobs:
           [ -z "$non_creation" ] || [ "$non_creation" = "NULL" ] || failures=$((failures + 1))
           [ "$geo_perms" = "2" ] || failures=$((failures + 1))
           [ "$cards" = "6" ] || failures=$((failures + 1))
-          [ "$doctype_count" = "19" ] || failures=$((failures + 1))
+          [ "$doctype_count" = "26" ] || failures=$((failures + 1))
           [ "$camera_location_fields" = "6" ] || failures=$((failures + 1))
           [ "$dock_record" = "1" ] || failures=$((failures + 1))
           [ "$catalog_sidebar_record" = "1" ] || failures=$((failures + 1))
@@ -431,6 +443,9 @@ jobs:
           # Same as Frappe's own UI-test workflow: a fresh CI site never ran the setup wizard,
           # and v16 redirects every desk route to it until setup is complete.
           step bench --site v16site execute frappe.utils.install.complete_setup_wizard
+          # The wizard queues a job that writes the Administrator record. Frappe v16 answers a login with
+          # HTTP 500 when the two meet on PostgreSQL (docs/databases.md), so finish the job before serving.
+          step bench worker --queue short,default,long --burst
           bench use v16site
           nohup bench --site v16site serve --port 8000 > "$RUNNER_TEMP/serve.log" 2>&1 &
           for _ in $(seq 1 60); do
@@ -661,6 +676,9 @@ jobs:
           source "$GITHUB_WORKSPACE/.github/scripts/step.sh"
           step bench build
           step bench --site v16site execute frappe.utils.install.complete_setup_wizard
+          # The wizard queues a job that writes the Administrator record. Frappe v16 answers a login with
+          # HTTP 500 when the two meet on PostgreSQL (docs/databases.md), so finish the job before serving.
+          step bench worker --queue short,default,long --burst
           bench use v16site
           nohup bench --site v16site serve --port 8000 > "$RUNNER_TEMP/serve.log" 2>&1 &
           nohup bench worker --queue short,default,long > "$RUNNER_TEMP/worker.log" 2>&1 &

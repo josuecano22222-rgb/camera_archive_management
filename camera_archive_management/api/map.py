@@ -11,6 +11,13 @@ import frappe
 from frappe import _
 
 from camera_archive_management.geo.coordinates import validate_pair
+from camera_archive_management.utils.camera_filters import (
+	STATUSES,
+	as_flag,
+	camera_filters,
+	parse_bbox,
+	within_bbox,
+)
 from camera_archive_management.utils.database import stored_name
 from camera_archive_management.utils.files import is_safe_frappe_file_url, known_readable
 from camera_archive_management.utils.reporting import NOT_CANCELLED, take_limited_rows
@@ -23,6 +30,33 @@ MAX_EVENTS = 2000
 MAX_MAP_FEATURES = 5000
 CORE_COUNTRY_DATASET_ID = "natural-earth-admin0-110m"
 MAX_CORE_COUNTRY_BOUNDARIES = 200
+VIEW_SUMMARY_FIELDS = (
+	"fov_enabled",
+	"fov_shape",
+	"bearing_deg",
+	"horizontal_fov_deg",
+	"view_range_m",
+	"fov_source",
+	"fov_confidence",
+	"last_verified_on",
+	"data_completeness_pct",
+)
+
+
+def _view_summary(row) -> dict:
+	"""The view in numbers for the details card. The map loads the shapes separately, when shown."""
+	enabled = bool(row.get("fov_enabled"))
+	return {
+		"fov_enabled": enabled,
+		"fov_shape": (row.get("fov_shape") or "") if enabled else "",
+		"bearing_deg": row.get("bearing_deg") if enabled and row.get("fov_shape") == "Wedge" else None,
+		"horizontal_fov_deg": row.get("horizontal_fov_deg") if enabled else None,
+		"view_range_m": row.get("view_range_m") if enabled else None,
+		"fov_source": row.get("fov_source") or "",
+		"fov_confidence": row.get("fov_confidence") or "",
+		"last_verified_on": str(row.last_verified_on) if row.get("last_verified_on") else "",
+		"data_completeness_pct": row.get("data_completeness_pct") or 0,
+	}
 
 
 @frappe.whitelist(methods=["GET"])
@@ -122,6 +156,7 @@ def get_custom_map_coords(
 				"geo_admin_area",
 				"geo_boundary",
 				"field_of_view",
+				*VIEW_SUMMARY_FIELDS,
 				"description",
 				"lookup_source",
 				"lookup_confidence",
@@ -248,6 +283,7 @@ def get_custom_map_coords(
 					"geo_admin_area": row.geo_admin_area or "",
 					"geo_boundary": row.geo_boundary or "",
 					"field_of_view": row.field_of_view or "",
+					**_view_summary(row),
 					"description": row.description or "",
 					"lookup_source": row.lookup_source or "",
 					"lookup_confidence": row.lookup_confidence,
@@ -439,8 +475,17 @@ def map_payload(
 	include_demo: bool | int | str | None = 0,
 	camera_status: str | None = None,
 	area: str | None = None,
+	camera_type: str | None = None,
+	importance: str | None = None,
+	account: str | None = None,
+	fov_state: str | None = None,
+	bbox: str | None = None,
 ) -> dict:
-	"""Return bounded, permission-filtered camera photos and vehicle movements."""
+	"""Return bounded, permission-filtered camera photos and vehicle movements.
+
+	``bbox`` limits the cameras to one section of the map. The map sends it only when an archive has
+	more cameras than one answer can hold.
+	"""
 	if frappe.session.user == "Guest" or not frappe.has_permission("Camera", "read"):
 		frappe.throw(_("Sign in with Camera read permission to use the map."), frappe.PermissionError)
 	for value, label in ((camera, "camera"), (vehicle, "vehicle"), (event, "event"), (area, "area")):
@@ -448,29 +493,21 @@ def map_payload(
 			frappe.throw(_("Invalid {0} name.").format(label), frappe.ValidationError)
 	camera, vehicle = stored_name("Camera", camera), stored_name("CAM Vehicle", vehicle)
 	event, area = stored_name("Motion Event", event), stored_name("Camera Area", area)
-	if camera_status not in (None, "", "all", "Active", "Inactive", "Maintenance"):
-		frappe.throw(_("Invalid camera status filter."), frappe.ValidationError)
-	if camera_status == "":
-		camera_status = None
-	if include_demo in (True, 1, "1"):
-		include_demo = True
-	elif include_demo in (False, 0, "0", None, ""):
-		include_demo = False
-	else:
-		frappe.throw(_("include_demo must be 0 or 1."), frappe.ValidationError)
-
-	camera_filters = {"name": camera} if camera else {}
-	if camera_status and camera_status != "all":
-		camera_filters["status"] = camera_status
-	elif not camera and camera_status != "all":
-		camera_filters["status"] = "Active"
-	if area:
-		camera_filters["area"] = area
-	if not include_demo:
-		camera_filters["is_demo_record"] = 0
+	include_demo = as_flag(include_demo, "include_demo")
+	section = parse_bbox(bbox)
+	filters = camera_filters(
+		camera=camera,
+		status=camera_status,
+		area=area,
+		camera_type=camera_type,
+		importance=importance,
+		account=account,
+		fov_state=fov_state,
+		include_demo=include_demo,
+	)
 	camera_rows = frappe.get_list(
 		"Camera",
-		filters=camera_filters,
+		filters=[*filters, within_bbox(section)] if section else filters,
 		fields=[
 			"name",
 			"camera_name",
@@ -489,6 +526,7 @@ def map_payload(
 			"geo_admin_area",
 			"geo_boundary",
 			"field_of_view",
+			*VIEW_SUMMARY_FIELDS,
 			"description",
 			"lookup_source",
 			"lookup_confidence",
@@ -510,12 +548,14 @@ def map_payload(
 		event_filters = {**_date_filter(start, end), **NOT_CANCELLED}
 		if not include_demo:
 			event_filters["is_demo_record"] = 0
-		filter_events_by_camera_scope = bool(area or camera_status in {"Active", "Inactive", "Maintenance"})
+		filter_events_by_camera_scope = bool(
+			area or camera_type or importance or account or fov_state or camera_status in STATUSES
+		)
 		event_camera_names = [row.name for row in camera_rows] if filter_events_by_camera_scope else []
-		if filter_events_by_camera_scope and cameras_truncated:
-			# The marker cap must not also drop the movements of the cameras beyond it.
+		if filter_events_by_camera_scope and (cameras_truncated or section):
+			# Neither the marker cap nor the visible section may drop the movements of other cameras.
 			event_camera_names = frappe.get_list(
-				"Camera", filters=camera_filters, pluck="name", order_by="name asc", limit=0
+				"Camera", filters=filters, pluck="name", order_by="name asc", limit=0
 			)
 		empty_camera_scope = filter_events_by_camera_scope and not event_camera_names
 		if filter_events_by_camera_scope and not empty_camera_scope:
@@ -550,6 +590,13 @@ def map_payload(
 					"importance",
 					"notes",
 					"is_demo_record",
+					"track_id",
+					"event_source",
+					"confidence",
+					"subject_description",
+					"person_count",
+					"vehicle_color",
+					"reference_no",
 				],
 				# Newest first, so a crossed limit drops the oldest movements, not today's.
 				order_by="detected_at desc, name desc",
@@ -666,6 +713,7 @@ def map_payload(
 				"geo_admin_area": row.geo_admin_area,
 				"geo_boundary": row.geo_boundary,
 				"field_of_view": row.field_of_view or "",
+				**_view_summary(row),
 				"description": row.description or "",
 				"lookup_source": row.lookup_source or "",
 				"lookup_confidence": row.lookup_confidence,
@@ -711,6 +759,13 @@ def map_payload(
 				"address": event.address_snapshot or "",
 				"importance": event.importance or "",
 				"notes": event.notes or "",
+				"track_id": event.get("track_id") or "",
+				"event_source": event.get("event_source") or "",
+				"confidence": event.get("confidence") or "",
+				"subject_description": event.get("subject_description") or "",
+				"person_count": event.get("person_count") or 0,
+				"vehicle_color": event.get("vehicle_color") or "",
+				"reference_no": event.get("reference_no") or "",
 				"vehicle": event.vehicle,
 				"vehicle_name": vehicle.vehicle_name if vehicle else event.vehicle,
 				"vehicle_number": vehicle.vehicle_number if vehicle else "",

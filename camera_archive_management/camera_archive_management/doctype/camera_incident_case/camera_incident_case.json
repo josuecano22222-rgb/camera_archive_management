@@ -1,0 +1,228 @@
+{
+ "doctype": "DocType",
+ "name": "Camera Incident Case",
+ "module": "Camera Archive Management",
+ "engine": "InnoDB",
+ "creation": "2026-12-23 23:00:00.000000",
+ "modified": "2026-12-23 23:00:00.000000",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "fields": [
+  {
+   "fieldname": "layout_tab_1",
+   "fieldtype": "Tab Break",
+   "label": "Case"
+  },
+  {
+   "fieldname": "layout_section_1_1",
+   "fieldtype": "Section Break",
+   "label": "Case"
+  },
+  {
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "options": "CASE-.YYYY.-.####",
+   "reqd": 1,
+   "hidden": 1,
+   "default": "CASE-.YYYY.-.####"
+  },
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "label": "Title",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Open\nIn Review\nClosed",
+   "default": "Open",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "severity",
+   "fieldtype": "Select",
+   "label": "Severity",
+   "options": "Low\nMedium\nHigh\nCritical",
+   "default": "Medium",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "case_owner",
+   "fieldtype": "Link",
+   "label": "Case Owner",
+   "options": "User",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "area",
+   "fieldtype": "Link",
+   "label": "Area",
+   "options": "Camera Area",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "date_from",
+   "fieldtype": "Datetime",
+   "label": "From"
+  },
+  {
+   "fieldname": "date_to",
+   "fieldtype": "Datetime",
+   "label": "To"
+  },
+  {
+   "fieldname": "layout_section_1_2",
+   "fieldtype": "Section Break",
+   "label": "Description"
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Text Editor",
+   "label": "Description"
+  },
+  {
+   "fieldname": "layout_tab_2",
+   "fieldtype": "Tab Break",
+   "label": "Exhibits"
+  },
+  {
+   "fieldname": "layout_section_2_1",
+   "fieldtype": "Section Break",
+   "label": "Events and Cameras"
+  },
+  {
+   "fieldname": "case_timeline",
+   "fieldtype": "HTML",
+   "label": "Case Timeline"
+  },
+  {
+   "fieldname": "exhibits",
+   "fieldtype": "Table",
+   "label": "Exhibits",
+   "options": "Case Event Link"
+  },
+  {
+   "fieldname": "layout_tab_3",
+   "fieldtype": "Tab Break",
+   "label": "Retention"
+  },
+  {
+   "fieldname": "layout_section_3_1",
+   "fieldtype": "Section Break",
+   "label": "Retention"
+  },
+  {
+   "fieldname": "legal_hold",
+   "fieldtype": "Check",
+   "label": "Legal Hold",
+   "default": "0",
+   "in_standard_filter": 1,
+   "description": "Keeps the case and its exhibits: nobody can delete them, or cancel the linked events, until an Archive Manager lifts the hold."
+  },
+  {
+   "fieldname": "legal_hold_reason",
+   "fieldtype": "Small Text",
+   "label": "Reason for the Hold",
+   "depends_on": "legal_hold",
+   "mandatory_depends_on": "legal_hold"
+  },
+  {
+   "fieldname": "column_break_3",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "is_archived",
+   "fieldtype": "Check",
+   "label": "Archived",
+   "default": "0",
+   "in_standard_filter": 1,
+   "description": "A closed case that needs no more work. It becomes read-only."
+  }
+ ],
+ "field_order": [
+  "layout_tab_1",
+  "layout_section_1_1",
+  "naming_series",
+  "title",
+  "status",
+  "severity",
+  "column_break_1",
+  "case_owner",
+  "area",
+  "date_from",
+  "date_to",
+  "layout_section_1_2",
+  "description",
+  "layout_tab_2",
+  "layout_section_2_1",
+  "case_timeline",
+  "exhibits",
+  "layout_tab_3",
+  "layout_section_3_1",
+  "legal_hold",
+  "legal_hold_reason",
+  "column_break_3",
+  "is_archived"
+ ],
+ "permissions": [
+  {
+   "role": "CAM Analyst",
+   "read": 1,
+   "report": 1,
+   "select": 1,
+   "write": 1,
+   "create": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "CAM Archive Manager",
+   "read": 1,
+   "report": 1,
+   "select": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "System Manager",
+   "read": 1,
+   "report": 1,
+   "select": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "export": 1,
+   "print": 1,
+   "share": 1,
+   "email": 1
+  }
+ ],
+ "istable": 0,
+ "issingle": 0,
+ "is_tree": 0,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "links": [],
+ "autoname": "naming_series:",
+ "naming_rule": "By \"Naming Series\" field",
+ "title_field": "title",
+ "search_fields": "title,status,area",
+ "track_changes": 1,
+ "track_views": 1
+}

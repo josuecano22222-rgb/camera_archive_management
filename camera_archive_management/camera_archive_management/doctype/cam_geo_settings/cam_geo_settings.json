@@ -167,6 +167,71 @@
    "label": "Nearby Camera Radius (m)",
    "default": "500",
    "description": "Cameras within this distance of the detecting camera are considered nearby."
+  },
+  {
+   "fieldname": "layout_section_2_3",
+   "fieldtype": "Section Break",
+   "label": "Local Basemap",
+   "description": "Map images from this server. They need no internet and no other app."
+  },
+  {
+   "fieldname": "local_tile_mode",
+   "fieldtype": "Select",
+   "label": "Local Tile Source",
+   "options": "Disabled\nTile folder\nMBTiles file",
+   "default": "Disabled"
+  },
+  {
+   "fieldname": "local_tile_path",
+   "fieldtype": "Data",
+   "label": "Name in private/cam_tiles",
+   "depends_on": "eval:doc.local_tile_mode && doc.local_tile_mode!=='Disabled'",
+   "description": "A folder with {z}/{x}/{y}.png files, or an .mbtiles file, inside private/cam_tiles of this site."
+  },
+  {
+   "fieldname": "local_tile_attribution",
+   "fieldtype": "Data",
+   "label": "Attribution",
+   "depends_on": "eval:doc.local_tile_mode && doc.local_tile_mode!=='Disabled'"
+  },
+  {
+   "fieldname": "column_break_lt1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "local_tile_min_zoom",
+   "fieldtype": "Int",
+   "label": "Minimum Zoom",
+   "default": "0",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "local_tile_max_zoom",
+   "fieldtype": "Int",
+   "label": "Maximum Zoom",
+   "default": "18",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "layout_section_4_3",
+   "fieldtype": "Section Break",
+   "label": "Data Quality"
+  },
+  {
+   "fieldname": "event_drift_warning_hours",
+   "fieldtype": "Int",
+   "label": "Late Entry Warning (hours)",
+   "default": "72",
+   "non_negative": 1,
+   "description": "Warn when someone logs an event that happened longer ago than this. 0 turns the warning off."
+  },
+  {
+   "fieldname": "verification_max_age_days",
+   "fieldtype": "Int",
+   "label": "Verification Valid For (days)",
+   "default": "365",
+   "non_negative": 1,
+   "description": "A field of view that was verified longer ago counts as unverified. 0 means a verification never expires."
   }
  ],
  "field_order": [
@@ -189,6 +254,13 @@
   "layout_section_2_2",
   "tile_connect_timeout_seconds",
   "tile_read_timeout_seconds",
+  "layout_section_2_3",
+  "local_tile_mode",
+  "local_tile_path",
+  "local_tile_attribution",
+  "column_break_lt1",
+  "local_tile_min_zoom",
+  "local_tile_max_zoom",
   "layout_tab_3",
   "layout_section_3_1",
   "last_dataset_import",
@@ -197,7 +269,10 @@
   "default_motion_importance",
   "layout_section_4_2",
   "enable_nearby_camera_alerts",
-  "nearby_camera_radius"
+  "nearby_camera_radius",
+  "layout_section_4_3",
+  "event_drift_warning_hours",
+  "verification_max_age_days"
  ],
  "permissions": [
   {
@@ -232,5 +307,6 @@
  "allow_rename": 1,
  "sort_field": "creation",
  "sort_order": "DESC",
- "links": []
+ "links": [],
+ "modified": "2026-12-23 23:00:00.000000"
 }

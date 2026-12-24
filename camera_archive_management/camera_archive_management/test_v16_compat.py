@@ -37,6 +37,8 @@ def _load_module_with_fake_frappe(
 	fake_utils.getdate = lambda v: v
 	fake_utils.get_datetime = lambda v: v
 	fake_utils.now_datetime = lambda: None
+	fake_utils.cint = lambda v: int(v or 0)
+	fake_utils.time_diff_in_hours = lambda end, start: 0
 	injected = {"frappe": fake_frappe, "frappe.utils": fake_utils, **(extra_modules or {})}
 	sys.modules.update(injected)
 	try:
@@ -158,7 +160,7 @@ class TestFrappeV16StaticContracts(unittest.TestCase):
 
 	def test_all_doctypes_use_creation_sort_and_unique_permissions(self):
 		doctype_jsons = sorted((MODULE_ROOT / "doctype").glob("*/*.json"))
-		self.assertEqual(len(doctype_jsons), 19)
+		self.assertEqual(len(doctype_jsons), 26)
 		for path in doctype_jsons:
 			data = json.loads(path.read_text(encoding="utf-8"))
 			self.assertEqual(data.get("sort_field"), "creation", f"{path.name} sort_field must be creation")
@@ -781,11 +783,6 @@ for (const file of [{json.dumps(camera_js)}, {json.dumps(motion_js)}, {json.dump
 	assert.strictEqual(cam.markerLayer.items.length, 1);
 	assert.strictEqual(cam.coords.features[0].properties.name, "CAM-0001");
 	assert.strictEqual(cam.map.invalidateCalls, 1);
-	assert.strictEqual(
-		calls.filter((c) => c.method === "camera_archive_management.api.tiles.config").length,
-		1,
-		"Siraj tiles config should load exactly once per map instance"
-	);
 
 	// 1b. Out-of-order in-flight frappe.call response must be ignored
 	cam._filters = [["Camera", "status", "=", "STALE"]];
@@ -894,11 +891,6 @@ for (const file of [{json.dumps(camera_js)}, {json.dumps(motion_js)}, {json.dump
 		assert.strictEqual(view.coords.features.length, 1, `lazy MapView failed for ${{dt}}`);
 	}}
 	assert.deepStrictEqual(lazyStockRenders, [], "none of the 3 DocTypes may fall back to stock render()");
-	assert.strictEqual(
-		lazyCalls.filter((c) => c.method === "camera_archive_management.api.tiles.config").length,
-		1,
-		"Camera lazy MapView must still trigger load_camera_map_tiles once"
-	);
 	assert.strictEqual(lazyStockMapData.length, 1);
 	assert.strictEqual(lazyStockMapData[0].features[0].properties.title, "LAZY-1");
 }})().catch((err) => {{

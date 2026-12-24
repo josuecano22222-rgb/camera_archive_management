@@ -22,3 +22,4 @@ camera_archive_management.patches.v1_0.organize_camera_attachments
 camera_archive_management.patches.v1_0.rename_camera_attachment_folders
 camera_archive_management.patches.v1_0.rebuild_area_trees
 camera_archive_management.patches.v1_0.replace_untouched_workspace
+camera_archive_management.patches.v1_0.structure_field_of_view

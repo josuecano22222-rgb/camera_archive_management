@@ -21,6 +21,16 @@
   "vehicle",
   "column_break_lzxf",
   "vehicle_visual",
+  "layout_section_1_4",
+  "event_source",
+  "confidence",
+  "subject_description",
+  "evidence_file",
+  "column_break_ev1",
+  "person_count",
+  "vehicle_color",
+  "reference_no",
+  "track_id",
   "layout_section_3_2",
   "nearby_cameras",
   "layout_tab_2",
@@ -287,11 +297,71 @@
    "print_hide": 1,
    "read_only": 1,
    "search_index": 1
+  },
+  {
+   "fieldname": "layout_section_1_4",
+   "fieldtype": "Section Break",
+   "label": "Evidence & Description"
+  },
+  {
+   "fieldname": "event_source",
+   "fieldtype": "Select",
+   "label": "Event Source",
+   "options": "Manual log\nImported",
+   "default": "Manual log",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "confidence",
+   "fieldtype": "Select",
+   "label": "Confidence",
+   "options": "\nCertain\nProbable\nUncertain"
+  },
+  {
+   "fieldname": "subject_description",
+   "fieldtype": "Small Text",
+   "label": "Subject Description"
+  },
+  {
+   "fieldname": "evidence_file",
+   "fieldtype": "Attach",
+   "label": "Evidence File",
+   "no_copy": 1
+  },
+  {
+   "fieldname": "column_break_ev1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "person_count",
+   "fieldtype": "Int",
+   "label": "Person Count",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "vehicle_color",
+   "fieldtype": "Data",
+   "label": "Vehicle Color"
+  },
+  {
+   "fieldname": "reference_no",
+   "fieldtype": "Data",
+   "label": "Reference No.",
+   "search_index": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "track_id",
+   "fieldtype": "Data",
+   "label": "Track ID",
+   "search_index": 1,
+   "description": "Events with the same Track ID are drawn as one movement.",
+   "allow_on_submit": 1
   }
  ],
  "is_submittable": 1,
  "links": [],
- "modified": "2026-12-21 18:00:00.000000",
+ "modified": "2026-12-23 23:00:00.000000",
  "modified_by": "Administrator",
  "module": "Camera Archive Management",
  "name": "Motion Event",

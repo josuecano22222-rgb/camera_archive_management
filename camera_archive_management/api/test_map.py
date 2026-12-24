@@ -379,8 +379,8 @@ class TestMapEndpoint(IntegrationTestCase):
 		event_filters = [
 			call.kwargs["filters"] for call in get_list.call_args_list if call.args[0] == "Motion Event"
 		]
-		self.assertEqual(camera_filters[0], {"status": "Active", "is_demo_record": 0})
-		self.assertEqual(camera_filters[1], {"status": "Active"})
+		self.assertEqual(camera_filters[0], [{"status": "Active", "is_demo_record": 0}])
+		self.assertEqual(camera_filters[1], [{"status": "Active"}])
 		self.assertEqual(event_filters[0], {"is_demo_record": 0, "docstatus": ["<", 2]})
 		self.assertEqual(event_filters[1], {"docstatus": ["<", 2]})
 
@@ -424,11 +424,7 @@ class TestMapEndpoint(IntegrationTestCase):
 		self.assertEqual(result["movements"][0]["camera"], camera.name)
 		self.assertEqual(
 			get_list.call_args_list[0].kwargs["filters"],
-			{
-				"status": "Maintenance",
-				"area": "AREA-1",
-				"is_demo_record": 0,
-			},
+			[{"status": "Maintenance", "area": "AREA-1", "is_demo_record": 0}],
 		)
 		self.assertEqual(get_list.call_args_list[1].kwargs["filters"]["camera"], ["in", [camera.name]])
 		self.assertEqual(get_all.call_args.kwargs["filters"], {"parent": ["in", [event.name]]})

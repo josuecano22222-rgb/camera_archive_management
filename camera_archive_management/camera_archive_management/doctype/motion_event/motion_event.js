@@ -13,9 +13,14 @@ frappe.ui.form.on("Motion Event", {
 		}
 		inherit_camera_importance(frm);
 		show_event_vehicle(frm);
+		show_camera_place(frm);
+		show_recent_vehicles(frm);
+		if (!frm.is_new()) add_event_actions(frm);
 	},
 	camera(frm) {
 		inherit_camera_importance(frm);
+		show_camera_place(frm);
+		show_recent_vehicles(frm);
 	},
 	importance(frm) {
 		frm.__cam_importance_request = (frm.__cam_importance_request || 0) + 1;
@@ -31,6 +36,92 @@ frappe.ui.form.on("Motion Event", {
 		show_nearby_camera_alert(frm);
 	},
 });
+
+// The place comes from the camera and is stored with the event when it is saved.
+async function show_camera_place(frm) {
+	const camera = frm.doc.camera;
+	const field = frm.fields_dict.camera;
+	if (!frm.is_new() || !camera) return field?.set_description("");
+	const result = await frappe.db.get_value("Camera", camera, ["camera_name", "area", "address"]);
+	if (frm.doc.camera !== camera) return;
+	const { camera_name, area, address } = result?.message || {};
+	const place = [camera_name, area, address].filter(Boolean).join(" · ");
+	// Frappe reads a description as HTML.
+	field.set_description(
+		place ? frappe.utils.escape_html(`${__("Will be stored with the event")}: ${place}`) : ""
+	);
+}
+
+async function show_recent_vehicles(frm) {
+	const field = frm.fields_dict.vehicle;
+	const geo = window.cam_geo;
+	const wrapper = field?.$wrapper?.get(0);
+	if (!wrapper || !geo) return;
+	wrapper.querySelector(".cam-geo-recent")?.remove();
+	if (!frm.is_new() || !frappe.model.can_read("CAM Vehicle")) return;
+	const camera = frm.doc.camera;
+	const rows = await geo.call("events.recent_vehicles", { camera: camera || undefined });
+	if (frm.doc.camera !== camera || !rows.length) return;
+	wrapper.querySelector(".cam-geo-recent")?.remove();
+	wrapper.append(
+		geo.el(
+			"div",
+			{ class: "cam-geo-buttons cam-geo-recent" },
+			geo.el("span", { class: "text-muted small", text: __("Recent:") }),
+			...rows
+				.slice(0, 6)
+				.map((row) =>
+					geo.button(row.vehicle_number || row.vehicle_name || row.name, () =>
+						frm.set_value("vehicle", row.name)
+					)
+				)
+		)
+	);
+}
+
+function add_event_actions(frm) {
+	const group = __("Camera Archive");
+	const copy = (motion_type) =>
+		frappe.new_doc("Motion Event", {
+			camera: frm.doc.camera,
+			motion_type,
+			vehicle: frm.doc.vehicle,
+			vehicle_color: frm.doc.vehicle_color,
+			person_count: frm.doc.person_count,
+			subject_description: frm.doc.subject_description,
+			importance: frm.doc.importance,
+			track_id: frm.doc.track_id,
+			detected_at: frappe.datetime.now_datetime(),
+		});
+	if (frappe.model.can_create("Motion Event")) {
+		frm.add_custom_button(__("Duplicate"), () => copy(frm.doc.motion_type), group);
+		frm.add_custom_button(
+			__("Opposite event"),
+			() => copy(frm.doc.motion_type === "Entry" ? "Exit" : "Entry"),
+			group
+		);
+	}
+	if (frm.doc.docstatus === 2) return;
+	frm.add_custom_button(
+		__("Where next?"),
+		async () => {
+			const data = await window.cam_geo.call("events.next_cameras", { event: frm.doc.name });
+			const dialog = new frappe.ui.Dialog({
+				title: __("Cameras to check next"),
+				fields: [{ fieldname: "body", fieldtype: "HTML" }],
+			});
+			dialog.fields_dict.body.$wrapper.append(...window.cam_event_tools.suggestions(data));
+			dialog.show();
+		},
+		group
+	);
+	if (frappe.model.can_write("Camera Incident Case"))
+		frm.add_custom_button(
+			__("Add to case"),
+			() => window.cam_event_tools.case_dialog({ events: [frm.doc.name] }),
+			group
+		);
+}
 
 async function inherit_camera_importance(frm) {
 	if (!frm.is_new() || !frm.doc.camera) return;
