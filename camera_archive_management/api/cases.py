@@ -252,13 +252,12 @@ def _report(data: dict, exported: dict, files: list) -> str:
 			+ row(
 				"Coordinates",
 				", ".join(
-					filter(
-						None,
-						[
-							event.get("latitude_snapshot") or camera.get("latitude"),
-							event.get("longitude_snapshot") or camera.get("longitude"),
-						],
+					value
+					for value in (
+						event.get("latitude_snapshot") or camera.get("latitude"),
+						event.get("longitude_snapshot") or camera.get("longitude"),
 					)
+					if value
 				),
 			)
 			+ row("Vehicle", event.get("vehicle"))

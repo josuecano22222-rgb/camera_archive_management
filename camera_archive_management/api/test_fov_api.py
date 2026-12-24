@@ -239,7 +239,7 @@ class TestFieldOfView(IntegrationTestCase):
 		frappe.set_user(user)
 		found = json.dumps(
 			[
-				fov_api.cameras_seeing_point(*map(float, fov.destination(LAT, LON, 0, 20))),
+				fov_api.cameras_seeing_point(*(float(value) for value in fov.destination(LAT, LON, 0, 20))),
 				fov_api.map_views("45.4,12.4,45.6,12.6", 16),
 			],
 			default=str,

@@ -25,7 +25,12 @@ def parse_bbox(value) -> tuple[float, float, float, float] | None:
 		parts = [float(part) for part in (value.split(",") if isinstance(value, str) else value)]
 	except (AttributeError, TypeError, ValueError):
 		parts = []
-	if len(parts) != 4 or not all(map(math.isfinite, parts)) or parts[0] > parts[2] or parts[1] > parts[3]:
+	if (
+		len(parts) != 4
+		or not all(math.isfinite(part) for part in parts)
+		or parts[0] > parts[2]
+		or parts[1] > parts[3]
+	):
 		frappe.throw(_("The map section must be west, south, east, north."), frappe.ValidationError)
 	west, south, east, north = parts
 	return max(-180.0, west), max(-90.0, south), min(180.0, east), min(90.0, north)

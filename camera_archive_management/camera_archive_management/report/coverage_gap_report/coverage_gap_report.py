@@ -65,7 +65,9 @@ def execute(filters=None):
 			rows.append(
 				{
 					"area": area,
-					"item": " ".join(filter(None, [_(target["target_type"]), target["description"]])),
+					"item": " ".join(
+						part for part in (_(target["target_type"]), target["description"]) if part
+					),
 					"priority": _(target["priority"]) if target["priority"] else "",
 					"result": {
 						"seen": _("Covered"),

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 
 import frappe
 from frappe import _
@@ -140,7 +141,7 @@ def _camera_values(row: dict, mapping: dict, date_order: str, finder: _Finder) -
 			if not values[field]:
 				errors.append(_("{0} {1} was not found.").format(_(LINKS[field]), text))
 		elif field in SELECTS:
-			options = tuple(filter(None, meta.get_options(field).split("\n")))
+			options = tuple(option for option in meta.get_options(field).split("\n") if option)
 			values[field] = choice(text, options)
 			if not values[field]:
 				errors.append(
@@ -149,7 +150,7 @@ def _camera_values(row: dict, mapping: dict, date_order: str, finder: _Finder) -
 		elif field in NUMBERS:
 			try:
 				values[field] = float(text.replace(",", "."))
-				if values[field] != values[field] or abs(values[field]) == float("inf"):
+				if not math.isfinite(values[field]):
 					raise ValueError
 			except ValueError:
 				errors.append(_("{0}: {1} is not a number.").format(column, text))
