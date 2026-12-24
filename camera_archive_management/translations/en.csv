@@ -1663,3 +1663,535 @@ Feature {0} has an invalid geometry: {1},Feature {0} has an invalid geometry: {1
 {0} {1} already exists,{0} {1} already exists
 "Another {0} with name {1} exists, select another name","Another {0} with name {1} exists, select another name"
 Duplicate Name,Duplicate Name
+Camera bundle,Camera bundle
+Local basemap,Local basemap
+Local Basemap,Local Basemap
+Map images from this server. They need no internet and no other app.,Map images from this server. They need no internet and no other app.
+Local Tile Source,Local Tile Source
+Tile folder,Tile folder
+MBTiles file,MBTiles file
+Name in private/cam_tiles,Name in private/cam_tiles
+"A folder with {z}/{x}/{y}.png files, or an .mbtiles file, inside private/cam_tiles of this site.","A folder with {z}/{x}/{y}.png files, or an .mbtiles file, inside private/cam_tiles of this site."
+Minimum Zoom,Minimum Zoom
+Maximum Zoom,Maximum Zoom
+Data Quality,Data Quality
+Late Entry Warning (hours),Late Entry Warning (hours)
+Warn when someone logs an event that happened longer ago than this. 0 turns the warning off.,Warn when someone logs an event that happened longer ago than this. 0 turns the warning off.
+Verification Valid For (days),Verification Valid For (days)
+A field of view that was verified longer ago counts as unverified. 0 means a verification never expires.,A field of view that was verified longer ago counts as unverified. 0 means a verification never expires.
+"Local basemap zoom levels must be from 0 to {0}, lowest first.","Local basemap zoom levels must be from 0 to {0}, lowest first."
+Identity card,Identity card
+Similar camera,Similar camera
+Log event,Log event
+Add to case,Add to case
+Add notes,Add notes
+Field of View Notes,Field of View Notes
+"Free text. The coverage map and all analysis use the structured fields above, never this text.","Free text. The coverage map and all analysis use the structured fields above, never this text."
+Manual map,Manual map
+GPS entry,GPS entry
+Address lookup,Address lookup
+Location Accuracy (m),Location Accuracy (m)
+How far the real position can be from these coordinates.,How far the real position can be from these coordinates.
+Show Field of View,Show Field of View
+Draws the area this camera sees and includes it in coverage analysis.,Draws the area this camera sees and includes it in coverage analysis.
+View Shape,View Shape
+Wedge,Wedge
+Polygon,Polygon
+Bearing (°),Bearing (°)
+"Direction of the center of the picture, clockwise from true north. 0 is north, 90 is east.","Direction of the center of the picture, clockwise from true north. 0 is north, 90 is east."
+Horizontal View (°),Horizontal View (°)
+"Width of the view, from 1 to 360 degrees.","Width of the view, from 1 to 360 degrees."
+View Range (m),View Range (m)
+How far the picture is useful.,How far the picture is useful.
+Near Range (m),Near Range (m)
+Ground directly below the camera that it cannot see.,Ground directly below the camera that it cannot see.
+View Source,View Source
+Estimated,Estimated
+Surveyed,Surveyed
+View Confidence,View Confidence
+Coverage Map,Coverage Map
+Coverage Map Editor,Coverage Map Editor
+View Geometry,View Geometry
+"GeoJSON that the map and all analysis use. The server builds it for a wedge or circle, and checks it for a drawn polygon.","GeoJSON that the map and all analysis use. The server builds it for a wedge or circle, and checks it for a drawn polygon."
+View Reach (m),View Reach (m)
+Blind Sectors & Presets,Blind Sectors & Presets
+Blind Sectors,Blind Sectors
+View Presets,View Presets
+Directions that this camera can be turned to. A preset is a record only; it never controls the camera.,Directions that this camera can be turned to. A preset is a record only; it never controls the camera.
+Coverage Targets,Coverage Targets
+Mounting & Optics,Mounting & Optics
+Mount Type,Mount Type
+Wall,Wall
+Pole,Pole
+Ceiling,Ceiling
+Indoor / Outdoor,Indoor / Outdoor
+Indoor,Indoor
+Outdoor,Outdoor
+Mount Height (m),Mount Height (m)
+Tilt (°),Tilt (°)
+"Downward angle of the camera. 0 looks at the horizon, 90 straight down.","Downward angle of the camera. 0 looks at the horizon, 90 straight down."
+Sensor Size,Sensor Size
+Focal Length (mm),Focal Length (mm)
+Horizontal Resolution (px),Horizontal Resolution (px)
+Verification & Completeness,Verification & Completeness
+Last Verified On,Last Verified On
+Verified By,Verified By
+Data Completeness,Data Completeness
+Visible Area (m²),Visible Area (m²)
+Installation Notes,Installation Notes
+New camera with map,New camera with map
+Import cameras from CSV,Import cameras from CSV
+Compare cameras,Compare cameras
+"Click the corners of the area, then choose Finish polygon.","Click the corners of the area, then choose Finish polygon."
+Click the place that a camera must see.,Click the place that a camera must see.
+This outline is used instead of the linked boundary.,This outline is used instead of the linked boundary.
+The linked boundary is used. Draw an outline to replace it.,The linked boundary is used. Draw an outline to replace it.
+Draw an outline to measure how much of the area the cameras see.,Draw an outline to measure how much of the area the cameras see.
+Finish polygon,Finish polygon
+Undo corner,Undo corner
+Draw outline,Draw outline
+Remove outline,Remove outline
+Add coverage target,Add coverage target
+The stored outline cannot be read.,The stored outline cannot be read.
+Boundary & Coverage,Boundary & Coverage
+Area Outline,Area Outline
+Used as the outline when no outline is drawn below.,Used as the outline when no outline is drawn below.
+Area Outline Editor,Area Outline Editor
+Area Outline (GeoJSON),Area Outline (GeoJSON)
+Places in this area that a camera should see. The Coverage Gap Report checks them.,Places in this area that a camera should see. The Coverage Gap Report checks them.
+Defaults for New Cameras,Defaults for New Cameras
+Defaults,Defaults
+Will be stored with the event,Will be stored with the event
+Recent:,Recent:
+Duplicate,Duplicate
+Opposite event,Opposite event
+Where next?,Where next?
+Cameras to check next,Cameras to check next
+Evidence & Description,Evidence & Description
+Event Source,Event Source
+Manual log,Manual log
+Confidence,Confidence
+Certain,Certain
+Probable,Probable
+Uncertain,Uncertain
+Subject Description,Subject Description
+Evidence File,Evidence File
+Person Count,Person Count
+Vehicle Color,Vehicle Color
+Reference No.,Reference No.
+Track ID,Track ID
+Events with the same Track ID are drawn as one movement.,Events with the same Track ID are drawn as one movement.
+Person Count cannot be negative.,Person Count cannot be negative.
+Please check,Please check
+This event happened {0} days ago. Check the date and time.,This event happened {0} days ago. Check the date and time.
+Log sequence,Log sequence
+Import events from CSV,Import events from CSV
+Group as one track,Group as one track
+Blank grid,Blank grid
+Using the basemap that is stored on this server.,Using the basemap that is stored on this server.
+Coordinate grid without a basemap image. All tools work.,Coordinate grid without a basemap image. All tools work.
+bearing {0},bearing {0}
+Camera Incident Case,Camera Incident Case
+CAM Map View,CAM Map View
+Coverage Gap Report,Coverage Gap Report
+Camera Data Quality,Camera Data Quality
+CAM Export Log,CAM Export Log
+Case Event Link,Case Event Link
+Camera Blind Sector,Camera Blind Sector
+Camera FOV Preset,Camera FOV Preset
+Camera Coverage Target,Camera Coverage Target
+Legal Hold,Legal Hold
+"Case {0} is on legal hold and lists this record, so it must be kept.","Case {0} is on legal hold and lists this record, so it must be kept."
+A verification date cannot be in the future.,A verification date cannot be in the future.
+A table cannot hold a drawn view. Leave the view shape empty and draw it on the map.,A table cannot hold a drawn view. Leave the view shape empty and draw it on the map.
+Choose the order of day and month.,Choose the order of day and month.
+"Correct the rows with errors, or choose to skip them.","Correct the rows with errors, or choose to skip them."
+You do not have permission to export Cameras.,You do not have permission to export Cameras.
+"Choose CSV, JSON or GeoJSON.","Choose CSV, JSON or GeoJSON."
+Drawn polygon,Drawn polygon
+Camera list ({0}),Camera list ({0})
+{0} is missing.,{0} is missing.
+Another camera has the same serial number.,Another camera has the same serial number.
+An export can hold at most {0} cameras. Use more filters.,An export can hold at most {0} cameras. Use more filters.
+{0} {1} was not found.,{0} {1} was not found.
+{0} is not one of: {1}.,{0} is not one of: {1}.
+{0}: {1} is not a number.,{0}: {1} is not a number.
+{0} is too long.,{0} is too long.
+Case bundle,Case bundle
+Case report,Case report
+Choose at least one event or camera.,Choose at least one event or camera.
+You do not have permission to export cases.,You do not have permission to export cases.
+The files of this case exceed the bundle size limit.,The files of this case exceed the bundle size limit.
+Exhibits,Exhibits
+Files,Files
+Cancelled,Cancelled
+The column mapping is not valid.,The column mapping is not valid.
+Two columns fill the same field.,Two columns fill the same field.
+You do not have permission to create Motion Events.,You do not have permission to create Motion Events.
+The Track ID contains characters that are not allowed.,The Track ID contains characters that are not allowed.
+Choose 1 to 200 events.,Choose 1 to 200 events.
+Choose a person or a vehicle.,Choose a person or a vehicle.
+This event has no coordinates.,This event has no coordinates.
+The search text is too long.,The search text is too long.
+CSV Import,CSV Import
+Add 1 to {0} events.,Add 1 to {0} events.
+Unknown fields: {0},Unknown fields: {0}
+Motion Event {0} is cancelled.,Motion Event {0} is cancelled.
+Camera {0} was not found.,Camera {0} was not found.
+Vehicle {0} was not found.,Vehicle {0} was not found.
+Person Count must be a whole number.,Person Count must be a whole number.
+Choose a point on the map.,Choose a point on the map.
+"The map section must be west, south, east, north.","The map section must be west, south, east, north."
+The view must be an object.,The view must be an object.
+Someone changed this camera after you opened it. Reload it and try again.,Someone changed this camera after you opened it. Reload it and try again.
+Choose two to four cameras.,Choose two to four cameras.
+A camera with this name exists already.,A camera with this name exists already.
+View Calculator,View Calculator
+Use at most {0} scenario cameras.,Use at most {0} scenario cameras.
+Scenario {0},Scenario {0}
+Camera {0} has the same serial number.,Camera {0} has the same serial number.
+Camera {0} is at almost the same position.,Camera {0} is at almost the same position.
+The camera is outside the outline of the area {0}.,The camera is outside the outline of the area {0}.
+Unknown file format.,Unknown file format.
+The export details are not valid.,The export details are not valid.
+Map ({0}),Map ({0})
+Export,Export
+Logged At,Logged At
+What,What
+Record Type,Record Type
+Content,Content
+File Name,File Name
+SHA-256 of the File,SHA-256 of the File
+Compare it with the checksum of a received file to prove that the file is unchanged.,Compare it with the checksum of a received file to prove that the file is unchanged.
+Filters and Details,Filters and Details
+The export log cannot be changed.,The export log cannot be changed.
+View Name,View Name
+Open by Default,Open by Default
+View State,View State
+"Filters, layers and position of the map. The map writes this.","Filters, layers and position of the map. The map writes this."
+Give the view a name.,Give the view a name.
+The saved map view is not valid.,The saved map view is not valid.
+You already have a map view with this name.,You already have a map view with this name.
+You can save at most {0} map views.,You can save at most {0} map views.
+Start Bearing (°),Start Bearing (°)
+The sector runs clockwise from start to end. 350 to 10 is 20 degrees across north.,The sector runs clockwise from start to end. 350 to 10 is 20 degrees across north.
+End Bearing (°),End Bearing (°)
+Reason,Reason
+Target Type,Target Type
+Gate,Gate
+Road,Road
+Entrance,Entrance
+Yard,Yard
+"Optional. With a position, the gap report can check whether a camera sees the target.","Optional. With a position, the gap report can check whether a camera sees the target."
+Preset Name,Preset Name
+Default,Default
+Legal hold: the exhibits of this case cannot be deleted.,Legal hold: the exhibits of this case cannot be deleted.
+Bundle with checksums (ZIP),Bundle with checksums (ZIP)
+Report to print or save as PDF,Report to print or save as PDF
+Add events or cameras below. Saved exhibits appear here in order of time.,Add events or cameras below. Saved exhibits appear here in order of time.
+Case,Case
+CASE-.YYYY.-.####,CASE-.YYYY.-.####
+Title,Title
+In Review,In Review
+Closed,Closed
+Severity,Severity
+Case Owner,Case Owner
+Events and Cameras,Events and Cameras
+Case Timeline,Case Timeline
+Retention,Retention
+"Keeps the case and its exhibits: nobody can delete them, or cancel the linked events, until an Archive Manager lifts the hold.","Keeps the case and its exhibits: nobody can delete them, or cancel the linked events, until an Archive Manager lifts the hold."
+Reason for the Hold,Reason for the Hold
+Archived,Archived
+A closed case that needs no more work. It becomes read-only.,A closed case that needs no more work. It becomes read-only.
+The case ends before it starts.,The case ends before it starts.
+Close the case before you archive it.,Close the case before you archive it.
+Only an Archive Manager can place or lift a legal hold.,Only an Archive Manager can place or lift a legal hold.
+Give the reason for the legal hold.,Give the reason for the legal hold.
+This case is archived. Take it out of the archive before you change it.,This case is archived. Take it out of the archive before you change it.
+This case is on legal hold and cannot be deleted.,This case is on legal hold and cannot be deleted.
+"This case is on legal hold, so its exhibits cannot be removed.","This case is on legal hold, so its exhibits cannot be removed."
+A case can hold at most {0} exhibits.,A case can hold at most {0} exhibits.
+Row {0}: choose a motion event or a camera.,Row {0}: choose a motion event or a camera.
+Row {0}: this exhibit is listed twice.,Row {0}: this exhibit is listed twice.
+Row {0}: exhibit label {1} is used twice.,Row {0}: exhibit label {1} is used twice.
+Row {0}: the motion event is cancelled.,Row {0}: the motion event is cancelled.
+Exhibit,Exhibit
+"Filled as EX-001, EX-002 and so on when left empty.","Filled as EX-001, EX-002 and so on when left empty."
+Filled from the event when left empty.,Filled from the event when left empty.
+Problem,Problem
+Any,Any
+No field of view,No field of view
+Field of view not verified,Field of view not verified
+No photo,No photo
+No area,No area
+Serial number used twice,Serial number used twice
+Include Demo Records,Include Demo Records
+Average Completeness,Average Completeness
+Only Gaps,Only Gaps
+Checked,Checked
+Covered %,Covered %
+Seen by Two or More %,Seen by Two or More %
+Not Covered (m²),Not Covered (m²)
+Targets Covered,Targets Covered
+Targets Not Covered,Targets Not Covered
+Whole area,Whole area
+Measured roughly,Measured roughly
+Measured,Measured
+Covered,Covered
+Not covered,Not covered
+No position,No position
+The local map library did not load.,The local map library did not load.
+A polygon needs at least three corners.,A polygon needs at least three corners.
+Camera position,Camera position
+Drag to set the range,Drag to set the range
+Drag to turn the camera,Drag to turn the camera
+Drag to set the width,Drag to set the width
+Bearing,Bearing
+All around (360°),All around (360°)
+Width (°),Width (°)
+Range (m),Range (m)
+Starts at (m),Starts at (m)
+Along a street,Along a street
+Turn around,Turn around
+Draw polygon,Draw polygon
+Reset to wedge,Reset to wedge
+Lens calculator,Lens calculator
+Show field of view,Show field of view
+Shape,Shape
+Snap to round values,Snap to round values
+Click the map to place the camera.,Click the map to place the camera.
+"Click the corners of the view, then choose Finish polygon.","Click the corners of the view, then choose Finish polygon."
+Click a second point along the street.,Click a second point along the street.
+Drag a corner to move it. Double-click a corner to remove it.,Drag a corner to move it. Double-click a corner to remove it.
+Typical lens,Typical lens
+Use the values below,Use the values below
+Wide (90°),Wide (90°)
+Standard (60°),Standard (60°)
+Tele (30°),Tele (30°)
+The range is where you can still,The range is where you can still
+detect a person (25 px/m),detect a person (25 px/m)
+observe a person (62.5 px/m),observe a person (62.5 px/m)
+recognize a known person (125 px/m),recognize a known person (125 px/m)
+identify a person (250 px/m),identify a person (250 px/m)
+Calculate,Calculate
+no range without a resolution,no range without a resolution
+Use these values,Use these values
+Paste coordinates or a map link,Paste coordinates or a map link
+Use,Use
+Away from the center of the picture,Away from the center of the picture
+No main direction,No main direction
+Confidence of the view,Confidence of the view
+Direction of travel,Direction of travel
+Camera faces the route,Camera faces the route
+Connected camera,Connected camera
+Time since the event,Time since the event
+too far away,too far away
+too close to the camera,too close to the camera
+the camera looks in another direction,the camera looks in another direction
+inside a blind sector,inside a blind sector
+outside the drawn view,outside the drawn view
+Opacity of the views,Opacity of the views
+All priorities,All priorities
+All cameras,All cameras
+With field of view,With field of view
+Without field of view,Without field of view
+Not verified,Not verified
+Find a camera or coordinates,Find a camera or coordinates
+Saved views,Saved views
+Export or print,Export or print
+Picture (PNG),Picture (PNG)
+Print or PDF,Print or PDF
+Cameras as CSV,Cameras as CSV
+Cameras as JSON,Cameras as JSON
+Cameras as GeoJSON,Cameras as GeoJSON
+Coverage and analysis,Coverage and analysis
+Fields of view,Fields of view
+Overlap,Overlap
+Camera names,Camera names
+Group cameras,Group cameras
+Who sees a point?,Who sees a point?
+Click the point on the map.,Click the point on the map.
+Area coverage,Area coverage
+Plan a camera,Plan a camera
+Find events,Find events
+Compare,Compare
+New camera,New camera
+Save this view,Save this view
+No connection. The map shows what was loaded last.,No connection. The map shows what was loaded last.
+Close,Close
+{0} minutes,{0} minutes
+{0} cameras,{0} cameras
+Zoom in to see the names of the cameras.,Zoom in to see the names of the cameras.
+{0} cameras at this place,{0} cameras at this place
+Only the first {0} fields of view are shown. Zoom in to see the rest.,Only the first {0} fields of view are shown. Zoom in to see the rest.
+Zoom in to see {0} more fields of view.,Zoom in to see {0} more fields of view.
+The fields of view could not be updated. Showing the last loaded ones.,The fields of view could not be updated. Showing the last loaded ones.
+not verified,not verified
+Last verified on,Last verified on
+Never,Never
+Data completeness,Data completeness
+Still missing,Still missing
+Edit view,Edit view
+Save,Save
+View saved.,View saved.
+Edit view: {0},Edit view: {0}
+Nothing is stored until you choose Save.,Nothing is stored until you choose Save.
+I checked this view today,I checked this view today
+Cancel,Cancel
+Cameras that see this point: {0},Cameras that see this point: {0}
+No camera sees this point,No camera sees this point
+"Close by, but not in view","Close by, but not in view"
+"Walls, trees and light are not known. Check a view on the spot.","Walls, trees and light are not known. Check a view on the spot."
+Plan a camera here,Plan a camera here
+Choose an area or a boundary.,Choose an area or a boundary.
+Measuring…,Measuring…
+Measure,Measure
+The coverage could not be measured.,The coverage could not be measured.
+covered,covered
+not covered,not covered
+no position,no position
+{0}% without the planned cameras,{0}% without the planned cameras
+Seen by two or more cameras,Seen by two or more cameras
+Checked every,Checked every
+This area is large for the size of the views. Measure a smaller area.,This area is large for the size of the views. Measure a smaller area.
+Too many cameras reach this area. Some are left out.,Too many cameras reach this area. Some are left out.
+Coverage targets,Coverage targets
+only this camera: {0}%,only this camera: {0}%
+Only active cameras count. Red is what no camera sees.,Only active cameras count. Red is what no camera sees.
+Place the camera on the map first.,Place the camera on the map first.
+This camera is only on your screen. It is not saved.,This camera is only on your screen. It is not saved.
+Test in an area,Test in an area
+Convert to camera,Convert to camera
+Forget {0} planned cameras,Forget {0} planned cameras
+Words in the description or notes,Words in the description or notes
+Choose at least one event.,Choose at least one event.
+"Uses the dates, area, camera and vehicle above the map.","Uses the dates, area, camera and vehicle above the map."
+Only in this section of the map,Only in this section of the map
+Choose {0},Choose {0}
+Only the newest {0} events are shown.,Only the newest {0} events are shown.
+{0} events,{0} events
+Vehicle or person: from the event,Vehicle or person: from the event
+Person,Person
+Add a camera,Add a camera
+{0} cameras found,{0} cameras found
+No loaded camera matches.,No loaded camera matches.
+Name,Name
+Open the map with this view,Open the map with this view
+Dashed line: view not verified,Dashed line: view not verified
+Cameras that see the same place:,Cameras that see the same place:
+Details and photos,Details and photos
+Review,Review
+Camera like {0},Camera like {0}
+Next,Next
+Back,Back
+Enter a camera name.,Enter a camera name.
+Create camera,Create camera
+Checking…,Checking…
+Without coordinates this camera is not on the map.,Without coordinates this camera is not on the map.
+"The camera is saved, but a photo could not be added.","The camera is saved, but a photo could not be added."
+Camera {0} created.,Camera {0} created.
+QR code of the camera record,QR code of the camera record
+Dates in the file,Dates in the file
+Year-month-day (2026-01-31),Year-month-day (2026-01-31)
+Day-month-year (31/01/2026),Day-month-year (31/01/2026)
+Month-day-year (01/31/2026),Month-day-year (01/31/2026)
+Skip rows with errors,Skip rows with errors
+Submit the events after they are saved,Submit the events after they are saved
+Import,Import
+Choose a CSV file.,Choose a CSV file.
+Import finished,Import finished
+"{0} records added, {1} rows skipped.","{0} records added, {1} rows skipped."
+Save the file as UTF-8 text first.,Save the file as UTF-8 text first.
+Download template,Download template
+The file is checked first. Existing records are never changed.,The file is checked first. Existing records are never changed.
+Do not import,Do not import
+"{0} rows: {1} ready, {2} with errors, {3} already present","{0} rows: {1} ready, {2} with errors, {3} already present"
+Choose a column for: {0},Choose a column for: {0}
+Line,Line
+"Already present, will be skipped","Already present, will be skipped"
+Ready,Ready
+The first {0} rows are shown.,The first {0} rows are shown.
+Log a sequence of events,Log a sequence of events
+Leave empty to give this movement a new track ID.,Leave empty to give this movement a new track ID.
+"One row for each camera, in any order","One row for each camera, in any order"
+Save events,Save events
+Add at least one event.,Add at least one event.
+{0} events saved as drafts.,{0} events saved as drafts.
+Group {0} events,Group {0} events
+Take them out of their track,Take them out of their track
+Track {0}: {1} events,Track {0}: {1} events
+The events are no longer in a track.,The events are no longer in a track.
+Add,Add
+{0} exhibits added.,{0} exhibits added.
+Everything was in this case already.,Everything was in this case already.
+No active camera is within reach of this event.,No active camera is within reach of this event.
+Direction of travel unknown: the event has no earlier event in its track.,Direction of travel unknown: the event has no earlier event in its track.
+look from {0} to {1},look from {0} to {1}
+"This is a suggestion from distance, direction and time. It is no evidence.","This is a suggestion from distance, direction and time. It is no evidence."
+{0} and {1} see {2} together ({3}% of the first view),{0} and {1} see {2} together ({3}% of the first view)
+This browser cannot show the photo.,This browser cannot show the photo.
+Type the text first.,Type the text first.
+Color,Color
+Text,Text
+Arrow,Arrow
+Box,Box
+Free line,Free line
+Notes on the photo,Notes on the photo
+Save as a new photo,Save as a new photo
+Draw something first.,Draw something first.
+with notes,with notes
+Undo,Undo
+Invalid priority filter.,Invalid priority filter.
+Invalid field of view filter.,Invalid field of view filter.
+Set the camera's coordinates before you show its field of view.,Set the camera's coordinates before you show its field of view.
+Only one view preset can be the default.,Only one view preset can be the default.
+Draw the polygon of the field of view on the coverage map.,Draw the polygon of the field of view on the coverage map.
+The drawn view did not move with the camera. Check it on the coverage map.,The drawn view did not move with the camera. Check it on the coverage map.
+The position or view changed after it was verified on {0}. Verify it again.,The position or view changed after it was verified on {0}. Verify it again.
+{0} must be from {1} to {2}.,{0} must be from {1} to {2}.
+Coverage target {0}: {1},Coverage target {0}: {1}
+Choose one area or one boundary.,Choose one area or one boundary.
+"{0} has no outline. Draw one on its form, or link a Geo Boundary.","{0} has no outline. Draw one on its form, or link a Geo Boundary."
+Bearing must be from 0 to below 360 degrees,Bearing must be from 0 to below 360 degrees
+Horizontal field of view must be above 0 and at most 360 degrees,Horizontal field of view must be above 0 and at most 360 degrees
+View range must be above 0 and at most 20000 meters,View range must be above 0 and at most 20000 meters
+Near range must be zero or more and smaller than the view range,Near range must be zero or more and smaller than the view range
+The blind sectors hide the whole field of view,The blind sectors hide the whole field of view
+A field of view cannot cross the 180° meridian or a pole,A field of view cannot cross the 180° meridian or a pole
+Draw one polygon without holes,Draw one polygon without holes
+A drawn polygon can have at most 200 corners,A drawn polygon can have at most 200 corners
+The edges of the polygon cross each other,The edges of the polygon cross each other
+The polygon has no area,The polygon has no area
+Unknown lens preset,Unknown lens preset
+Choose a listed sensor size,Choose a listed sensor size
+Focal length must be from 0.5 to 1000 mm,Focal length must be from 0.5 to 1000 mm
+Horizontal resolution must be from 100 to 100000 pixels,Horizontal resolution must be from 100 to 100000 pixels
+Mount height must be above 0 and at most 500 meters,Mount height must be above 0 and at most 500 meters
+"Give both hemisphere letters or none, such as 31.9539 N, 35.9106 E","Give both hemisphere letters or none, such as 31.9539 N, 35.9106 E"
+Use either a minus sign or a hemisphere letter,Use either a minus sign or a hemisphere letter
+Paste one latitude and one longitude,Paste one latitude and one longitude
+Paste one position,Paste one position
+This link holds no coordinates. Copy the coordinates themselves,This link holds no coordinates. Copy the coordinates themselves
+Minutes and seconds must be below 60,Minutes and seconds must be below 60
+The area has no size,The area has no size
+The file is empty,The file is empty
+The file is too large,The file is too large
+The first line must hold the column names,The first line must hold the column names
+Two columns have the same name,Two columns have the same name
+A file can hold at most 2000 rows,A file can hold at most 2000 rows
+The file is not a valid CSV table,The file is not a valid CSV table
+The file has column names but no rows,The file has column names but no rows
+Write the time as 2026-01-31 14:05,Write the time as 2026-01-31 14:05
+"Write the time as 2026-01-31 14:05, or choose the order of day and month","Write the time as 2026-01-31 14:05, or choose the order of day and month"
+The hour does not fit AM or PM,The hour does not fit AM or PM
+This date does not exist,This date does not exist
+Place the scenario camera on the map first,Place the scenario camera on the map first
+Verified field of view,Verified field of view
+Location accuracy,Location accuracy
+Mounting details,Mounting details
+"Paste one latitude and one longitude, such as 31.9539, 35.9106","Paste one latitude and one longitude, such as 31.9539, 35.9106"
+"Range = pixels / (pixels per meter × 2 × tan(view / 2)), densities of EN 62676-4","Range = pixels / (pixels per meter × 2 × tan(view / 2)), densities of EN 62676-4"
+Ground distance = mount height / tan(angle below the horizon),Ground distance = mount height / tan(angle below the horizon)
+Row {0}: {1},Row {0}: {1}
+The blind sectors must be a list.,The blind sectors must be a list.
+"You may not read these exhibits, so the case cannot be exported: {0}","You may not read these exhibits, so the case cannot be exported: {0}"

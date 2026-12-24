@@ -83,7 +83,7 @@ ERPNext is **not** required. Siraj-Research (`v2.9.6`) is an optional companion 
 
 Every pull request and every push to `main` runs:
 
-- the full bench suite on MariaDB 11.8 and on PostgreSQL 18 and 15, on Frappe `v16.62.2`, on `version-16`, and with Siraj-Research installed (CI fails if fewer than 420 app tests are discovered);
+- the full bench suite on MariaDB 11.8 and on PostgreSQL 18 and 15, on Frappe `v16.62.2`, on `version-16`, and with Siraj-Research installed (CI fails if fewer than 500 app tests are discovered);
 - backup, restore, uninstall and a second installation on both databases;
 - a **real v15 → v16 upgrade** on both databases: backup, restore, migrate, then a comparison of the records, Dock/Sidebar sync, workers, simultaneous requests and a headless browser in English and Arabic. On MariaDB also the v2.2.0 credential migration, scheduler and REST;
 - on pull requests also Semgrep with Frappe's rules, Ruff, ESLint, Prettier and a check of Shapely and the bundled Leaflet for known vulnerabilities, which runs every week as well.

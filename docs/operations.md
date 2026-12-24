@@ -60,13 +60,20 @@ Failed background jobs also appear in **RQ Job** and **Error Log** in the desk.
 | Database | `bench --site $SITE backup` | All records |
 | Public and private files | `--with-files` | Camera photos, vehicle images, GeoJSON sources |
 | `sites/$SITE/site_config.json` | Copy it (it is **not** in the backup tarballs) | Its `encryption_key` is needed during upgrade to decrypt legacy Camera Password values and remains necessary for other Frappe-encrypted values. It is not used for the new plain-text Camera Data columns. Protect the key and backups; Camera credential values in a database backup are plain text. The deny-only tile switch and demo flag also live here. |
-| Shared tile cache (optional) | `sites/$SITE/private/siraj_tile_cache` is inside the private files backup | Can be refetched if online fetch is allowed; owned by Siraj |
+| Local basemap (optional) | Copy `sites/$SITE/private/cam_tiles` yourself; `--with-files` packs only the `files` folders | Your own map images, see [configuration.md §3.5](configuration.md#35-local-basemap) |
+| Shared tile cache (optional) | `sites/$SITE/private/siraj_tile_cache` is not in the backup; copy it yourself to keep it | Can be refetched if online fetch is allowed; owned by Siraj |
 
 ```bash
 bench --site $SITE backup --with-files --compress
 ls -1t sites/$SITE/private/backups | head -4
 cp sites/$SITE/site_config.json ~/secure-store/$SITE.site_config.$(date +%F).json   # protect like a password
+
+# Only with a local basemap. Leave the folder alone while this runs.
+test -d sites/$SITE/private/cam_tiles &&
+  tar -C sites/$SITE/private -czf ~/secure-store/$SITE.cam_tiles.$(date +%F).tgz cam_tiles
 ```
+
+The archive holds only what lies in the folder: when `cam_tiles` or a file in it is a symbolic link to another disk, back up that disk as well.
 
 Scheduled backups: `bench init` (unless `--no-backups`) or `bench setup backups` installs a cron entry that runs `bench --site all backup` every six hours, logging to `logs/backup.log`; it backs up the database only, not files (see [installation.md §12.4](installation.md#124-backups)). Copying the files **off the host** is your job: rsync, object storage or your backup system. Include the saved `site_config.json`.
 
@@ -78,9 +85,25 @@ bench --site staging.local restore "$B-database.sql.gz" \
       --with-public-files  "$B-files.tar" \
       --with-private-files "$B-private-files.tar"
 bench --site staging.local set-config -- encryption_key "$(jq -r '.encryption_key // empty' ~/secure-store/$SITE.site_config.<date>.json)"
+# Only with a local basemap: its folder is in none of the files above.
+tar -C sites/staging.local/private -xzf ~/secure-store/$SITE.cam_tiles.<date>.tgz
 bench --site staging.local migrate
+# MariaDB
 bench --site staging.local mariadb -e "SELECT COUNT(*) AS cameras_with_password FROM tabCamera WHERE IFNULL(password, '') <> '';"
+# PostgreSQL
+bench --site staging.local postgres -c "SELECT COUNT(*) AS cameras_with_password FROM \"tabCamera\" WHERE COALESCE(password, '') <> '';"
 ```
+
+`bench restore` needs the `file` command of the operating system (package `file`).
+
+Then compare the two sites:
+
+```bash
+diff -r sites/$SITE/private/files sites/staging.local/private/files && echo "files are the same"
+diff -r sites/$SITE/private/cam_tiles sites/staging.local/private/cam_tiles && echo "basemap is the same"
+```
+
+Open the archive map on the restored site and choose *Local basemap*. The choice is missing while the folder is, although the settings came back with the database; the rest of the map works without it.
 
 `migrate` needs the original `encryption_key` to recover legacy encrypted Camera Password/secondary-secret values from `__Auth` into the permission-level-1 plain-text Data columns. The patch verifies each decrypted value before deleting its old encrypted row; it stops on missing, undecryptable, orphaned, or conflicting values. Do not remove or replace the site key: Frappe needs it for other encrypted values, and it is required to complete this Camera migration. The final SQL prints only a count, never a secret; compare that count with your staging credential inventory. After migration, protect database backups as plaintext-secret material.
 

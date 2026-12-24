@@ -53,6 +53,7 @@ EXPECTED_LAYOUT = [
 	("Link", "Camera Account"),
 	("Link", "Motion Event"),
 	("Link", "CAM Vehicle"),
+	("Link", "Camera Incident Case"),
 ]
 
 

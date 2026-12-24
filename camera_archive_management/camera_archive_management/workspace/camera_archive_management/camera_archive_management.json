@@ -16,7 +16,7 @@
  "sequence_id": 1.0,
  "module_onboarding": "Camera Archive Management Setup",
  "creation": "2026-12-04 12:00:00.000000",
- "modified": "2026-12-13 00:00:00.000000",
+ "modified": "2026-12-23 12:00:00.000000",
  "modified_by": "Administrator",
  "owner": "Administrator",
  "docstatus": 0,
@@ -343,9 +343,99 @@
    "onboard": 0,
    "link_count": 0,
    "is_query_report": 0
+  },
+  {
+   "type": "Link",
+   "label": "Camera Incident Case",
+   "link_to": "Camera Incident Case",
+   "link_type": "DocType",
+   "hidden": 0,
+   "onboard": 0,
+   "link_count": 0,
+   "is_query_report": 0
+  },
+  {
+   "type": "Link",
+   "label": "Case Event Link",
+   "link_to": "Case Event Link",
+   "link_type": "DocType",
+   "hidden": 0,
+   "onboard": 0,
+   "link_count": 0,
+   "is_query_report": 0
+  },
+  {
+   "type": "Link",
+   "label": "CAM Map View",
+   "link_to": "CAM Map View",
+   "link_type": "DocType",
+   "hidden": 0,
+   "onboard": 0,
+   "link_count": 0,
+   "is_query_report": 0
+  },
+  {
+   "type": "Link",
+   "label": "CAM Export Log",
+   "link_to": "CAM Export Log",
+   "link_type": "DocType",
+   "hidden": 0,
+   "onboard": 0,
+   "link_count": 0,
+   "is_query_report": 0
+  },
+  {
+   "type": "Link",
+   "label": "Camera Blind Sector",
+   "link_to": "Camera Blind Sector",
+   "link_type": "DocType",
+   "hidden": 0,
+   "onboard": 0,
+   "link_count": 0,
+   "is_query_report": 0
+  },
+  {
+   "type": "Link",
+   "label": "Camera FOV Preset",
+   "link_to": "Camera FOV Preset",
+   "link_type": "DocType",
+   "hidden": 0,
+   "onboard": 0,
+   "link_count": 0,
+   "is_query_report": 0
+  },
+  {
+   "type": "Link",
+   "label": "Camera Coverage Target",
+   "link_to": "Camera Coverage Target",
+   "link_type": "DocType",
+   "hidden": 0,
+   "onboard": 0,
+   "link_count": 0,
+   "is_query_report": 0
+  },
+  {
+   "type": "Link",
+   "label": "Coverage Gap Report",
+   "link_to": "Coverage Gap Report",
+   "link_type": "Report",
+   "hidden": 0,
+   "onboard": 0,
+   "link_count": 0,
+   "is_query_report": 0
+  },
+  {
+   "type": "Link",
+   "label": "Camera Data Quality",
+   "link_to": "Camera Data Quality",
+   "link_type": "Report",
+   "hidden": 0,
+   "onboard": 0,
+   "link_count": 0,
+   "is_query_report": 0
   }
  ],
- "content": "[{\"id\": \"cam-hdr-title\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\">Camera Archive</span>\", \"col\": 12}}, {\"id\": \"cam-paragraph-intro\", \"type\": \"paragraph\", \"data\": {\"text\": \"Track cameras, motion events, and vehicle movements in one place. Use the dock sections for the map, geographic data, reports, and reference setup — this home page keeps the live operational pulse.\", \"col\": 12}}, {\"id\": \"cam-onboarding\", \"type\": \"onboarding\", \"data\": {\"onboarding_name\": \"Camera Archive Management Setup\", \"col\": 12}}, {\"id\": \"cam-spacer-1\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"cam-hdr-queues\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h5\\\"><b>Work queues</b></span>\", \"col\": 12}}, {\"id\": \"cam-ql-events\", \"type\": \"quick_list\", \"data\": {\"quick_list_name\": \"Recent Motion Events\", \"col\": 6}}, {\"id\": \"cam-ql-attention\", \"type\": \"quick_list\", \"data\": {\"quick_list_name\": \"Inactive & Maintenance Cameras\", \"col\": 6}}, {\"id\": \"cam-spacer-2\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"cam-hdr-nav\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h5\\\"><b>Quick navigation</b></span>\", \"col\": 12}}, {\"id\": \"cam-sc-camera\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Camera\", \"col\": 3}}, {\"id\": \"cam-sc-account\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Camera Account\", \"col\": 3}}, {\"id\": \"cam-sc-motion\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Motion Event\", \"col\": 3}}, {\"id\": \"cam-sc-vehicle\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"CAM Vehicle\", \"col\": 3}}, {\"id\": \"cam-sc-new-motion\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"New Motion Event\", \"col\": 3}}, {\"id\": \"cam-sc-map\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Camera Archive Map\", \"col\": 3}}, {\"id\": \"cam-sc-geo-dataset\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Geo Dataset\", \"col\": 3}}, {\"id\": \"cam-sc-gov\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"CAM Governorate\", \"col\": 3}}, {\"id\": \"cam-sc-city\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"CAM City\", \"col\": 3}}, {\"id\": \"cam-sc-street\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"CAM Street\", \"col\": 3}}, {\"id\": \"cam-sc-camera-category\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Camera Category\", \"col\": 3}}, {\"id\": \"cam-sc-coverage\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Camera Coverage\", \"col\": 3}}, {\"id\": \"cam-sc-timeline\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Vehicle Movement Timeline\", \"col\": 3}}, {\"id\": \"cam-sc-geo-quality\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Geo Location Quality\", \"col\": 3}}, {\"id\": \"cam-sc-fleet\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Camera Fleet Summary\", \"col\": 3}}, {\"id\": \"cam-sc-area-overview\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Area Security Overview\", \"col\": 3}}, {\"id\": \"cam-spacer-3\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"cam-hdr-insights\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h5\\\"><b>Live insights</b></span>\", \"col\": 12}}, {\"id\": \"cam-nc-total\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Total Cameras\", \"col\": 4}}, {\"id\": \"cam-nc-active\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Active Cameras\", \"col\": 4}}, {\"id\": \"cam-nc-attention\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Cameras Needing Attention\", \"col\": 4}}, {\"id\": \"cam-nc-movements\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Recorded Movements\", \"col\": 4}}, {\"id\": \"cam-nc-vehicles\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Registered Vehicles\", \"col\": 4}}, {\"id\": \"cam-nc-areas\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Camera Areas\", \"col\": 4}}, {\"id\": \"cam-chart-daily\", \"type\": \"chart\", \"data\": {\"chart_name\": \"Daily movements\", \"col\": 12}}, {\"id\": \"cam-chart-status\", \"type\": \"chart\", \"data\": {\"chart_name\": \"Camera status\", \"col\": 6}}, {\"id\": \"cam-chart-direction\", \"type\": \"chart\", \"data\": {\"chart_name\": \"Movement direction\", \"col\": 6}}, {\"id\": \"cam-chart-vehicle-types\", \"type\": \"chart\", \"data\": {\"chart_name\": \"Vehicles by type\", \"col\": 6}}, {\"id\": \"cam-chart-area\", \"type\": \"chart\", \"data\": {\"chart_name\": \"Cameras by area\", \"col\": 6}}]",
+ "content": "[{\"id\": \"cam-hdr-title\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\">Camera Archive</span>\", \"col\": 12}}, {\"id\": \"cam-paragraph-intro\", \"type\": \"paragraph\", \"data\": {\"text\": \"Track cameras, motion events, and vehicle movements in one place. Use the dock sections for the map, geographic data, reports, and reference setup — this home page keeps the live operational pulse.\", \"col\": 12}}, {\"id\": \"cam-onboarding\", \"type\": \"onboarding\", \"data\": {\"onboarding_name\": \"Camera Archive Management Setup\", \"col\": 12}}, {\"id\": \"cam-spacer-1\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"cam-hdr-queues\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h5\\\"><b>Work queues</b></span>\", \"col\": 12}}, {\"id\": \"cam-ql-events\", \"type\": \"quick_list\", \"data\": {\"quick_list_name\": \"Recent Motion Events\", \"col\": 6}}, {\"id\": \"cam-ql-attention\", \"type\": \"quick_list\", \"data\": {\"quick_list_name\": \"Inactive & Maintenance Cameras\", \"col\": 6}}, {\"id\": \"cam-spacer-2\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"cam-hdr-nav\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h5\\\"><b>Quick navigation</b></span>\", \"col\": 12}}, {\"id\": \"cam-sc-camera\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Camera\", \"col\": 3}}, {\"id\": \"cam-sc-account\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Camera Account\", \"col\": 3}}, {\"id\": \"cam-sc-motion\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Motion Event\", \"col\": 3}}, {\"id\": \"cam-sc-vehicle\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"CAM Vehicle\", \"col\": 3}}, {\"id\": \"cam-sc-new-motion\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"New Motion Event\", \"col\": 3}}, {\"id\": \"cam-sc-map\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Camera Archive Map\", \"col\": 3}}, {\"id\": \"cam-sc-geo-dataset\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Geo Dataset\", \"col\": 3}}, {\"id\": \"cam-sc-gov\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"CAM Governorate\", \"col\": 3}}, {\"id\": \"cam-sc-city\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"CAM City\", \"col\": 3}}, {\"id\": \"cam-sc-street\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"CAM Street\", \"col\": 3}}, {\"id\": \"cam-sc-camera-category\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Camera Category\", \"col\": 3}}, {\"id\": \"cam-sc-coverage\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Camera Coverage\", \"col\": 3}}, {\"id\": \"cam-sc-timeline\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Vehicle Movement Timeline\", \"col\": 3}}, {\"id\": \"cam-sc-geo-quality\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Geo Location Quality\", \"col\": 3}}, {\"id\": \"cam-sc-fleet\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Camera Fleet Summary\", \"col\": 3}}, {\"id\": \"cam-sc-area-overview\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Area Security Overview\", \"col\": 3}}, {\"id\": \"cam-sc-case\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Camera Incident Case\", \"col\": 3}}, {\"id\": \"cam-sc-gap\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Coverage Gap Report\", \"col\": 3}}, {\"id\": \"cam-sc-quality\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Camera Data Quality\", \"col\": 3}}, {\"id\": \"cam-spacer-3\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"cam-hdr-insights\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h5\\\"><b>Live insights</b></span>\", \"col\": 12}}, {\"id\": \"cam-nc-total\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Total Cameras\", \"col\": 4}}, {\"id\": \"cam-nc-active\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Active Cameras\", \"col\": 4}}, {\"id\": \"cam-nc-attention\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Cameras Needing Attention\", \"col\": 4}}, {\"id\": \"cam-nc-movements\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Recorded Movements\", \"col\": 4}}, {\"id\": \"cam-nc-vehicles\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Registered Vehicles\", \"col\": 4}}, {\"id\": \"cam-nc-areas\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Camera Areas\", \"col\": 4}}, {\"id\": \"cam-chart-daily\", \"type\": \"chart\", \"data\": {\"chart_name\": \"Daily movements\", \"col\": 12}}, {\"id\": \"cam-chart-status\", \"type\": \"chart\", \"data\": {\"chart_name\": \"Camera status\", \"col\": 6}}, {\"id\": \"cam-chart-direction\", \"type\": \"chart\", \"data\": {\"chart_name\": \"Movement direction\", \"col\": 6}}, {\"id\": \"cam-chart-vehicle-types\", \"type\": \"chart\", \"data\": {\"chart_name\": \"Vehicles by type\", \"col\": 6}}, {\"id\": \"cam-chart-area\", \"type\": \"chart\", \"data\": {\"chart_name\": \"Cameras by area\", \"col\": 6}}]",
  "charts": [
   {
    "chart_name": "Camera Archive - Camera Status",
@@ -505,6 +595,31 @@
    "color": "Grey",
    "doc_view": "",
    "icon": "map-pin"
+  },
+  {
+   "label": "Camera Incident Case",
+   "link_to": "Camera Incident Case",
+   "type": "DocType",
+   "color": "Cyan",
+   "doc_view": "List",
+   "stats_filter": "[]",
+   "icon": "car-front"
+  },
+  {
+   "label": "Coverage Gap Report",
+   "link_to": "Coverage Gap Report",
+   "type": "Report",
+   "color": "Grey",
+   "doc_view": "",
+   "icon": "chart-column"
+  },
+  {
+   "label": "Camera Data Quality",
+   "link_to": "Camera Data Quality",
+   "type": "Report",
+   "color": "Grey",
+   "doc_view": "",
+   "icon": "chart-column"
   }
  ],
  "cards": [],

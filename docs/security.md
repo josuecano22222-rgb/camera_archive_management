@@ -26,6 +26,13 @@ Role matrix: [configuration.md §2](configuration.md#2-roles-and-permissions). O
 - State-changing methods accept **POST only**. External geocoding additionally needs POST *and* `allow_external=1` *and* the setting.
 - The sidebar, dock and apps-screen tile hide what the user cannot open. That is convenience, not a security boundary; the server checks are.
 
+### Cases, holds and the export log
+
+- A legal hold on a Camera Incident Case refuses deleting its cameras, events and files and cancelling its events, for every role. Someone with database or shell access can still remove them.
+- CAM Export Log cannot be edited or deleted in the app. It holds user, time, what was exported and the checksum. It is not a protection against a database administrator.
+- The SHA-256 checksums in a case bundle show whether a file changed after the export. They are not a signature: keep the checksum of the bundle from the log apart from the bundle.
+- Exports and map answers never hold camera credentials or stream addresses.
+
 ### Camera attachment handling
 
 Camera uploads use native Frappe `File` records linked to the Camera and stored with `is_private=1`. The app organizes them in the logical File folders `Home/Camera Archive Management/<Camera ID>-<hash>`; it does not invent nested disk paths. Frappe's standard writer keeps physical blobs in its flat `public/files` or `private/files` roots and controls private downloads. Camera write permission is required for native uploads; the bundle API checks Camera read/write or create access and each source File's read permission. The attachment migration copies public legacy Files into private Files, verifies content, updates Camera references, and only then removes the Camera-owned public File row.

@@ -170,9 +170,33 @@
    "link_type": "Report",
    "show_arrow": 0,
    "type": "Link"
+  },
+  {
+   "child": 1,
+   "collapsible": 1,
+   "icon": "camera",
+   "indent": 0,
+   "keep_closed": 0,
+   "label": "Coverage Gap Report",
+   "link_to": "Coverage Gap Report",
+   "link_type": "Report",
+   "show_arrow": 0,
+   "type": "Link"
+  },
+  {
+   "child": 1,
+   "collapsible": 1,
+   "icon": "camera",
+   "indent": 0,
+   "keep_closed": 0,
+   "label": "Camera Data Quality",
+   "link_to": "Camera Data Quality",
+   "link_type": "Report",
+   "show_arrow": 0,
+   "type": "Link"
   }
  ],
- "modified": "2026-04-13 00:00:00.000000",
+ "modified": "2026-12-23 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Camera Archive Management",
  "name": "Camera Archive Reports",

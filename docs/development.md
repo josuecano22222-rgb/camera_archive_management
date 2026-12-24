@@ -33,7 +33,7 @@ camera_archive_management/                 repository root
 │   ├── hooks.py                           app wiring: fixtures, assets, doc_events, scheduler, after_migrate
 │   ├── patches.txt, patches/v1_0/         data migrations (pre_model_sync / post_model_sync)
 │   ├── camera_archive_management/         the Frappe *module*
-│   │   ├── doctype/                       19 app DocTypes (controllers, JSON, list/form JS, tests)
+│   │   ├── doctype/                       26 app DocTypes (controllers, JSON, list/form JS, tests)
 │   │   ├── report/                        11 reports
 │   │   ├── page/camera_archive_map/       the Leaflet map page
 │   │   ├── workspace/, number_card/, module_onboarding/, onboarding_step/
@@ -74,8 +74,8 @@ There are three layers:
 
 | Layer | What | Where it runs | Count |
 |---|---|---|---|
-| Offline (stdlib) | Geometry, Natural Earth pack integrity, tile cache, DocType interface, release consistency | Any Python ≥ 3.11, no Frappe | 58 (the command below) |
-| Bench | Everything above plus DocType controllers, API, permissions, patches, sidebar, dock, workspace, reports | `bench run-tests` on a Frappe v16 site | 441 (CI fails below 420) |
+| Offline (stdlib) | Geometry, fields of view, CSV reading, Natural Earth pack integrity, tile cache, DocType interface, release consistency | Any Python ≥ 3.11, no Frappe | 100 (the command below) |
+| Bench | Everything above plus DocType controllers, API, permissions, patches, sidebar, dock, workspace, reports | `bench run-tests` on a Frappe v16 site | 518 (CI fails below 500) |
 | Live | v15 → v16 upgrade with workers, scheduler, REST, simultaneous requests, browser smoke (en + ar) | GitHub Actions `upgrade` and `upgrade-postgres` jobs | — |
 
 **Offline**, from the repository root:
@@ -85,6 +85,9 @@ python -m unittest \
   camera_archive_management.geo.test_tile_cache \
   camera_archive_management.geo.test_geometry \
   camera_archive_management.geo.test_natural_earth \
+  camera_archive_management.geo.test_fov \
+  camera_archive_management.geo.test_local_tiles \
+  camera_archive_management.utils.test_tables \
   camera_archive_management.camera_archive_management.test_doctype_interface \
   camera_archive_management.camera_archive_management.test_release -v
 ```
@@ -100,6 +103,12 @@ bench --site dev.localhost run-tests --doctype "Motion Event"                   
 ```
 
 The bench suite creates and deletes records, so never point it at production.
+
+**Core workflow.** `.github/scripts/live_workflow_check.py` follows one camera over the HTTP API while a real worker runs the jobs: dataset import, photo, location lookup, then a motion event that is recorded, submitted and cancelled. CI does not run it. On a disposable site with `bench serve` and `bench worker --queue short,default,long` running, and the keys of a System Manager from `generate_keys`:
+
+```bash
+LIVE_BASE_URL=http://127.0.0.1:8000 LIVE_API_KEY=… LIVE_API_SECRET=… python3 .github/scripts/live_workflow_check.py
+```
 
 **Browser smoke.** `.github/scripts/browser_smoke.py` (Playwright Chromium) signs in and opens the workspace, the three list map views, the archive map, a Camera form and the reports, in English and Arabic. It fails on uncaught errors from the app's assets, missing or empty maps, a failing report or missing RTL; console noise is reported as notices. It is used by CI and by `collect_diagnostics.sh --smoke URL`.
 
@@ -126,7 +135,7 @@ flowchart LR
   P --> L[Linters on pull requests: Semgrep + dependency check]
 ```
 
-- **tests** (matrix): fresh bench, `install-app`, full `run-tests`. Fails if fewer than 420 tests are discovered, so a green run that silently tested nothing is impossible. On `version-16` also backup, restore, uninstall and a second installation, on both databases.
+- **tests** (matrix): fresh bench, `install-app`, full `run-tests`. Fails if fewer than 500 tests are discovered, so a green run that silently tested nothing is impossible. On `version-16` also backup, restore, uninstall and a second installation, on both databases.
 - **upgrade:** builds a Frappe v15 site with the last v15 app commit (`fca9add`) and demo data, writes an encrypted Camera credential and backs up. It restores into v16 with the original key and migrates to current code, verifying legacy credentials are recovered into permission-level-1 plaintext Data fields and the obsolete `__Auth` rows are removed, plus row counts, schema, centroids, patch log, Camera Files, worker, scheduler, REST, guest denial, Dock/Sidebar records and browser smoke. Attachment bundle export/re-import should also be included in the integration matrix before release.
 - **upgrade-postgres:** the same upgrade on PostgreSQL. `site_state.py` compares every record before and after, the full suite runs on the migrated site, and the browser smoke test on top.
 - Both upgrade jobs run `live_concurrency_check.py`: eight clients record events at the same moment, and an import is disturbed while it runs.

@@ -36,7 +36,9 @@ class HTTPStatusError(RuntimeError):
 
 
 def annotate(level: str, title: str, message: str) -> None:
-	print(f"::{level} title={title}::{message.replace('%', '%25').replace(chr(10), '%0A')[:3500]}", flush=True)
+	print(
+		f"::{level} title={title}::{message.replace('%', '%25').replace(chr(10), '%0A')[:3500]}", flush=True
+	)
 
 
 def call(method: str, path: str, *, params=None, data=None, body=None, content_type=None) -> dict:
@@ -63,14 +65,19 @@ def resource(doctype: str, name: str | None = None) -> str:
 	return f"{path}/{urllib.parse.quote(name)}" if name else path
 
 
-def upload_private_file(filename: str, content: bytes) -> dict:
+def upload_private_file(
+	filename: str, content: bytes, content_type: str = "application/geo+json", **fields: str
+) -> dict:
 	boundary = uuid.uuid4().hex
-	private_part = f'--{boundary}\r\nContent-Disposition: form-data; name="is_private"\r\n\r\n1\r\n'
+	form_fields = "".join(
+		f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{value}\r\n'
+		for name, value in {"is_private": "1", **fields}.items()
+	)
 	file_header = (
 		f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{filename}"\r\n'
-		+ "Content-Type: application/geo+json\r\n\r\n"
+		+ f"Content-Type: {content_type}\r\n\r\n"
 	)
-	parts = [private_part.encode(), file_header.encode() + content + b"\r\n", f"--{boundary}--\r\n".encode()]
+	parts = [form_fields.encode(), file_header.encode() + content + b"\r\n", f"--{boundary}--\r\n".encode()]
 	return call(
 		"POST",
 		"/api/method/upload_file",
@@ -141,7 +148,9 @@ def check_import() -> bool:
 		resource("Geo Boundary"),
 		params={
 			"filters": json.dumps([["dataset", "=", dataset["name"]]]),
-			"fields": json.dumps(["name", "boundary_code", "centroid_lat", "centroid_lon", "parent_boundary"]),
+			"fields": json.dumps(
+				["name", "boundary_code", "centroid_lat", "centroid_lon", "parent_boundary"]
+			),
 			"limit_page_length": 10,
 		},
 	)["data"]

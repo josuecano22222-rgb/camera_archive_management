@@ -38,7 +38,15 @@ _LETTERS = ("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹ς", "01234567890123456789�
 SERIALIZATION_FAILURE = "40001"
 
 # Requests that add a record with the next number of a series have one of these in their path or document.
-_NUMBERED = ("Motion Event", "CAM Vehicle", "Camera", "import_camera_bundle")
+_NUMBERED = (
+	"Motion Event",
+	"CAM Vehicle",
+	"Camera",
+	"import_camera_bundle",
+	"import_cameras",
+	"import_events",
+	"create_sequence",
+)
 
 
 def is_postgres() -> bool:

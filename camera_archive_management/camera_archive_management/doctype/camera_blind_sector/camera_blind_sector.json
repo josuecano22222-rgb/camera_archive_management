@@ -1,0 +1,49 @@
+{
+ "doctype": "DocType",
+ "name": "Camera Blind Sector",
+ "module": "Camera Archive Management",
+ "engine": "InnoDB",
+ "creation": "2026-12-23 23:00:00.000000",
+ "modified": "2026-12-23 23:00:00.000000",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "fields": [
+  {
+   "fieldname": "start_bearing",
+   "fieldtype": "Float",
+   "label": "Start Bearing (°)",
+   "reqd": 1,
+   "in_list_view": 1,
+   "precision": "1",
+   "description": "The sector runs clockwise from start to end. 350 to 10 is 20 degrees across north."
+  },
+  {
+   "fieldname": "end_bearing",
+   "fieldtype": "Float",
+   "label": "End Bearing (°)",
+   "reqd": 1,
+   "in_list_view": 1,
+   "precision": "1"
+  },
+  {
+   "fieldname": "reason",
+   "fieldtype": "Data",
+   "label": "Reason",
+   "in_list_view": 1
+  }
+ ],
+ "field_order": [
+  "start_bearing",
+  "end_bearing",
+  "reason"
+ ],
+ "permissions": [],
+ "istable": 1,
+ "issingle": 0,
+ "is_tree": 0,
+ "editable_grid": 1,
+ "track_changes": 0,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "links": []
+}

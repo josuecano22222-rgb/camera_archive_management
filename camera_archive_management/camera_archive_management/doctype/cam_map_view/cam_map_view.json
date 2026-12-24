@@ -1,0 +1,120 @@
+{
+ "doctype": "DocType",
+ "name": "CAM Map View",
+ "module": "Camera Archive Management",
+ "engine": "InnoDB",
+ "creation": "2026-12-23 23:00:00.000000",
+ "modified": "2026-12-23 23:00:00.000000",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "fields": [
+  {
+   "fieldname": "layout_section_1",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "view_name",
+   "fieldtype": "Data",
+   "label": "View Name",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "is_default",
+   "fieldtype": "Check",
+   "label": "Open by Default",
+   "default": "0",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "view_state",
+   "fieldtype": "Code",
+   "label": "View State",
+   "options": "JSON",
+   "reqd": 1,
+   "description": "Filters, layers and position of the map. The map writes this."
+  }
+ ],
+ "field_order": [
+  "layout_section_1",
+  "view_name",
+  "is_default",
+  "column_break_1",
+  "view_state"
+ ],
+ "permissions": [
+  {
+   "role": "CAM Viewer",
+   "read": 1,
+   "report": 1,
+   "select": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "if_owner": 1
+  },
+  {
+   "role": "CAM Operator",
+   "read": 1,
+   "report": 1,
+   "select": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "if_owner": 1
+  },
+  {
+   "role": "CAM Analyst",
+   "read": 1,
+   "report": 1,
+   "select": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "if_owner": 1
+  },
+  {
+   "role": "CAM Archive Manager",
+   "read": 1,
+   "report": 1,
+   "select": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "if_owner": 1
+  },
+  {
+   "role": "CAM Geo Administrator",
+   "read": 1,
+   "report": 1,
+   "select": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "if_owner": 1
+  },
+  {
+   "role": "System Manager",
+   "read": 1,
+   "report": 1,
+   "select": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "if_owner": 1
+  }
+ ],
+ "istable": 0,
+ "issingle": 0,
+ "is_tree": 0,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "links": [],
+ "autoname": "hash",
+ "title_field": "view_name",
+ "track_changes": 0
+}

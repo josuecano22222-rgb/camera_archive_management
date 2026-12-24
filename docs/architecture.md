@@ -19,7 +19,7 @@ flowchart TB
   end
   subgraph Server["Frappe v16 bench"]
     API[Whitelisted API<br/>accounts · map · natural_earth · spatial · tiles]
-    CTRL[DocType controllers<br/>19 app DocTypes]
+    CTRL[DocType controllers<br/>26 app DocTypes]
     JOBS[RQ jobs<br/>import · bulk resolve · tile refresh]
     SCHED[Scheduler<br/>daily reconcile]
     GEO[geo/ package<br/>geometry · resolver · tile_cache]
@@ -58,9 +58,11 @@ flowchart TB
 | Activity | **Motion Event** (submittable), Motion Event Nearby Camera (child) | Snapshots camera name/type/area/address/location at save time |
 | Vehicles | **CAM Vehicle**, Vehicle Type | |
 | Geography | Geo Dataset, Geo Boundary, Geo Boundary Geometry (child), Geo Admin Area (tree), Geo Gazetteer Place | Boundaries store bounding box and centroid for fast candidate filtering |
+| Coverage | Camera Blind Sector, Camera FOV Preset, Camera Coverage Target (children) | `fov_geometry` on Camera is the GeoJSON that every analysis reads. `geo/fov.py` builds it on the server; `public/js/camera_fov.js` draws the same shape in the editor, and a test compares both |
+| Investigation | Camera Incident Case, Case Event Link (child), CAM Map View, CAM Export Log | A legal hold is checked in `utils/permissions.py` when a record is deleted or cancelled |
 | Settings | CAM Geo Settings (single) | |
 
-All app DocTypes have *Track Changes* on. Naming: `CAM-.####` (Camera), `MOT-.#####` (Motion Event), `CAM-VEH-.####` (CAM Vehicle), human-readable locality names with parent context added only on collision, and field-based names for areas and datasets.
+All app DocTypes have *Track Changes* on, except CAM Map View and the CAM Export Log, which cannot be changed. Naming: `CAM-.####` (Camera), `MOT-.#####` (Motion Event), `CAM-VEH-.####` (CAM Vehicle), human-readable locality names with parent context added only on collision, and field-based names for areas and datasets.
 
 ## 3. Request paths
 

@@ -325,7 +325,14 @@ def english_checks(page: Page) -> None:
 		shot(page, "07-camera-form")
 		check_map(page, "/desk/camera/view/map", "08-camera-map-after-form")
 
-	for report in ("Camera Coverage", "Geo Location Quality", "Vehicle Movement Timeline"):
+	# The last two may be empty: the demo areas have no outline, and demo cameras are hidden by default.
+	for report in (
+		"Camera Coverage",
+		"Geo Location Quality",
+		"Vehicle Movement Timeline",
+		"Coverage Gap Report",
+		"Camera Data Quality",
+	):
 		name = "09-report-" + report.lower().replace(" ", "-")
 		try:
 			goto(page, f"/desk/query-report/{report}")
@@ -338,7 +345,7 @@ def english_checks(page: Page) -> None:
 			duplicates = sorted({c for c in cols if cols.count(c) > 1})
 			if duplicates:
 				fail(f"Report: {report}", f"duplicate column labels {duplicates} in {cols}")
-			elif rows < 1:
+			elif rows < 1 and report not in ("Coverage Gap Report", "Camera Data Quality"):
 				fail(f"Report: {report}", f"no rows on the demo dataset; columns={cols}")
 			else:
 				note(f"Report: {report}", f"rows={rows} columns={cols}")
@@ -367,7 +374,15 @@ def arabic_checks(page: Page) -> None:
 			"() => [...document.querySelectorAll('.body-sidebar .sidebar-items .sidebar-item-label')]"
 			".map(e => e.textContent.trim())"
 		)
-		wanted = ["الرئيسية", "العمليات", "الكاميرا", "حساب الكاميرا", "حدث الحركة", "مركبة مراقبة"]
+		wanted = [
+			"الرئيسية",
+			"العمليات",
+			"الكاميرا",
+			"حساب الكاميرا",
+			"حدث الحركة",
+			"مركبة مراقبة",
+			"قضية حادث كاميرا",
+		]
 		if drawn != wanted:
 			fail("Sidebar (ar)", f"expected {wanted}; drawn={drawn}")
 		else:

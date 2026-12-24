@@ -11,6 +11,7 @@ from pathlib import PurePosixPath
 import frappe
 from frappe import _
 
+from camera_archive_management.utils.audit import log_access, send_download
 from camera_archive_management.utils.camera_attachments import _read_frappe_file, readable_file
 from camera_archive_management.utils.database import find_same, stored_name
 from camera_archive_management.utils.files import is_safe_frappe_file_url
@@ -304,10 +305,16 @@ def import_camera_bundle_content(content: bytes, camera_name: str | None = None)
 def export_camera_bundle(camera_name: str) -> None:
 	"""Download a portable bundle; secret credential values are intentionally excluded."""
 	content = build_camera_bundle(camera_name)
-	frappe.local.response.filename = "camera-archive-bundle.zip"
-	frappe.local.response.filecontent = content
-	frappe.local.response.type = "download"
-	frappe.local.response.display_content_as = "attachment"
+	file_name = "camera-archive-bundle.zip"
+	log_access(
+		"Export",
+		_("Camera bundle"),
+		reference=("Camera", stored_name("Camera", camera_name)),
+		file_name=file_name,
+		content=content,
+		record_count=1,
+	)
+	send_download(content, file_name)
 
 
 @frappe.whitelist(methods=["POST"])

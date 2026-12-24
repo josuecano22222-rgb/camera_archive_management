@@ -6,6 +6,17 @@ frappe.listview_settings["Camera"] = {
 			frappe.route_options = { view: "camera" };
 			frappe.set_route("camera-archive-map");
 		});
+		if (frappe.model.can_create("Camera")) {
+			listview.page.add_inner_button(__("New camera with map"), () =>
+				window.cam_camera_wizard.open()
+			);
+			listview.page.add_menu_item(__("Import cameras from CSV"), () =>
+				window.cam_event_tools.csv_import("Camera", () => listview.refresh())
+			);
+		}
+		listview.page.add_actions_menu_item(__("Compare cameras"), () =>
+			window.cam_event_tools.compare_dialog(listview.get_checked_items(true))
+		);
 	},
 	before_render() {
 		install_camera_map_view_override();

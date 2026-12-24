@@ -37,6 +37,8 @@ def _load_module_with_fake_frappe(
 	fake_utils.getdate = lambda v: v
 	fake_utils.get_datetime = lambda v: v
 	fake_utils.now_datetime = lambda: None
+	fake_utils.cint = lambda v: int(v or 0)
+	fake_utils.time_diff_in_hours = lambda end, start: 0
 	injected = {"frappe": fake_frappe, "frappe.utils": fake_utils, **(extra_modules or {})}
 	sys.modules.update(injected)
 	try:
@@ -158,7 +160,7 @@ class TestFrappeV16StaticContracts(unittest.TestCase):
 
 	def test_all_doctypes_use_creation_sort_and_unique_permissions(self):
 		doctype_jsons = sorted((MODULE_ROOT / "doctype").glob("*/*.json"))
-		self.assertEqual(len(doctype_jsons), 19)
+		self.assertEqual(len(doctype_jsons), 26)
 		for path in doctype_jsons:
 			data = json.loads(path.read_text(encoding="utf-8"))
 			self.assertEqual(data.get("sort_field"), "creation", f"{path.name} sort_field must be creation")

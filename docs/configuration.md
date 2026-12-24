@@ -30,7 +30,7 @@ The app installs five roles (as fixtures). Assign the narrowest role that fits t
 |---|---|---|
 | **CAM Viewer** | Supervisor, auditor | Read-only access to cameras, events, vehicles and geography. Sees the map and reports. |
 | **CAM Operator** | Control-room operator | Creates and edits cameras, vehicles and events; can submit events. Cannot delete. |
-| **CAM Analyst** | Analyst | Reads records and geography for reports. |
+| **CAM Analyst** | Analyst | Reads records and geography for reports. Builds and exports incident cases. |
 | **CAM Archive Manager** | Registry owner | Full control of cameras, areas, types, vehicles and events, including delete. |
 | **CAM Geo Administrator** | GIS administrator | Full control of datasets, admin areas, boundaries and gazetteer; edits CAM Geo Settings. Reads cameras, events and vehicles for the map and reports, and can run the bulk location lookup. |
 
@@ -48,6 +48,9 @@ Permission matrix (level 0; R = read, W = write, C = create, D = delete, S = sub
 | Motion Event (submittable) | R | RWCS | R | RWCD | R | RWCDS |
 | CAM Vehicle | R | RWC | R | RWCD | R | RWCD |
 | Vehicle Type | R | RWC | R | RWCD | R | RWCD |
+| Camera Incident Case | — | — | RWC | RWCD | — | RWCD |
+| CAM Map View | RWCD | RWCD | RWCD | RWCD | RWCD | RWCD |
+| CAM Export Log | — | — | — | R | — | R |
 | Geo Dataset | R | R | R | R | RWCD | RWCD |
 | Geo Admin Area | R | — | R | — | RWCD | RWCD |
 | Geo Boundary | R | — | R | — | RWCD | RWCD |
@@ -58,6 +61,8 @@ Rules worth knowing:
 
 - **Camera credential values** (username, password, secondary secret) are ordinary Data fields restricted to System Managers at permission level 1. Standard permission-aware REST, Desk, reports and exports honor the restriction; map data and portable Camera bundles omit credential values. The migration decrypts legacy Password values using the existing `encryption_key`, verifies the plaintext columns, then removes the old `__Auth` values. Preserve the key for that migration and for other Frappe-encrypted data; rehearse against a restorable staging backup before production.
 - The **map, tiles and Natural Earth endpoints** require a signed-in user with **Camera read**. The apps-screen tile appears for anyone who can read Camera, Motion Event, CAM Vehicle or Geo Dataset.
+- A **legal hold** on a case can only be placed or lifted by an Archive Manager or System Manager, with a reason. Nobody can delete the held case, its cameras, events and files, or cancel its events, until the hold is lifted.
+- **Exports leave a trace.** Camera bundles, camera lists, case bundles, case reports and map pictures are written to **CAM Export Log**, which nobody can change.
 - The **reports** are granted to Viewer, Analyst, Archive Manager, Geo Administrator and System Manager, and only show rows the user may read.
 - The **sidebar** hides any item the user cannot open; for example, a CAM Viewer does not see CAM Geo Settings.
 - **User Permissions** limit people to a part of the archive. One on a Camera Area or Geo Admin Area includes the areas below it, unless *Hide Descendants* is on. Motion events follow their camera: whoever may not read a camera, may not read its events. A role that reads Motion Event but not Camera is not limited this way. A camera without an area stays visible to everyone, unless **System Settings → Apply Strict User Permissions** is on.
@@ -112,6 +117,25 @@ Online provider access is off by default. The Camera form searches local active-
 | Enable Nearby Camera Alerts | on | On save/submit, show active cameras within the radius and cameras linked as *Nearby Cameras*. |
 | Nearby Camera Radius (m) | 500 | Radius for the alert and for the nearby-camera snapshot stored on the event. |
 
+| Late Entry Warning (hours) | 72 | Warns when someone logs an event that happened longer ago. 0 turns it off. The event is saved either way. |
+
+### 3.5 Local basemap
+
+The map works without any image: *Blank grid* draws coordinates in the browser. To show your own map images without internet, put them in `sites/<site>/private/cam_tiles/` and choose them here.
+
+| Field | Default | Meaning |
+|---|---|---|
+| Local Tile Source | Disabled | `Tile folder` reads `{z}/{x}/{y}.png` files (also jpg and webp). `MBTiles file` reads one `.mbtiles` file with raster images. |
+| Name in private/cam_tiles | — | Name of that folder or file. |
+| Attribution | — | Shown on the map. Keep what the license of the images asks for. |
+| Minimum / Maximum Zoom | 0 / 18 | Zoom levels that exist in the source. Above the maximum the images are enlarged. |
+
+### 3.6 Data quality
+
+| Field | Default | Meaning |
+|---|---|---|
+| Verification Valid For (days) | 365 | A field of view that was verified longer ago counts as unverified. 0 means that it never expires. |
+
 ## 4. `site_config.json` keys
 
 | Key | Type | Default | Effect |
@@ -159,6 +183,10 @@ Tile caching and offline storage are covered in depth in [camera_archive_managem
 | Bundled country outlines | 200 | `api.map.get_core_country_boundaries` |
 | Bulk camera resolution | 1–250 cameras per job, no duplicates | `api.spatial.queue_camera_resolution` |
 | Custom choropleth values | 300 ISO codes | `api.natural_earth.get_country_choropleth` |
+| Fields of view on the map | 500 per request; the map says when some are left out | `api.fov.map_views` |
+| CSV import | 2000 rows and 5 MB per file | `api.camera_table`, `api.events` |
+| Case | 500 exhibits; 200 MB of files in a bundle | `api.cases.export_case` |
+| Saved map views | 50 per user | `api.map_views.save_view` |
 | Tile requests | 1200 / minute / user | `api.tiles.tile` (rate limited) |
 | Tile config requests | 60 / minute / user | `api.tiles.config` |
 
@@ -166,7 +194,7 @@ Tile caching and offline storage are covered in depth in [camera_archive_managem
 
 - **Module sidebar.** Shipped by the app (layout in [user-guide.md §2](user-guide.md#2-navigating-the-desk)). The desk's **Manage Camera Archive Management Sidebar** dialog edits it in a layer, either *Just for me* or *For everyone*. Each layer is stored as a *Custom Sidebar* record that survives app updates. **Reset to Standard** drops all layers and returns to the shipped layout.
 - **Dock (desk rail).** The app adds one entry, *Camera Archive*. Users and administrators rearrange or hide it in **Manage Dock**.
-- **Workspace.** `Camera Archive Management` is a public, role-scoped workspace: onboarding checklist, 16 shortcuts (live count badges on core DocType lists), 6 number cards, 5 charts and 2 quick lists (recent motion events and cameras needing attention). Customise it in the desk like any Frappe workspace; standard updates ship as JSON and are applied on `migrate`.
+- **Workspace.** `Camera Archive Management` is a public, role-scoped workspace: onboarding checklist, 19 shortcuts (live count badges on core DocType lists), 6 number cards, 5 charts and 2 quick lists (recent motion events and cameras needing attention). Customise it in the desk like any Frappe workspace; standard updates ship as JSON and are applied on `migrate`.
 - **Logo.** The apps screen uses `/assets/camera_archive_management/images/camera_archive_logo.svg`. The app intentionally does **not** set `app_logo_url`, which would replace the site-wide navbar logo.
 
 ## 8. Language and right-to-left

@@ -183,8 +183,8 @@ jobs:
           done
           if [ "$status" -ne 0 ]; then exit "$status"; fi
           # Guard against a green run that silently discovered nothing.
-          if [ "$total" -lt 420 ]; then
-            echo "::error title=Too few tests::Expected at least 420 app tests, discovered ${total}"
+          if [ "$total" -lt 500 ]; then
+            echo "::error title=Too few tests::Expected at least 500 app tests, discovered ${total}"
             exit 1
           fi
 
@@ -411,7 +411,7 @@ jobs:
           [ -z "$non_creation" ] || [ "$non_creation" = "NULL" ] || failures=$((failures + 1))
           [ "$geo_perms" = "2" ] || failures=$((failures + 1))
           [ "$cards" = "6" ] || failures=$((failures + 1))
-          [ "$doctype_count" = "19" ] || failures=$((failures + 1))
+          [ "$doctype_count" = "26" ] || failures=$((failures + 1))
           [ "$camera_location_fields" = "6" ] || failures=$((failures + 1))
           [ "$dock_record" = "1" ] || failures=$((failures + 1))
           [ "$catalog_sidebar_record" = "1" ] || failures=$((failures + 1))

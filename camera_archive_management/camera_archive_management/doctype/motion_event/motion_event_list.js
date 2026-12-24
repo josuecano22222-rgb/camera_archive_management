@@ -6,6 +6,23 @@ frappe.listview_settings["Motion Event"] = {
 			frappe.route_options = { view: "movement" };
 			frappe.set_route("camera-archive-map");
 		});
+		const tools = window.cam_event_tools;
+		if (frappe.model.can_create("Motion Event")) {
+			listview.page.add_inner_button(__("Log sequence"), () =>
+				tools.sequence_dialog({ onsaved: () => listview.refresh() })
+			);
+			listview.page.add_menu_item(__("Import events from CSV"), () =>
+				tools.csv_import("Motion Event", () => listview.refresh())
+			);
+		}
+		if (frappe.model.can_write("Motion Event"))
+			listview.page.add_actions_menu_item(__("Group as one track"), () =>
+				tools.track_dialog(listview.get_checked_items(true), () => listview.refresh())
+			);
+		if (frappe.model.can_write("Camera Incident Case"))
+			listview.page.add_actions_menu_item(__("Add to case"), () =>
+				tools.case_dialog({ events: listview.get_checked_items(true) })
+			);
 	},
 	before_render() {
 		install_motion_event_map_override();

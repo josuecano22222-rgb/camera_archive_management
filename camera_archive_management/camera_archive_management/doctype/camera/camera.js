@@ -20,7 +20,9 @@ frappe.ui.form.on("Camera", {
 		render_camera_gallery(frm);
 		render_camera_location_picker(frm);
 		render_credential_notice(frm);
+		render_view_editor(frm);
 		if (frm.is_new()) return;
+		add_camera_actions(frm);
 		frm.add_custom_button(
 			__("Open map"),
 			() => {
@@ -95,12 +97,132 @@ frappe.ui.form.on("Camera", {
 	latitude(frm) {
 		if (frm.doc.location) frm.set_value("location", "");
 		update_camera_picker_marker(frm);
+		sync_view_editor(frm);
 	},
 	longitude(frm) {
 		if (frm.doc.location) frm.set_value("location", "");
 		update_camera_picker_marker(frm);
+		sync_view_editor(frm);
 	},
+	fov_enabled: sync_view_editor,
+	fov_shape: sync_view_editor,
+	bearing_deg: sync_view_editor,
+	horizontal_fov_deg: sync_view_editor,
+	view_range_m: sync_view_editor,
+	near_range_m: sync_view_editor,
 });
+
+const CAMERA_VIEW_FIELDS = [
+	"latitude",
+	"longitude",
+	"fov_enabled",
+	"fov_shape",
+	"bearing_deg",
+	"horizontal_fov_deg",
+	"view_range_m",
+	"near_range_m",
+	"fov_geometry",
+	"fov_source",
+	"sensor_size",
+	"focal_length_mm",
+	"resolution_px",
+	"mount_height_m",
+	"tilt_deg",
+	"blind_sectors",
+];
+
+for (const event of ["start_bearing", "end_bearing", "blind_sectors_remove"])
+	frappe.ui.form.on("Camera Blind Sector", event, sync_view_editor);
+
+function camera_view_values(frm) {
+	return Object.fromEntries(CAMERA_VIEW_FIELDS.map((field) => [field, frm.doc[field]]));
+}
+
+// The editor and the fields show the same values. Only the Save button of the form stores them.
+function sync_view_editor(frm) {
+	const editor = frm._cam_view_editor;
+	if (!editor || frm._cam_view_syncing) return;
+	editor.set(camera_view_values(frm));
+	frm._cam_view_controls?.refresh();
+}
+
+function render_view_editor(frm) {
+	const wrapper = frm.fields_dict.fov_editor?.$wrapper?.get(0);
+	const geo = window.cam_geo;
+	if (!wrapper || !geo) return;
+	frm._cam_view_editor?.destroy();
+	frm._cam_view_map?.remove();
+	frm._cam_view_editor = frm._cam_view_map = null;
+	const canvas = geo.el("div", { class: "cam-geo-map" });
+	const controls = geo.el("div", { class: "cam-geo-controls" });
+	wrapper.replaceChildren(geo.el("div", { class: "cam-geo-form-editor" }, canvas, controls));
+	const start = async () => {
+		if (frm._cam_view_map || !canvas.isConnected) return;
+		const L = await geo.leaflet();
+		if (frm._cam_view_map || !canvas.isConnected) return;
+		const map = (frm._cam_view_map = L.map(canvas).setView([20, 0], 2));
+		geo.add_basemap(L, map);
+		const editor = (frm._cam_view_editor = new geo.ViewEditor(
+			L,
+			map,
+			camera_view_values(frm),
+			{
+				readonly: !frm.perm[0]?.write || frm.is_read_only?.(),
+				async onchange(changes) {
+					frm._cam_view_syncing = true;
+					try {
+						const values = { ...changes };
+						if ("latitude" in values) values.location_source = "Manual map";
+						await frm.set_value(values);
+					} finally {
+						frm._cam_view_syncing = false;
+					}
+				},
+			}
+		));
+		frm._cam_view_controls = geo.view_controls(editor, controls, {
+			presets: () => (frm.doc.fov_presets || []).filter((row) => row.preset_name),
+		});
+		editor.fit();
+	};
+	// Leaflet needs a visible place, and this one is on a tab that is closed at first.
+	const observer = new IntersectionObserver((entries) => {
+		if (!entries.some((entry) => entry.isIntersecting)) return;
+		if (frm._cam_view_map) frm._cam_view_map.invalidateSize();
+		else
+			start().catch((error) => {
+				controls.textContent = error.message;
+			});
+	});
+	observer.observe(canvas);
+}
+
+function add_camera_actions(frm) {
+	const group = __("Camera Archive");
+	frm.add_custom_button(
+		__("Identity card"),
+		() => window.cam_camera_wizard.print_card(frm.doc.name),
+		group
+	);
+	if (frappe.model.can_create("Camera"))
+		frm.add_custom_button(
+			__("Similar camera"),
+			() => window.cam_camera_wizard.similar(frm.doc.name),
+			group
+		);
+	if (frappe.model.can_create("Motion Event"))
+		frm.add_custom_button(
+			__("Log event"),
+			() => frappe.new_doc("Motion Event", { camera: frm.doc.name }),
+			group
+		);
+	if (frappe.model.can_write("Camera Incident Case"))
+		frm.add_custom_button(
+			__("Add to case"),
+			() => window.cam_event_tools.case_dialog({ cameras: [frm.doc.name] }),
+			group
+		);
+}
 
 async function set_camera_location_chain(frm, values) {
 	frm._camLocationSyncing = true;
@@ -349,6 +471,21 @@ function render_camera_gallery(frm) {
 					index >= gallery.length - 1
 				)
 			);
+			if (!frm.is_new())
+				actions.append(
+					make_gallery_button(__("Add notes"), "btn-default", () =>
+						window.cam_camera_wizard.annotate(frm.doc.name, photo, (noted) => {
+							const updated = read_camera_gallery(frm);
+							updated.push({
+								...noted,
+								description: "",
+								is_primary: false,
+								sort_order: updated.length,
+							});
+							set_camera_gallery(frm, updated);
+						})
+					)
+				);
 			actions.append(
 				make_gallery_button(__("Remove"), "btn-danger", () => {
 					const updated = read_camera_gallery(frm).filter(
@@ -407,6 +544,20 @@ function render_camera_location_picker(frm) {
 		"Find address"
 	)}</button><span class="text-muted cam-location-status" aria-live="polite"></span></div><div class="cam-camera-location-map" style="height: 320px; min-height: 240px; border: 1px solid var(--border-color); border-radius: 6px;"></div>`;
 	wrapper.append(host);
+	if (window.cam_geo && frm.perm[0]?.write)
+		host.querySelector(".cam-camera-location-tools").prepend(
+			window.cam_geo.position_input(async (position) => {
+				await frm.set_value({
+					latitude: String(position.latitude),
+					longitude: String(position.longitude),
+					location_source: "GPS entry",
+				});
+				host.querySelector(".cam-camera-location-map")?._camMap?.setView(
+					[Number(position.latitude), Number(position.longitude)],
+					16
+				);
+			})
+		);
 	ensure_camera_picker_leaflet()
 		.then((L) => {
 			if (!wrapper.isConnected || !host.isConnected || !L?.map) return;
@@ -419,13 +570,7 @@ function render_camera_location_picker(frm) {
 				hasPoint ? 12 : 2
 			);
 			mapElement._camMap = map;
-			L.tileLayer(
-				`/api/method/camera_archive_management.api.tiles.tile?layer=standard&variant=base&z={z}&x={x}&y={y}`,
-				{
-					maxZoom: 19,
-					attribution: "",
-				}
-			).addTo(map);
+			window.cam_geo.add_basemap(L, map);
 			let marker = hasPoint
 				? L.marker([latitude, longitude], { draggable: true }).addTo(map)
 				: null;

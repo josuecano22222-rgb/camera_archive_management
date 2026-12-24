@@ -6,11 +6,12 @@ import math
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import get_datetime, now_datetime
+from frappe.utils import cint, get_datetime, now_datetime, time_diff_in_hours
 
 from camera_archive_management.geo.coordinates import validate_pair
 from camera_archive_management.geo.geometry import bearing_degrees, compass_8, haversine_m
 from camera_archive_management.utils.database import number
+from camera_archive_management.utils.settings import int_setting
 
 # What the camera looked like when the event was recorded.
 SNAPSHOT_FIELDS = (
@@ -69,6 +70,34 @@ class MotionEvent(Document):
 			frappe.throw(_("Motion Event detection time cannot be in the future."), frappe.ValidationError)
 		if self.detected_at and not self.camera:
 			frappe.throw(_("A Motion Event requires a Camera."), frappe.ValidationError)
+		self.event_source = self.event_source or "Manual log"
+		self.track_id = (self.track_id or "").strip()
+		if cint(self.person_count) < 0:
+			frappe.throw(_("Person Count cannot be negative."), frappe.ValidationError)
+		if not previous:
+			self._warn_about_a_late_entry()
+
+	def before_update_after_submit(self) -> None:
+		self.track_id = (self.track_id or "").strip()
+
+	def _warn_about_a_late_entry(self) -> None:
+		"""A wrong year or a swapped day and month shows up as an event of long ago."""
+		if (
+			self.amended_from
+			or self.event_source == "Imported"
+			or frappe.flags.in_import
+			or not self.detected_at
+		):
+			return
+		limit = int_setting("event_drift_warning_hours")
+		hours = time_diff_in_hours(now_datetime(), get_datetime(self.detected_at))
+		if limit and hours > limit:
+			frappe.msgprint(
+				_("This event happened {0} days ago. Check the date and time.").format(round(hours / 24, 1)),
+				title=_("Please check"),
+				indicator="orange",
+				alert=True,
+			)
 
 	def before_submit(self) -> None:
 		if not self.camera or not self.detected_at or not self.motion_type:
