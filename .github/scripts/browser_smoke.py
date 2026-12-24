@@ -106,6 +106,22 @@ def map_state(page: Page) -> dict:
 	)
 
 
+def add_places(page: Page) -> None:
+	"""One admin area and one place: Frappe hides the Map view of a list without records."""
+	page.evaluate(
+		"""async () => {
+			const [dataset] = await frappe.db.get_list('Geo Dataset', {limit: 1});
+			const place = {dataset: dataset.name, latitude: '36.1915', longitude: '44.0120'};
+			await frappe.xcall('frappe.client.insert', {
+				doc: {doctype: 'Geo Admin Area', code: 'SMOKE', label: 'Smoke area', level: 1, ...place}
+			});
+			await frappe.xcall('frappe.client.insert', {
+				doc: {doctype: 'Geo Gazetteer Place', place_code: 'SMOKE', place_name: 'Smoke place', ...place}
+			});
+		}"""
+	)
+
+
 def check_map(page: Page, route: str, name: str, min_markers: int = 1) -> None:
 	try:
 		goto(page, route)
@@ -331,9 +347,10 @@ def english_checks(page: Page) -> None:
 	# backfill_geo_boundary_centroids / GeoBoundary.validate give every seeded Natural Earth
 	# boundary an interior label point, so the Geo Boundary list map must show markers.
 	check_map(page, "/desk/geo-boundary/view/map", "05-geo-boundary-map")
-	# Frappe gives every DocType with a latitude and a longitude a Map view, also when it is empty.
-	check_map(page, "/desk/geo-admin-area/view/map", "05b-geo-admin-area-map", min_markers=0)
-	check_map(page, "/desk/geo-gazetteer-place/view/map", "05c-gazetteer-map", min_markers=0)
+	# Frappe gives every DocType with a latitude and a longitude a Map view.
+	add_places(page)
+	check_map(page, "/desk/geo-admin-area/view/map", "05b-geo-admin-area-map")
+	check_map(page, "/desk/geo-gazetteer-place/view/map", "05c-gazetteer-map")
 	check_map(page, "/desk/camera-archive-map", "06-camera-archive-map")
 
 	# Form -> Map switch exercises the lazy list.bundle.js path fixed in DEFECT-02.

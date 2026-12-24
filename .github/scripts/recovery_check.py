@@ -35,7 +35,8 @@ def connect(site: str):
 
 	frappe.init(site, sites_path=".")
 	frappe.connect()
-	frappe.set_user("Administrator")
+	# A script on a throwaway site, started from the shell: there is no other user to act for.
+	frappe.set_user("Administrator")  # nosemgrep: frappe-setuser
 	return frappe
 
 
@@ -100,7 +101,8 @@ def seed(site: str) -> None:
 	frappe.get_doc("CAM Geo Settings").update(
 		{"local_tile_mode": "Tile folder", "local_tile_path": "drill", "local_tile_min_zoom": 0}
 	).save()
-	frappe.db.commit()
+	# There is no request that would commit, and the backup must hold these records.
+	frappe.db.commit()  # nosemgrep: frappe-manual-commit
 	print("seeded", camera.name, event.name, case.name)
 
 
