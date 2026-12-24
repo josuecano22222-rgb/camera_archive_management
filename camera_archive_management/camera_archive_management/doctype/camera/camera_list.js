@@ -42,12 +42,6 @@ function install_camera_map_view_override() {
 		prototype.setup_view = function () {
 			const ready = Promise.resolve(originalSetup.apply(this, arguments));
 			this.__camMapReady = ready;
-			if (this.doctype === "Camera") {
-				return ready.then((value) => {
-					if (this.doctype === "Camera" && this.map) load_camera_map_tiles(this);
-					return value;
-				});
-			}
 			return ready;
 		};
 	}
@@ -144,7 +138,6 @@ async function render_custom_camera_map(mapView) {
 	const activeMap = mapView.map;
 	if (mapView.__camMapRequestId !== requestId || mapView.doctype !== "Camera" || !activeMap)
 		return;
-	if (mapView.__camTilesLoadedForMap !== activeMap) load_camera_map_tiles(mapView);
 	let response;
 	try {
 		response = await frappe.call({
@@ -176,72 +169,6 @@ async function render_custom_camera_map(mapView) {
 }
 
 install_camera_map_view_override();
-
-async function load_camera_map_tiles(mapView) {
-	const map = mapView.map;
-	if (!map || mapView.__camTilesLoadedForMap === map) return;
-	mapView.__camTilesLoadedForMap = map;
-	const container = document.getElementById(mapView.map_id);
-	if (!container) return;
-	let status = container.querySelector(".cam-native-map-status");
-	if (!status) {
-		status = document.createElement("div");
-		status.className = "cam-native-map-status";
-		status.setAttribute("role", "status");
-		status.setAttribute("aria-live", "polite");
-		container.append(status);
-	}
-	status.textContent = __("Loading shared Siraj map tiles…");
-	try {
-		const response = await frappe.call({
-			method: "camera_archive_management.api.tiles.config",
-			type: "GET",
-		});
-		if (mapView.map !== map || !map.getContainer().isConnected) return;
-		const config = response.message || {};
-		const layers = Array.isArray(config.layers) ? config.layers : [];
-		const layer = layers.find((item) => item.id === "standard") || layers[0];
-		if (!layer) {
-			status.textContent = __(
-				"No Siraj raster layer is enabled; camera points remain available."
-			);
-			return;
-		}
-		const existingTileLayers = [];
-		map.eachLayer((existing) => {
-			if (existing instanceof L.TileLayer) existingTileLayers.push(existing);
-		});
-		existingTileLayers.forEach((existing) => map.removeLayer(existing));
-		const layerUrl = `${
-			window.location.origin
-		}/api/method/camera_archive_management.api.tiles.tile?layer=${encodeURIComponent(
-			layer.id
-		)}&variant=base&z={z}&x={x}&y={y}`;
-		const tileLayer = L.tileLayer(layerUrl, {
-			minZoom: layer.minZoom,
-			maxNativeZoom: layer.maxZoom,
-			maxZoom: 22,
-			attribution: layer.attribution,
-			crossOrigin: false,
-		}).addTo(map);
-		mapView.__camTileLayer = tileLayer;
-		tileLayer.on("tileload", () => {
-			status.textContent = __("Shared Siraj map tiles loaded.");
-		});
-		tileLayer.on("tileerror", () => {
-			status.textContent = config.fetch_enabled
-				? __("A shared map tile is unavailable; camera points remain available.")
-				: __(
-						"Tile missing from shared cache; provider fetching is disabled. Camera points remain available."
-				  );
-		});
-		status.textContent = config.fetch_enabled
-			? __("Using shared Siraj cache and the configured provider.")
-			: __("Using shared Siraj cache only; provider fetching is disabled.");
-	} catch (_error) {
-		status.textContent = __("Shared map tiles unavailable; camera points remain available.");
-	}
-}
 
 function schedule_native_camera_popup_close(mapView, marker) {
 	clearTimeout(mapView.__camCameraPopupTimer);

@@ -28,7 +28,7 @@ Role matrix: [configuration.md §2](configuration.md#2-roles-and-permissions). O
 
 ### Cases, holds and the export log
 
-- A legal hold on a Camera Incident Case refuses deleting its cameras, events and files and cancelling its events, for every role. Someone with database or shell access can still remove them.
+- A legal hold on a Camera Incident Case refuses deleting its cameras, events and files, merging them into other records, cancelling its events, and changing what a held draft event says, for every role. A held camera can still be maintained, for example moved; its history shows each change, and events keep the position they were recorded with. Someone with database or shell access can still remove them.
 - CAM Export Log cannot be edited or deleted in the app. It holds user, time, what was exported and the checksum. It is not a protection against a database administrator.
 - The SHA-256 checksums in a case bundle show whether a file changed after the export. They are not a signature: keep the checksum of the bundle from the log apart from the bundle.
 - Exports and map answers never hold camera credentials or stream addresses.
@@ -41,12 +41,18 @@ Removing an image from the gallery only removes the Camera reference; it intenti
 
 ## 3. Network egress
 
-A default installation makes **no outbound requests**.
+This app makes **no outbound requests** in a default installation, and neither do its maps in the browser. Frappe's own list maps and location fields would ask OpenStreetMap, Esri and Stadia for images, which tells them the area on screen; for the record types of this app, `camera_offline_maps.js` replaces that with the local basemap or a coordinate grid. Each map says which it shows.
 
 | Egress | Enabled by | Safeguards |
 |---|---|---|
 | Location search and reverse geocoding (Nominatim) | CAM Geo Settings: Enable Online Geocoder + provider + contact-bearing User Agent. Location search also requires a signed-in Camera reader; reverse lookup additionally requires POST + `allow_external=1`. | Rate limit (30/min default and one request/second across workers), cache duration from Online Cache Days (30-day default, bounded to 1–365 days). Search sends the typed query; reverse lookup sends coordinates. |
 | Raster tile fetch | CAM *Enable Online Tile Fetch* + Siraj *allow fetch* + not denied by `camera_archive_allow_online_tile_fetch: false` | 2 s / 3 s timeouts, circuit breaker, per-tile lock, layer allow-list from Siraj, zoom ≤ 19 |
+
+Three things of the browser and of Frappe itself are outside the control of this app. None of them sends camera data:
+
+- *Locate me* on a map asks the browser for the position of the device, only after a click. Some browsers use a location service of their maker for that.
+- Frappe asks `api.github.com` once a day for new versions of the installed apps. Turn it off with *System Settings → Disable System Update Notification*.
+- Frappe can send usage data to `pulse.m.frappe.cloud`, but only when the site configuration has a `pulse_api_key` and *Allow Sending Usage Data for Improving Applications* is on. Leave the key out.
 
 **Privacy note:** online location search discloses the typed place query and reverse geocoding discloses the selected coordinates to a third party; tile fetching discloses the areas users look at, through the server's IP. Run a privacy assessment before enabling any of these features.
 

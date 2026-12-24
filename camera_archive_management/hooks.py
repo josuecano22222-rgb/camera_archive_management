@@ -88,6 +88,7 @@ app_include_js = [
 	_content_versioned_asset("js/camera_natural_earth.js"),
 	_content_versioned_asset("js/camera_fov.js"),
 	_content_versioned_asset("js/camera_geo_tools.js"),
+	_content_versioned_asset("js/camera_offline_maps.js"),
 	_content_versioned_asset("js/camera_map_tools.js"),
 	_content_versioned_asset("js/camera_workflows.js"),
 ]
@@ -122,7 +123,11 @@ doc_events = {
 		_unique_text_events,
 	),
 	"Camera": {
-		**_unique_text_events,
+		"validate": _unique_text_events["validate"],
+		"before_rename": [
+			_unique_text_events["before_rename"],
+			"camera_archive_management.utils.permissions.refuse_merge_if_held",
+		],
 		"after_insert": "camera_archive_management.utils.camera_attachments.on_camera_update",
 		"on_update": "camera_archive_management.utils.camera_attachments.on_camera_update",
 		"after_rename": "camera_archive_management.utils.camera_attachments.on_camera_rename",
@@ -130,6 +135,8 @@ doc_events = {
 		"after_delete": "camera_archive_management.utils.camera_attachments.cleanup_empty_camera_folders",
 	},
 	"Motion Event": {
+		"validate": "camera_archive_management.utils.permissions.refuse_to_rewrite_if_held",
+		"before_rename": "camera_archive_management.utils.permissions.refuse_merge_if_held",
 		"before_cancel": "camera_archive_management.utils.permissions.refuse_if_held",
 		"on_trash": "camera_archive_management.utils.permissions.refuse_if_held",
 	},
@@ -157,6 +164,7 @@ before_request = ["camera_archive_management.utils.database.wait_for_the_next_nu
 permission_query_conditions = {
 	"Motion Event": "camera_archive_management.utils.permissions.motion_event_query_conditions",
 	"Camera Incident Case": "camera_archive_management.utils.permissions.case_query_conditions",
+	"File": "camera_archive_management.utils.permissions.file_query_conditions",
 }
 has_permission = {
 	"Motion Event": "camera_archive_management.utils.permissions.has_motion_event_permission",

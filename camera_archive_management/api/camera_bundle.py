@@ -304,6 +304,8 @@ def import_camera_bundle_content(content: bytes, camera_name: str | None = None)
 @frappe.whitelist(methods=["GET"])
 def export_camera_bundle(camera_name: str) -> None:
 	"""Download a portable bundle; secret credential values are intentionally excluded."""
+	if not frappe.has_permission("Camera", "export"):
+		frappe.throw(_("You do not have permission to export Cameras."), frappe.PermissionError)
 	content = build_camera_bundle(camera_name)
 	file_name = "camera-archive-bundle.zip"
 	log_access(

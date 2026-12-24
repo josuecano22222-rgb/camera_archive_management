@@ -329,10 +329,7 @@ async function initialize_account_map(frm, root) {
 	root._camAccountMap?.remove();
 	const map = L.map(host).setView([20, 0], 2);
 	root._camAccountMap = map;
-	L.tileLayer(
-		"/api/method/camera_archive_management.api.tiles.tile?layer=standard&variant=base&z={z}&x={x}&y={y}",
-		{ maxZoom: 19 }
-	).addTo(map);
+	window.cam_geo.add_basemap(L, map);
 	root._camMarkers = [];
 	map.invalidateSize();
 	const formRoot = frm.wrapper?.get?.(0) || frm.wrapper;

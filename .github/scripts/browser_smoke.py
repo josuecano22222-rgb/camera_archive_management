@@ -4,7 +4,8 @@ Used by the CI `upgrade` job after a v15 -> v16 `bench migrate`. Results are emi
 as GitHub workflow-command annotations so they are readable from the check-run API,
 and screenshots are written to ``$SMOKE_OUT`` for the uploaded artifact.
 
-Hard failures: uncaught page errors originating from this app's assets, missing
+Hard failures: any request to another host (tile addresses would give away where the cameras
+are), uncaught page errors originating from this app's assets, missing
 Leaflet containers on map views, empty maps, failing report, missing RTL direction.
 Everything else (console noise, widget counts) is reported as notices.
 """
@@ -17,6 +18,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from playwright.sync_api import Page, sync_playwright
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
@@ -115,7 +117,9 @@ def check_map(page: Page, route: str, name: str, min_markers: int = 1) -> None:
 			arg=min_markers,
 			timeout=30000,
 		)
+		page.wait_for_selector(".cam-basemap-status", timeout=15000)
 		state = map_state(page)
+		state["basemap"] = page.locator(".cam-basemap-status").last.get_attribute("data-state")
 		note(f"Map OK: {name}", f"{route} -> {json.dumps(state)}")
 	except Exception as exc:
 		state = map_state(page)
@@ -165,6 +169,15 @@ def run_pass(browser, label: str, checks, time_zone: str | None = None) -> None:
 		viewport={"width": 1440, "height": 900}, base_url=BASE, timezone_id=time_zone
 	)
 	page = context.new_page()
+	outside: list[str] = []
+	site_host = urlsplit(BASE).hostname
+
+	def block(route) -> None:
+		outside.append(f"{page.url} -> {route.request.url}")
+		route.abort()
+
+	# Nothing may leave the site. The requests are blocked too, so the pages must work without them.
+	context.route(lambda url: url.startswith("http") and urlsplit(url).hostname != site_host, block)
 	console_errors: list[str] = []
 	page_errors: list[str] = []
 	failed_requests: list[str] = []
@@ -173,8 +186,7 @@ def run_pass(browser, label: str, checks, time_zone: str | None = None) -> None:
 		"console",
 		lambda msg: (
 			console_errors.append(f"{msg.text} @ {msg.location.get('url', '')}")
-			if msg.type == "error"
-			and not IGNORED_CONSOLE.search(f"{msg.text} {msg.location.get('url', '')}")
+			if msg.type == "error" and not IGNORED_CONSOLE.search(f"{msg.text} {msg.location.get('url', '')}")
 			else None
 		),
 	)
@@ -196,6 +208,10 @@ def run_pass(browser, label: str, checks, time_zone: str | None = None) -> None:
 
 	checks(page)
 
+	if outside:
+		fail(f"[{label}] Requests to other hosts ({len(outside)})", "\n".join(outside[:10]))
+	else:
+		note(f"[{label}] Requests to other hosts", "none")
 	app_errors = [e for e in page_errors if "camera_archive" in e or "camera" in e.lower()]
 	if app_errors:
 		fail(f"[{label}] Uncaught JS errors from app code", "\n---\n".join(app_errors[:10]))
@@ -315,6 +331,9 @@ def english_checks(page: Page) -> None:
 	# backfill_geo_boundary_centroids / GeoBoundary.validate give every seeded Natural Earth
 	# boundary an interior label point, so the Geo Boundary list map must show markers.
 	check_map(page, "/desk/geo-boundary/view/map", "05-geo-boundary-map")
+	# Frappe gives every DocType with a latitude and a longitude a Map view, also when it is empty.
+	check_map(page, "/desk/geo-admin-area/view/map", "05b-geo-admin-area-map", min_markers=0)
+	check_map(page, "/desk/geo-gazetteer-place/view/map", "05c-gazetteer-map", min_markers=0)
 	check_map(page, "/desk/camera-archive-map", "06-camera-archive-map")
 
 	# Form -> Map switch exercises the lazy list.bundle.js path fixed in DEFECT-02.

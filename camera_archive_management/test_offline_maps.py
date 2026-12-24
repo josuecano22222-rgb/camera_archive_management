@@ -1,0 +1,137 @@
+"""No map of this app may ask another host for its images: the tile address tells where the cameras are."""
+
+import json
+import re
+import shutil
+import subprocess
+import unittest
+from pathlib import Path
+
+APP_ROOT = Path(__file__).resolve().parent
+JS = APP_ROOT / "public" / "js"
+
+# Frappe v16 as far as it matters here: the class that starts OpenStreetMap at once, and the control.
+HARNESS = r"""
+const assert = require("node:assert/strict"), fs = require("node:fs"), vm = require("node:vm");
+const [tools, offline, scenario] = process.argv.slice(1);
+const OSM = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+const element = () => ({ dataset: {}, style: {}, append() {}, setAttribute() {}, addEventListener() {}, textContent: "" });
+const requested = [];
+const layer = (url) => ({ url, on() { return this; }, addTo(map) { map.layers.push(this); if (url) requested.push(url); return this; } });
+const L = {
+	Icon: { Default: {} }, FeatureGroup: class {},
+	map: () => ({ _container: {}, layers: [], setView() { return this; } }),
+	tileLayer: layer,
+	GridLayer: { extend: () => class { addTo(map) { map.layers.push(this); return this; } } },
+	control: Object.assign(
+		() => ({ addTo(map) { this.box = this.onAdd(); map.badge = this.box.dataset.state; return this; }, getContainer() { return this.box; }, remove() {} }),
+		{ scale: () => layer() }
+	),
+};
+const configs = {
+	local: { layers: [], local: { minZoom: 0, maxZoom: 9 }, fetch_enabled: false },
+	none: { layers: [], local: null, fetch_enabled: false },
+	cache: { layers: [{ id: "standard", minZoom: 0, maxZoom: 19 }], local: null, fetch_enabled: false },
+	external: { layers: [{ id: "standard", minZoom: 0, maxZoom: 19 }], local: null, fetch_enabled: true },
+	both: { layers: [{ id: "standard", minZoom: 0, maxZoom: 19 }], local: { minZoom: 0, maxZoom: 9 }, fetch_enabled: true },
+	failed: null,
+};
+const frappe = {
+	views: {}, ui: { form: {} }, provide() {},
+	utils: { map_defaults: { image_path: "/x/" }, escape_html: (text) => text },
+	dom: { get_unique_id: () => "map-1" },
+	get_meta: (doctype) => ({ module: doctype === "Location" ? "Assets" : "Camera Archive Management" }),
+	call: () => configs[scenario] ? Promise.resolve({ message: configs[scenario] }) : Promise.reject(new Error("offline")),
+};
+const window = { L, location: { origin: "https://site.test" } };
+const context = vm.createContext({ frappe, window, L, console, document: { createElement: element }, __: (text) => text, setTimeout });
+for (const file of [tools, offline]) vm.runInContext(fs.readFileSync(file, "utf8"), context);
+
+// Frappe defines both classes later, when somebody opens a list or a form.
+frappe.views.MapView = class {
+	constructor(doctype) { this.doctype = doctype; this.$result = { html() {} }; }
+	setup_map() { this.map = L.map(); this.streetLayer = L.tileLayer(OSM).addTo(this.map); }
+	bind_leaflet_locate_control() { this.located = true; }
+};
+frappe.ui.form.ControlGeolocation = class {
+	constructor(doctype) { this.frm = { doctype }; }
+	bind_leaflet_map() { this.map = L.map(); this.streetLayer = L.tileLayer(OSM).addTo(this.map); }
+	bind_leaflet_layers_control() { this.layers_control = [this.streetLayer]; }
+};
+(async () => {
+	const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
+	const states = [];
+	for (const doctype of ["Camera", "Motion Event", "Geo Boundary", "Geo Admin Area", "Geo Gazetteer Place"]) {
+		const view = new frappe.views.MapView(doctype);
+		view.setup_map();
+		await settle();
+		assert.ok(view.located, "the locate button of Frappe stays");
+		states.push(view.map.badge);
+	}
+	const control = new frappe.ui.form.ControlGeolocation("Camera");
+	control.bind_leaflet_map();
+	control.bind_leaflet_layers_control();
+	await settle();
+	assert.ok(control.editableLayers, "the drawing tools need their layer");
+	assert.equal(control.layers_control, undefined);
+	states.push(control.map.badge);
+	const ours = [...requested];
+	// A DocType of another app keeps what Frappe gives it.
+	new frappe.views.MapView("Location").setup_map();
+	assert.equal(requested.at(-1), OSM);
+	console.log(JSON.stringify({ states: [...new Set(states)], urls: [...new Set(ours)] }));
+})().catch((error) => { console.error(error); process.exit(1); });
+"""
+
+
+@unittest.skipUnless(shutil.which("node"), "Node.js is needed to run the browser code")
+class TestFrappeMapsStayLocal(unittest.TestCase):
+	def run_maps(self, scenario):
+		done = subprocess.run(
+			[
+				"node",
+				"-e",
+				HARNESS,
+				str(JS / "camera_geo_tools.js"),
+				str(JS / "camera_offline_maps.js"),
+				scenario,
+			],
+			capture_output=True,
+			text=True,
+			check=False,
+		)
+		self.assertEqual(done.returncode, 0, done.stderr)
+		return json.loads(done.stdout)
+
+	def test_local_images_come_first_even_with_a_provider(self):
+		for scenario in ("local", "both"):
+			result = self.run_maps(scenario)
+			self.assertEqual(result["states"], ["local"])
+			self.assertEqual(len(result["urls"]), 1)
+			self.assertRegex(
+				result["urls"][0], r"^/api/method/camera_archive_management\.api\.tiles\.local_tile\?"
+			)
+
+	def test_without_images_the_map_is_a_grid(self):
+		for scenario in ("none", "failed"):
+			self.assertEqual(self.run_maps(scenario), {"states": ["none"], "urls": []})
+
+	def test_shared_cache_and_provider_go_through_this_server_and_are_named(self):
+		for scenario in ("cache", "external"):
+			result = self.run_maps(scenario)
+			self.assertEqual(result["states"], [scenario])
+			self.assertRegex(result["urls"][0], r"^/api/method/camera_archive_management\.api\.tiles\.tile\?")
+
+
+class TestMapSources(unittest.TestCase):
+	def test_no_browser_file_names_a_tile_host(self):
+		tile_url = re.compile(r"https?://[^\s\"'`]*(?:\{[zxy]\}|tile|arcgis|mapbox|stadia)", re.I)
+		scripts = [
+			path for path in APP_ROOT.rglob("*.js") if not {"vendor", "node_modules"} & set(path.parts)
+		]
+		self.assertGreater(len(scripts), 20)
+		self.assertEqual([str(p) for p in scripts if tile_url.search(p.read_text(encoding="utf-8"))], [])
+
+
+if __name__ == "__main__":
+	unittest.main()

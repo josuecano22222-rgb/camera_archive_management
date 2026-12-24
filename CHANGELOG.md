@@ -10,10 +10,11 @@ All notable changes to this project are documented here. The format follows [Kee
 - **Coverage analysis:** views and their overlap on the map, *Who sees a point?* with reasons, coverage of an area with gaps in red, coverage targets, trying out a camera that does not exist, and the reports *Coverage Gap Report* and *Camera Data Quality*.
 - **Faster entry:** camera wizard with warnings about duplicates, coordinates from pasted text, lens calculator, similar camera, CSV import of cameras and motion events with a check of each row, event sequences, and notes on a copy of a photo.
 - **Investigation:** tracks, suggestions for the next camera, event search, comparison of cameras, *Camera Incident Case* with timeline, legal hold, print report and a ZIP bundle with SHA-256 checksums.
-- **Legal hold on evidence.** While a case is on hold, its events cannot be cancelled and their files cannot be deleted, detached, moved or given other content.
+- **Legal hold on evidence.** While a case is on hold, its events cannot be cancelled and their files cannot be deleted, detached, moved or given other content. Held records cannot be merged into others, and what a held draft event says cannot be changed.
 - A case report or bundle is refused when the user may not read one of its exhibits. The message names them, so an incomplete bundle never looks complete.
 - **CAM Export Log** records each export of cameras, cases and map pictures.
 - **Map without internet:** images from a folder or MBTiles file on the server, or a coordinate grid. Also saved views, camera groups, name labels, and pictures with legend, scale and north arrow.
+- `.github/scripts/recovery_check.py` compares a restored site with the original, column by column and file by file, and then works with it. CI runs it on both databases.
 - Identity card with QR code, and export of cameras as CSV, JSON or GeoJSON.
 - Backup and restore steps for the local basemap folder, which `bench backup --with-files` leaves out. See [docs/operations.md §3](docs/operations.md#3-backups-and-restore).
 - `.github/scripts/live_workflow_check.py` follows one camera on a running site, from the import of a boundary to a cancelled event.
@@ -34,6 +35,13 @@ All notable changes to this project are documented here. The format follows [Kee
 - Database indexes for the time, camera and vehicle of motion events and for the account, area and status of cameras.
 
 ### Fixed
+
+**Privacy and access**
+
+- The list maps of cameras, motion events, boundaries, admin areas and places asked OpenStreetMap for images, and Esri and Stadia after a click in the layer menu. That told them which area was on screen. These maps and the location field now use the local basemap or a coordinate grid, and every map says which.
+- An Analyst could change the exhibits of a held case through the REST address of the rows.
+- The File list named files of events and cases outside the areas a user is limited to. Opening them was refused already.
+- A Camera bundle could be downloaded without the *export* permission, which Operators do not have.
 
 **Map and reports**
 

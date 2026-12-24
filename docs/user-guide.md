@@ -112,7 +112,7 @@ The form also takes who or what was seen (**Subject Description**, **Person Coun
 
 - *Export → Bundle with checksums (ZIP)* holds the records, photos and evidence files, and a manifest with the SHA-256 checksum of each file.
 - *Export → Report to print or save as PDF* prints through the browser.
-- **Legal Hold** keeps the case, its records and files from being deleted. **Archived** makes a closed case read-only.
+- **Legal Hold** keeps the case, its records and files from being deleted, and its draft events from being rewritten. **Archived** makes a closed case read-only.
 - Each export is written to **CAM Export Log** with its checksum.
 
 ## 5. Vehicles

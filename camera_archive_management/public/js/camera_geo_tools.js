@@ -169,20 +169,71 @@
 		return config_promise;
 	}
 
-	// Local images first, then the shared cache, and the grid below both for what is missing.
+	// Says on the map where its images come from: "local", "cache", "external", "grid" (chosen) or "none".
+	function show_basemap_state(L, map, state) {
+		map.cam_basemap_badge?.remove();
+		const text = {
+			local: __("Local map: images are stored on this server"),
+			cache: __("Shared map cache on this server, no outside requests"),
+			external: __("External map provider, turned on by the administrator"),
+			grid: __("Coordinate grid, no map images"),
+			none: __("No local map available: coordinate grid"),
+		}[state];
+		const badge = L.control({ position: "bottomleft" });
+		badge.onAdd = () => {
+			const element = el("div", {
+				class: `cam-basemap-status is-${state}`,
+				role: "status",
+				text,
+			});
+			element.dataset.state = state;
+			return element;
+		};
+		badge.show_missing = (missing) => {
+			badge.getContainer().textContent = missing
+				? `${text} · ${__("some images are missing here")}`
+				: text;
+		};
+		map.cam_basemap_badge = badge.addTo(map);
+		return badge;
+	}
+
+	// Local images first, then the cache of the server, and the grid below both for what is
+	// missing. Every address is on this server. An outside provider is only asked by the server,
+	// and only after the administrator turned that on.
 	async function add_basemap(L, map) {
 		grid_layer(L).addTo(map);
 		L.control.scale({ imperial: false }).addTo(map);
 		const config = (await tile_config()) || {};
 		if (!map._container) return;
-		if (config.local) local_layer(L, config.local).addTo(map);
-		else if (config.fetch_enabled && config.layers?.length)
-			L.tileLayer(
+		const shared =
+			config.layers?.find((layer) => layer.id === "standard") || config.layers?.[0];
+		let state = "none";
+		let layer;
+		if (config.local) {
+			state = "local";
+			layer = local_layer(L, config.local);
+		} else if (shared) {
+			state = config.fetch_enabled ? "external" : "cache";
+			layer = L.tileLayer(
 				`/api/method/${API}tiles.tile?layer=${encodeURIComponent(
-					config.layers[0].id
+					shared.id
 				)}&variant=base&z={z}&x={x}&y={y}`,
-				{ maxZoom: 22, maxNativeZoom: config.layers[0].maxZoom }
-			).addTo(map);
+				{
+					minZoom: shared.minZoom,
+					maxZoom: 22,
+					maxNativeZoom: shared.maxZoom,
+					attribution: shared.attribution,
+				}
+			);
+		}
+		const badge = show_basemap_state(L, map, state);
+		if (!layer) return;
+		let missing = false;
+		layer.on("loading", () => (missing = false));
+		layer.on("tileerror", () => (missing = true));
+		layer.on("load", () => badge.show_missing(missing));
+		layer.addTo(map);
 	}
 
 	// --- polygon editor -----------------------------------------------------------------------
@@ -944,6 +995,7 @@
 		local_layer,
 		tile_config,
 		add_basemap,
+		show_basemap_state,
 		print_html,
 		el,
 		refill,

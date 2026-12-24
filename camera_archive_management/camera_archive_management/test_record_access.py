@@ -8,7 +8,11 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils.nestedset import NestedSetChildExistsError, NestedSetRecursionError
 
 from camera_archive_management.api import map as map_api
-from camera_archive_management.api.camera_bundle import build_camera_bundle, import_camera_bundle_content
+from camera_archive_management.api.camera_bundle import (
+	build_camera_bundle,
+	export_camera_bundle,
+	import_camera_bundle_content,
+)
 from camera_archive_management.camera_archive_management.report.area_security_overview import (
 	area_security_overview,
 )
@@ -259,6 +263,18 @@ class TestBundleAccess(IntegrationTestCase):
 		self.north, self.south = make_area(), make_area()
 		self.operator = make_user("CAM Operator")
 		allow_only(self.operator, "Camera Area", self.north)
+
+	def test_a_bundle_needs_the_export_permission(self):
+		camera = make_camera(area=self.north).name
+		frappe.set_user(make_user("CAM Operator"))
+		self.addCleanup(frappe.set_user, "Administrator")
+		with self.assertRaises(frappe.PermissionError):
+			export_camera_bundle(camera)
+		frappe.set_user("Administrator")
+		frappe.set_user(make_user("CAM Viewer"))
+		export_camera_bundle(camera)
+		self.assertTrue(frappe.local.response.filecontent)
+		self.assertTrue(frappe.db.exists("CAM Export Log", {"reference_name": camera}))
 
 	def test_a_new_camera_stays_inside_the_area(self):
 		inside = build_camera_bundle(make_camera(area=self.north).name)

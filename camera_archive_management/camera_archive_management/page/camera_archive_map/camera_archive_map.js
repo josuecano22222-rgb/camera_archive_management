@@ -290,7 +290,6 @@ function initialize_map_page(wrapper, leaflet) {
 			__("Offline images and details cleared from this browser profile.")
 		);
 	});
-	set_tile_status(page, __("Map tiles use the shared Siraj server cache."));
 	if (!page.cam_network_listener) {
 		page.cam_was_online = navigator.onLine;
 		page.cam_network_listener = () => {
@@ -299,9 +298,7 @@ function initialize_map_page(wrapper, leaflet) {
 			set_tile_status(
 				page,
 				navigator.onLine
-					? __(
-							"Browser is online; missing tiles use the configured server provider when enabled."
-					  )
+					? __("The browser is connected again.")
 					: __(
 							"Browser is offline; the Bench server must remain reachable to use cached tiles."
 					  )
@@ -1429,6 +1426,11 @@ function show_plain_basemap(page, selected) {
 		layers.local.addTo(page.cam_map);
 	}
 	page.cam_selected_tile_layer = selected;
+	geo.show_basemap_state(
+		page.cam_leaflet,
+		page.cam_map,
+		selected === "local" ? "local" : page.cam_local_tiles ? "grid" : "none"
+	);
 	set_tile_status(
 		page,
 		selected === "local"
@@ -1481,6 +1483,11 @@ function set_basemap(page) {
 	page.cam_base_layers[selected] = base;
 	base.addTo(map);
 	page.cam_selected_tile_layer = selected;
+	window.cam_geo?.show_basemap_state(
+		leaflet,
+		map,
+		page.cam_tile_fetch_enabled ? "external" : "cache"
+	);
 	if (selected === "hybrid" && config.overlay !== false) {
 		page.cam_overlay =
 			page.cam_overlay ||

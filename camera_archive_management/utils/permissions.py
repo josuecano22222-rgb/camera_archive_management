@@ -72,6 +72,36 @@ def has_case_permission(doc, ptype: str | None = None, user: str | None = None) 
 	return cameras <= set(readable)
 
 
+def file_query_conditions(user: str | None = None, doctype: str | None = None):
+	"""Leave out files of events and cases that this user may not read.
+
+	Frappe limits the list of files by User Permissions on the DocType they are attached to. Events and
+	cases are limited through their cameras, so the list would show the names of their files. The hook
+	of Frappe on File still applies; both conditions must hold.
+	"""
+	user = user or frappe.session.user
+	if not _has_camera_limits(user):
+		return None
+	file = frappe.qb.DocType("File")
+	event = frappe.qb.DocType("Motion Event")
+	readable = frappe.qb.get_query("Camera", fields=["name"], ignore_permissions=False, user=user)
+	hidden_events = (
+		frappe.qb.from_(event)
+		.select(event.name)
+		.where(event.camera.isnotnull() & (event.camera != "") & event.camera.notin(readable))
+	)
+	return (
+		file.attached_to_doctype.isnull()
+		| file.attached_to_doctype.notin(["Motion Event", "Camera Incident Case"])
+		| file.attached_to_name.isnull()
+		| ((file.attached_to_doctype == "Motion Event") & file.attached_to_name.notin(hidden_events))
+		| (
+			(file.attached_to_doctype == "Camera Incident Case")
+			& file.attached_to_name.notin(_unreadable_exhibits(user))
+		)
+	)
+
+
 def has_map_view_permission(doc, ptype: str | None = None, user: str | None = None) -> bool:
 	"""A saved map view belongs to one person."""
 	user = user or frappe.session.user
@@ -118,13 +148,65 @@ def refuse_if_held(doc, method: str | None = None) -> None:
 			},
 		):
 			return  # The same content stays attached, as when a public photo becomes a private one.
-	case = holding_case(*target)
+	_refuse_held(*target)
+
+
+def _refuse_held(doctype: str, name: str | None) -> None:
+	case = holding_case(doctype, name)
 	if case:
 		frappe.throw(
 			_("Case {0} is on legal hold and lists this record, so it must be kept.").format(case),
 			frappe.ValidationError,
 			title=_("Legal Hold"),
 		)
+
+
+def refuse_merge_if_held(doc, method: str | None, old: str, new: str, merge: bool = False) -> None:
+	"""Refuse to merge a held record into another one. Hook for ``before_rename``.
+
+	A merge first points every link at the other record and then deletes this one, so the check on
+	deletion would no longer find the case.
+	"""
+	if merge:
+		_refuse_held(doc.doctype, old)
+
+
+# What a person recorded. A submitted event cannot change; a held draft must not either.
+RECORDED_FIELDS = (
+	"camera",
+	"detected_at",
+	"motion_type",
+	"vehicle",
+	"vehicle_color",
+	"person_count",
+	"subject_description",
+	"confidence",
+	"reference_no",
+	"evidence_file",
+	"notes",
+)
+
+
+def refuse_to_rewrite_if_held(doc, method: str | None = None) -> None:
+	"""Keep what a held draft event says. Submitting it stays possible."""
+	before = doc.get_doc_before_save()
+	# The desk sends an empty text where the database holds nothing.
+	if before and any(
+		doc.has_value_changed(field) and (before.get(field) or doc.get(field)) for field in RECORDED_FIELDS
+	):
+		_refuse_held(doc.doctype, doc.name)
+
+
+def refuse_direct_change(doc) -> None:
+	"""Refuse to save or delete a table row on its own.
+
+	The API of Frappe can write one row without its parent. Then the parent never checks the row: not the
+	legal hold, not the access to the linked record, not the limits of its values. Saving the parent does
+	not call ``validate`` of its rows.
+	"""
+	frappe.throw(
+		_("Change this row in its {0}.").format(_(doc.parenttype or "Document")), frappe.PermissionError
+	)
 
 
 def refuse_to_detach_if_held(doc, method: str | None = None) -> None:

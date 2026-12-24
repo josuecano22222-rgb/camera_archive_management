@@ -224,6 +224,105 @@ class TestCases(Base):
 		proof.update({"attached_to_doctype": None, "attached_to_name": None}).save()
 		proof.delete()
 
+	def hold(self, *exhibits):
+		return make_case(*exhibits, legal_hold=1, legal_hold_reason="Court")
+
+	def test_a_merge_does_not_get_around_a_legal_hold(self):
+		"""A merge moved the exhibit to the other record first, so the deletion found no case."""
+		event, other = (
+			make_event(make_camera().name, "2026-01-02 10:00:00", submit=False) for _number in range(2)
+		)
+		case = self.hold({"motion_event": event.name})
+		manager = make_user("CAM Archive Manager")
+		for user in (manager, "Administrator"):
+			frappe.set_user(user)
+			for doctype, old, new in (
+				("Motion Event", event.name, other.name),
+				("Camera", event.camera, other.camera),
+			):
+				with self.subTest(user=user, doctype=doctype):
+					self.assertRaisesRegex(
+						frappe.ValidationError, case.name, frappe.rename_doc, doctype, old, new, merge=True
+					)
+					self.assertTrue(frappe.db.exists(doctype, old))
+		# A record that no case holds can still be merged, also into a held one.
+		spare = make_camera().name
+		frappe.rename_doc("Camera", spare, event.camera, merge=True)
+		self.assertFalse(frappe.db.exists("Camera", spare))
+		case.reload()
+		self.assertEqual([row.motion_event for row in case.exhibits], [event.name])
+
+	def test_an_exhibit_cannot_be_changed_without_its_case(self):
+		"""The API of Frappe writes one table row without its parent, which skipped every check."""
+		area = make_area()
+		camera = make_camera(area=area).name
+		event, other = (make_event(camera, f"2026-01-02 1{hour}:00:00").name for hour in range(2))
+		hidden = make_event(make_camera(area=make_area()).name, "2026-01-02 10:00:00").name
+		case = self.hold({"motion_event": event})
+		open_case = make_case({"motion_event": other})
+		user = make_user("CAM Analyst")
+		allow_only(user, "Camera Area", area)
+		frappe.set_user(user)
+		for target, value in ((case, other), (open_case, hidden)):
+			with self.subTest(case=target.name):
+				row = frappe.get_doc("Case Event Link", target.exhibits[0].name)
+				row.motion_event = value
+				self.assertRaises(frappe.PermissionError, row.save)
+		added = {"parent": open_case.name, "parenttype": "Camera Incident Case", "parentfield": "exhibits"}
+		new_row = frappe.get_doc({"doctype": "Case Event Link", "motion_event": hidden, **added})
+		self.assertRaises(frappe.PermissionError, new_row.insert)
+		frappe.set_user("Administrator")
+		row = frappe.get_doc("Case Event Link", case.exhibits[0].name)
+		self.assertRaises(frappe.PermissionError, row.delete)
+		# Through the case it works, and the case applies its rules.
+		open_case.reload()
+		open_case.exhibits = []
+		open_case.save()
+
+	def test_a_held_draft_keeps_what_it_says(self):
+		event = make_event(make_camera().name, "2026-01-02 10:00:00", submit=False)
+		case = self.hold({"motion_event": event.name})
+		for change in (
+			{"detected_at": "2026-01-01 09:00:00"},
+			{"camera": make_camera().name},
+			{"subject_description": "Somebody else"},
+			{"evidence_file": "/private/files/other.jpg"},
+		):
+			with self.subTest(change):
+				event.reload()
+				self.assertRaisesRegex(frappe.ValidationError, case.name, event.update(change).save)
+		event.reload()
+		event.update({"subject_description": "", "importance": "High", "track_id": "T1"}).save()
+		event.submit()
+		self.assertEqual(event.docstatus, 1)
+
+	def test_the_list_of_files_leaves_out_records_that_are_hidden(self):
+		"""Frappe refused the file itself, and listed its name and the name of the event."""
+		area, other = make_area(), make_area()
+		files = {}
+		for label, place in (("seen", area), ("hidden", other)):
+			event = make_event(make_camera(area=place).name, "2026-01-02 10:00:00")
+			case = make_case({"motion_event": event.name})
+			for doc in (event, case, frappe.get_doc("Camera", event.camera)):
+				file = frappe.get_doc(
+					{
+						"doctype": "File", "file_name": f"{unique('f')}.txt", "content": unique("text"),
+						"is_private": 1, "attached_to_doctype": doc.doctype, "attached_to_name": doc.name,
+					}
+				).insert()  # fmt: skip
+				files[file.name] = (label, doc.doctype)
+
+		def listed(user: str) -> list:
+			frappe.set_user(user)
+			names = frappe.get_list("File", {"name": ["in", list(files)]}, pluck="name", limit=0)
+			frappe.set_user("Administrator")
+			return sorted(files[name] for name in names)
+
+		user = make_user("CAM Analyst")
+		self.assertEqual(listed(user), sorted(files.values()))
+		allow_only(user, "Camera Area", area)
+		self.assertEqual(listed(user), [row for row in sorted(files.values()) if row[0] == "seen"])
+
 	def test_a_bundle_with_an_unreadable_event_is_refused(self):
 		camera, mine, other = make_camera().name, make_vehicle().name, make_vehicle().name
 		case = make_case(

@@ -32,6 +32,11 @@ div.cam-geo-result > div { flex: 1; min-width: 0; }
 .cam-geo-target-gap { border-inline-start: 4px solid #dc2626; padding-inline-start: 8px; }
 .cam-geo-target-no_position { border-inline-start: 4px solid #94a3b8; padding-inline-start: 8px; }
 
+/* On every map: where its images come from. */
+.cam-basemap-status { max-width: min(300px, 60vw); padding: 3px 8px; border: 1px solid var(--border-color); border-inline-start: 4px solid #64748b; border-radius: 6px; background: var(--card-bg); color: var(--text-color); font-size: 11px; line-height: 1.35; }
+.cam-basemap-status.is-local { border-inline-start-color: #15803d; }
+.cam-basemap-status.is-external { border-inline-start-color: #dc2626; }
+
 .cam-geo-map { height: 420px; border: 1px solid var(--border-color); border-radius: 10px; z-index: 0; }
 .cam-geo-form-editor { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 14px; margin-block-end: 12px; }
 .cam-geo-form-editor.is-wide { grid-template-columns: minmax(0, 1fr); }

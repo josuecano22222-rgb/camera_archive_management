@@ -15,7 +15,7 @@ Where settings live:
 
 ## 1. Defaults that matter
 
-A fresh installation does **not** contact any external service:
+With a fresh installation this app does **not** contact any external service (Frappe itself looks for updates, see [security.md §3](security.md#3-network-egress)):
 
 - online geocoding is off (`enable_online_geocoder = 0`, provider *Disabled*).
 - online tile fetching and shared tile-cache writes are off.
@@ -61,7 +61,7 @@ Rules worth knowing:
 
 - **Camera credential values** (username, password, secondary secret) are ordinary Data fields restricted to System Managers at permission level 1. Standard permission-aware REST, Desk, reports and exports honor the restriction; map data and portable Camera bundles omit credential values. The migration decrypts legacy Password values using the existing `encryption_key`, verifies the plaintext columns, then removes the old `__Auth` values. Preserve the key for that migration and for other Frappe-encrypted data; rehearse against a restorable staging backup before production.
 - The **map, tiles and Natural Earth endpoints** require a signed-in user with **Camera read**. The apps-screen tile appears for anyone who can read Camera, Motion Event, CAM Vehicle or Geo Dataset.
-- A **legal hold** on a case can only be placed or lifted by an Archive Manager or System Manager, with a reason. Nobody can delete the held case, its cameras, events and files, or cancel its events, until the hold is lifted.
+- A **legal hold** on a case can only be placed or lifted by an Archive Manager or System Manager, with a reason. Nobody can delete the held case, its cameras, events and files, merge them into other records, cancel its events or rewrite its draft events, until the hold is lifted.
 - **Exports leave a trace.** Camera bundles, camera lists, case bundles, case reports and map pictures are written to **CAM Export Log**, which nobody can change.
 - The **reports** are granted to Viewer, Analyst, Archive Manager, Geo Administrator and System Manager, and only show rows the user may read.
 - The **sidebar** hides any item the user cannot open; for example, a CAM Viewer does not see CAM Geo Settings.

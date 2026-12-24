@@ -407,6 +407,7 @@ class TestDocTypeInterfaceMetadata(unittest.TestCase):
 				"/assets/camera_archive_management/js/camera_natural_earth.js",
 				"/assets/camera_archive_management/js/camera_fov.js",
 				"/assets/camera_archive_management/js/camera_geo_tools.js",
+				"/assets/camera_archive_management/js/camera_offline_maps.js",
 				"/assets/camera_archive_management/js/camera_map_tools.js",
 				"/assets/camera_archive_management/js/camera_workflows.js",
 				"/assets/camera_archive_management/css/camera_archive.css",

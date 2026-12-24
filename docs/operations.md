@@ -59,7 +59,7 @@ Failed background jobs also appear in **RQ Job** and **Error Log** in the desk.
 |---|---|---|
 | Database | `bench --site $SITE backup` | All records |
 | Public and private files | `--with-files` | Camera photos, vehicle images, GeoJSON sources |
-| `sites/$SITE/site_config.json` | Copy it (it is **not** in the backup tarballs) | Its `encryption_key` is needed during upgrade to decrypt legacy Camera Password values and remains necessary for other Frappe-encrypted values. It is not used for the new plain-text Camera Data columns. Protect the key and backups; Camera credential values in a database backup are plain text. The deny-only tile switch and demo flag also live here. |
+| `sites/$SITE/site_config.json` | Copy it. The backup writes a copy beside the database file (`…-site_config_backup.json`), but `bench restore` does not apply it | Its `encryption_key` is needed during upgrade to decrypt legacy Camera Password values and remains necessary for other Frappe-encrypted values. It is not used for the new plain-text Camera Data columns. Protect the key and backups; Camera credential values in a database backup are plain text. The deny-only tile switch and demo flag also live here. |
 | Local basemap (optional) | Copy `sites/$SITE/private/cam_tiles` yourself; `--with-files` packs only the `files` folders | Your own map images, see [configuration.md §3.5](configuration.md#35-local-basemap) |
 | Shared tile cache (optional) | `sites/$SITE/private/siraj_tile_cache` is not in the backup; copy it yourself to keep it | Can be refetched if online fetch is allowed; owned by Siraj |
 
@@ -102,6 +102,8 @@ Then compare the two sites:
 diff -r sites/$SITE/private/files sites/staging.local/private/files && echo "files are the same"
 diff -r sites/$SITE/private/cam_tiles sites/staging.local/private/cam_tiles && echo "basemap is the same"
 ```
+
+CI does this drill on MariaDB 11.8 and on PostgreSQL, each restored to the same kind of database. `.github/scripts/recovery_check.py` compares every column of every app table, the bytes of the attached files and the map images, and then works with the restored site: it exports a case and checks its checksums, tries to cancel a held event, reads a map image and edits a view. A backup of MariaDB cannot be restored on PostgreSQL, or the reverse.
 
 Open the archive map on the restored site and choose *Local basemap*. The choice is missing while the folder is, although the settings came back with the database; the rest of the map works without it.
 

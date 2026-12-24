@@ -619,8 +619,6 @@ Apply filters,تطبيق عوامل التصفية
 Movement timeline,الخط الزمني للحركة
 Camera and vehicle movement map,خريطة حركة الكاميرات والمركبات
 Loading cameras and movements…,جارٍ تحميل الكاميرات والحركات…
-Map tiles use the shared Siraj server cache.,تستخدم مربعات الخريطة ذاكرة التخزين المؤقت المشتركة لخادم Siraj.
-Browser is online; missing tiles use the configured server provider when enabled.,المتصفح متصل؛ تُطلب المربعات المفقودة من مزود الخادم المضبوط عند تفعيله.
 Browser is offline; the Bench server must remain reachable to use cached tiles.,المتصفح غير متصل؛ يجب أن يظل خادم Bench متاحًا لاستخدام المربعات المخزنة.
 Event,الحدث
 Active filters,عوامل التصفية النشطة
@@ -686,14 +684,6 @@ Port {0},المنفذ {0}
 View camera photo gallery,عرض معرض صور الكاميرا
 Camera image unavailable,صورة الكاميرا غير متاحة
 Camera image unavailable offline,صورة الكاميرا غير متاحة دون اتصال
-Loading shared Siraj map tiles…,جارٍ تحميل خرائط سيراج المشتركة…
-No Siraj raster layer is enabled; camera points remain available.,لا توجد طبقة خرائط نقطية مفعّلة في سيراج؛ تظل نقاط الكاميرات متاحة.
-Shared Siraj map tiles loaded.,تم تحميل مربعات خرائط سيراج المشتركة.
-A shared map tile is unavailable; camera points remain available.,مربع خريطة مشترك غير متاح؛ تظل نقاط الكاميرات متاحة.
-Tile missing from shared cache; provider fetching is disabled. Camera points remain available.,المربع غير موجود في الذاكرة المؤقتة المشتركة؛ جلب المزوّد معطّل. تظل نقاط الكاميرات متاحة.
-Using shared Siraj cache and the configured provider.,يُستخدم مخزن سيراج المشترك والمزوّد المُعدّ.
-Using shared Siraj cache only; provider fetching is disabled.,يُستخدم مخزن سيراج المشترك فقط؛ جلب المزوّد معطّل.
-Shared map tiles unavailable; camera points remain available.,مربعات الخرائط المشتركة غير متاحة؛ تظل نقاط الكاميرات متاحة.
 This tile is not in the shared Siraj cache; online provider fetching is disabled. Camera and movement markers still work.,هذا المربع غير موجود في مخزن سيراج المشترك؛ جلب المزوّد عبر الإنترنت معطّل. تظل علامات الكاميرات والحركة متاحة.
 Fit results,احتواء النتائج
 Tile unavailable,المربع غير متاح
@@ -2195,3 +2185,11 @@ Ground distance = mount height / tan(angle below the horizon),المسافة ع�
 Row {0}: {1},الصف {0}: {1}
 The blind sectors must be a list.,يجب أن تكون القطاعات العمياء قائمة.
 "You may not read these exhibits, so the case cannot be exported: {0}",لا يحق لك قراءة هذه الأدلة، لذا لا يمكن تصدير القضية: {0}
+Local map: images are stored on this server,خريطة محلية: الصور مخزنة على هذا الخادم
+"Shared map cache on this server, no outside requests",مخزن خرائط مشترك على هذا الخادم، دون طلبات خارجية
+"External map provider, turned on by the administrator",مزوّد خرائط خارجي، فعّله المسؤول
+No local map available: coordinate grid,لا تتوفر خريطة محلية: شبكة إحداثيات
+some images are missing here,بعض الصور غير متوفرة هنا
+Change this row in its {0}.,غيّر هذا الصف من داخل {0}.
+The browser is connected again.,عاد اتصال المتصفح.
+"Coordinate grid, no map images",شبكة إحداثيات بدون صور خريطة
