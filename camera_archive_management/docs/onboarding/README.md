@@ -51,6 +51,8 @@ What the tours say, and why it matters:
 - The motion event tour points out that the camera snapshots the context at the moment of recording, that a doubtful vehicle link should stay doubtful, and that a held event cannot be rewritten.
 - The map tour names the badge that says where the tiles came from — `local`, `cache`, `external`, `grid` or `none`. A map that needed the internet says so; a map drawn from local files or the coordinate grid says that instead. No tour description links to an external site, and the app ships no video steps.
 
+The tour's tooltip is Frappe's own driver: a title, the instruction, and **Back** / **Next** (the map tour also has **Skip**). It draws no step counter, so where somebody is in the journey is the checklist's own progress bar behind it — the card steps aside while a tour is on screen and returns when the tour ends.
+
 Replay or reset a tour from the desk, with `Form Tour` open for editing (System Manager):
 
 - **Show Tour** (on *Register a camera* or *Record a motion event*) opens the form and starts the tour again for you.
