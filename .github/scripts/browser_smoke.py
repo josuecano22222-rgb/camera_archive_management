@@ -154,6 +154,18 @@ def panel_check(page: Page) -> None:
 	"""The floating checklist on the workspace: what it says, and the controls around it."""
 	goto(page, "/desk/camera-archive-management")
 	try:
+		# What the panel itself decides from: the route it belongs on and the site's switch. When
+		# the card is missing, this is the difference between "wrong page" and "wrong setting".
+		seen = None
+		seen = page.evaluate(
+			"""() => ({
+				route: frappe.get_route_str(),
+				segments: frappe.get_route(),
+				onboarding: frappe.boot.enable_onboarding,
+				mounted: Boolean(document.querySelector(".cam-onboarding")),
+			})"""
+		)
+		note("Onboarding panel boot", json.dumps(seen, ensure_ascii=False))
 		page.wait_for_selector(".cam-onboarding-card", timeout=20000)
 		title = page.locator(".cam-onboarding-title").inner_text().strip()
 		count = page.locator(".cam-onboarding-count").inner_text().strip()
@@ -196,7 +208,7 @@ def panel_check(page: Page) -> None:
 		page.wait_for_selector(".cam-onboarding-card", state="visible", timeout=5000)
 		note("Onboarding panel", "collapse, close and the way back all work")
 	except Exception as exc:
-		fail("Onboarding panel", f"{type(exc).__name__}: {exc}")
+		fail("Onboarding panel", f"{type(exc).__name__}: {exc} (page said {seen})")
 
 
 def onboarding_checks(page: Page) -> None:
@@ -228,10 +240,13 @@ def onboarding_checks(page: Page) -> None:
 		note("Map tour", f"opened on the map page, first step {title!r}")
 		page.locator(".driver-close-btn").first.click(timeout=5000)
 		page.wait_for_timeout(800)
-		if page.locator("#driver-popover-item").count():
-			fail("Map tour", "Skip did not close the tour")
+		# Skip is Frappe's own close button. It finishes the tour for this user; the overlay itself
+		# only leaves with the page, which is what the next check does anyway.
+		status = page.evaluate("() => frappe.boot.user.onboarding_status['Camera archive map tour'] || null")
+		if not (status or {}).get("is_complete"):
+			fail("Map tour", f"Skip did not finish the tour for this user: {status}")
 		else:
-			note("Map tour", "closed with Skip and remembered for this user")
+			note("Map tour", "finished with Skip and remembered for this user")
 		panel_check(page)
 	except Exception as exc:
 		fail("Map tour", f"{type(exc).__name__}: {exc}")

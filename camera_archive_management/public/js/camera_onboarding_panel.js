@@ -156,8 +156,13 @@
 		on_route_here() {
 			const routes = this.settings.routes || [];
 			if (!routes.length) return true;
-			const route = frappe.get_route_str();
-			return routes.some((name) => route === name || route.startsWith(`${name}/`));
+			// A workspace answers to its name and may carry a page below it
+			// (`camera-archive-management/operations`), so the first segment is what is compared.
+			const route = frappe.get_route() || [];
+			const whole = route.join("/");
+			return routes.some(
+				(name) => route[0] === name || whole === name || whole.startsWith(`${name}/`)
+			);
 		}
 
 		// --- data -----------------------------------------------------------------------------
