@@ -42,6 +42,7 @@
 		guide: () => __("Guide"),
 		optional: () => __("Optional"),
 		skipped: () => __("Skipped"),
+		done: () => __("Done"),
 		reopen: () => __("Show the setup checklist"),
 		steps_done: (done, total) => __("{0} of {1} steps done", [done, total]),
 		steps_done_skipped: (done, total, skipped) =>
@@ -258,6 +259,10 @@
 							<span class="cam-onboarding-bar"><span class="cam-onboarding-bar-fill"></span></span>
 							<span class="cam-onboarding-count"></span>
 						</div>
+						<div class="cam-onboarding-success hidden">
+							<span class="cam-onboarding-success-text"></span>
+							<button type="button" class="cam-onboarding-done btn btn-primary btn-sm"></button>
+						</div>
 						<div class="cam-onboarding-steps" role="list"></div>
 					</div>
 					<div class="cam-onboarding-foot">
@@ -353,6 +358,16 @@
 			this.$el.find(".cam-onboarding-bar-fill").css("width", `${percent}%`);
 			this.$el.find(".cam-onboarding-count").text(`${count} · ${percent}%`);
 			this.$el.find(".cam-onboarding-steps").html(this.steps_html());
+			// Nothing left to do: the onboarding's own closing line, once, and a way out. The
+			// steps stay on screen, because a checklist is also the record of what was done.
+			const finished = Boolean(total) && !this.next_step();
+			this.$el.find(".cam-onboarding-success").toggleClass("hidden", !finished);
+			if (finished) {
+				this.$el
+					.find(".cam-onboarding-success-text")
+					.text(this.onboarding.success_message || __("You're all set."));
+				this.$el.find(".cam-onboarding-done").text(LABELS.done());
+			}
 			this.$el
 				.find(".cam-onboarding-skip-all")
 				.text(LABELS.skip_all())

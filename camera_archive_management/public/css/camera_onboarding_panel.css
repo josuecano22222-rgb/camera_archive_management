@@ -138,6 +138,27 @@
 	color: var(--text-muted);
 }
 
+.cam-onboarding-success {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	padding: 8px;
+	border: 1px solid var(--border-color);
+	border-radius: 8px;
+	background: var(--subtle-fg, rgba(0, 0, 0, 0.02));
+}
+
+.cam-onboarding-success.hidden {
+	display: none;
+}
+
+.cam-onboarding-success-text {
+	color: var(--text-muted);
+	font-size: 12px;
+	line-height: 1.45;
+}
+
 .cam-onboarding-steps {
 	display: flex;
 	flex-direction: column;

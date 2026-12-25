@@ -36,6 +36,7 @@ Camera Number,Camera Number
 Camera Offline Map,Camera Offline Map
 Close the checklist,Close the checklist
 Collapse the checklist,Collapse the checklist
+Done,Done
 Done: {0},Done: {0}
 Expand the checklist,Expand the checklist
 Getting started,Getting started
@@ -452,6 +453,7 @@ With vehicle,With vehicle
 Work Performed,Work Performed
 Yes,Yes
 You need an Offline Maps role (Offline Map User / Manager / Administrator) or System Manager to load offline map tiles. Camera markers still render — on the online fallback basemap.,You need an Offline Maps role (Offline Map User / Manager / Administrator) or System Manager to load offline map tiles. Camera markers still render — on the online fallback basemap.
+You're all set.,You're all set.
 {0} camera(s) shown,`{0} camera(s) shown`
 native defaults (online),native defaults (online)
 offline packages + shared cache,offline packages + shared cache

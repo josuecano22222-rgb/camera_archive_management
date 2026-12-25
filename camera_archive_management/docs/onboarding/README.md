@@ -68,6 +68,7 @@ The checklist is a card in the bottom-right corner of `/desk/camera-archive-mana
 | **Hide for a day** | Puts the card away for 24 hours in this browser |
 | **Collapse** (chevron) | Keeps the header line only, with the count |
 | **Close** (×) | Dismisses the card and leaves a small pill in the corner; the pill brings it back |
+| **Done** | Appears with the onboarding's closing message once every step is done or skipped, and closes the card |
 
 Progress and completion belong to the site, as they do for Frappe's own onboarding: a step is ticked when its work is really done — a Camera saved, a movement event recorded, an active dataset saved — and the server refuses a tick for a step whose work is missing. Skipping and hiding are per user and per browser; collapsing, dismissing and hiding never mark anything.
 

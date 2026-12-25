@@ -36,6 +36,7 @@ Camera Number,رقم الكاميرا
 Camera Offline Map,خريطة الكاميرا دون اتصال
 Close the checklist,إغلاق قائمة الإعداد
 Collapse the checklist,طيّ قائمة الإعداد
+Done,تم
 Done: {0},تم: {0}
 Expand the checklist,توسيع قائمة الإعداد
 Getting started,البدء
@@ -452,6 +453,7 @@ With vehicle,مرتبطة بمركبة
 Work Performed,الأعمال المنفذة
 Yes,نعم
 You need an Offline Maps role (Offline Map User / Manager / Administrator) or System Manager to load offline map tiles. Camera markers still render — on the online fallback basemap.,تحتاج دور خرائط دون اتصال (مستخدم / مدير / مسؤول خرائط دون اتصال) أو مدير النظام لتحميل بلاطات الخرائط دون اتصال. تبقى علامات الكاميرا معروضة — على الخريطة الأساسية البديلة عبر الإنترنت.
+You're all set.,أصبح كل شيء جاهزاً.
 {0} camera(s) shown,`عدد الكاميرات المعروضة: {0}`
 native defaults (online),الإعدادات الافتراضية (متصل)
 offline packages + shared cache,حزم دون اتصال + ذاكرة تخزين مشتركة
