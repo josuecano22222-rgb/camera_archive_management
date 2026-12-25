@@ -1682,7 +1682,7 @@ Local Tile Source,مصدر المربعات المحلية
 Tile folder,مجلد مربعات
 MBTiles file,ملف MBTiles
 Name in private/cam_tiles,الاسم داخل private/cam_tiles
-"A folder with {z}/{x}/{y}.png files, or an .mbtiles file, inside private/cam_tiles of this site.",مجلد يحتوي على ملفات {z}/{x}/{y}.png، أو ملف ‎.mbtiles، داخل private/cam_tiles لهذا الموقع.
+"A folder with {z}/{x}/{y}.png files, or an .mbtiles file, directly inside private/cam_tiles of this site. The name may use letters, digits, dots, dashes and underscores only; a full path is accepted and trimmed.",مجلد يحتوي على ملفات {z}/{x}/{y}.png، أو ملف ‎.mbtiles، داخل private/cam_tiles لهذا الموقع مباشرة. يجوز أن يتكوّن الاسم من حروف وأرقام ونقاط وشرطات وشُرَط سفلية فقط؛ ويُقبل المسار الكامل ويُختصر إلى الاسم.
 Minimum Zoom,أدنى مستوى تكبير
 Maximum Zoom,أقصى مستوى تكبير
 Data Quality,جودة البيانات

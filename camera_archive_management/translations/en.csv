@@ -1682,7 +1682,7 @@ Local Tile Source,Local Tile Source
 Tile folder,Tile folder
 MBTiles file,MBTiles file
 Name in private/cam_tiles,Name in private/cam_tiles
-"A folder with {z}/{x}/{y}.png files, or an .mbtiles file, inside private/cam_tiles of this site.","A folder with {z}/{x}/{y}.png files, or an .mbtiles file, inside private/cam_tiles of this site."
+"A folder with {z}/{x}/{y}.png files, or an .mbtiles file, directly inside private/cam_tiles of this site. The name may use letters, digits, dots, dashes and underscores only; a full path is accepted and trimmed.","A folder with {z}/{x}/{y}.png files, or an .mbtiles file, directly inside private/cam_tiles of this site. The name may use letters, digits, dots, dashes and underscores only; a full path is accepted and trimmed."
 Minimum Zoom,Minimum Zoom
 Maximum Zoom,Maximum Zoom
 Data Quality,Data Quality

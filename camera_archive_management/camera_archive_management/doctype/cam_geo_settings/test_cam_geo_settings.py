@@ -1,7 +1,12 @@
 from __future__ import annotations
 
+import shutil
+from pathlib import Path
+
 import frappe
 from frappe.tests import IntegrationTestCase
+
+from camera_archive_management.geo import local_tiles
 
 
 class TestCAMGeoSettings(IntegrationTestCase):
@@ -31,6 +36,27 @@ class TestCAMGeoSettings(IntegrationTestCase):
 				setattr(settings, fieldname, invalid_value)
 				with self.assertRaises(frappe.ValidationError):
 					settings.validate()
+
+	def test_a_pasted_path_to_an_existing_tile_folder_is_accepted(self):
+		"""The field asks for a name; pasting private/cam_tiles/<name> must not fail."""
+		folder = Path(frappe.get_site_path("private")) / local_tiles.FOLDER / "runbook_test_tiles"
+		folder.mkdir(parents=True, exist_ok=True)
+		self.addCleanup(shutil.rmtree, folder, True)
+		for value in (folder.name, f"private/cam_tiles/{folder.name}", str(folder)):
+			with self.subTest(value=value):
+				settings = frappe.new_doc("CAM Geo Settings")
+				settings.local_tile_mode = "Tile folder"
+				settings.local_tile_path = value
+				settings.validate()
+
+	def test_a_name_with_a_space_is_refused_and_the_message_says_why(self):
+		settings = frappe.new_doc("CAM Geo Settings")
+		settings.local_tile_mode = "Tile folder"
+		settings.local_tile_path = "my tiles"
+		with self.assertRaises(frappe.ValidationError) as caught:
+			settings.validate()
+		self.assertIn("letters, digits, dots, dashes and underscores", str(caught.exception))
+		self.assertNotIn("without a path", str(caught.exception))
 
 	def test_motion_event_defaults_and_nearby_radius_bounds(self):
 		settings = frappe.new_doc("CAM Geo Settings")
