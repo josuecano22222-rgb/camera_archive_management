@@ -126,7 +126,7 @@ The map works without any image: *Blank grid* draws coordinates in the browser. 
 | Field | Default | Meaning |
 |---|---|---|
 | Local Tile Source | Disabled | `Tile folder` reads `{z}/{x}/{y}.png` files (also jpg and webp). `MBTiles file` reads one `.mbtiles` file with raster images. |
-| Name in private/cam_tiles | — | Name of that folder or file. |
+| Name in private/cam_tiles | — | Name of that folder or file, for example `osm` or `world.mbtiles`. A full path is accepted and trimmed to the name. A name may use letters, digits, dots, dashes and underscores only, so a folder called `my tiles` is refused and the message says why; rename it in `private/cam_tiles` (for example `my_tiles`). When the name is not there, the message lists what is. |
 | Attribution | — | Shown on the map. Keep what the license of the images asks for. |
 | Minimum / Maximum Zoom | 0 / 18 | Zoom levels that exist in the source. Above the maximum the images are enlarged. |
 

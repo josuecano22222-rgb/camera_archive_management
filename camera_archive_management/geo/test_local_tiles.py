@@ -42,6 +42,56 @@ class TestLocalTiles(unittest.TestCase):
 		self.assertIsNone(local_tiles.read_tile(path, "MBTiles file", 3, 4, 5))
 		self.assertEqual(local_tiles.read_tile(file, "MBTiles file", 3, 4, 2)[0], PNG)
 
+	def test_a_pasted_path_is_read_as_the_name_it_points_at(self):
+		"""The field asks for a name; people paste the path the name lives in."""
+		folder = self.root / "town"
+		folder.mkdir()
+		for name in (
+			"town",
+			"private/cam_tiles/town",
+			"cam_tiles/town",
+			"./town",
+			"town/",
+			"  private/cam_tiles/town/  ",
+			str(self.private / "cam_tiles" / "town"),
+		):
+			with self.subTest(name=name):
+				self.assertEqual(local_tiles.source_path(self.private, "Tile folder", name), folder.resolve())
+		self.assertEqual(local_tiles.name_of(None), "")
+
+	def test_each_refusal_names_the_actual_problem(self):
+		"""One message for six problems is why an administrator cannot tell what to change."""
+		(self.root / "town").mkdir()
+		for name, expected in (
+			("", "the field is empty"),
+			("   ", "the field is empty"),
+			("my tiles", "letters, digits, dots, dashes and underscores"),
+			("privé", "letters, digits, dots, dashes and underscores"),
+			("/etc", "without a path"),
+			("a/b", "without a path"),
+			("../secret", "without a path"),
+		):
+			with self.subTest(name=name), self.assertRaises(local_tiles.LocalTileError) as caught:
+				local_tiles.source_path(self.private, "Tile folder", name)
+			self.assertIn(expected, str(caught.exception))
+		with self.assertRaises(local_tiles.LocalTileError) as caught:
+			local_tiles.source_path(self.private, "Tile folder", "a/b")
+		self.assertIn("without a path", str(caught.exception))
+		self.assertIn("'b'", str(caught.exception))
+
+	def test_a_missing_name_says_what_is_there(self):
+		(self.root / "town").mkdir()
+		(self.root / "world.mbtiles").write_bytes(b"x")
+		with self.assertRaises(local_tiles.LocalTileError) as caught:
+			local_tiles.source_path(self.private, "Tile folder", "missing")
+		self.assertIn("'missing'", str(caught.exception))
+		self.assertIn("town", str(caught.exception))
+		self.assertNotIn("world.mbtiles", str(caught.exception))
+		with self.assertRaises(local_tiles.LocalTileError) as caught:
+			local_tiles.source_path(self.private, "MBTiles file", "town")
+		self.assertIn("world.mbtiles", str(caught.exception))
+		self.assertNotIn("holds town", str(caught.exception))
+
 	def test_a_damaged_file_and_a_path_outside_the_folder(self):
 		(self.root / "bad.mbtiles").write_bytes(b"no database")
 		path = local_tiles.source_path(self.private, "MBTiles file", "bad.mbtiles")

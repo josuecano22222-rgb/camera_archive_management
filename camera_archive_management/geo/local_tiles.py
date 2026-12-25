@@ -23,21 +23,75 @@ class LocalTileError(ValueError):
 	pass
 
 
+def name_of(entry: str | None) -> str:
+	"""The name inside ``cam_tiles`` of what an administrator typed, which is often a path.
+
+	The field asks for a name, and people paste what they see: ``private/cam_tiles/osm``, a path
+	from their shell, or the same folder with a trailing slash. All of it names the same entry, so
+	the part up to ``cam_tiles/`` is dropped before the name is judged on its own.
+	"""
+	text = (entry or "").strip().replace("\\", "/")
+	while text.endswith("/"):
+		text = text[:-1]
+	marker = f"/{FOLDER}/"
+	if marker in text:
+		return text.split(marker, 1)[1]
+	for prefix in (f"{FOLDER}/", f"private/{FOLDER}/", "./"):
+		if text.startswith(prefix):
+			return text[len(prefix) :]
+	return text
+
+
+def _available(root: Path, want: str) -> str:
+	"""What the administrator can actually choose, so a missing name is not a guessing game."""
+	try:
+		entries = sorted(root.iterdir(), key=lambda entry: entry.name)
+	except OSError:
+		entries = []
+	matching = [
+		entry.name
+		for entry in entries
+		if (entry.is_dir() if want == "dir" else entry.name.lower().endswith(want))
+	]
+	if matching:
+		shown = ", ".join(matching[:8])
+		more = f" and {len(matching) - 8} more" if len(matching) > 8 else ""
+		return f"private/{FOLDER} holds {shown}{more}"
+	if not entries:
+		return f"private/{FOLDER} is empty"
+	kind = "folder" if want == "dir" else f"{want} file"
+	shown = ", ".join(entry.name for entry in entries[:8])
+	more = " and more" if len(entries) > 8 else ""
+	return f"private/{FOLDER} holds no {kind}; it holds {shown}{more}"
+
+
 def source_path(private_path: str | Path, mode: str, name: str) -> Path:
 	"""Return the configured folder or file. It must lie directly in ``private/cam_tiles``."""
-	name = name.strip()
-	if not _NAME.fullmatch(name) or ".." in name:
-		raise LocalTileError("Give the name of a folder or file in private/cam_tiles, without a path")
+	entry = name_of(name)
+	if not entry:
+		raise LocalTileError(f"Give the name of a folder or file in private/{FOLDER}: the field is empty")
+	if "/" in entry or ".." in entry:
+		tail = entry.rsplit("/", 1)[-1]
+		advice = f", so write {tail!r} rather than {name.strip()!r}" if _NAME.fullmatch(tail) else ""
+		raise LocalTileError(
+			f"Give a name only, without a path: the folder or file sits directly in private/{FOLDER}{advice}"
+		)
+	if not _NAME.fullmatch(entry):
+		raise LocalTileError(
+			f"A name in private/{FOLDER} may use letters, digits, dots, dashes and underscores only, "
+			f"so {entry!r} cannot be used. Rename it in private/{FOLDER}, for example my_tiles, "
+			f"or world.mbtiles."
+		)
 	root = Path(private_path).resolve() / FOLDER
-	path = (root / name).resolve()
+	path = (root / entry).resolve()
 	if path.parent != root.resolve():
-		raise LocalTileError("The map tiles must be inside private/cam_tiles")
+		raise LocalTileError(f"The map tiles must be inside private/{FOLDER}")
 	if mode == "MBTiles file":
 		if path.suffix.lower() != ".mbtiles" or not path.is_file():
-			raise LocalTileError("The MBTiles file was not found in private/cam_tiles")
+			raise LocalTileError(f"The MBTiles file {entry!r} was not found: {_available(root, '.mbtiles')}")
 	elif mode == "Tile folder":
 		if not path.is_dir():
-			raise LocalTileError("The tile folder was not found in private/cam_tiles")
+			raise LocalTileError(f"The tile folder {entry!r} was not found: {_available(root, 'dir')}")
 	else:
 		raise LocalTileError("Unknown local tile source")
 	return path

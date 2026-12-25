@@ -186,7 +186,7 @@
    "fieldtype": "Data",
    "label": "Name in private/cam_tiles",
    "depends_on": "eval:doc.local_tile_mode && doc.local_tile_mode!=='Disabled'",
-   "description": "A folder with {z}/{x}/{y}.png files, or an .mbtiles file, inside private/cam_tiles of this site."
+   "description": "A folder with {z}/{x}/{y}.png files, or an .mbtiles file, directly inside private/cam_tiles of this site. The name may use letters, digits, dots, dashes and underscores only; a full path is accepted and trimmed."
   },
   {
    "fieldname": "local_tile_attribution",
@@ -308,5 +308,5 @@
  "sort_field": "creation",
  "sort_order": "DESC",
  "links": [],
- "modified": "2026-12-23 23:00:00.000000"
+ "modified": "2026-12-23 21:30:00.000000"
 }
