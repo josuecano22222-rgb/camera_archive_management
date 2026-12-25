@@ -221,13 +221,11 @@ def onboarding_checks(page: Page) -> None:
 	"""
 	original = None
 	try:
-		original = _bench(
-			"execute", "frappe.db.get_single_value", "--args", '["System Settings", "enable_onboarding"]'
-		).strip()
-		_bench(
-			"execute", "frappe.db.set_single_value", "--args", '["System Settings", "enable_onboarding", 1]'
-		)
-		_bench("execute", "frappe.clear_cache")
+		# What the desk reads is the boot's system defaults, not the single's column: a setting
+		# written only to the single leaves every page reporting the old value. Both are written,
+		# so the server side and the page agree on what this run is looking at.
+		original = page.evaluate("() => frappe.boot.sysdefaults?.enable_onboarding")
+		set_onboarding(1)
 		# Frappe starts no tour at all when `navigator.webdriver` is set, which is exactly what a
 		# headless browser reports: the check would fail on a guard meant to spare people from
 		# tours nobody asked for. Reporting the browser as a person's is what lets the tour speak
@@ -252,17 +250,23 @@ def onboarding_checks(page: Page) -> None:
 		fail("Map tour", f"{type(exc).__name__}: {exc}")
 	finally:
 		shot(page, "06b-map-tour")
-		if original:
+		if original is not None:
 			try:
-				_bench(
-					"execute",
-					"frappe.db.set_single_value",
-					"--args",
-					f'["System Settings", "enable_onboarding", {original}]',
-				)
-				_bench("execute", "frappe.clear_cache")
+				set_onboarding(int(original or 0))
 			except Exception:
 				pass
+
+
+def set_onboarding(value: int) -> None:
+	"""Write the onboarding switch where both the server and the desk read it."""
+	_bench(
+		"execute",
+		"frappe.db.set_single_value",
+		"--args",
+		f'["System Settings", "enable_onboarding", {value}]',
+	)
+	_bench("execute", "frappe.db.set_default", "--args", f'["enable_onboarding", {value}]')
+	_bench("execute", "frappe.clear_cache")
 
 
 def check_map(page: Page, route: str, name: str, min_markers: int = 1) -> None:
