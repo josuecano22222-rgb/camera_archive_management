@@ -233,6 +233,73 @@ def _tours_stay_offline():
 		assert step.get("action") != "Watch Video", f"{step_name}: videos are not shipped with the app"
 
 
+PANEL_JS = ROOT / "public" / "js" / "camera_onboarding_panel.js"
+PANEL_CSS = ROOT / "public" / "css" / "camera_onboarding_panel.css"
+
+
+def _panel_js() -> str:
+	return PANEL_JS.read_text(encoding="utf-8")
+
+
+def _every_step_action_has_a_branch_in_the_panel():
+	js = _panel_js()
+	actions = {step.get("action") for step in _steps().values() if step.get("action")}
+	missing = sorted(action for action in actions if f'step.action === "{action}"' not in js)
+	assert missing == [], f"the panel would do nothing for {missing}"
+
+
+def _the_panel_uses_the_records_not_a_store_of_its_own():
+	js = _panel_js()
+	# Progress is the server's reading of the work, and ticking goes through Frappe's own endpoint,
+	# so the workspace block, the panel and the API cannot disagree.
+	assert "frappe.desk.doctype.onboarding_step.onboarding_step.get_onboarding_steps" in js
+	assert "frappe.desk.desktop.update_onboarding_step" in js
+	# Nothing is invented: the panel reads a Module Onboarding, its steps and their Form Tours.
+	assert 'frappe.model.with_doc(\n\t\t\t\t\t"Module Onboarding"' in js or '"Module Onboarding"' in js
+	assert "Form Tour" in js or "form_tour" in js
+	# A site-wide switch and the onboarding's own role list decide who sees it, as the block does.
+	assert "enable_onboarding" in js
+	assert "allow_roles" in js
+
+
+def _the_panel_can_carry_another_project():
+	js = _panel_js()
+	assert "onboarding: null" in js, "the onboarding name must be a setting, not a constant"
+	assert "routes: []" in js, "the routes must be a setting, not a constant"
+	assert "window.cam_onboarding" in js
+	assert 'onboarding: "Camera Archive Management Setup"' in js
+	assert '"camera-archive-management"' in js
+
+
+def _the_panel_is_on_the_workspace_route():
+	js = _panel_js()
+	assert 'routes: ["camera-archive-management"]' in js, "the panel names the route it belongs on"
+	names = {_json(path)["name"] for path in APP.glob("workspace/*/*.json")}
+	slugs = {name.lower().replace(" ", "-") for name in names}
+	assert "camera-archive-management" in slugs, f"no workspace answers to that route: {sorted(slugs)}"
+
+
+def _the_panel_starts_the_tour_its_step_names():
+	js = _panel_js()
+	assert "frm.tour" in js and "tour_name: step.form_tour" in js
+	tours = _tours()
+	for name, step in _steps().items():
+		tour = step.get("form_tour")
+		if not tour:
+			continue
+		assert tour in tours, f"{name} names a tour that is not shipped: {tour!r}"
+		assert step.get("show_form_tour") == 1, f"{name} would open its form without its tour"
+
+
+def _the_panel_is_readable_right_to_left():
+	css = PANEL_CSS.read_text(encoding="utf-8")
+	# Logical offsets and alignment put the card in the bottom-left corner in Arabic, where the
+	# workspace itself is mirrored, instead of on top of the sidebar.
+	assert "inset-inline-end" in css
+	assert "inset-block-end" in css
+	assert "text-align: start" in css
+
+
 class OnboardingTourTests(unittest.TestCase):
 	def test_every_tour_is_a_standard_record(self):
 		_every_tour_is_a_standard_record()
@@ -251,6 +318,31 @@ class OnboardingTourTests(unittest.TestCase):
 
 	def test_navigation_is_optional_and_there_is_required_work(self):
 		_navigation_is_optional_and_there_is_required_work()
+
+	def test_the_panel_is_shipped_as_a_desk_asset(self):
+		hooks = (ROOT / "hooks.py").read_text(encoding="utf-8")
+		self.assertIn("js/camera_onboarding_panel.js", hooks)
+		self.assertIn("css/camera_onboarding_panel.css", hooks)
+		self.assertTrue(PANEL_JS.is_file(), "the panel script is missing")
+		self.assertTrue(PANEL_CSS.is_file(), "the panel stylesheet is missing")
+
+	def test_the_panel_has_a_branch_for_every_step_action(self):
+		_every_step_action_has_a_branch_in_the_panel()
+
+	def test_the_panel_uses_the_records_not_a_store_of_its_own(self):
+		_the_panel_uses_the_records_not_a_store_of_its_own()
+
+	def test_the_panel_can_carry_another_project(self):
+		_the_panel_can_carry_another_project()
+
+	def test_the_panel_is_on_the_workspace_route(self):
+		_the_panel_is_on_the_workspace_route()
+
+	def test_the_panel_starts_the_tour_its_step_names(self):
+		_the_panel_starts_the_tour_its_step_names()
+
+	def test_the_panel_is_readable_right_to_left(self):
+		_the_panel_is_readable_right_to_left()
 
 	def test_tours_stay_offline(self):
 		_tours_stay_offline()
@@ -325,6 +417,34 @@ if frappe:
 			self.addCleanup(frappe.db.set_value, "Onboarding Step", name, "is_complete", 0)
 			import_file_by_path(str(path), force=True)
 			self.assertEqual(frappe.db.get_value("Onboarding Step", name, "is_complete"), 1)
+
+		def test_the_panel_gets_a_row_for_every_step(self):
+			# What the panel draws is this call: one entry per step, in the onboarding's order, each
+			# with the text and the action it needs. A step the panel cannot draw would be a step
+			# nobody can start from the corner.
+			from frappe.desk.doctype.onboarding_step.onboarding_step import get_onboarding_steps
+
+			steps = frappe.get_doc("Module Onboarding", ONBOARDING_NAME).steps
+			rows = get_onboarding_steps(steps)
+			self.assertEqual(len(rows), len(steps))
+			for row in rows:
+				self.assertTrue(row.get("name"))
+				self.assertTrue(row.get("title"))
+				self.assertIn(
+					row.get("action"),
+					{
+						"Create Entry",
+						"Update Settings",
+						"View Report",
+						"Go to Page",
+						"View Docs",
+						"Show Form Tour",
+						"Complete Onboarding",
+					},
+				)
+				self.assertIn(row.get("is_complete"), (0, 1))
+				self.assertIn(row.get("is_optional"), (0, 1))
+				self.assertTrue(row.get("description"), row.get("name"))
 
 		def test_the_step_files_do_not_carry_a_ticked_state(self):
 			# Standard records are re-imported on every migrate, so the files must not ship a

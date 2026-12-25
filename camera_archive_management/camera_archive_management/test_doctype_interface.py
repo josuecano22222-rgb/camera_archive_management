@@ -410,9 +410,11 @@ class TestDocTypeInterfaceMetadata(unittest.TestCase):
 				"/assets/camera_archive_management/js/camera_offline_maps.js",
 				"/assets/camera_archive_management/js/camera_map_tools.js",
 				"/assets/camera_archive_management/js/camera_workflows.js",
+				"/assets/camera_archive_management/js/camera_onboarding_panel.js",
 				"/assets/camera_archive_management/css/camera_archive.css",
 				"/assets/camera_archive_management/css/camera_natural_earth.css",
 				"/assets/camera_archive_management/css/camera_geo_tools.css",
+				"/assets/camera_archive_management/css/camera_onboarding_panel.css",
 			],
 		)
 		# Production serves assets with a cache time of a year, so a changed file needs a new URL.

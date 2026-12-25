@@ -34,6 +34,13 @@ Camera Map,خريطة الكاميرات
 Camera Name,اسم الكاميرا
 Camera Number,رقم الكاميرا
 Camera Offline Map,خريطة الكاميرا دون اتصال
+Close the checklist,إغلاق قائمة الإعداد
+Collapse the checklist,طيّ قائمة الإعداد
+Done: {0},تم: {0}
+Expand the checklist,توسيع قائمة الإعداد
+Getting started,البدء
+Guide,الدليل
+Hide for a day,إخفاء ليوم واحد
 Image Gallery,معرض الصور
 Camera Security Register,سجل أمان الكاميرات
 Camera Snapshot,لقطة الكاميرا
@@ -277,6 +284,7 @@ Not Permitted,غير مسموح
 Not recorded,غير مسجَّل
 Note,ملاحظة
 Notes,ملاحظات
+Nothing in this panel opens {0}. Open it from the workspace.,لا يفتح شيء في هذه اللوحة {0}. افتحها من مساحة العمل.
 Number,الرقم
 Offline,دون اتصال
 Offline storage,التخزين دون اتصال
@@ -289,6 +297,7 @@ Open,مفتوح
 Open Camera,فتح الكاميرا
 Open Image Gallery,فتح معرض الصور
 Operational Profile,الملف التشغيلي
+Optional,اختياري
 PASS / FAIL / N-A,ناجح / راسب / غير مطبق
 PENDING ACCEPTANCE,بانتظار القبول
 Page 1 of 1,صفحة 1 من 1
@@ -351,22 +360,29 @@ Share is the percentage of all events attributed to the camera.,الحصة هي 
 Share is the percentage of all linked events attributed to the vehicle.,الحصة هي النسبة المئوية لجميع الأحداث المرتبطة بالمركبة.
 Shift,الوردية
 Shift filter applied: {0}.,الوردية المطبقة: {0}.
+Show the setup checklist,إظهار قائمة الإعداد
 Shows when motion events occur across the 24-hour clock.,يوضح أوقات حدوث الحركة على مدار 24 ساعة.
 Signature,التوقيع
 Single map,خريطة واحدة
 Site Reference,المرجع الموقعي
+Skip,تخطٍّ
+Skip all,تخطّي الكل
+Skip every step that is still open? The work stays on the list.,أتخطّى كل خطوة ما زالت مفتوحة؟ سيبقى العمل في القائمة.
+Skipped,تم تخطّيها
 Sort Order,ترتيب الفرز
 South,جنوب
 Southeast,جنوب شرق
 Southwest,جنوب غرب
 Split: Standard + Aerial,تقسيم: قياسية + جوية
 Standard,قياسية
+Start Step,بدء الخطوة
 Status,الحالة
 Stored and displayed as plain text (local trust model).,تُخزَّن وتُعرض كنص عادي (نموذج الثقة المحلي).
 Street Photos,صور الشارع
 Street photo,صورة شارع
 Street photographs on file,صور الشارع موجودة في السجل
 Street photographs uploaded to the record,صور الشارع مرفوعة إلى السجل
+Submit it to finish this step.,أرسل المستند لإنهاء هذه الخطوة.
 Survey the scene from the recorded viewing position.,افحص المشهد من موضع الرؤية المسجّل.
 Technical Documentation,التوثيق التقني
 Technical Sheet,الصحيفة التقنية
@@ -393,6 +409,7 @@ This printout ranks vehicles by linked motion events in the selected period.,ت�
 This printout shows the 24-hour distribution of motion events for the selected shift.,تعرض هذه النسخة المطبوعة توزيع أحداث الحركة على مدار 24 ساعة حسب الوردية المحددة.
 This printout shows the current camera statuses with the last detected motion per camera.,تعرض هذه النسخة المطبوعة حالات الكاميرات الحالية مع آخر حركة رُصدت لكل كاميرا.
 This printout shows the motion event time series for the selected granularity and period.,تعرض هذه النسخة المطبوعة السلسلة الزمنية لأحداث الحركة حسب التجميع والفترة المحددين.
+This step is not finished yet.,هذه الخطوة لم تكتمل بعد.
 Tiles: {0},البلاطات: {0}
 Time synchronization correct,مزامنة الوقت صحيحة
 To Date,إلى تاريخ
@@ -445,6 +462,8 @@ shared cache,ذاكرة تخزين مؤقت مشتركة
 {0} detected by {1}; nearby cameras: {2},{0} رصدتها {1}؛ الكاميرات القريبة: {2}
 {0} is not a valid IP address,{0} ليس عنوان IP صالحًا
 {0} is not a valid field of {1},{0} ليس حقلاً صالحًا في {1}
+{0} of {1} steps done,أُنجزت {0} من {1} خطوة
+{0} of {1} steps done · {2} skipped,أُنجزت {0} من {1} خطوة · تم تخطّي {2}
 {0} photograph(s),{0} صورة
 {0} was added within {1} m of: {2},تمت إضافة {0} ضمن {1} متر من: {2}
 About this report,عن هذا التقرير

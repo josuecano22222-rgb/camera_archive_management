@@ -2,11 +2,11 @@
 
 **العربية:** [دليل التهيئة باللغة العربية](../ar/onboarding/README.md)
 
-This guide follows the native Frappe **Module Onboarding → Onboarding Step** framework, as implemented in the public Siraj-Research app. The in-app checklist is called **Camera Archive Management Setup** and is embedded in the Camera Archive Management workspace. It walks from geographic and classification reference data to a camera, a vehicle, and a verified movement observation. The JSON records live under `camera_archive_management/camera_archive_management/module_onboarding/` and `onboarding_step/`; the workspace embeds the named onboarding block and tests verify every step target.
+This guide follows the native Frappe **Module Onboarding → Onboarding Step** framework, as implemented in the public Siraj-Research app. The in-app checklist is called **Camera Archive Management Setup** and is embedded in the Camera Archive Management workspace. It walks from geographic and classification reference data to a camera, a vehicle, and a verified movement observation. The JSON records live under `camera_archive_management/camera_archive_management/module_onboarding/` and `onboarding_step/`; the checklist floats in the corner of the workspace ([The floating panel](#the-floating-panel)) and tests verify every step target.
 
 ## Show the checklist
 
-Frappe v16 hides onboarding when the global **Enable Onboarding** setting is off. A System Manager should open **System Settings**, enable **Enable Onboarding**, and save. This app deliberately does not toggle that global setting during installation: doing so could also expose onboarding flows belonging to other apps. Reload Desk and open `/desk/camera-archive-management`.
+Frappe v16 hides onboarding when the global **Enable Onboarding** setting is off. A System Manager should open **System Settings**, enable **Enable Onboarding**, and save. This app deliberately does not toggle that global setting during installation: doing so could also expose onboarding flows belonging to other apps. Reload Desk and open `/desk/camera-archive-management`: the checklist arrives as a card in the bottom-right corner, and a small pill in the corner brings it back after it has been dismissed.
 
 The checklist is shown to System Manager, CAM Operator, CAM Archive Manager, and CAM Geo Administrator. Read-only CAM Viewer and CAM Analyst roles still use the workspace, live cards, charts, and reports; the create-heavy setup checklist is not shown to them. Some steps are marked optional because permissions are intentionally split across geo and operations roles. The onboarding checklist does not grant permissions. Ask a System Manager to assign the minimum needed CAM roles before starting:
 
@@ -55,6 +55,40 @@ Replay or reset a tour from the desk, with `Form Tour` open for editing (System 
 
 - **Show Tour** (on *Register a camera* or *Record a motion event*) opens the form and starts the tour again for you.
 - **Reset** (on *Camera archive map tour*) clears that tour's progress for every user, so each of them sees it once more. It calls `frappe.desk.doctype.form_tour.form_tour.reset_tour` and touches only that tour's key in *User → Onboarding Status*.
+
+## The floating panel
+
+The checklist is a card in the bottom-right corner of `/desk/camera-archive-management`, not a row inside the workspace. It shows the onboarding's title and subtitle, a progress bar with the count of finished steps, and every step with its state and a one-line summary. The step to do next is marked with its own background and a **Start Step** button; opening any step shows its full instructions and its action.
+
+| Control | What it does |
+|---|---|
+| **Start Step** | Runs the step: opens the form (with its guided tour when one is attached), the settings page, the report or the page |
+| **Skip** (on the open step) | Skips that step for the whole site |
+| **Skip all** | Skips every open step, after a confirmation |
+| **Hide for a day** | Puts the card away for 24 hours in this browser |
+| **Collapse** (chevron) | Keeps the header line only, with the count |
+| **Close** (×) | Dismisses the card and leaves a small pill in the corner; the pill brings it back |
+
+Progress and completion belong to the site, as they do for Frappe's own onboarding: a step is ticked when its work is really done — a Camera saved, a movement event recorded, an active dataset saved — and the server refuses a tick for a step whose work is missing. Skipping and hiding are per user and per browser; collapsing, dismissing and hiding never mark anything.
+
+The panel ships as `public/js/camera_onboarding_panel.js` and `public/css/camera_onboarding_panel.css` (registered in `hooks.py`), reads the standard **Module Onboarding** record, and honours **System Settings → Enable Onboarding** and the onboarding's own role list, so a site that keeps onboarding off sees nothing and the desk is unchanged. It requests nothing outside the site, and it is laid out with logical offsets, so in Arabic it sits in the bottom-left corner.
+
+### Reusing it in another project
+
+The component does not know this app: point it at any Module Onboarding and the routes it belongs on.
+
+```js
+frappe.cam_onboarding.start({
+	onboarding: "Stock Setup", // a Module Onboarding record
+	routes: ["stock", "stock-reports"],
+});
+```
+
+Step names, descriptions and order come from the Module Onboarding; the completion rule comes from each step's action (`Create Entry`, `Update Settings`, `View Report`, `Go to Page`, `View Docs`, `Show Form Tour`, `Complete Onboarding`); and a guided tour comes from the Form Tour named on the step, with `show_form_tour` set. Giving a step a tour therefore needs no JavaScript: it is a `Form Tour` record plus two fields on the step.
+
+### Why the workspace has no inline checklist
+
+Frappe's onboarding block scrolls away with the workspace, cannot be put aside while somebody works, and repeated the same list in a second place once the panel existed. The block was removed from the workspace's content; the `module_onboarding` link stays, so the workspace still names its checklist. A site that prefers the inline block can add it back in **Workspace → Customize** (add an *Onboarding* block and pick *Camera Archive Management Setup*); both surfaces read the same records, so ticking a step in one updates the other.
 
 ## How to read the live dashboard
 

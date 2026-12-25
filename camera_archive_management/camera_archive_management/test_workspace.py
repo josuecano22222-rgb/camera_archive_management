@@ -73,9 +73,11 @@ def _workspace_widgets_resolve():
 		row["chart_name"] for row in json.loads((ROOT / "fixtures" / "dashboard_chart.json").read_text())
 	}
 
+	# The checklist floats in a corner (public/js/camera_onboarding_panel.js) instead of taking a
+	# row of the workspace, so the workspace must not draw it a second time.
 	blocks = [block for block in content if block.get("type") == "onboarding"]
-	assert len(blocks) == 1
-	assert blocks[0]["data"]["onboarding_name"] in onboardings
+	assert blocks == [], "the workspace repeats the setup checklist the floating panel already shows"
+	assert workspace.get("module_onboarding") in onboardings
 	assert {row["number_card_name"] for row in workspace.get("number_cards", [])} == set(cards)
 	assert {row["chart_name"] for row in workspace.get("charts", [])} == charts
 
