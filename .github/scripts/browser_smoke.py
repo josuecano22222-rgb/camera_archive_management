@@ -110,11 +110,12 @@ def dismiss_tour(page: Page) -> None:
 		pass
 
 
-def goto(page: Page, route: str) -> None:
+def goto(page: Page, route: str, dismiss: bool = True) -> None:
 	page.goto(f"{BASE}{route}", wait_until="domcontentloaded")
 	wait_for_desk(page)
 	page.wait_for_timeout(1500)
-	dismiss_tour(page)
+	if dismiss:
+		dismiss_tour(page)
 
 
 def shot(page: Page, name: str) -> None:
@@ -165,7 +166,8 @@ def onboarding_tour_check(page: Page) -> None:
 			"execute", "frappe.db.set_single_value", "--args", '["System Settings", "enable_onboarding", 1]'
 		)
 		_bench("execute", "frappe.clear_cache")
-		goto(page, "/desk/camera-archive-map")
+		# No dismiss_tour here: the tour is what the check is looking at.
+		goto(page, "/desk/camera-archive-map", dismiss=False)
 		page.wait_for_selector("#driver-popover-item", timeout=30000)
 		title = page.locator(".driver-popover-title").first.inner_text(timeout=5000)
 		note("Map tour", f"opened on the map page, first step {title!r}")

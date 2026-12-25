@@ -290,14 +290,25 @@ if frappe:
 			self.assertEqual(offered["Camera archive map tour"], [MAP_PAGE])
 
 		def test_the_settings_step_follows_the_active_dataset(self):
+			# The step asks for a saved active dataset, so a site that already has one starts with
+			# it done and a site without one does not. Both directions are read from the setting,
+			# not from a click, which is why this test changes it and puts it back.
 			step = frappe.get_doc("Onboarding Step", "Review geographic settings")
-			self.assertTrue(step.is_work_done(), "an active dataset should already finish this step")
+			self.assertEqual(step.action, "Update Settings")
+			self.assertEqual(step.field, "active_dataset")
 			active = frappe.db.get_single_value("CAM Geo Settings", "active_dataset")
 			self.addCleanup(frappe.db.set_single_value, "CAM Geo Settings", "active_dataset", active)
+
 			frappe.db.set_single_value("CAM Geo Settings", "active_dataset", None)
 			self.assertFalse(
 				frappe.get_doc("Onboarding Step", "Review geographic settings").is_work_done(),
 				"without an active dataset the step must read as unfinished",
+			)
+
+			frappe.db.set_single_value("CAM Geo Settings", "active_dataset", "natural-earth-admin0-110m")
+			self.assertTrue(
+				frappe.get_doc("Onboarding Step", "Review geographic settings").is_work_done(),
+				"a saved active dataset must finish the step",
 			)
 
 		def test_a_ticked_step_survives_a_reimport(self):
