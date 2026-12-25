@@ -33,6 +33,29 @@ Camera username, password, and secondary-secret values are plain-text Data field
 
 Detailed notes: [01 — Geographic reference data](01-reference-data.md), [02 — Camera registry](02-camera-registry.md), [03 — Movements](03-movements.md), and [04 — Operations and privacy](04-operations.md).
 
+## Guided tours
+
+Two Form Tours coach the forms where a mistake is expensive, and one UI tour explains the map page. They are standard records under `form_tour/`, so `bench migrate` ships them and updating the app updates them; nothing has to be created by hand on a site.
+
+| Tour | Starts from | Fields or elements |
+|---|---|---|
+| **Register a camera** | The *Register a camera* step, button *Register Camera* | name, type, area, latitude, location source, view on/off, bearing, view source |
+| **Record a motion event** | The *Record a vehicle movement event* step, button *Record a movement* | camera, entry/exit, detected at, vehicle, confidence, evidence file, notes |
+| **Camera archive map tour** | Opening `/desk/camera-archive-map` | filters, basemap, tile-source badge, tools, the saved snapshot, counts |
+
+The two form tours start from the checklist, not on every form load: an operator who does not want coaching is never interrupted. The map tour is Frappe's own UI tour, so it opens once per user on that page until it is finished or skipped, and then stays away.
+
+What the tours say, and why it matters:
+
+- The camera tour points out that a position must keep the source's precision and that a *field of view* is an estimate from bearing, width and range — not proof of what the camera sees.
+- The motion event tour points out that the camera snapshots the context at the moment of recording, that a doubtful vehicle link should stay doubtful, and that a held event cannot be rewritten.
+- The map tour names the badge that says where the tiles came from — `local`, `cache`, `external`, `grid` or `none`. A map that needed the internet says so; a map drawn from local files or the coordinate grid says that instead. No tour description links to an external site, and the app ships no video steps.
+
+Replay or reset a tour from the desk, with `Form Tour` open for editing (System Manager):
+
+- **Show Tour** (on *Register a camera* or *Record a motion event*) opens the form and starts the tour again for you.
+- **Reset** (on *Camera archive map tour*) clears that tour's progress for every user, so each of them sees it once more. It calls `frappe.desk.doctype.form_tour.form_tour.reset_tour` and touches only that tour's key in *User → Onboarding Status*.
+
 ## How to read the live dashboard
 
 The workspace includes five live Number Cards: total/active cameras, camera areas, recorded movements, and registered vehicles. The charts cover camera status, daily movements, Entry/Exit direction, vehicle type, and cameras by area.

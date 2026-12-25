@@ -43,6 +43,8 @@ The desk dock opens six focused sidebars: **Camera Archive**, **Camera Archive M
 
 The **Home** workspace shows the onboarding checklist, number cards (active cameras, events today, …), charts (events per day, events by type, cameras by status, …) and shortcuts.
 
+**Guided tours.** The checklist's *Register a camera* and *Record a vehicle movement event* buttons open the form with a short tour of the fields that matter most; the map page has its own tour of the filters, the basemap, the badge that says where the tiles came from, the tools, the saved snapshot and the counts. Tours are dismissed with *Skip* and do not return once finished. A System Manager replays one with **Show Tour** on the tour record, and resets the map tour for everyone with **Reset**. See [onboarding/README.md](../camera_archive_management/docs/onboarding/README.md#guided-tours).
+
 Useful keyboard habits in Frappe: `Ctrl+K` / `Cmd+K` opens the awesome bar ("new camera", "motion event list"); `Ctrl+S` saves; `Ctrl+B` creates a new record of the current type.
 
 ## 3. Cameras

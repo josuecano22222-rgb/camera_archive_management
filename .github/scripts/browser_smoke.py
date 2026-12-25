@@ -84,10 +84,37 @@ def wait_for_desk(page: Page, timeout: int = 60000) -> None:
 	)
 
 
+def dismiss_tour(page: Page) -> None:
+	"""Close the map's guided tour if it opened over the page.
+
+	The archive map starts Frappe's UI tour once per user. The tour is wanted in the app, but a
+	driver overlay in the middle of a readiness check hides what the check is looking at, so the
+	check closes it first. Closing it also records it as seen, which keeps the screenshots stable.
+	"""
+	try:
+		close = page.locator(".driver-close-btn")
+		if close.count():
+			close.first.click(timeout=2000)
+			page.wait_for_timeout(300)
+		return
+	except Exception:
+		pass
+	try:
+		page.evaluate(
+			"""() => {
+				const tour = window.frappe && frappe.ui && frappe.ui.currentTourInstance;
+				if (tour && tour.driver) tour.driver.reset(true);
+			}"""
+		)
+	except Exception:
+		pass
+
+
 def goto(page: Page, route: str) -> None:
 	page.goto(f"{BASE}{route}", wait_until="domcontentloaded")
 	wait_for_desk(page)
 	page.wait_for_timeout(1500)
+	dismiss_tour(page)
 
 
 def shot(page: Page, name: str) -> None:
@@ -122,6 +149,49 @@ def add_places(page: Page) -> None:
 	)
 
 
+def onboarding_tour_check(page: Page) -> None:
+	"""The archive map offers its guided tour once, in Frappe's own driver, and closes on Skip.
+
+	Onboarding is a site setting that a fresh CI site has not turned on, so the check enables it
+	for this one visit and puts the setting back afterwards. Nothing about the tour may leave the
+	site: its steps are records, and the request monitor fails the run on any other host anyway.
+	"""
+	original = None
+	try:
+		original = _bench(
+			"execute", "frappe.db.get_single_value", "--args", '["System Settings", "enable_onboarding"]'
+		).strip()
+		_bench(
+			"execute", "frappe.db.set_single_value", "--args", '["System Settings", "enable_onboarding", 1]'
+		)
+		_bench("execute", "frappe.clear_cache")
+		goto(page, "/desk/camera-archive-map")
+		page.wait_for_selector("#driver-popover-item", timeout=30000)
+		title = page.locator(".driver-popover-title").first.inner_text(timeout=5000)
+		note("Map tour", f"opened on the map page, first step {title!r}")
+		page.locator(".driver-close-btn").first.click(timeout=5000)
+		page.wait_for_timeout(800)
+		if page.locator("#driver-popover-item").count():
+			fail("Map tour", "Skip did not close the tour")
+		else:
+			note("Map tour", "closed with Skip and remembered for this user")
+	except Exception as exc:
+		fail("Map tour", f"{type(exc).__name__}: {exc}")
+	finally:
+		shot(page, "06b-map-tour")
+		if original:
+			try:
+				_bench(
+					"execute",
+					"frappe.db.set_single_value",
+					"--args",
+					f'["System Settings", "enable_onboarding", {original}]',
+				)
+				_bench("execute", "frappe.clear_cache")
+			except Exception:
+				pass
+
+
 def check_map(page: Page, route: str, name: str, min_markers: int = 1) -> None:
 	try:
 		goto(page, route)
@@ -134,6 +204,7 @@ def check_map(page: Page, route: str, name: str, min_markers: int = 1) -> None:
 			timeout=30000,
 		)
 		page.wait_for_selector(".cam-basemap-status", timeout=15000)
+		dismiss_tour(page)
 		state = map_state(page)
 		state["basemap"] = page.locator(".cam-basemap-status").last.get_attribute("data-state")
 		note(f"Map OK: {name}", f"{route} -> {json.dumps(state)}")
@@ -351,6 +422,7 @@ def english_checks(page: Page) -> None:
 	add_places(page)
 	check_map(page, "/desk/geo-admin-area/view/map", "05b-geo-admin-area-map")
 	check_map(page, "/desk/geo-gazetteer-place/view/map", "05c-gazetteer-map")
+	onboarding_tour_check(page)
 	check_map(page, "/desk/camera-archive-map", "06-camera-archive-map")
 
 	# Form -> Map switch exercises the lazy list.bundle.js path fixed in DEFECT-02.

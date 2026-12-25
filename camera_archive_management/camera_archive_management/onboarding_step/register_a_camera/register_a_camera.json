@@ -9,5 +9,7 @@
  "is_complete": 0,
  "is_skipped": 0,
  "reference_document": "Camera",
- "show_full_form": 1
+ "show_full_form": 1,
+ "show_form_tour": 1,
+ "form_tour": "Register a camera"
 }

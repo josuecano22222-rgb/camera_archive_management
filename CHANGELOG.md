@@ -19,6 +19,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Backup and restore steps for the local basemap folder, which `bench backup --with-files` leaves out. See [docs/operations.md §3](docs/operations.md#3-backups-and-restore).
 - `.github/scripts/live_workflow_check.py` follows one camera on a running site, from the import of a boundary to a cancelled event.
 - **PostgreSQL 15 to 18** as a second database, with the same functions and results as MariaDB. Frappe itself still calls its PostgreSQL support experimental. See [docs/databases.md](docs/databases.md).
+- **Guided tours** in the setup checklist. *Register a camera* and *Record a motion event* open with a Form Tour of the fields that decide whether the record can be trusted, and the archive map has a UI tour of its filters, basemap, tile-source badge, tools and counts. The checklist's *Review geographic settings* step now checks the saved active dataset instead of only opening the settings page, so it finishes by itself on a site that already has one, and the two pure-navigation steps no longer gate the checklist. The tours are standard records, start only from the checklist (the map tour once per user), and link to nothing.
 
 ### Changed
 

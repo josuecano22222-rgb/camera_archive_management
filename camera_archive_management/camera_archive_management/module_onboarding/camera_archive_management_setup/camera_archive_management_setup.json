@@ -24,7 +24,7 @@
  "steps": [
   {
    "step": "Open the Camera Archive workspace",
-   "is_optional": 0,
+   "is_optional": 1,
    "idx": 1
   },
   {
@@ -64,7 +64,7 @@
   },
   {
    "step": "Register a camera",
-   "is_optional": 1,
+   "is_optional": 0,
    "idx": 9
   },
   {
@@ -79,12 +79,12 @@
   },
   {
    "step": "Record a vehicle movement event",
-   "is_optional": 1,
+   "is_optional": 0,
    "idx": 12
   },
   {
    "step": "Explore camera coverage and the map",
-   "is_optional": 0,
+   "is_optional": 1,
    "idx": 13
   },
   {
