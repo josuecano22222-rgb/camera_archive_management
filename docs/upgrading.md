@@ -28,7 +28,8 @@ SITE=<site>
 
 | App release | Frappe | Python | Node | Branch / tag |
 |---|---|---|---|---|
-| **2.2.0** | v16 (16.62.2, 16.63.1 tested) | 3.14 | 24+ | `main`, tag `v2.2.0` |
+| **2.3.0** | v16 (16.62.2, 16.67.1, 16.68.0 tested) | 3.14 | 24+ | `main`, tag `v2.3.0` |
+| 2.2.0 | v16 (16.62.2, 16.63.1 tested) | 3.14 | 24+ | tag `v2.2.0` |
 | 2.1.0 / 2.0.0 | v16 | 3.14 | 24+ | prior v16 releases |
 | 1.1.0 | v15 | 3.10–3.12 | 18/20 | tag `v1.1.0` (last v15 release) |
 | 1.0.0 | v15 | 3.10–3.12 | 18/20 | tag `v1.0.0` |
@@ -122,7 +123,7 @@ The old local branch can stay. Delete it once you are satisfied: `git -C "$APP" 
 
 ## 4. Updating within 2.x
 
-**Before moving from 2.1.x or 2.2.0 to the current release, read the applicable release runbook.** Credential recovery requires the original Frappe encryption key and leaves Camera credential values in restricted plain-text database columns. The runbook should cover the data migration, backup/key handling, staging rehearsal, attachment organization, and full-restore rollback. The routine commands below do not replace that preflight.
+**Before moving from 2.1.x or 2.2.0 to the current release, read [the v2.3.0 runbook](releases/v2.3.0-release-runbook.md).** Credential recovery requires the original Frappe encryption key and leaves Camera credential values in restricted plain-text database columns. The runbook should cover the data migration, backup/key handling, staging rehearsal, attachment organization, and full-restore rollback. The routine commands below do not replace that preflight.
 
 ### 4.1 Tracking `main` (recommended)
 
