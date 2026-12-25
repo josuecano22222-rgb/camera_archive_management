@@ -86,6 +86,23 @@
 		return `${(stop > 40 ? cut.slice(0, stop + 1) : cut).trim()}…`;
 	}
 
+	function read_route() {
+		try {
+			const route = frappe.get_route();
+			return Array.isArray(route) && route.length ? route : null;
+		} catch (error) {
+			return null;
+		}
+	}
+
+	function read_route_string(segments) {
+		try {
+			return frappe.get_route_str() || segments.join("/");
+		} catch (error) {
+			return segments.join("/");
+		}
+	}
+
 	function slug(text) {
 		if (frappe.router && frappe.router.slug) return frappe.router.slug(text);
 		return String(text || "")
@@ -130,6 +147,9 @@
 			this.bind();
 
 			frappe.router.on("change", () => this.on_route());
+			// The first route can land after the desk says it is ready; the change event catches
+			// that, and one retry covers a route that was set without an event.
+			window.setTimeout(() => this.on_route(), 1000);
 			// Work done in another tab finishes a step too; coming back re-reads the statuses.
 			$(window).on("focus", () => this.refresh());
 
@@ -162,13 +182,16 @@
 			this.refresh();
 		}
 
+		// The desk sets its route asynchronously, so `frappe.get_route()` is null at `app_ready` and
+		// `frappe.get_route_str()` throws on it. Neither may escape from a widget: an exception in
+		// an `app_ready` handler stops the handlers behind it and leaves the desk half built.
 		on_route_here() {
 			const routes = this.settings.routes || [];
 			if (!routes.length) return true;
-			const segments = frappe.get_route() || [];
-			return routes.some((name) =>
-				this.route_names(segments, frappe.get_route_str() || "").includes(name)
-			);
+			const segments = read_route();
+			if (!segments) return false;
+			const names = this.route_names(segments, read_route_string(segments));
+			return routes.some((name) => names.includes(name));
 		}
 
 		// The desk writes a workspace as `Workspaces/Camera Archive Management`, a page as its own
@@ -179,7 +202,7 @@
 			if (segments[0] === "Workspaces" && segments[1]) {
 				names.push(slug(segments[1]));
 			}
-			names.push(whole.split("/")[0]);
+			names.push(String(whole).split("/")[0]);
 			return names;
 		}
 
@@ -739,9 +762,14 @@
 	// settings of a panel that has not started yet; a site that wants its checklist elsewhere
 	// passes `routes`.
 	$(document).on("app_ready", () => {
-		window.cam_onboarding.start({
-			onboarding: "Camera Archive Management Setup",
-			routes: ["camera-archive-management"],
-		});
+		try {
+			window.cam_onboarding.start({
+				onboarding: "Camera Archive Management Setup",
+				routes: ["camera-archive-management"],
+			});
+		} catch (error) {
+			// A checklist is a convenience: it may not take the desk down with it.
+			console.warn("cam_onboarding:", error);
+		}
 	});
 })();
