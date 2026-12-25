@@ -86,6 +86,14 @@
 		return `${(stop > 40 ? cut.slice(0, stop + 1) : cut).trim()}…`;
 	}
 
+	function slug(text) {
+		if (frappe.router && frappe.router.slug) return frappe.router.slug(text);
+		return String(text || "")
+			.toLowerCase()
+			.replace(/[^a-z0-9]+/g, "-")
+			.replace(/(^-|-$)/g, "");
+	}
+
 	function icon(name, stroke) {
 		if (!frappe.utils || !frappe.utils.icon) return "";
 		return frappe.utils.icon(name, "sm", "", stroke ? `--icon-stroke: ${stroke}` : "");
@@ -134,12 +142,13 @@
 			this.$el = null;
 		}
 
-		// The site-wide switch is Frappe's own; a site that turns onboarding off gets no panel,
-		// and the rest of the desk is untouched.
+		// The site-wide switch is Frappe's own, and lives in the boot's system defaults; a site
+		// that turns onboarding off gets no panel, and the rest of the desk is untouched.
 		available() {
 			if (!window.frappe || !frappe.boot || !frappe.session) return false;
 			if (frappe.session.user === "Guest") return false;
-			if (!cint(frappe.boot.enable_onboarding)) return false;
+			const defaults = frappe.boot.sysdefaults || {};
+			if (!cint(defaults.enable_onboarding)) return false;
 			if (frappe.boot.read_only) return false;
 			return true;
 		}
@@ -156,13 +165,22 @@
 		on_route_here() {
 			const routes = this.settings.routes || [];
 			if (!routes.length) return true;
-			// A workspace answers to its name and may carry a page below it
-			// (`camera-archive-management/operations`), so the first segment is what is compared.
-			const route = frappe.get_route() || [];
-			const whole = route.join("/");
-			return routes.some(
-				(name) => route[0] === name || whole === name || whole.startsWith(`${name}/`)
+			const segments = frappe.get_route() || [];
+			return routes.some((name) =>
+				this.route_names(segments, frappe.get_route_str() || "").includes(name)
 			);
+		}
+
+		// The desk writes a workspace as `Workspaces/Camera Archive Management`, a page as its own
+		// name, and a page below a workspace as `camera-archive-management/operations`: all three
+		// are compared by the name a setting can name.
+		route_names(segments, whole) {
+			const names = [whole, segments[0]].filter(Boolean);
+			if (segments[0] === "Workspaces" && segments[1]) {
+				names.push(slug(segments[1]));
+			}
+			names.push(whole.split("/")[0]);
+			return names;
 		}
 
 		// --- data -----------------------------------------------------------------------------

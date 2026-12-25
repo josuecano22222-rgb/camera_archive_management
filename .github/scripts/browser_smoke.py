@@ -161,7 +161,7 @@ def panel_check(page: Page) -> None:
 			"""() => ({
 				route: frappe.get_route_str(),
 				segments: frappe.get_route(),
-				onboarding: frappe.boot.enable_onboarding,
+				onboarding: frappe.boot.sysdefaults?.enable_onboarding,
 				mounted: Boolean(document.querySelector(".cam-onboarding")),
 			})"""
 		)
