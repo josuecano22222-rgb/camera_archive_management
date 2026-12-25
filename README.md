@@ -1,4 +1,4 @@
-# Camera Archive Management · 2.2.0
+# Camera Archive Management · 2.3.0
 
 [![CI](https://github.com/josuecano22222-rgb/camera_archive_management/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/josuecano22222-rgb/camera_archive_management/actions/workflows/ci.yml)
 [![Linters](https://github.com/josuecano22222-rgb/camera_archive_management/actions/workflows/linter.yml/badge.svg?branch=main)](https://github.com/josuecano22222-rgb/camera_archive_management/actions/workflows/linter.yml)
@@ -10,7 +10,7 @@
 
 A **Frappe v16** app for people who run camera networks. It keeps the camera registry, records what each camera saw, follows vehicles across cameras, and shows it all on a map that works offline. It answers *where is this?* from your own boundary data, without sending anything to the internet unless you allow it.
 
-> **Credential storage:** Camera username, password, and secondary-secret fields are plaintext Data columns restricted to System Managers at permission level 1. The migration needs the original site `encryption_key` to recover legacy encrypted values; preserve it for migration and other Frappe-encrypted data, and protect database backups. The Camera bundle API packages attachments but excludes credential fields. See [Security](docs/security.md) and the draft [v2.2.1 runbook](docs/releases/v2.2.1-release-runbook.md); the draft is not deployment guidance until release verification is complete.
+> **Credential storage:** Camera username, password, and secondary-secret fields are plaintext Data columns restricted to System Managers at permission level 1. The migration needs the original site `encryption_key` to recover legacy encrypted values; preserve it for migration and other Frappe-encrypted data, and protect database backups. The Camera bundle API packages attachments but excludes credential fields. See [Security](docs/security.md) and [the v2.3.0 release runbook](docs/releases/v2.3.0-release-runbook.md) before upgrading.
 
 ```text
    Camera Account ─┐
@@ -74,7 +74,8 @@ The full index is in [docs/README.md](docs/README.md).
 
 | App | Frappe | Python | Node | Database | Get it |
 |---|---|---|---|---|---|
-| **2.2.x** | v16 (tested 16.62.2, 16.67.1, 16.68.0) | 3.14 | 24 | MariaDB 10.6–11.8. From the next release also PostgreSQL 15–18, which Frappe itself still calls experimental ([Databases](docs/databases.md)) | `--branch main` or tag `v2.2.0` |
+| **2.3.x** | v16 (tested 16.62.2, 16.67.1, 16.68.0) | 3.14 | 24 | MariaDB 10.6–11.8 and PostgreSQL 15–18, which Frappe itself still calls experimental ([Databases](docs/databases.md)) | `--branch main` or tag `v2.3.0` |
+| 2.2.x | v16 | 3.14 | 24 | MariaDB 10.6–11.8 | tag `v2.2.0` |
 | 1.1.0 | v15 | 3.10–3.12 | 18/20 | MariaDB 10.6+ | tag `v1.1.0` |
 
 ERPNext is **not** required. Siraj-Research (`v2.9.6`) is an optional companion for shared raster tiles.
@@ -85,7 +86,7 @@ Every pull request and every push to `main` runs:
 
 - the full bench suite on MariaDB 11.8 and on PostgreSQL 18 and 15, on Frappe `v16.62.2`, on `version-16`, and with Siraj-Research installed (CI fails if fewer than 500 app tests are discovered);
 - backup, restore, uninstall and a second installation on both databases;
-- a **real v15 → v16 upgrade** on both databases: backup, restore, migrate, then a comparison of the records, Dock/Sidebar sync, workers, simultaneous requests and a headless browser in English and Arabic. On MariaDB also the v2.2.0 credential migration, scheduler and REST;
+- a **real v15 → v16 upgrade** on both databases: backup, restore, migrate, then a comparison of the records, Dock/Sidebar sync, workers, simultaneous requests and a headless browser in English and Arabic — including the setup checklist and the archive map's tour. On MariaDB also the v2.2.0 credential migration, scheduler and REST;
 - on pull requests also Semgrep with Frappe's rules, Ruff, ESLint, Prettier and a check of Shapely and the bundled Leaflet for known vulnerabilities, which runs every week as well.
 
 The offline subset runs anywhere:

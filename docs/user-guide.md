@@ -41,7 +41,9 @@ Open the app from the apps screen (**Camera Archive Management** tile), from the
 
 The desk dock opens six focused sidebars: **Camera Archive**, **Camera Archive Map**, **Geographic Camera**, **Reports**, **Settings**, and **Reference Catalogs**. The main **Camera Archive** sidebar has Home, then Camera, Camera Account, Motion Event, and CAM Vehicle. Geographic Camera groups Country → CAM Governorate → CAM City → CAM Street with boundary and dataset tools; Settings groups reference-data setup. The **Reference Catalogs** shortcut gives direct links to all six requested catalogs: Camera Category, Camera Account, Country, CAM Governorate, CAM City, and CAM Street. The Reports sidebar groups the available reports by domain. Each item is filtered by the signed-in user's permissions.
 
-The **Home** workspace shows the onboarding checklist, number cards (active cameras, events today, …), charts (events per day, events by type, cameras by status, …) and shortcuts.
+The **Home** workspace shows the setup checklist as a card in the bottom-right corner (it can be collapsed, dismissed, or put away for a day), number cards (active cameras, events today, …), charts (events per day, events by type, cameras by status, …) and shortcuts. See [onboarding/README.md](../camera_archive_management/docs/onboarding/README.md#the-floating-panel).
+
+**Guided tours.** The checklist's *Register a camera* and *Record a vehicle movement event* buttons open the form with a short tour of the fields that matter most; the map page has its own tour of the filters, the basemap, the badge that says where the tiles came from, the tools, the saved snapshot and the counts. Tours are dismissed with *Skip* and do not return once finished. A System Manager replays one with **Show Tour** on the tour record, and resets the map tour for everyone with **Reset**. See [onboarding/README.md](../camera_archive_management/docs/onboarding/README.md#guided-tours).
 
 Useful keyboard habits in Frappe: `Ctrl+K` / `Cmd+K` opens the awesome bar ("new camera", "motion event list"); `Ctrl+S` saves; `Ctrl+B` creates a new record of the current type.
 

@@ -34,6 +34,14 @@ Camera Map,Camera Map
 Camera Name,Camera Name
 Camera Number,Camera Number
 Camera Offline Map,Camera Offline Map
+Close the checklist,Close the checklist
+Collapse the checklist,Collapse the checklist
+Done,Done
+Done: {0},Done: {0}
+Expand the checklist,Expand the checklist
+Getting started,Getting started
+Guide,Guide
+Hide for a day,Hide for a day
 Image Gallery,Image Gallery
 Camera Security Register,Camera Security Register
 Camera Snapshot,Camera Snapshot
@@ -277,6 +285,7 @@ Not Permitted,Not Permitted
 Not recorded,Not recorded
 Note,Note
 Notes,Notes
+Nothing in this panel opens {0}. Open it from the workspace.,Nothing in this panel opens {0}. Open it from the workspace.
 Number,Number
 Offline,Offline
 Offline storage,Offline storage
@@ -289,6 +298,7 @@ Open,Open
 Open Camera,Open Camera
 Open Image Gallery,Open Image Gallery
 Operational Profile,Operational Profile
+Optional,Optional
 PASS / FAIL / N-A,PASS / FAIL / N-A
 PENDING ACCEPTANCE,PENDING ACCEPTANCE
 Page 1 of 1,Page 1 of 1
@@ -351,22 +361,29 @@ Share is the percentage of all events attributed to the camera.,Share is the per
 Share is the percentage of all linked events attributed to the vehicle.,Share is the percentage of all linked events attributed to the vehicle.
 Shift,Shift
 Shift filter applied: {0}.,Shift filter applied: {0}.
+Show the setup checklist,Show the setup checklist
 Shows when motion events occur across the 24-hour clock.,Shows when motion events occur across the 24-hour clock.
 Signature,Signature
 Single map,Single map
 Site Reference,Site Reference
+Skip,Skip
+Skip all,Skip all
+Skip every step that is still open? The work stays on the list.,Skip every step that is still open? The work stays on the list.
+Skipped,Skipped
 Sort Order,Sort Order
 South,South
 Southeast,Southeast
 Southwest,Southwest
 Split: Standard + Aerial,Split: Standard + Aerial
 Standard,Standard
+Start Step,Start Step
 Status,Status
 Stored and displayed as plain text (local trust model).,Stored and displayed as plain text (local trust model).
 Street Photos,Street Photos
 Street photo,Street photo
 Street photographs on file,Street photographs on file
 Street photographs uploaded to the record,Street photographs uploaded to the record
+Submit it to finish this step.,Submit it to finish this step.
 Survey the scene from the recorded viewing position.,Survey the scene from the recorded viewing position.
 Technical Documentation,Technical Documentation
 Technical Sheet,Technical Sheet
@@ -393,6 +410,7 @@ This printout ranks vehicles by linked motion events in the selected period.,Thi
 This printout shows the 24-hour distribution of motion events for the selected shift.,This printout shows the 24-hour distribution of motion events for the selected shift.
 This printout shows the current camera statuses with the last detected motion per camera.,This printout shows the current camera statuses with the last detected motion per camera.
 This printout shows the motion event time series for the selected granularity and period.,This printout shows the motion event time series for the selected granularity and period.
+This step is not finished yet.,This step is not finished yet.
 Tiles: {0},Tiles: {0}
 Time synchronization correct,Time synchronization correct
 To Date,To Date
@@ -435,6 +453,7 @@ With vehicle,With vehicle
 Work Performed,Work Performed
 Yes,Yes
 You need an Offline Maps role (Offline Map User / Manager / Administrator) or System Manager to load offline map tiles. Camera markers still render — on the online fallback basemap.,You need an Offline Maps role (Offline Map User / Manager / Administrator) or System Manager to load offline map tiles. Camera markers still render — on the online fallback basemap.
+You're all set.,You're all set.
 {0} camera(s) shown,`{0} camera(s) shown`
 native defaults (online),native defaults (online)
 offline packages + shared cache,offline packages + shared cache
@@ -445,6 +464,8 @@ shared cache,shared cache
 {0} detected by {1}; nearby cameras: {2},{0} detected by {1}; nearby cameras: {2}
 {0} is not a valid IP address,{0} is not a valid IP address
 {0} is not a valid field of {1},{0} is not a valid field of {1}
+{0} of {1} steps done,{0} of {1} steps done
+{0} of {1} steps done · {2} skipped,{0} of {1} steps done · {2} skipped
 {0} photograph(s),{0} photograph(s)
 {0} was added within {1} m of: {2},{0} was added within {1} m of: {2}
 About this report,About this report

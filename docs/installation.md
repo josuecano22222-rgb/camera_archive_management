@@ -376,7 +376,7 @@ bench --site cam.localhost execute camera_archive_management.api.tiles.companion
 
 In the browser:
 
-- `/desk/camera-archive-management` shows the onboarding checklist, 6 number cards, 5 charts, 16 shortcuts and 2 quick lists.
+- `/desk/camera-archive-management` shows the setup checklist as a card in the bottom-right corner (when **Enable Onboarding** is on), 6 number cards, 5 charts, 16 shortcuts and 2 quick lists.
 - The sidebar shows *Home*, then *Camera*, *Camera Account*, *Motion Event* and *CAM Vehicle* under *Operations*. The dock opens the other sidebars.
 - `/desk/camera-archive-map` draws the map. On an empty site it shows the Natural Earth country outlines.
 - Switch your user's language to **Arabic** and reload: the desk turns right-to-left and the sidebar, workspace and reports are translated.

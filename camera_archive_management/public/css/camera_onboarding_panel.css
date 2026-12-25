@@ -1,0 +1,365 @@
+/* The floating setup checklist (camera_onboarding_panel.js): a corner card that never covers the
+   work it describes, and that folds to a pill when it would. Tokens are Frappe's own, so it follows
+   the light and dark themes, and the offsets are logical, so the card sits bottom-left in Arabic. */
+
+.cam-onboarding {
+	position: fixed;
+	inset-block-end: 20px;
+	inset-inline-end: 20px;
+	z-index: 1030;
+	width: min(360px, calc(100vw - 40px));
+	max-height: calc(100vh - 40px);
+	font-size: 13px;
+	color: var(--text-color);
+	text-align: start;
+	/* The corner belongs to the card and the pill, not to the box they sit in: an invisible
+	   fixed element over the page would swallow the clicks meant for the desk. */
+	pointer-events: none;
+}
+
+.cam-onboarding-card,
+.cam-onboarding-pill {
+	pointer-events: auto;
+}
+
+.cam-onboarding.hidden {
+	display: none;
+}
+
+/* While a guided tour is on screen the card steps aside: the tour dims the page and talks about
+   fields, and a second panel underneath would be one thing too many. */
+.cam-onboarding.is-busy {
+	display: none;
+}
+
+.cam-onboarding-card {
+	display: flex;
+	flex-direction: column;
+	max-height: calc(100vh - 40px);
+	background: var(--card-bg, #fff);
+	border: 1px solid var(--border-color);
+	border-radius: 12px;
+	box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18);
+	overflow: hidden;
+}
+
+.cam-onboarding-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	padding: 10px 12px;
+	border-block-end: 1px solid var(--border-color);
+	background: var(--subtle-fg, rgba(0, 0, 0, 0.02));
+}
+
+.cam-onboarding-kicker {
+	font-size: 11px;
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	color: var(--text-muted);
+}
+
+.cam-onboarding-head-actions {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+}
+
+.cam-onboarding-head-actions button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 24px;
+	height: 24px;
+	padding: 0;
+	border: 0;
+	border-radius: 6px;
+	background: transparent;
+	color: var(--text-muted);
+	cursor: pointer;
+}
+
+.cam-onboarding-head-actions button:hover,
+.cam-onboarding-head-actions button:focus-visible {
+	background: var(--control-bg, rgba(0, 0, 0, 0.06));
+	color: var(--text-color);
+}
+
+.cam-onboarding-scroll {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding: 12px 12px 4px;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+}
+
+.cam-onboarding-title {
+	margin: 0;
+	font-size: 16px;
+	font-weight: 600;
+	line-height: 1.3;
+}
+
+.cam-onboarding-intro {
+	margin: 0;
+	color: var(--text-muted);
+	line-height: 1.45;
+}
+
+.cam-onboarding-progress {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	margin-block: 2px;
+}
+
+.cam-onboarding-bar {
+	display: block;
+	height: 6px;
+	border-radius: 999px;
+	background: var(--control-bg, rgba(0, 0, 0, 0.08));
+	overflow: hidden;
+}
+
+.cam-onboarding-bar-fill {
+	display: block;
+	height: 100%;
+	width: 0;
+	border-radius: inherit;
+	background: var(--primary-color, #2563eb);
+	transition: width 200ms ease;
+}
+
+.cam-onboarding-count {
+	font-size: 12px;
+	color: var(--text-muted);
+}
+
+.cam-onboarding-success {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	padding: 8px;
+	border: 1px solid var(--border-color);
+	border-radius: 8px;
+	background: var(--subtle-fg, rgba(0, 0, 0, 0.02));
+}
+
+.cam-onboarding-success.hidden {
+	display: none;
+}
+
+.cam-onboarding-success-text {
+	color: var(--text-muted);
+	font-size: 12px;
+	line-height: 1.45;
+}
+
+.cam-onboarding-steps {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.cam-onboarding-step {
+	border-radius: 8px;
+}
+
+.cam-onboarding-step.is-next {
+	background: var(--control-bg, rgba(37, 99, 235, 0.08));
+}
+
+.cam-onboarding-step.is-done .cam-onboarding-step-title,
+.cam-onboarding-step.is-skipped .cam-onboarding-step-title {
+	color: var(--text-muted);
+	text-decoration: none;
+}
+
+.cam-onboarding-step-head {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	gap: 8px;
+	width: 100%;
+	padding: 8px;
+	border: 0;
+	border-radius: 8px;
+	background: transparent;
+	color: inherit;
+	text-align: start;
+	cursor: pointer;
+}
+
+.cam-onboarding-step-head:hover,
+.cam-onboarding-step-head:focus-visible {
+	background: var(--subtle-fg, rgba(0, 0, 0, 0.04));
+}
+
+.cam-onboarding-step-icon {
+	display: inline-flex;
+	padding-block-start: 1px;
+}
+
+.cam-onboarding-step-main {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+}
+
+.cam-onboarding-step-title {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+	font-weight: 500;
+	line-height: 1.35;
+}
+
+.cam-onboarding-step-line {
+	overflow: hidden;
+	color: var(--text-muted);
+	font-size: 12px;
+	line-height: 1.4;
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+}
+
+.cam-onboarding-step-detail {
+	padding: 0 8px 4px 30px;
+	color: var(--text-muted);
+	font-size: 12px;
+	line-height: 1.5;
+}
+
+.cam-onboarding-step-detail p:last-child {
+	margin-block-end: 0;
+}
+
+.cam-onboarding-step-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	padding: 2px 8px 10px 30px;
+}
+
+.cam-onboarding-badge {
+	padding: 1px 6px;
+	border: 1px solid var(--border-color);
+	border-radius: 999px;
+	color: var(--text-muted);
+	font-size: 10px;
+	font-weight: 500;
+	letter-spacing: 0.02em;
+	text-transform: uppercase;
+}
+
+.cam-onboarding-note {
+	color: var(--text-muted);
+	font-size: 11px;
+	font-style: italic;
+}
+
+.cam-onboarding-foot {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	padding: 10px 12px;
+	border-block-start: 1px solid var(--border-color);
+	background: var(--subtle-fg, rgba(0, 0, 0, 0.02));
+}
+
+.cam-onboarding-foot-right {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+
+.cam-onboarding-link {
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: var(--text-muted);
+	font-size: 12px;
+	text-decoration: underline;
+	cursor: pointer;
+}
+
+.cam-onboarding-link:hover,
+.cam-onboarding-link:focus-visible {
+	color: var(--text-color);
+}
+
+/* Collapsed: the header line stays, the body folds away, and the count stays visible so the card
+   is still worth its corner. */
+.cam-onboarding.is-collapsed .cam-onboarding-scroll,
+.cam-onboarding.is-collapsed .cam-onboarding-foot {
+	display: none;
+}
+
+.cam-onboarding.is-collapsed .cam-onboarding-head {
+	border-block-end: 0;
+}
+
+/* Closed: nothing but a small pill, which is the way back. */
+.cam-onboarding.is-closed .cam-onboarding-card {
+	display: none;
+}
+
+.cam-onboarding.is-closed {
+	width: auto;
+}
+
+.cam-onboarding-pill {
+	display: none;
+	align-items: center;
+	gap: 6px;
+	padding: 8px 12px;
+	border: 1px solid var(--border-color);
+	border-radius: 999px;
+	background: var(--card-bg, #fff);
+	box-shadow: 0 8px 20px rgba(15, 23, 42, 0.16);
+	color: var(--text-color);
+	font-size: 12px;
+	cursor: pointer;
+}
+
+.cam-onboarding.is-closed .cam-onboarding-pill {
+	display: inline-flex;
+}
+
+.cam-onboarding-pill.hidden {
+	display: none;
+}
+
+.cam-onboarding-pill-text {
+	max-width: 220px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* The desk is not usable at that width, and Frappe's own tours start from 992px up. */
+@media (max-width: 991px) {
+	.cam-onboarding {
+		display: none;
+	}
+}
+
+@media print {
+	.cam-onboarding {
+		display: none;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.cam-onboarding-bar-fill {
+		transition: none;
+	}
+}

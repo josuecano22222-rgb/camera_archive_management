@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+_Nothing yet._
+
+## [2.3.0] – 2026-12-23
+
 ### Added
 
 - **Field of view of cameras.** A wedge, a full circle or a drawn polygon, with blind sectors and presets, edited on a map in the Camera form, in the new camera wizard and on the archive map. The old free text stays as *Field of View Notes*; where it held direction, width and range, the migration draws a view from it.
@@ -19,6 +23,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - Backup and restore steps for the local basemap folder, which `bench backup --with-files` leaves out. See [docs/operations.md §3](docs/operations.md#3-backups-and-restore).
 - `.github/scripts/live_workflow_check.py` follows one camera on a running site, from the import of a boundary to a cancelled event.
 - **PostgreSQL 15 to 18** as a second database, with the same functions and results as MariaDB. Frappe itself still calls its PostgreSQL support experimental. See [docs/databases.md](docs/databases.md).
+- **A floating setup checklist** in the bottom-right corner of the workspace, with the onboarding's title, subtitle, progress bar and step count, the next step highlighted with **Start Step**, and controls to collapse, dismiss, skip all or hide it for a day. It reads the standard Module Onboarding records, honours **Enable Onboarding** and the role list, starts a step's guided tour from the step, and stays inside the site. The workspace no longer repeats the checklist inline; the component itself is reusable for another module (`frappe.cam_onboarding.start({onboarding, routes})`). See [docs/onboarding/README.md § The floating panel](camera_archive_management/docs/onboarding/README.md#the-floating-panel).
+- **Guided tours** in the setup checklist. *Register a camera* and *Record a motion event* open with a Form Tour of the fields that decide whether the record can be trusted, and the archive map has a UI tour of its filters, basemap, tile-source badge, tools and counts. The checklist's *Review geographic settings* step now checks the saved active dataset instead of only opening the settings page, so it finishes by itself on a site that already has one, and the two pure-navigation steps no longer gate the checklist. The tours are standard records, start only from the checklist (the map tour once per user), and link to nothing.
 
 ### Changed
 
@@ -80,6 +86,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Upgrade notes
 
+- **Read the runbook first.** Version 2.3.0 is additive — new DocTypes and standard records, no deletion of data — but it changes who can read Camera credentials and it labels the field of view of cameras. Work through [the v2.3.0 release runbook](docs/releases/v2.3.0-release-runbook.md) on a copy of the site before production.
+- **`bench migrate` is required.** It creates the new tables, imports the three standard Form Tours and the 16-step Module Onboarding, and gives every camera a field of view where the old notes described one. Without it the setup checklist stays empty.
 - **Check for duplicate codes before the update.** The migration stops if it finds any: [upgrading.md §4.4](docs/upgrading.md#44-from-220-or-older-check-for-duplicate-codes-first).
 - **Tell people that figures can change.** Movements are lower where events were cancelled, higher where a report had stopped at 20,000 events, and complete for the latest hours.
 - **Check who sees what if you use User Permissions.** People limited to an area now also see the areas below it and no longer see events of cameras elsewhere. A camera without an area stays visible to them unless *Apply Strict User Permissions* is on.
@@ -211,7 +219,8 @@ First release on Frappe v15:
 - opt-in Siraj tile cache integration;
 - the opt-in synthetic demo scenario.
 
-[Unreleased]: https://github.com/josuecano22222-rgb/camera_archive_management/compare/v2.2.0...HEAD
+[Unreleased]: https://github.com/josuecano22222-rgb/camera_archive_management/compare/v2.3.0...HEAD
+[2.3.0]: https://github.com/josuecano22222-rgb/camera_archive_management/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/josuecano22222-rgb/camera_archive_management/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/josuecano22222-rgb/camera_archive_management/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/josuecano22222-rgb/camera_archive_management/compare/v1.1.0...v2.0.0

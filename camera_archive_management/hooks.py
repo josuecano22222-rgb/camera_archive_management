@@ -91,11 +91,13 @@ app_include_js = [
 	_content_versioned_asset("js/camera_offline_maps.js"),
 	_content_versioned_asset("js/camera_map_tools.js"),
 	_content_versioned_asset("js/camera_workflows.js"),
+	_content_versioned_asset("js/camera_onboarding_panel.js"),
 ]
 app_include_css = [
 	_content_versioned_asset("css/camera_archive.css"),
 	_content_versioned_asset("css/camera_natural_earth.css"),
 	_content_versioned_asset("css/camera_geo_tools.css"),
+	_content_versioned_asset("css/camera_onboarding_panel.css"),
 ]
 
 # Camera credentials are plain-text Data fields at permlevel 1. Normal Desk/REST/export

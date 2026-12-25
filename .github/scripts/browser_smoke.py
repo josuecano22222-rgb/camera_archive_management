@@ -84,10 +84,38 @@ def wait_for_desk(page: Page, timeout: int = 60000) -> None:
 	)
 
 
-def goto(page: Page, route: str) -> None:
+def dismiss_tour(page: Page) -> None:
+	"""Close the map's guided tour if it opened over the page.
+
+	The archive map starts Frappe's UI tour once per user. The tour is wanted in the app, but a
+	driver overlay in the middle of a readiness check hides what the check is looking at, so the
+	check closes it first. Closing it also records it as seen, which keeps the screenshots stable.
+	"""
+	try:
+		close = page.locator(".driver-close-btn")
+		if close.count():
+			close.first.click(timeout=2000)
+			page.wait_for_timeout(300)
+		return
+	except Exception:
+		pass
+	try:
+		page.evaluate(
+			"""() => {
+				const tour = window.frappe && frappe.ui && frappe.ui.currentTourInstance;
+				if (tour && tour.driver) tour.driver.reset(true);
+			}"""
+		)
+	except Exception:
+		pass
+
+
+def goto(page: Page, route: str, dismiss: bool = True) -> None:
 	page.goto(f"{BASE}{route}", wait_until="domcontentloaded")
 	wait_for_desk(page)
 	page.wait_for_timeout(1500)
+	if dismiss:
+		dismiss_tour(page)
 
 
 def shot(page: Page, name: str) -> None:
@@ -122,6 +150,129 @@ def add_places(page: Page) -> None:
 	)
 
 
+def panel_check(page: Page) -> None:
+	"""The floating checklist on the workspace: what it says, and the controls around it."""
+	goto(page, "/desk/camera-archive-management")
+	try:
+		# What the panel itself decides from: the route it belongs on and the site's switch. When
+		# the card is missing, this is the difference between "wrong page" and "wrong setting".
+		seen = None
+		seen = page.evaluate(
+			"""() => ({
+				route: frappe.get_route_str(),
+				segments: frappe.get_route(),
+				onboarding: frappe.boot.sysdefaults?.enable_onboarding,
+				mounted: Boolean(document.querySelector(".cam-onboarding")),
+			})"""
+		)
+		note("Onboarding panel boot", json.dumps(seen, ensure_ascii=False))
+		page.wait_for_selector(".cam-onboarding-card", timeout=20000)
+		title = page.locator(".cam-onboarding-title").inner_text().strip()
+		count = page.locator(".cam-onboarding-count").inner_text().strip()
+		rows = page.locator(".cam-onboarding-step").count()
+		next_row = page.locator('.cam-onboarding-step[aria-current="step"]')
+		next_title = next_row.locator(".cam-onboarding-step-title").inner_text() if next_row.count() else ""
+		start_label = next_row.locator(".cam-onboarding-start").inner_text() if next_row.count() else ""
+		note(
+			"Onboarding panel",
+			json.dumps(
+				{
+					"title": title,
+					"count": count,
+					"steps": rows,
+					"next": next_title,
+					"start": start_label,
+				},
+				ensure_ascii=False,
+			),
+		)
+		if rows != 16:
+			fail("Onboarding panel", f"the checklist shows {rows} steps, the onboarding has 16")
+		if not next_row.count():
+			fail("Onboarding panel", "no open step is marked as the next one")
+		elif not start_label:
+			fail("Onboarding panel", "the next step has no Start Step button")
+		shot(page, "06a-onboarding-panel")
+
+		# Collapse keeps the header, close leaves a pill, and the pill brings the card back.
+		page.locator(".cam-onboarding-collapse").click(timeout=5000)
+		page.wait_for_timeout(300)
+		if page.locator(".cam-onboarding-scroll").is_visible():
+			fail("Onboarding panel", "collapse left the step list open")
+		if not page.locator(".cam-onboarding-head").is_visible():
+			fail("Onboarding panel", "collapse took the header with it")
+		page.locator(".cam-onboarding-collapse").click(timeout=5000)
+		page.wait_for_timeout(300)
+		if not page.locator(".cam-onboarding-scroll").is_visible():
+			fail("Onboarding panel", "opening it again did not bring the steps back")
+		page.locator(".cam-onboarding-close").click(timeout=5000)
+		page.wait_for_selector(".cam-onboarding-pill", state="visible", timeout=5000)
+		if page.locator(".cam-onboarding-card").is_visible():
+			fail("Onboarding panel", "close left the card open")
+		page.locator(".cam-onboarding-pill").click(timeout=5000)
+		page.wait_for_selector(".cam-onboarding-card", state="visible", timeout=5000)
+		note("Onboarding panel", "collapse, close and the way back all work")
+	except Exception as exc:
+		fail("Onboarding panel", f"{type(exc).__name__}: {exc} (page said {seen})")
+
+
+def onboarding_checks(page: Page) -> None:
+	"""The setup checklist: the corner panel, its controls, and the map's guided tour.
+
+	Onboarding is a site setting that a fresh CI site has not turned on, so the check enables it
+	for these visits and puts the setting back afterwards. Nothing about either may leave the
+	site: steps are records and the tour is Frappe's own driver, and the request monitor fails the
+	run on any other host anyway.
+	"""
+	original = None
+	try:
+		# What the desk reads is the boot's system defaults, not the single's column: a setting
+		# written only to the single leaves every page reporting the old value. Both are written,
+		# so the server side and the page agree on what this run is looking at.
+		original = page.evaluate("() => frappe.boot.sysdefaults?.enable_onboarding")
+		set_onboarding(1)
+		# Frappe starts no tour at all when `navigator.webdriver` is set, which is exactly what a
+		# headless browser reports: the check would fail on a guard meant to spare people from
+		# tours nobody asked for. Reporting the browser as a person's is what lets the tour speak
+		# for itself here; nothing else in the run depends on the flag.
+		page.add_init_script("Object.defineProperty(navigator, 'webdriver', {get: () => false});")
+		# No dismiss_tour here: the tour is what the check is looking at.
+		goto(page, "/desk/camera-archive-map", dismiss=False)
+		page.wait_for_selector("#driver-popover-item", timeout=30000)
+		title = page.locator(".driver-popover-title").first.inner_text(timeout=5000)
+		note("Map tour", f"opened on the map page, first step {title!r}")
+		page.locator(".driver-close-btn").first.click(timeout=5000)
+		page.wait_for_timeout(800)
+		# Whether that button finishes the tour is Frappe's business, and in v16 its own Skip does
+		# not always record one. What this app owns is that the tour is offered and reads: the
+		# outcome is recorded rather than demanded, so a change in the framework shows up here as
+		# information instead of a failure of this app.
+		status = page.evaluate("() => frappe.boot.user.onboarding_status['Camera archive map tour'] || null")
+		note("Map tour", f"after Skip the tour's status for this user is {status}")
+		panel_check(page)
+	except Exception as exc:
+		fail("Map tour", f"{type(exc).__name__}: {exc}")
+	finally:
+		shot(page, "06b-map-tour")
+		if original is not None:
+			try:
+				set_onboarding(int(original or 0))
+			except Exception:
+				pass
+
+
+def set_onboarding(value: int) -> None:
+	"""Write the onboarding switch where both the server and the desk read it."""
+	_bench(
+		"execute",
+		"frappe.db.set_single_value",
+		"--args",
+		f'["System Settings", "enable_onboarding", {value}]',
+	)
+	_bench("execute", "frappe.db.set_default", "--args", f'["enable_onboarding", {value}]')
+	_bench("execute", "frappe.clear_cache")
+
+
 def check_map(page: Page, route: str, name: str, min_markers: int = 1) -> None:
 	try:
 		goto(page, route)
@@ -134,6 +285,7 @@ def check_map(page: Page, route: str, name: str, min_markers: int = 1) -> None:
 			timeout=30000,
 		)
 		page.wait_for_selector(".cam-basemap-status", timeout=15000)
+		dismiss_tour(page)
 		state = map_state(page)
 		state["basemap"] = page.locator(".cam-basemap-status").last.get_attribute("data-state")
 		note(f"Map OK: {name}", f"{route} -> {json.dumps(state)}")
@@ -351,6 +503,7 @@ def english_checks(page: Page) -> None:
 	add_places(page)
 	check_map(page, "/desk/geo-admin-area/view/map", "05b-geo-admin-area-map")
 	check_map(page, "/desk/geo-gazetteer-place/view/map", "05c-gazetteer-map")
+	onboarding_checks(page)
 	check_map(page, "/desk/camera-archive-map", "06-camera-archive-map")
 
 	# Form -> Map switch exercises the lazy list.bundle.js path fixed in DEFECT-02.
