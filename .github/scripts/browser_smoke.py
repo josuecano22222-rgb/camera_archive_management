@@ -216,6 +216,11 @@ def onboarding_checks(page: Page) -> None:
 			"execute", "frappe.db.set_single_value", "--args", '["System Settings", "enable_onboarding", 1]'
 		)
 		_bench("execute", "frappe.clear_cache")
+		# Frappe starts no tour at all when `navigator.webdriver` is set, which is exactly what a
+		# headless browser reports: the check would fail on a guard meant to spare people from
+		# tours nobody asked for. Reporting the browser as a person's is what lets the tour speak
+		# for itself here; nothing else in the run depends on the flag.
+		page.add_init_script("Object.defineProperty(navigator, 'webdriver', {get: () => false});")
 		# No dismiss_tour here: the tour is what the check is looking at.
 		goto(page, "/desk/camera-archive-map", dismiss=False)
 		page.wait_for_selector("#driver-popover-item", timeout=30000)
