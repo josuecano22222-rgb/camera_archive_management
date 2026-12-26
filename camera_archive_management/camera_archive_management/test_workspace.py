@@ -142,7 +142,7 @@ def _onboarding_is_deep_and_valid():
 	# Keep the core end-to-end journey explicit: taxonomy → camera → vehicle → movement → coverage.
 	ordered = [row["step"] for row in rows]
 	for earlier, later in [
-		("Define camera-area taxonomy", "Register a camera"),
+		("Define the city catalog", "Register a camera"),
 		("Register a camera", "Register a vehicle"),
 		("Register a vehicle", "Record a vehicle movement event"),
 		("Record a vehicle movement event", "Explore camera coverage and the map"),

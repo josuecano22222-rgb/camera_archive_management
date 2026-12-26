@@ -10,6 +10,7 @@ from zoneinfo import ZoneInfo
 import frappe
 from frappe import _
 
+from camera_archive_management.geo import natural_earth, siraj
 from camera_archive_management.geo.coordinates import validate_pair
 from camera_archive_management.utils.camera_filters import (
 	STATUSES,
@@ -64,45 +65,27 @@ def get_core_country_boundaries() -> dict:
 	"""Return the bundled public-domain generalized country outlines for map context."""
 	if frappe.session.user == "Guest" or not frappe.has_permission("Camera", "read"):
 		frappe.throw(_("Sign in with Camera read permission to use the map."), frappe.PermissionError)
-	dataset = frappe.db.get_value("Geo Dataset", {"dataset_id": CORE_COUNTRY_DATASET_ID}, "name")
-	if not dataset:
-		return {"type": "FeatureCollection", "features": []}
-	# This fixed dataset is public-domain application reference data, not site-owned sensitive boundaries.
-	rows = frappe.get_all(
-		"Geo Boundary",
-		filters={"dataset": dataset},
-		fields=["name", "boundary_code", "label"],
-		order_by="label asc, name asc",
-		limit=MAX_CORE_COUNTRY_BOUNDARIES,
-	)
-	if len(rows) >= MAX_CORE_COUNTRY_BOUNDARIES:
+	data = natural_earth.load_layer(natural_earth.COUNTRY_LAYER)
+	features = data.get("features") or []
+	if len(features) >= MAX_CORE_COUNTRY_BOUNDARIES:
 		frappe.throw(
 			_("Bundled country boundary count exceeded its safe map payload limit."), frappe.ValidationError
 		)
-	geometries = (
-		frappe.get_all(
-			"Geo Boundary Geometry",
-			filters={"parent": ["in", [row.name for row in rows]], "geometry_role": "Resolution"},
-			fields=["parent", "geojson"],
-			order_by="parent asc, idx asc",
-			limit=MAX_CORE_COUNTRY_BOUNDARIES,
-		)
-		if rows
-		else []
-	)
-	geometry_by_boundary = {}
-	for row in geometries:
-		geometry_by_boundary.setdefault(row.parent, json.loads(row.geojson))
 	return {
 		"type": "FeatureCollection",
 		"features": [
 			{
 				"type": "Feature",
-				"properties": {"name": row.name, "code": row.boundary_code, "label": row.label},
-				"geometry": geometry_by_boundary[row.name],
+				"properties": {
+					**(feature.get("properties") or {}),
+					"name": (feature.get("properties") or {}).get("NAME") or "",
+					"code": natural_earth.iso_code(feature.get("properties") or {}),
+					"label": (feature.get("properties") or {}).get("NAME") or "",
+				},
+				"geometry": feature.get("geometry"),
 			}
-			for row in rows
-			if row.name in geometry_by_boundary
+			for feature in features
+			if feature.get("geometry")
 		],
 	}
 
@@ -113,7 +96,7 @@ def has_app_permission() -> bool:
 		return False
 	return any(
 		bool(frappe.has_permission(doctype, "read", throw=False))
-		for doctype in ("Camera", "Motion Event", "CAM Vehicle", "Geo Dataset")
+		for doctype in ("Camera", "Motion Event", "CAM Vehicle")
 	)
 
 
@@ -124,13 +107,17 @@ def get_custom_map_coords(
 	"""Return permission-filtered point markers for DocTypes with nonstandard coordinate fields."""
 	coordinate_fields = {
 		"Geo Boundary": ("centroid_lat", "centroid_lon"),
+		"Admin Boundary": ("centroid_lat", "centroid_lon"),
 		"Motion Event": ("latitude_snapshot", "longitude_snapshot"),
 		"Camera": ("latitude", "longitude"),
 	}
 	if not isinstance(doctype, str) or doctype not in coordinate_fields:
 		frappe.throw(_("Map coordinates are not available for this DocType."), frappe.ValidationError)
-	if not frappe.has_permission(doctype, "read"):
+	if doctype in ("Geo Boundary", "Admin Boundary"):
+		siraj.require_camera_reader()
+	elif not frappe.has_permission(doctype, "read"):
 		frappe.throw(_("You do not have permission to read this DocType."), frappe.PermissionError)
+	query_doctype = "Admin Boundary" if doctype == "Geo Boundary" else doctype
 
 	if isinstance(filters, str):
 		filters = frappe.parse_json(filters)
@@ -147,7 +134,12 @@ def get_custom_map_coords(
 				"camera_type",
 				"importance",
 				"area",
+				"country",
+				"province",
+				"city",
+				"street",
 				"serial_number",
+				"registration_code",
 				"camera_number",
 				"installation_date",
 				"address",
@@ -155,6 +147,8 @@ def get_custom_map_coords(
 				"port",
 				"geo_admin_area",
 				"geo_boundary",
+				"siraj_boundary",
+				"siraj_place",
 				"field_of_view",
 				*VIEW_SUMMARY_FIELDS,
 				"description",
@@ -173,20 +167,59 @@ def get_custom_map_coords(
 				"camera",
 				"camera_name_snapshot",
 				"camera_type_snapshot",
-				"camera_area_snapshot",
+				"administrative_area_snapshot",
 				"motion_type",
 				"detected_at",
 				"vehicle",
 				"is_demo_record",
 			]
 		)
-	rows = frappe.get_list(
-		doctype,
-		filters=filters or [],
-		fields=fields,
-		order_by="name asc",
-		limit=MAX_MAP_FEATURES + 1,
-	)
+	if doctype == "Geo Boundary":
+		from camera_archive_management.utils.areas import _siraj_boundary_name
+
+		def translate(key, value):
+			if key == "name" and isinstance(value, str):
+				return key, _siraj_boundary_name(value) or value
+			if key == "boundary_code":
+				return "pcode", value
+			if key == "label":
+				return "name_en", value
+			if key == "dataset" and isinstance(value, str):
+				return key, frappe.db.get_value("Geo Dataset", value, "siraj_dataset") or value
+			return key, value
+
+		if isinstance(filters, dict):
+			filters = dict(translate(key, value) for key, value in filters.items())
+		elif isinstance(filters, list):
+			translated = []
+			for row in filters:
+				if isinstance(row, (tuple, list)) and len(row) == 4 and row[0] == "Geo Boundary":
+					key, value = translate(row[1], row[3])
+					translated.append(["Admin Boundary", key, row[2], value])
+				elif isinstance(row, (tuple, list)) and len(row) == 3:
+					key, value = translate(row[0], row[2])
+					translated.append([key, row[1], value])
+				else:
+					translated.append(row)
+			filters = translated
+	if query_doctype == "Admin Boundary":
+		fields.extend(["pcode", "name_en"])
+		with siraj.geography_reader():
+			rows = frappe.get_list(
+				query_doctype,
+				filters=filters or [],
+				fields=fields,
+				order_by="name asc",
+				limit=MAX_MAP_FEATURES + 1,
+			)
+	else:
+		rows = frappe.get_list(
+			query_doctype,
+			filters=filters or [],
+			fields=fields,
+			order_by="name asc",
+			limit=MAX_MAP_FEATURES + 1,
+		)
 	truncated = len(rows) > MAX_MAP_FEATURES
 	rows = rows[:MAX_MAP_FEATURES]
 	skipped = 0
@@ -251,6 +284,10 @@ def get_custom_map_coords(
 			skipped += 1
 			continue
 		properties = {"name": row.name}
+		if query_doctype == "Admin Boundary":
+			properties.update(
+				{"label": row.get("name_en") or row.get("pcode") or row.name, "code": row.get("pcode") or ""}
+			)
 		if doctype == "Camera":
 			photos = []
 			for photo in gallery_by_camera.get(row.name, []):
@@ -271,8 +308,13 @@ def get_custom_map_coords(
 					"is_demo_record": bool(row.is_demo_record),
 					"camera_type": row.camera_type or "",
 					"importance": row.importance or "",
-					"area": row.area or "",
+					"area": row.get("city") or "",
+					"city": row.get("city") or "",
+					"province": row.get("province") or "",
+					"country": row.get("country") or "",
+					"street": row.get("street") or "",
 					"serial_number": row.serial_number or "",
+					"registration_code": row.get("registration_code") or "",
 					"camera_number": row.camera_number or "",
 					"installation_date": str(row.installation_date) if row.installation_date else "",
 					"address": row.address or "",
@@ -282,6 +324,8 @@ def get_custom_map_coords(
 					"longitude": str(longitude),
 					"geo_admin_area": row.geo_admin_area or "",
 					"geo_boundary": row.geo_boundary or "",
+					"siraj_boundary": row.get("siraj_boundary") or "",
+					"siraj_place": row.get("siraj_place") or "",
 					"field_of_view": row.field_of_view or "",
 					**_view_summary(row),
 					"description": row.description or "",
@@ -305,7 +349,7 @@ def get_custom_map_coords(
 					"camera": row.get("camera") or "",
 					"camera_name": row.get("camera_name_snapshot") or row.get("camera") or "",
 					"camera_type": row.get("camera_type_snapshot") or "",
-					"camera_area": row.get("camera_area_snapshot") or "",
+					"camera_area": row.get("administrative_area_snapshot") or "",
 					"motion_type": row.get("motion_type") or "",
 					"detected_at": str(row.get("detected_at") or ""),
 					"vehicle": row.get("vehicle") or "",
@@ -492,7 +536,7 @@ def map_payload(
 		if value is not None and (not isinstance(value, str) or not value or len(value) > 140):
 			frappe.throw(_("Invalid {0} name.").format(label), frappe.ValidationError)
 	camera, vehicle = stored_name("Camera", camera), stored_name("CAM Vehicle", vehicle)
-	event, area = stored_name("Motion Event", event), stored_name("Camera Area", area)
+	event, area = stored_name("Motion Event", event), stored_name("CAM City", area)
 	include_demo = as_flag(include_demo, "include_demo")
 	section = parse_bbox(bbox)
 	filters = camera_filters(
@@ -515,7 +559,12 @@ def map_payload(
 			"camera_type",
 			"importance",
 			"area",
+			"country",
+			"province",
+			"city",
+			"street",
 			"serial_number",
+			"registration_code",
 			"camera_number",
 			"installation_date",
 			"address",
@@ -525,6 +574,8 @@ def map_payload(
 			"longitude",
 			"geo_admin_area",
 			"geo_boundary",
+			"siraj_boundary",
+			"siraj_place",
 			"field_of_view",
 			*VIEW_SUMMARY_FIELDS,
 			"description",
@@ -575,7 +626,7 @@ def map_payload(
 					"camera",
 					"camera_name_snapshot",
 					"camera_type_snapshot",
-					"camera_area_snapshot",
+					"administrative_area_snapshot",
 					"geo_admin_area_snapshot",
 					"location_source_snapshot",
 					"location_confidence_snapshot",
@@ -701,8 +752,13 @@ def map_payload(
 				"is_demo_record": bool(row.is_demo_record),
 				"camera_type": row.camera_type,
 				"importance": row.importance or "",
-				"area": row.area,
+				"area": row.get("city") or "",
+				"city": row.get("city") or "",
+				"province": row.get("province") or "",
+				"country": row.get("country") or "",
+				"street": row.get("street") or "",
 				"serial_number": row.serial_number or "",
+				"registration_code": row.get("registration_code") or "",
 				"camera_number": row.camera_number or "",
 				"installation_date": str(row.installation_date) if row.installation_date else "",
 				"address": row.address or "",
@@ -712,6 +768,8 @@ def map_payload(
 				"longitude": str(lon),
 				"geo_admin_area": row.geo_admin_area,
 				"geo_boundary": row.geo_boundary,
+				"siraj_boundary": row.get("siraj_boundary") or "",
+				"siraj_place": row.get("siraj_place") or "",
 				"field_of_view": row.field_of_view or "",
 				**_view_summary(row),
 				"description": row.description or "",
@@ -743,7 +801,7 @@ def map_payload(
 				"camera": event.camera,
 				"camera_name": event.get("camera_name_snapshot") or event.camera,
 				"camera_type": event.get("camera_type_snapshot") or "",
-				"camera_area": event.get("camera_area_snapshot") or "",
+				"camera_area": event.get("administrative_area_snapshot") or "",
 				"geo_admin_area": event.get("geo_admin_area_snapshot") or "",
 				"location_source": event.get("location_source_snapshot") or "",
 				"location_confidence": event.get("location_confidence_snapshot"),

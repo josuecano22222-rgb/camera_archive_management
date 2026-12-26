@@ -34,6 +34,14 @@
    "label": "Version"
   },
   {
+   "fieldname": "siraj_dataset",
+   "fieldtype": "Link",
+   "label": "Siraj Boundary Dataset",
+   "options": "Boundary Dataset",
+   "read_only": 1,
+   "description": "Read-only migration link. Manage geographic data in Siraj Research."
+  },
+  {
    "fieldname": "source",
    "fieldtype": "Data",
    "label": "Source",
@@ -163,6 +171,7 @@
   "dataset_id",
   "label",
   "version",
+  "siraj_dataset",
   "source",
   "layout_section_1_2",
   "license_id",

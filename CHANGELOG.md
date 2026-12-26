@@ -8,6 +8,24 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - **A local basemap path pasted in full is read as the name it points at.** `private/cam_tiles/osm`, a path from the shell, a trailing slash — all name the same folder, and the settings form now saves them instead of refusing with "without a path". Each refusal says what is actually wrong: an empty field, a path where a name belongs, characters a name cannot hold (`my tiles`, `privé` — the message names the rule and an example), or a name that is not there, which now lists the folders and files that are. Until now all of them read the same sentence, which is why the message could not be acted on.
 
+## [3.0.0] – 2026-12-26
+
+### Breaking changes
+
+- **Siraj Research `v2.9.6` is required.** Install it on the Bench and on each site before upgrading Camera Archive. Siraj owns geographic datasets, boundaries, gazetteers, Natural Earth data, geocoding, map providers, tile fetching and caches. Camera Archive no longer owns a geographic importer or tile cache.
+- **Camera Area is retired.** The Camera form and maps use the existing Country → CAM Governorate → CAM City → CAM Street hierarchy. Existing area records, targets and permissions are archived privately; mapped City permissions and Camera records are preserved. Migration stops if an old permission cannot be mapped safely.
+
+### Changed
+
+- Hide redundant Camera fields, keep camera-specific field-of-view editing and photos, and use a single shared map picker with exact coordinate and reverse-lookup handling.
+- Camera-only users can read Siraj geographic reference data through a narrow Camera-authorized facade; Siraj research records and administration are not exposed.
+- Preserve legacy geographic records read-only and migrate their boundaries and gazetteer data to Siraj where possible. Existing Camera references are never overwritten; new geographic lookups use Siraj.
+- Map basemaps honor Siraj’s configured layer, zoom limits and hybrid labels. Camera map popups and reports use City where applicable.
+
+### Upgrade
+
+- Back up every site and its files, retain the original Frappe `encryption_key`, install Siraj `v2.9.6` on the Bench and site, then migrate Camera Archive. Rebuild assets and restart workers/web processes. Test on a copy first and resolve any migration error before retrying.
+
 ## [2.3.0] – 2026-12-23
 
 ### Added
@@ -221,7 +239,8 @@ First release on Frappe v15:
 - opt-in Siraj tile cache integration;
 - the opt-in synthetic demo scenario.
 
-[Unreleased]: https://github.com/josuecano22222-rgb/camera_archive_management/compare/v2.3.0...HEAD
+[Unreleased]: https://github.com/josuecano22222-rgb/camera_archive_management/compare/v3.0.0...HEAD
+[3.0.0]: https://github.com/josuecano22222-rgb/camera_archive_management/compare/v2.3.0...v3.0.0
 [2.3.0]: https://github.com/josuecano22222-rgb/camera_archive_management/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/josuecano22222-rgb/camera_archive_management/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/josuecano22222-rgb/camera_archive_management/compare/v2.0.0...v2.1.0

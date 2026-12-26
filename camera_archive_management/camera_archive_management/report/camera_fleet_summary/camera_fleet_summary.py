@@ -8,16 +8,14 @@ from camera_archive_management.utils.reporting import add_limit_warning, report_
 
 def execute(filters=None):
 	filters = report_filters(filters)
-	group_by = filters.get("group_by") or "Camera Area"
-	group_field = {
-		"Camera Area": "area",
-		"Camera Type": "camera_type",
-		"Status": "status",
-	}.get(group_by, "area")
+	group_by = filters.get("group_by") or "City"
+	if group_by == "Camera Area":
+		group_by = "City"
+	group_field = {"City": "city", "Camera Type": "camera_type", "Status": "status"}.get(group_by, "city")
 
 	conditions = {}
 	if filters.get("camera_area"):
-		conditions["area"] = filters.camera_area
+		conditions["city"] = filters.camera_area
 	if filters.get("camera_type"):
 		conditions["camera_type"] = filters.camera_type
 	if filters.get("status"):
@@ -30,11 +28,10 @@ def execute(filters=None):
 			"name",
 			"status",
 			"camera_type",
-			"area",
+			"city",
 			"latitude",
 			"longitude",
-			"geo_admin_area",
-			"geo_boundary",
+			"siraj_boundary",
 			"lookup_ambiguous",
 			"is_demo_record",
 		],
@@ -74,7 +71,7 @@ def execute(filters=None):
 			bucket["with_coordinates"] += 1
 		else:
 			bucket["missing_coordinates"] += 1
-		if row.get("geo_admin_area"):
+		if row.get("siraj_boundary"):
 			bucket["with_admin_area"] += 1
 		if row.get("lookup_ambiguous"):
 			bucket["ambiguous_location"] += 1
@@ -96,7 +93,7 @@ def execute(filters=None):
 			"fieldtype": "Int",
 			"width": 150,
 		},
-		{"fieldname": "with_admin_area", "label": _("With Admin Area"), "fieldtype": "Int", "width": 130},
+		{"fieldname": "with_admin_area", "label": _("With Siraj Boundary"), "fieldtype": "Int", "width": 130},
 		{
 			"fieldname": "ambiguous_location",
 			"label": _("Ambiguous Location"),

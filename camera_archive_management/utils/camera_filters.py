@@ -86,7 +86,7 @@ def camera_filters(
 	elif not camera and status != "all":
 		exact["status"] = "Active"
 	for fieldname, doctype, value in (
-		("area", "Camera Area", area),
+		("city", "CAM City", area),
 		("camera_type", "Camera Type", camera_type),
 		("account", "Camera Account", account),
 	):

@@ -18,7 +18,7 @@ def execute(filters=None):
 	filters = report_filters(filters)
 	conditions = {}
 	if filters.get("camera_area"):
-		conditions["area"] = filters.camera_area
+		conditions["city"] = filters.camera_area
 	if filters.get("status"):
 		conditions["status"] = filters.status
 	if not cint(filters.get("include_demo")):
@@ -30,7 +30,7 @@ def execute(filters=None):
 			fields=[
 				"name",
 				"camera_name",
-				"area",
+				"city",
 				"status",
 				"serial_number",
 				"location",
@@ -51,7 +51,7 @@ def execute(filters=None):
 		"view": _("No field of view"),
 		"verified": _("Field of view not verified"),
 		"photo": _("No photo"),
-		"area": _("No area"),
+		"area": _("No city"),
 		"serial": _("Serial number used twice"),
 	}
 	cutoff = verification_cutoff()
@@ -64,7 +64,7 @@ def execute(filters=None):
 			"view": not cint(camera.fov_enabled),
 			"verified": bool(cint(camera.fov_enabled)) and not is_verified(camera.last_verified_on, cutoff),
 			"photo": not camera.primary_image,
-			"area": not camera.area,
+			"area": not camera.city,
 			"serial": serials[_plain(camera.serial_number)] > 1,
 		}
 		problems = [key for key, present in found.items() if present]
@@ -75,7 +75,7 @@ def execute(filters=None):
 			{
 				"camera": camera.name,
 				"camera_name": camera.camera_name,
-				"area": camera.area,
+				"area": camera.city,
 				"status": camera.status,
 				"completeness": camera.data_completeness_pct,
 				"last_verified_on": camera.last_verified_on,
@@ -94,9 +94,9 @@ def execute(filters=None):
 		{"fieldname": "camera_name", "label": _("Camera Name"), "fieldtype": "Data", "width": 200},
 		{
 			"fieldname": "area",
-			"label": _("Camera Area"),
+			"label": _("City"),
 			"fieldtype": "Link",
-			"options": "Camera Area",
+			"options": "CAM City",
 			"width": 160,
 		},
 		{"fieldname": "status", "label": _("Status"), "fieldtype": "Data", "width": 100},

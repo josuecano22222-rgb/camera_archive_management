@@ -31,9 +31,9 @@ class TestDocTypeInterfaceMetadata(unittest.TestCase):
 				"Access Credentials",
 				"Locality & Coordinates",
 				"Geographic References & Verification",
-				"Administrative References",
+				"Siraj Geographic Reference",
 				"Lookup Provenance",
-				"Coverage & Operational Notes",
+				"Operational Notes",
 				"Images & Gallery",
 				"Related Cameras",
 			}
@@ -57,7 +57,7 @@ class TestDocTypeInterfaceMetadata(unittest.TestCase):
 
 	def test_all_doctype_field_orders_match_definitions(self):
 		definitions = sorted(DOCTYPE_DIR.glob("*/*.json"))
-		self.assertEqual(len(definitions), 26)
+		self.assertEqual(len(definitions), 25)
 
 		for path in definitions:
 			with self.subTest(doctype=path.parent.name):
@@ -105,8 +105,18 @@ class TestDocTypeInterfaceMetadata(unittest.TestCase):
 		}
 		self.assertTrue(configuration_fields <= camera_fields.keys())
 		self.assertTrue(
-			all(camera_fields[field].get("depends_on") for field in configuration_fields - {"password"})
+			all(
+				camera_fields[field].get("depends_on")
+				for field in configuration_fields - {"password", "note"}
+			)
 		)
+		for field in ("note", "camera_number", "installation_notes", "field_of_view", "siraj_place", "area"):
+			self.assertTrue(camera_fields[field].get("hidden"))
+			self.assertTrue(camera_fields[field].get("read_only"))
+		self.assertFalse(camera_fields["layout_section_3_3"].get("hidden"))
+		self.assertTrue(camera_fields["siraj_boundary"].get("read_only"))
+		self.assertFalse(camera_fields["siraj_boundary"].get("hidden"))
+		self.assertEqual(camera_fields["siraj_boundary"]["options"], "Admin Boundary")
 
 		account = self.load_doctype("camera_account")
 		account_fields = {field["fieldname"]: field for field in account["fields"]}
@@ -208,13 +218,14 @@ class TestDocTypeInterfaceMetadata(unittest.TestCase):
 		self.assertEqual(jordan[0]["properties"]["label"], "Jordan")
 		self.assertTrue(point_in_geometry(35.93, 31.95, jordan[0]["geometry"]))  # Amman, Jordan
 		self.assertFalse(point_in_geometry(32.0, 32.0, jordan[0]["geometry"]))
-		data_readme = (data_dir / "README.md").read_text(encoding="utf-8")
-		self.assertIn("public domain", data_readme.lower())
-		self.assertIn("not cadastral", data_readme.lower())
-		self.assertIn(
-			"not legal boundaries or sovereignty",
-			(Path(__file__).parents[1] / "setup" / "seed.py").read_text(encoding="utf-8").lower(),
+		geography = (
+			(Path(__file__).parents[1] / "geo" / "natural_earth.py").read_text(encoding="utf-8").lower()
 		)
+		self.assertIn("public domain", geography)
+		self.assertIn("not legal, cadastral, or authoritative sovereignty boundaries", geography)
+		self.assertIn("countries_110m", geography)
+		seed = (Path(__file__).parents[1] / "setup" / "seed.py").read_text(encoding="utf-8").lower()
+		self.assertIn("siraj owns all new geographic data", seed)
 
 	def test_workspace_dashboard_has_charts_and_shortcuts_for_all_standalone_doctypes(self):
 		workspace_path = (
@@ -365,11 +376,11 @@ class TestDocTypeInterfaceMetadata(unittest.TestCase):
 	def test_views_are_enabled_only_where_schema_supports_them(self):
 		camera = self.load_doctype("camera")
 		location_field = next(f for f in camera["fields"] if f["fieldname"] == "location")
-		self.assertEqual(location_field["fieldtype"], "Geolocation")
+		self.assertEqual(location_field["fieldtype"], "Long Text")
 		self.assertEqual(
 			location_field["hidden"],
 			1,
-			"Keep the Geolocation data field while avoiding a duplicate native map in the form",
+			"Keep the historical geolocation data while avoiding a duplicate native map in the form",
 		)
 		self.assertEqual(camera["image_field"], "primary_image")
 		map_script = Path(__file__).parent / "page" / "camera_archive_map" / "camera_archive_map.js"
@@ -381,7 +392,7 @@ class TestDocTypeInterfaceMetadata(unittest.TestCase):
 		self.assertEqual(camera_fields["camera_photos_json"]["fieldtype"], "Long Text")
 		self.assertEqual(camera_fields["camera_photo_gallery"]["fieldtype"], "HTML")
 		self.assertFalse((DOCTYPE_DIR / "camera_photo" / "camera_photo.json").exists())
-		for folder in ("camera", "cam_vehicle", "motion_event", "camera_area", "vehicle_type"):
+		for folder in ("camera", "cam_vehicle", "motion_event", "vehicle_type"):
 			fields = {field["fieldname"]: field for field in self.load_doctype(folder)["fields"]}
 			self.assertEqual(fields["is_demo_record"]["fieldtype"], "Check")
 			self.assertEqual(fields["demo_scenario"]["fieldtype"], "Data")
@@ -389,12 +400,10 @@ class TestDocTypeInterfaceMetadata(unittest.TestCase):
 		self.assertIn('split("T", 1)', map_script_text)
 		self.assertIn("daySpan", map_script_text)
 		self.assertIn("Math.max(1, Math.min(12, slot - 4))", map_script_text)
-		compat_script = Path(__file__).parents[1] / "public" / "js" / "camera_geolocation_compat.js"
-		compat_text = compat_script.read_text(encoding="utf-8")
-		self.assertIn('control?.frm?.doctype === "Camera"', compat_text)
-		self.assertIn('control?.df?.fieldname === "location"', compat_text)
-		self.assertIn("Control.prototype.load_lib", compat_text)
-		self.assertIn("leaflet_draw/leaflet.draw.js", compat_text)
+		picker_script = (DOCTYPE_DIR / "camera" / "camera.js").read_text(encoding="utf-8")
+		self.assertIn("render_camera_location_picker(frm)", picker_script)
+		self.assertIn("new geo.ViewEditor", picker_script)
+		self.assertIn("reposition: true", picker_script)
 		hooks_path = Path(__file__).parents[1] / "hooks.py"
 		hooks_spec = importlib.util.spec_from_file_location("cam_hooks_under_test", hooks_path)
 		hooks_module = importlib.util.module_from_spec(hooks_spec)
@@ -403,7 +412,6 @@ class TestDocTypeInterfaceMetadata(unittest.TestCase):
 		self.assertEqual(
 			[url.partition("?v=")[0] for url in assets],
 			[
-				"/assets/camera_archive_management/js/camera_geolocation_compat.js",
 				"/assets/camera_archive_management/js/camera_natural_earth.js",
 				"/assets/camera_archive_management/js/camera_fov.js",
 				"/assets/camera_archive_management/js/camera_geo_tools.js",
@@ -429,7 +437,7 @@ class TestDocTypeInterfaceMetadata(unittest.TestCase):
 		self.assertIn("originalEvent?.stopPropagation()", camera_list_script)
 		self.assertIn("disableClickPropagation", camera_list_script)
 		self.assertIn("autoPanPaddingTopLeft", camera_list_script)
-		self.assertIn("Camera Area", camera_list_script)
+		self.assertIn("CAM City", camera_list_script)
 		self.assertIn("Type & Status", camera_list_script)
 		self.assertIn("Gallery & Actions", camera_list_script)
 		self.assertIn("Camera identity", camera_list_script)
@@ -450,7 +458,7 @@ class TestDocTypeInterfaceMetadata(unittest.TestCase):
 		self.assertIn("sx-pin-wrapper", map_script_text)
 		self.assertIn("is-selected", map_script_text)
 		self.assertIn("autoPanPaddingTopLeft", map_script_text)
-		self.assertIn("Camera Area", map_script_text)
+		self.assertIn("CAM City", map_script_text)
 		self.assertIn("Type & Status", map_script_text)
 		self.assertIn("Gallery & Actions", map_script_text)
 		self.assertIn("Camera identity", map_script_text)
@@ -530,8 +538,8 @@ class TestDocTypeInterfaceMetadata(unittest.TestCase):
 		self.assertIn("Type & Status,النوع والحالة", arabic_translations)
 		self.assertIn("Gallery & Actions,المعرض والإجراءات", arabic_translations)
 
-		for folder in ("camera_area", "geo_admin_area"):
-			self.assertEqual(self.load_doctype(folder)["is_tree"], 1)
+		self.assertFalse((DOCTYPE_DIR / "camera_area").exists())
+		self.assertEqual(self.load_doctype("geo_admin_area")["is_tree"], 1)
 
 		vehicle = self.load_doctype("cam_vehicle")
 		self.assertEqual(vehicle["image_field"], "vehicle_list_image")

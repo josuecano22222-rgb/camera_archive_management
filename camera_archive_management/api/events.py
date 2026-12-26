@@ -353,7 +353,7 @@ SEARCH_FIELDS = [
 	"name",
 	"camera",
 	"camera_name_snapshot",
-	"camera_area_snapshot",
+	"administrative_area_snapshot",
 	"latitude_snapshot",
 	"longitude_snapshot",
 	"motion_type",
@@ -396,7 +396,7 @@ def search_events(
 		exact["is_demo_record"] = 0
 	filters = [exact]
 	if area:
-		exact["camera_area_snapshot"] = stored_name("Camera Area", area)
+		exact["administrative_area_snapshot"] = stored_name("CAM City", area)
 	if text and text.strip():
 		if len(text) > 140:
 			frappe.throw(_("The search text is too long."), frappe.ValidationError)
@@ -467,7 +467,9 @@ def next_cameras(
 		fields=[
 			"name",
 			"camera_name",
-			"area",
+			"city",
+			"province",
+			"country",
 			"latitude",
 			"longitude",
 			"fov_enabled",
@@ -524,7 +526,7 @@ def next_cameras(
 			{
 				"camera": camera.name,
 				"label": camera.camera_name or camera.name,
-				"area": camera.area or "",
+				"area": camera.city or camera.province or camera.country or "",
 				"latitude": camera.latitude,
 				"longitude": camera.longitude,
 				"look_from": moment + timedelta(seconds=best["earliest_seconds"]),

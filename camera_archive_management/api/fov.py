@@ -158,7 +158,7 @@ def cameras_seeing_point(
 			"name": row.name,
 			"label": row.camera_name or row.name,
 			"status": row.status,
-			"area": row.area or "",
+			"area": row.city or "",
 			"latitude": row.latitude,
 			"longitude": row.longitude,
 			"distance_m": round(distance, 1),
@@ -312,20 +312,14 @@ def camera_view(camera: str) -> dict:
 
 @frappe.whitelist(methods=["GET"])
 def area_shape(area: str) -> dict:
-	"""Return the outline and the defaults of an area."""
-	doc = frappe.get_doc("Camera Area", stored_name("Camera Area", area))
+	"""Return a city's outline, if provided by Siraj, and its locality defaults."""
+	doc = frappe.get_doc("CAM City", stored_name("CAM City", area))
 	doc.check_permission("read")
 	return {
 		"name": doc.name,
 		"outline": area_outline(doc.name),
 		"targets": targets_of(doc.name),
-		"defaults": {
-			"country": doc.default_country,
-			"province": doc.default_governorate,
-			"city": doc.default_city,
-			"camera_type": doc.default_camera_type,
-			"view_range_m": doc.default_view_range_m,
-		},
+		"defaults": {"country": doc.country, "province": doc.governorate, "city": doc.name},
 	}
 
 
@@ -340,7 +334,11 @@ def area_coverage(
 	"""Measure the coverage of an area, with and without scenario cameras. Saves nothing."""
 	_authorize()
 	include_demo = as_flag(include_demo, "include_demo")
-	area, boundary = stored_name("Camera Area", area), stored_name("Geo Boundary", boundary)
+	area = stored_name("CAM City", area)
+	if boundary:
+		from camera_archive_management.utils.areas import _siraj_boundary_name
+
+		boundary = _siraj_boundary_name(stored_name("Admin Boundary", boundary))
 	outline = readable_outline(area, boundary)
 	cameras = frappe.parse_json(scenario) if scenario else []
 	if not isinstance(cameras, list) or len(cameras) > MAX_SCENARIO:
@@ -354,7 +352,7 @@ def area_coverage(
 		**result,
 		"name": area or boundary,
 		"outline": outline,
-		"targets": check_targets(targets_of(area), include_demo=include_demo, extra=extra) if area else [],
+		"targets": check_targets(targets_of(area, boundary), include_demo=include_demo, extra=extra),
 	}
 
 
@@ -398,13 +396,13 @@ def possible_duplicates(
 					),
 				}
 			)
-		if area and frappe.has_permission("Camera Area", "read", area):
+		if area and frappe.has_permission("CAM City", "read", area):
 			outline = area_outline(area)
 			if outline and not point_in_geometry(lon, lat, outline):
 				hints.append(
 					{
 						"blocks": False,
-						"message": _("The camera is outside the outline of the area {0}.").format(area),
+						"message": _("The camera is outside the outline of the city {0}.").format(area),
 					}
 				)
 	return hints
@@ -413,7 +411,7 @@ def possible_duplicates(
 COMPARE_FIELDS = (
 	"camera_name",
 	"status",
-	"area",
+	"city",
 	"camera_type",
 	"importance",
 	"serial_number",

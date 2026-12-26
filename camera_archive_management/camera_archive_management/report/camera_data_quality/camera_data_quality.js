@@ -2,9 +2,9 @@ frappe.query_reports["Camera Data Quality"] = {
 	filters: [
 		{
 			fieldname: "camera_area",
-			label: __("Camera Area"),
+			label: __("City"),
 			fieldtype: "Link",
-			options: "Camera Area",
+			options: "CAM City",
 		},
 		{
 			fieldname: "status",
@@ -23,7 +23,7 @@ frappe.query_reports["Camera Data Quality"] = {
 				{ value: "view", label: __("No field of view") },
 				{ value: "verified", label: __("Field of view not verified") },
 				{ value: "photo", label: __("No photo") },
-				{ value: "area", label: __("No area") },
+				{ value: "area", label: __("No city") },
 				{ value: "serial", label: __("Serial number used twice") },
 			],
 		},

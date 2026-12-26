@@ -56,6 +56,13 @@
    "options": "Geo Admin Area"
   },
   {
+   "fieldname": "siraj_boundary",
+   "fieldtype": "Link",
+   "label": "Siraj Admin Boundary",
+   "options": "Admin Boundary",
+   "read_only": 1
+  },
+  {
    "fieldname": "layout_section_1_2",
    "fieldtype": "Section Break",
    "label": "Provenance"
@@ -155,6 +162,7 @@
   "level",
   "parent_boundary",
   "admin_area",
+  "siraj_boundary",
   "layout_section_1_2",
   "source_id",
   "source_kind",

@@ -2,9 +2,9 @@ frappe.query_reports["Geo Location Quality"] = {
 	filters: [
 		{
 			fieldname: "camera_area",
-			label: __("Camera Area"),
+			label: __("City"),
 			fieldtype: "Link",
-			options: "Camera Area",
+			options: "CAM City",
 		},
 		{
 			fieldname: "status",
@@ -31,7 +31,7 @@ frappe.query_reports["Geo Location Quality"] = {
 		},
 		{
 			fieldname: "only_missing_admin_area",
-			label: __("Only Missing Admin Area"),
+			label: __("Only Missing Siraj Boundary"),
 			fieldtype: "Check",
 			default: 0,
 		},

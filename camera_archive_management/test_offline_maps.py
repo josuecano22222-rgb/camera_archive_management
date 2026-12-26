@@ -17,7 +17,7 @@ const [tools, offline, scenario] = process.argv.slice(1);
 const OSM = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 const element = () => ({ dataset: {}, style: {}, append() {}, setAttribute() {}, addEventListener() {}, textContent: "" });
 const requested = [];
-const layer = (url) => ({ url, on() { return this; }, addTo(map) { map.layers.push(this); if (url) requested.push(url); return this; } });
+	const layer = (url, options) => ({ url, options, on() { return this; }, addTo(map) { map.layers.push(this); if (url) requested.push(url); return this; } });
 const L = {
 	Icon: { Default: {} }, FeatureGroup: class {},
 	map: () => ({ _container: {}, layers: [], setView() { return this; } }),
@@ -29,11 +29,12 @@ const L = {
 	),
 };
 const configs = {
-	local: { layers: [], local: { minZoom: 0, maxZoom: 9 }, fetch_enabled: false },
+	local: { layers: [{ id: "standard", minZoom: 0, maxZoom: 19 }], local: null, fetch_enabled: false },
 	none: { layers: [], local: null, fetch_enabled: false },
 	cache: { layers: [{ id: "standard", minZoom: 0, maxZoom: 19 }], local: null, fetch_enabled: false },
 	external: { layers: [{ id: "standard", minZoom: 0, maxZoom: 19 }], local: null, fetch_enabled: true },
-	both: { layers: [{ id: "standard", minZoom: 0, maxZoom: 19 }], local: { minZoom: 0, maxZoom: 9 }, fetch_enabled: true },
+	both: { layers: [{ id: "standard", minZoom: 0, maxZoom: 19 }], local: null, fetch_enabled: true },
+	hybrid: { layers: [{ id: "hybrid", minZoom: 0, maxZoom: 19, maxNativeZoom: 12, overlay: true, overlayMaxNativeZoom: 10 }], default_layer: "hybrid", local: null, fetch_enabled: false },
 	failed: null,
 };
 const frappe = {
@@ -61,12 +62,14 @@ frappe.ui.form.ControlGeolocation = class {
 (async () => {
 	const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
 	const states = [];
+	const tiles = [];
 	for (const doctype of ["Camera", "Motion Event", "Geo Boundary", "Geo Admin Area", "Geo Gazetteer Place"]) {
 		const view = new frappe.views.MapView(doctype);
 		view.setup_map();
 		await settle();
 		assert.ok(view.located, "the locate button of Frappe stays");
 		states.push(view.map.badge);
+		tiles.push(...view.map.layers.filter((layer) => layer.url));
 	}
 	const control = new frappe.ui.form.ControlGeolocation("Camera");
 	control.bind_leaflet_map();
@@ -79,7 +82,7 @@ frappe.ui.form.ControlGeolocation = class {
 	// A DocType of another app keeps what Frappe gives it.
 	new frappe.views.MapView("Location").setup_map();
 	assert.equal(requested.at(-1), OSM);
-	console.log(JSON.stringify({ states: [...new Set(states)], urls: [...new Set(ours)] }));
+	console.log(JSON.stringify({ states: [...new Set(states)], urls: [...new Set(ours)], tiles: tiles.map(({url, options}) => ({url, options})) }));
 })().catch((error) => { console.error(error); process.exit(1); });
 """
 
@@ -103,18 +106,35 @@ class TestFrappeMapsStayLocal(unittest.TestCase):
 		self.assertEqual(done.returncode, 0, done.stderr)
 		return json.loads(done.stdout)
 
-	def test_local_images_come_first_even_with_a_provider(self):
-		for scenario in ("local", "both"):
+	def test_siraj_cache_is_used_even_when_provider_is_enabled(self):
+		for scenario, state in (("local", "cache"), ("both", "external")):
 			result = self.run_maps(scenario)
-			self.assertEqual(result["states"], ["local"])
+			self.assertEqual(result["states"], [state])
 			self.assertEqual(len(result["urls"]), 1)
-			self.assertRegex(
-				result["urls"][0], r"^/api/method/camera_archive_management\.api\.tiles\.local_tile\?"
-			)
+			self.assertRegex(result["urls"][0], r"^/api/method/camera_archive_management\.api\.tiles\.tile\?")
 
 	def test_without_images_the_map_is_a_grid(self):
 		for scenario in ("none", "failed"):
-			self.assertEqual(self.run_maps(scenario), {"states": ["none"], "urls": []})
+			result = self.run_maps(scenario)
+			self.assertEqual(
+				{key: result[key] for key in ("states", "urls")}, {"states": ["none"], "urls": []}
+			)
+
+	def test_hybrid_overlay_uses_siraj_cap_and_camera_facade(self):
+		result = self.run_maps("hybrid")
+		self.assertEqual(result["states"], ["cache"])
+		self.assertEqual(len(result["urls"]), 2)
+		base = next(tile for tile in result["tiles"] if "variant=base" in tile["url"])
+		overlay = next(tile for tile in result["tiles"] if "variant=overlay" in tile["url"])
+		self.assertEqual(base["options"]["maxNativeZoom"], 12)
+		self.assertEqual(overlay["options"]["maxNativeZoom"], 10)
+		self.assertEqual(overlay["options"]["pane"], "overlayPane")
+		self.assertTrue(
+			all(
+				url.startswith("/api/method/camera_archive_management.api.tiles.tile?")
+				for url in result["urls"]
+			)
+		)
 
 	def test_shared_cache_and_provider_go_through_this_server_and_are_named(self):
 		for scenario in ("cache", "external"):

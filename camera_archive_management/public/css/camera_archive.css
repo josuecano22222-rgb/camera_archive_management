@@ -1,6 +1,5 @@
-/* The Siraj coordinate picker is the visible map UI for Camera records. Keep it
-   on its own full-width form row and hide the stock Geolocation map through the
-   Camera DocType's hidden field metadata to avoid rendering two maps side by side. */
+/* Camera location and FOV share one full-width map. The stock Geolocation field
+   stays hidden in the Camera DocType so it cannot render a second map. */
 .form-section.siraj-location-section .siraj-coord-group {
 	flex: 0 0 100%;
 	width: 100%;
@@ -255,7 +254,11 @@ html[lang^="ar"] .cam-camera-card-label { letter-spacing: 0; }
 	background: var(--control-bg);
 	z-index: 1;
 }
-.cam-camera-location-picker > p { margin-bottom: 8px; }
+.cam-camera-location-picker { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 10px 14px; width: 100%; min-width: 0; }
+.cam-camera-location-picker > p, .cam-camera-location-tools { grid-column: 1 / -1; margin-bottom: 0; }
+.cam-camera-location-picker .cam-camera-location-map { height: 420px !important; min-width: 0; }
+.cam-shared-map-controls { grid-column: 2; min-width: 0; }
+@media (max-width: 991px) { .cam-camera-location-picker { grid-template-columns: minmax(0, 1fr); } .cam-shared-map-controls { grid-column: 1; } }
 
 .cam-account-overview { width: 100%; }
 .cam-account-overview-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 14px; }

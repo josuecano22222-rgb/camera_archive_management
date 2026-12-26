@@ -22,7 +22,7 @@ class TestReportMetadataFilters(IntegrationTestCase):
 
 	def setUp(self):
 		super().setUp()
-		load_meta("Camera", "Camera Area", "CAM Vehicle", "Vehicle Type")
+		load_meta("Camera", "CAM City", "CAM Vehicle", "Vehicle Type")
 
 	def test_limited_rows_report_whether_the_result_was_truncated(self):
 		self.assertEqual(take_limited_rows([1, 2, 3], 3), ([1, 2, 3], False))
@@ -45,7 +45,7 @@ class TestReportMetadataFilters(IntegrationTestCase):
 
 		def get_list(doctype, **kwargs):
 			if doctype == "Camera":
-				self.assertEqual(kwargs["filters"], {"area": "Nonmatching Area", "status": "Inactive"})
+				self.assertEqual(kwargs["filters"], {"city": "Nonmatching Area", "status": "Inactive"})
 				return []
 			if doctype == "Motion Event":
 				return [event]

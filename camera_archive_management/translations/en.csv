@@ -27,6 +27,46 @@ Camera Archive Home,Camera Archive Home
 Camera Archive Management,Camera Archive Management
 Camera Area,Camera Area
 Camera Areas,Camera Areas
+Cities,Cities
+Cameras by city,Cameras by city
+Siraj Admin Boundary,Siraj Admin Boundary
+Siraj Boundary Dataset,Siraj Boundary Dataset
+Siraj Gazetteer Place,Siraj Gazetteer Place
+Siraj Geo Settings,Siraj Geo Settings
+Siraj Geography & Settings,Siraj Geography & Settings
+Siraj Place,Siraj Place
+Legacy Geographic Records,Legacy Geographic Records
+Define the city catalog,Define the city catalog
+Add City,Add City
+The camera is outside the outline of the city {0}.,The camera is outside the outline of the city {0}.
+This Natural Earth layer is unknown or unavailable in Siraj Research. Provision higher-detail packs in Siraj.,This Natural Earth layer is unknown or unavailable in Siraj Research. Provision higher-detail packs in Siraj.
+Import geographic data from Siraj Research > Boundary Dataset. Camera Archive keeps legacy records read-only.,Import geographic data from Siraj Research > Boundary Dataset. Camera Archive keeps legacy records read-only.
+Only Siraj geographic administrators may import datasets.,Only Siraj geographic administrators may import datasets.
+Invalid map layer.,Invalid map layer.
+Invalid map layer variant.,Invalid map layer variant.
+Unknown map layer.,Unknown map layer.
+Invalid tile coordinates.,Invalid tile coordinates.
+No city,No city
+With Siraj Boundary,With Siraj Boundary
+Siraj Boundary,Siraj Boundary
+Boundaries,Boundaries
+Missing Siraj Boundary,Missing Siraj Boundary
+City / Locality,City / Locality
+Invalid geographic dataset name.,Invalid geographic dataset name.
+Select this dataset as the active boundary dataset in Siraj Geo Settings.,Select this dataset as the active boundary dataset in Siraj Geo Settings.
+Import geographic data in Siraj Research > Boundary Dataset. Legacy archive data is preserved read-only.,Import geographic data in Siraj Research > Boundary Dataset. Legacy archive data is preserved read-only.
+Camera Area history could not be saved; no data was removed.,Camera Area history could not be saved; no data was removed.
+The Camera Area history file is empty; no data was removed.,The Camera Area history file is empty; no data was removed.
+Camera Area is not owned by Camera Archive; refusing to remove it.,Camera Area is not owned by Camera Archive; refusing to remove it.
+Camera Area {0} has a User Permission but no explicit City or linked Camera. Resolve this permission before retiring it.,Camera Area {0} has a User Permission but no explicit City or linked Camera. Resolve this permission before retiring it.
+Cannot retire Camera Area: {0} still links to it.,Cannot retire Camera Area: {0} still links to it.
+Camera Area {0} has a User Permission without a user; it was not removed.,Camera Area {0} has a User Permission without a user; it was not removed.
+Camera Area {0} has a User Permission scoped to the retired DocType; resolve it before retiring the area.,Camera Area {0} has a User Permission scoped to the retired DocType; resolve it before retiring the area.
+Cannot retire Camera Area: {0}.{1} still links to it.,Cannot retire Camera Area: {0}.{1} still links to it.
+A real locality already uses the synthetic demo name {0}; it was not changed.,A real locality already uses the synthetic demo name {0}; it was not changed.
+Choose one city or one boundary.,Choose one city or one boundary.
+The Siraj boundary is not available.,The Siraj boundary is not available.
+{0} has no outline. Choose a Siraj Admin Boundary with geometry.,{0} has no outline. Choose a Siraj Admin Boundary with geometry.
 Camera Context,Camera Context
 Camera Images,Camera Images
 Camera Installation Inspection Checklist,Camera Installation Inspection Checklist

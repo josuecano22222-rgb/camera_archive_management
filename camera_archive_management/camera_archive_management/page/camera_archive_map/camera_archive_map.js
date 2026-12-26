@@ -57,6 +57,7 @@ frappe.pages["camera-archive-map"].on_page_load = function (wrapper) {
 };
 
 function initialize_map_page(wrapper, leaflet) {
+	if (wrapper.page?.cam_map) return;
 	const page = frappe.ui.make_app_page({
 		parent: wrapper,
 		title: __("Camera Archive Map"),
@@ -468,6 +469,7 @@ function initialize_map_page(wrapper, leaflet) {
 frappe.pages["camera-archive-map"].on_page_show = function (wrapper) {
 	const page = wrapper.page;
 	if (!page?.cam_map) return;
+	page.cam_map.invalidateSize();
 	const route_state = sync_route_filters_to_page(page);
 	if (!route_state.changed) return;
 	const host = page.main.get(0);
@@ -536,7 +538,7 @@ function initialize_map_link_controls(page) {
 		["camera", "Camera ID", "Camera"],
 		["vehicle", "CAM Vehicle ID", "CAM Vehicle"],
 		["event", "Motion Event ID", "Motion Event"],
-		["area", "Camera Area ID", "Camera Area"],
+		["area", "City", "CAM City"],
 	];
 	for (const [key, label, doctype] of definitions) {
 		const parent = page.main.get(0).querySelector(`[data-cam-link="${key}"]`);
@@ -764,7 +766,7 @@ function update_filter_note(page) {
 			`${__("Status")}: ${camera_status === "all" ? __("All statuses") : __(camera_status)}`
 		);
 	else parts.push(`${__("Status")}: ${camera ? __("not restricted") : __("Active (default)")}`);
-	if (area) parts.push(`${__("Area")}: ${area}`);
+	if (area) parts.push(`${__("City")}: ${area}`);
 	const host = page.main?.get(0);
 	const dateFrom = host?.querySelector(".cam-map-from")?.value?.replace("T", " ");
 	const dateTo = host?.querySelector(".cam-map-to")?.value?.replace("T", " ");
@@ -780,7 +782,7 @@ function update_filter_note(page) {
 	const summary = parts.length
 		? `${__("Active filters")} — ${parts.join(" • ")}`
 		: __(
-				"Showing active cameras by default; no exact camera, vehicle, event, or area filter is active."
+				"Showing active cameras by default; no exact camera, vehicle, event, or city filter is active."
 		  );
 	if (page.$filter_note) page.$filter_note.text(summary);
 }
@@ -1241,7 +1243,7 @@ function update_tile_telemetry(page) {
 		"—";
 	const config = page.cam_tile_config?.[layerId];
 	const zoom = page.cam_map.getZoom();
-	const nativeZoom = config?.maxZoom;
+	const nativeZoom = config?.maxNativeZoom ?? config?.maxZoom;
 	const minNativeZoom = config?.minZoom;
 	const zoomCue =
 		Number.isFinite(nativeZoom) && Number.isFinite(minNativeZoom)
@@ -1253,10 +1255,8 @@ function update_tile_telemetry(page) {
 		page.cam_overlay && page.cam_map.hasLayer(page.cam_overlay)
 			? __("overlay on")
 			: __("overlay off");
-	if (layerId === "local" || layerId === "grid") {
-		page.cam_tile_telemetry.textContent = `z${zoom} · ${
-			layerId === "local" ? page.cam_local_tiles.label : __("Blank grid")
-		}`;
+	if (layerId === "grid") {
+		page.cam_tile_telemetry.textContent = `z${zoom} · ${__("Blank grid")}`;
 		return;
 	}
 	const sourceMode = page.cam_tile_fetch_enabled
@@ -1310,14 +1310,12 @@ async function load_tile_config(page) {
 		});
 		const config = response.message || {};
 		const layers = Array.isArray(config.layers) ? config.layers : [];
-		page.cam_local_tiles = config.local || null;
 		const layerSelect = page.main.get(0).querySelector(".cam-map-layer");
 		const wanted = page.cam_wanted_layer;
 		if (!layers.length) {
-			layerSelect.replaceChildren(...plain_basemap_options(page));
-			layerSelect.value = wanted === "grid" || !config.local ? "grid" : "local";
+			layerSelect.replaceChildren(...plain_basemap_options());
+			layerSelect.value = "grid";
 			set_basemap(page);
-			if (config.local) return;
 			set_tile_status(
 				page,
 				__(
@@ -1338,11 +1336,16 @@ async function load_tile_config(page) {
 				option.textContent = cam_archive_safe_text(layer.label);
 				return option;
 			}),
-			...plain_basemap_options(page)
+			...plain_basemap_options()
 		);
-		select.value = page.cam_tile_config[current] ? current : layers[0].id;
-		if (wanted === "grid" || (config.local && (wanted === "local" || !wanted)))
-			select.value = wanted || "local";
+		select.value = page.cam_tile_config[wanted]
+			? wanted
+			: page.cam_tile_config[current]
+			? current
+			: page.cam_tile_config[config.default_layer]
+			? config.default_layer
+			: layers[0].id;
+		if (wanted === "grid") select.value = wanted;
 		if (config.fetch_enabled) {
 			set_tile_status(
 				page,
@@ -1416,33 +1419,19 @@ function remove_basemaps(page) {
 // Basemaps that need no provider: images on this server, or a grid that the browser draws.
 function show_plain_basemap(page, selected) {
 	const geo = window.cam_geo;
-	if (!geo || (selected === "local" && !page.cam_local_tiles)) return;
+	if (!geo) return;
 	remove_basemaps(page);
 	const layers = page.cam_base_layers;
 	layers.grid ||= geo.grid_layer(page.cam_leaflet);
 	layers.grid.addTo(page.cam_map).bringToBack();
-	if (selected === "local") {
-		layers.local ||= geo.local_layer(page.cam_leaflet, page.cam_local_tiles);
-		layers.local.addTo(page.cam_map);
-	}
 	page.cam_selected_tile_layer = selected;
-	geo.show_basemap_state(
-		page.cam_leaflet,
-		page.cam_map,
-		selected === "local" ? "local" : page.cam_local_tiles ? "grid" : "none"
-	);
-	set_tile_status(
-		page,
-		selected === "local"
-			? __("Using the basemap that is stored on this server.")
-			: __("Coordinate grid without a basemap image. All tools work.")
-	);
+	geo.show_basemap_state(page.cam_leaflet, page.cam_map, "grid");
+	set_tile_status(page, __("Coordinate grid without a basemap image. All tools work."));
 	update_tile_telemetry(page);
 }
 
-function plain_basemap_options(page) {
-	const options = page.cam_local_tiles ? [["local", page.cam_local_tiles.label]] : [];
-	return [...options, ["grid", __("Blank grid")]].map(([value, label]) => {
+function plain_basemap_options() {
+	return [["grid", __("Blank grid")]].map(([value, label]) => {
 		const option = document.createElement("option");
 		option.value = value;
 		option.textContent = cam_archive_safe_text(label);
@@ -1454,7 +1443,7 @@ function set_basemap(page) {
 	const leaflet = page.cam_leaflet;
 	const select = page.main.find(".cam-map-layer");
 	let selected = select.val() || "standard";
-	if (selected === "local" || selected === "grid") {
+	if (selected === "grid") {
 		show_plain_basemap(page, selected);
 		return;
 	}
@@ -1473,7 +1462,7 @@ function set_basemap(page) {
 			page,
 			leaflet.tileLayer(tile_template(selected, "base", page.cam_map_context), {
 				minZoom: config.minZoom,
-				maxNativeZoom: config.maxZoom,
+				maxNativeZoom: config.maxNativeZoom ?? config.maxZoom,
 				maxZoom: 22,
 				attribution: config.attribution,
 				crossOrigin: false,
@@ -1495,7 +1484,8 @@ function set_basemap(page) {
 				page,
 				leaflet.tileLayer(tile_template("hybrid", "overlay", page.cam_map_context), {
 					minZoom: config.minZoom,
-					maxNativeZoom: config.maxZoom,
+					maxNativeZoom:
+						config.overlayMaxNativeZoom ?? config.maxNativeZoom ?? config.maxZoom,
 					maxZoom: 22,
 					attribution: config.attribution,
 					opacity: 1,
@@ -1551,7 +1541,7 @@ function handle_map_click(page, latlng) {
 				.slice(1)
 				.reduce(
 					(total, point, index) =>
-						total + point.distanceTo(page.cam_measure_points[index]),
+						total + siraj_geodesic().distance(page.cam_measure_points[index], point),
 					0
 				);
 			leaflet
@@ -1601,27 +1591,21 @@ function handle_map_click(page, latlng) {
 		page.cam_measure_points.length < (page.cam_tool_mode === "distance" ? 2 : 3);
 }
 
+function siraj_geodesic() {
+	if (!window.SirajMapKit?.Geodesic)
+		throw new Error(__("Siraj Research map tools are required."));
+	return window.SirajMapKit.Geodesic;
+}
+
 function last_leg_bearing(points) {
 	const [from, to] = points.slice(-2);
-	const bearing = window.cam_fov?.distance_and_bearing(from.lat, from.lng, to.lat, to.lng)[1];
-	return bearing === undefined
-		? ""
-		: ` · ${__("bearing {0}", [`${bearing.toFixed(1)}° ${window.cam_fov.compass(bearing)}`])}`;
+	const geodesic = siraj_geodesic();
+	const bearing = geodesic.bearing(from, to);
+	return ` · ${__("bearing {0}", [`${bearing.toFixed(1)}° ${geodesic.compass(bearing)}`])}`;
 }
 
 function spherical_polygon_area(points) {
-	if (points.length < 3) return 0;
-	const radius = 6371008.8;
-	let total = 0;
-	for (let index = 0; index < points.length; index++) {
-		const current = points[index];
-		const next = points[(index + 1) % points.length];
-		const longitude_delta = ((next.lng - current.lng) * Math.PI) / 180;
-		total +=
-			longitude_delta *
-			(2 + Math.sin((current.lat * Math.PI) / 180) + Math.sin((next.lat * Math.PI) / 180));
-	}
-	return Math.abs((total * radius * radius) / 2);
+	return siraj_geodesic().area(points);
 }
 
 function format_distance(meters) {
@@ -1656,7 +1640,10 @@ function finish_map_measurement(page) {
 	} else if (page.cam_tool_mode === "distance" && page.cam_measure_points.length >= 2) {
 		let total = 0;
 		for (let index = 1; index < page.cam_measure_points.length; index++) {
-			total += page.cam_measure_points[index - 1].distanceTo(page.cam_measure_points[index]);
+			total += siraj_geodesic().distance(
+				page.cam_measure_points[index - 1],
+				page.cam_measure_points[index]
+			);
 		}
 		set_tool_status(page, __("Distance measurement complete: {0}", [format_distance(total)]));
 	} else {
@@ -2349,7 +2336,7 @@ function camera_detail_card(camera, page, galleryDetails, openEvents) {
 		: cam_archive_safe_text(camera.port)
 		? __("Port {0}", [cam_archive_safe_text(camera.port)])
 		: "";
-	const areaSummary = [camera.area, camera.address, camera.geo_admin_area]
+	const areaSummary = [camera.city, camera.province, camera.country, camera.address]
 		.map(cam_archive_safe_text)
 		.filter(Boolean)
 		.join(" · ");
@@ -2371,7 +2358,7 @@ function camera_detail_card(camera, page, galleryDetails, openEvents) {
 			)}`,
 			"cam-camera-card-coordinate",
 		],
-		["Camera Area", areaSummary, ""],
+		["Locality", areaSummary, ""],
 		["Type & Status", typeAndStatus, ""],
 		["Gallery & Actions", activitySummary, ""],
 	]) {
@@ -2492,13 +2479,12 @@ function camera_popup(camera, page, movements) {
 	more.append(node("summary", "", __("More camera details")));
 	append_archive_camera_info_group(more, "Camera identity", [
 		["Serial number", camera.serial_number],
-		["Camera number", camera.camera_number],
+		["Registration code", camera.registration_code],
 		["Installation date", camera.installation_date],
-		["Field of view", camera.field_of_view],
 	]);
 	append_archive_camera_info_group(more, "Geographic context", [
-		["Geographic area", camera.geo_admin_area],
-		["Boundary", camera.geo_boundary],
+		["Siraj boundary", camera.siraj_boundary],
+		["Boundary (legacy)", !camera.siraj_boundary && camera.geo_boundary],
 	]);
 	append_archive_camera_info_group(more, "Coordinate quality", [
 		["Lookup source", camera.lookup_source],
@@ -2527,9 +2513,10 @@ function camera_popup(camera, page, movements) {
 	}
 	const relatedActions = node("div", "cam-camera-card-actions cam-camera-related-actions");
 	add_record_link(relatedActions, "Camera type", "Camera Type", camera.camera_type);
-	add_record_link(relatedActions, "Open area", "Camera Area", camera.area);
-	add_record_link(relatedActions, "Geographic area", "Geo Admin Area", camera.geo_admin_area);
-	add_record_link(relatedActions, "Boundary", "Geo Boundary", camera.geo_boundary);
+	add_record_link(relatedActions, "Open city", "CAM City", camera.city);
+	add_record_link(relatedActions, "Siraj boundary", "Admin Boundary", camera.siraj_boundary);
+	if (!camera.siraj_boundary)
+		add_record_link(relatedActions, "Boundary (legacy)", "Geo Boundary", camera.geo_boundary);
 	if (relatedActions.childElementCount) more.append(relatedActions);
 	if (
 		more.querySelector(
@@ -2587,7 +2574,7 @@ function movement_popup(movement, page) {
 		["Vehicle status", movement.vehicle_status],
 		["Camera", movement.camera_name || movement.camera],
 		["Camera category", movement.camera_type],
-		["Camera area", movement.camera_area],
+		["City / Locality", movement.camera_area],
 		["Coordinate latitude snapshot", movement.latitude],
 		["Coordinate longitude snapshot", movement.longitude],
 		["Address snapshot", movement.address],

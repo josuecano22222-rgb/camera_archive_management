@@ -16,7 +16,7 @@ concurrency:
 jobs:
   tests:
     runs-on: ubuntu-latest
-    name: Frappe v16 server tests (${{ matrix.frappe-ref }}, ${{ matrix.postgres && format('PostgreSQL {0}', matrix.postgres) || 'MariaDB 11.8' }}${{ matrix.companion && format(' + {0}', matrix.companion) || '' }})
+    name: Frappe v16 server tests (${{ matrix.frappe-ref }}, ${{ matrix.postgres && format('PostgreSQL {0}', matrix.postgres) || 'MariaDB 11.8' }} + Siraj v2.9.6)
     strategy:
       fail-fast: false
       matrix:
@@ -25,8 +25,8 @@ jobs:
           - frappe-ref: version-16
           # Exact release this migration targets (pyproject.toml frappe-tested-version).
           - frappe-ref: v16.62.2
-          # Coexistence with the optional Siraj-Research companion (separate repository), pinned to
-          # its v16 release tag (v2.9.6 = 15a05e3, branch arena/528970d5-siraj-research).
+          # Siraj is required on every leg. These rows additionally probe its public contract.
+          # Pinned to the v16 release tag (v2.9.6 = 15a05e3).
           - frappe-ref: version-16
             companion: siraj_research
             companion-repo: https://github.com/josuecano22222-rgb/Siraj-Research
@@ -123,6 +123,7 @@ jobs:
         env:
           CI: "Yes"
         run: |
+          bench get-app --branch v2.9.6 https://github.com/josuecano22222-rgb/Siraj-Research
           bench get-app camera_archive_management "$GITHUB_WORKSPACE"
           bench setup requirements --dev
           if [ -n "$POSTGRES" ]; then
@@ -130,12 +131,14 @@ jobs:
           else
           bench new-site --db-root-password root --admin-password admin test_site
           fi
+          bench --site test_site install-app siraj_research
           bench --site test_site install-app camera_archive_management
+          bench build --app siraj_research
           bench build --app camera_archive_management
           server=$([ -n "$POSTGRES" ] && bench --site test_site postgres -Atc 'SHOW server_version' || bench --site test_site mariadb -Ne 'SELECT VERSION()')
           echo "::notice title=Versions (${{ matrix.frappe-ref }})::$(bench version | tr '\n' ' ') $([ -n "$POSTGRES" ] && echo PostgreSQL || echo MariaDB) $server"
 
-      - name: Install companion app ${{ matrix.companion }}
+      - name: Probe required Siraj contract
         if: matrix.companion
         working-directory: /home/runner/frappe-bench
         env:
@@ -147,8 +150,6 @@ jobs:
           bench set-config -g redis_queue redis://127.0.0.1:11000
           status=0
           {
-            bench get-app --branch "${{ matrix.companion-ref }}" "${{ matrix.companion-repo }}" &&
-            bench --site test_site install-app "${{ matrix.companion }}" &&
             bench --site test_site migrate &&
             bench build --app "${{ matrix.companion }}"
           } 2>&1 | tee "$log" || status=$?
@@ -215,8 +216,8 @@ jobs:
           step bench --site restored restore "$(ls "$RUNNER_TEMP"/backup/*-database.sql.gz)" "${root[@]}" --admin-password admin \
             --with-public-files "$(ls "$RUNNER_TEMP"/backup/*-files.tar | grep -v -- '-private-files\.tar$')" \
             --with-private-files "$(ls "$RUNNER_TEMP"/backup/*-private-files.tar)" --force
-          # The backup holds neither the map images nor an active site configuration (docs/operations.md §3).
-          cp -r sites/test_site/private/cam_tiles sites/restored/private/
+          # Raster packs are Siraj-owned and sit outside the Frappe backup.
+          if [ -d sites/test_site/private/siraj_tile_cache ]; then cp -r sites/test_site/private/siraj_tile_cache sites/restored/private/; fi
           step bench --site restored set-config -p camera_archive_allow_demo_data True
           key=$(python3 -c 'import json; print(json.load(open("sites/test_site/site_config.json")).get("encryption_key", ""))')
           [ -z "$key" ] || bench --site restored set-config -- encryption_key "$key" > /dev/null
@@ -328,7 +329,9 @@ jobs:
           bench set-config -g redis_cache redis://127.0.0.1:13000
           bench set-config -g redis_queue redis://127.0.0.1:11000
           bench set-config -g redis_socketio redis://127.0.0.1:13000
+          step bench get-app --branch v2.9.6 https://github.com/josuecano22222-rgb/Siraj-Research
           step bench get-app camera_archive_management "$GITHUB_WORKSPACE"
+          step bench setup requirements --dev
           step bench new-site --db-root-password root --admin-password admin v16site
           backups=~/bench15/sites/v15site/private/backups
           sql=$(ls -t "$backups"/*-database.sql.gz | head -1)
@@ -344,6 +347,7 @@ jobs:
           # `--` ends option parsing: a Fernet key may start with "-" (URL-safe base64), which click
           # would otherwise read as an option ("No such option: -8").
           step bench --site v16site set-config -- encryption_key "$key"
+          step bench --site v16site install-app siraj_research
           step bench --site v16site migrate
           # v2.2.0 deliberately migrates Camera credential values into plain-text Data columns
           # so they follow Camera read/export permissions. Verify the old __Auth value was
@@ -649,6 +653,7 @@ jobs:
           bench set-config -g redis_cache redis://127.0.0.1:13000
           bench set-config -g redis_queue redis://127.0.0.1:11000
           bench set-config -g redis_socketio redis://127.0.0.1:13000
+          step bench get-app --branch v2.9.6 https://github.com/josuecano22222-rgb/Siraj-Research
           step bench get-app camera_archive_management "$GITHUB_WORKSPACE"
           step bench setup requirements --dev
           step bench new-site v16site $NEW_SITE
@@ -656,6 +661,7 @@ jobs:
             --with-public-files "$(ls "$RUNNER_TEMP"/backup/*-files.tar | grep -v -- '-private-files\.tar$')" \
             --with-private-files "$(ls "$RUNNER_TEMP"/backup/*-private-files.tar)" \
             --db-root-username postgres --db-root-password postgres --admin-password admin --force
+          step bench --site v16site install-app siraj_research
           step bench --site v16site migrate
           echo "::notice title=Versions::v15: $(cd ~/bench15 && bench version | tr '\n' ' ') | v16: $(bench version | tr '\n' ' ') | PostgreSQL $(bench --site v16site postgres -Atc 'SHOW server_version')"
           cd sites

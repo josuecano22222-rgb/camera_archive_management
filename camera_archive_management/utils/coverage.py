@@ -22,7 +22,7 @@ VIEW_FIELDS = [
 	"name",
 	"camera_name",
 	"status",
-	"area",
+	"city",
 	"latitude",
 	"longitude",
 	"fov_shape",
@@ -99,12 +99,20 @@ def analyze(
 	return result
 
 
-def targets_of(area: str) -> list[dict]:
+def targets_of(area: str | None = None, boundary: str | None = None) -> list[dict]:
+	if boundary:
+		cameras = frappe.get_list("Camera", filters={"siraj_boundary": boundary}, pluck="name", limit=0)
+	elif area:
+		cameras = frappe.get_list("Camera", filters={"city": area}, pluck="name", limit=0)
+	else:
+		return []
+	if not cameras:
+		return []
 	return frappe.get_all(
 		"Camera Coverage Target",
-		filters={"parent": area, "parenttype": "Camera Area"},
+		filters={"parent": ["in", cameras], "parenttype": "Camera", "parentfield": "coverage_targets"},
 		fields=["target_type", "description", "priority", "latitude", "longitude", "idx"],
-		order_by="idx asc",
+		order_by="parent asc, idx asc",
 		limit=0,
 	)
 
@@ -167,15 +175,26 @@ def scenario_view(values: dict) -> dict:
 def readable_outline(area: str | None, boundary: str | None) -> dict:
 	"""Return the outline of an area or boundary that the user may read, or say what is missing."""
 	if bool(area) == bool(boundary):
-		frappe.throw(_("Choose one area or one boundary."), frappe.ValidationError)
+		frappe.throw(_("Choose one city or one boundary."), frappe.ValidationError)
 	from camera_archive_management.utils.areas import boundary_outline
 
-	doctype, name = ("Camera Area", area) if area else ("Geo Boundary", boundary)
-	frappe.get_doc(doctype, name).check_permission("read")
+	name = area or boundary
+	if area:
+		frappe.get_doc("CAM City", area).check_permission("read")
+	else:
+		from camera_archive_management.geo import siraj
+
+		siraj.require_camera_reader()
+		if not frappe.db.exists("Admin Boundary", boundary):
+			from camera_archive_management.utils.areas import _siraj_boundary_name
+
+			boundary = _siraj_boundary_name(boundary)
+		if not boundary:
+			frappe.throw(_("The Siraj boundary is not available."), frappe.ValidationError)
 	outline = area_outline(area) if area else boundary_outline(boundary)
 	if not outline:
 		frappe.throw(
-			_("{0} has no outline. Draw one on its form, or link a Geo Boundary.").format(name),
+			_("{0} has no outline. Choose a Siraj Admin Boundary with geometry.").format(name),
 			frappe.ValidationError,
 			title=_("Area Outline"),
 		)

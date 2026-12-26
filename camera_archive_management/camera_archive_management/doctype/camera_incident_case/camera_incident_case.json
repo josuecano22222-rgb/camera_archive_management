@@ -4,7 +4,7 @@
  "module": "Camera Archive Management",
  "engine": "InnoDB",
  "creation": "2026-12-23 23:00:00.000000",
- "modified": "2026-12-23 23:00:00.000000",
+ "modified": "2026-12-26 00:00:00.000000",
  "modified_by": "Administrator",
  "owner": "Administrator",
  "fields": [
@@ -67,9 +67,17 @@
   },
   {
    "fieldname": "area",
+   "fieldtype": "Data",
+   "label": "Legacy Camera Area",
+   "hidden": 1,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "city",
    "fieldtype": "Link",
-   "label": "Area",
-   "options": "Camera Area",
+   "label": "City",
+   "options": "CAM City",
    "in_list_view": 1,
    "in_standard_filter": 1
   },
@@ -161,6 +169,7 @@
   "severity",
   "column_break_1",
   "case_owner",
+  "city",
   "area",
   "date_from",
   "date_to",
@@ -222,7 +231,7 @@
  "autoname": "naming_series:",
  "naming_rule": "By \"Naming Series\" field",
  "title_field": "title",
- "search_fields": "title,status,area",
+ "search_fields": "title,status,city",
  "track_changes": 1,
  "track_views": 1
 }

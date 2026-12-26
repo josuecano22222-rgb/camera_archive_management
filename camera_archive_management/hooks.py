@@ -18,7 +18,7 @@ app_home = "/desk/camera-archive-management"
 
 # Frappe v16 (tested baseline v16.62.2) is the supported major version.
 # Bench owns the actual framework checkout.
-required_apps = []
+required_apps = ["siraj_research"]
 
 add_to_apps_screen = [
 	{
@@ -84,7 +84,6 @@ def _content_versioned_asset(relative: str) -> str:
 
 
 app_include_js = [
-	_content_versioned_asset("js/camera_geolocation_compat.js"),
 	_content_versioned_asset("js/camera_natural_earth.js"),
 	_content_versioned_asset("js/camera_fov.js"),
 	_content_versioned_asset("js/camera_geo_tools.js"),
@@ -117,7 +116,6 @@ doc_events = {
 			"CAM Street",
 			"CAM Vehicle",
 			"Camera Account",
-			"Camera Area",
 			"Camera Category",
 			"Camera Type",
 			"Vehicle Type",
@@ -155,7 +153,6 @@ doc_events = {
 	},
 	"Geo Dataset": {
 		**_unique_text_events,
-		"on_update": "camera_archive_management.jobs.dispatch.queue_geo_dataset_import",
 	},
 }
 
@@ -179,9 +176,7 @@ override_whitelisted_methods = {
 	"frappe.desk.doctype.dashboard_chart.dashboard_chart.get": "camera_archive_management.api.charts.get",
 }
 
-scheduler_events = {
-	"daily": ["camera_archive_management.tasks.reconcile.requeue_pending_work"],
-}
+scheduler_events = {}
 
 # A new site marks all patches as done without running them, and needs these keys as well.
 after_install = [
@@ -203,5 +198,4 @@ after_migrate = [
 	"camera_archive_management.setup.dashboard.repair_workspace_chart_blocks",
 ]
 
-# Offline assets are local. No tile or geocoder provider is configured here;
-# all network integrations require a later explicit administrator opt-in.
+# Geographic network services and caches are configured exclusively in Siraj Research.

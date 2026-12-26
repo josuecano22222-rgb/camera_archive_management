@@ -22,7 +22,7 @@ CAMERA_FIELDS = (
 	"camera_name",
 	"status",
 	"camera_type",
-	"area",
+	"city",
 	"serial_number",
 	"latitude",
 	"longitude",
@@ -52,7 +52,7 @@ EVENT_FIELDS = (
 	"track_id",
 	"notes",
 	"camera_name_snapshot",
-	"camera_area_snapshot",
+	"administrative_area_snapshot",
 	"address_snapshot",
 	"latitude_snapshot",
 	"longitude_snapshot",
@@ -151,7 +151,7 @@ def build_case_bundle(case: str) -> tuple[bytes, dict]:
 				"status",
 				"severity",
 				"case_owner",
-				"area",
+				"city",
 				"date_from",
 				"date_to",
 				"description",
@@ -287,7 +287,7 @@ code{{font-size:11px;word-break:break-all}}h3{{break-after:avoid}}table{{break-i
 </style></head><body>
 <h1>{escape_html(case["title"])}</h1><table>
 {row("Case", case["name"])}{row("Status", _(case["status"]))}{row("Severity", _(case["severity"]))}
-{row("Case Owner", case["case_owner"])}{row("Area", case["area"])}{row("From", case["date_from"])}{row("To", case["date_to"])}
+{row("Case Owner", case["case_owner"])}{row("City", case.get("city") or "")}{row("From", case["date_from"])}{row("To", case["date_to"])}
 {row("Description", description)}{row("Legal Hold", case["legal_hold_reason"] if case["legal_hold"] else "")}
 {row("Exported By", exported["exported_by"])}{row("Exported At", exported["exported_at"])}</table>
 <h2>{escape_html(_("Exhibits"))}</h2>{exhibits}

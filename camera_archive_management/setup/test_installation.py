@@ -21,8 +21,7 @@ UNIQUE_KEYS = {
 }
 INDEXES = {
 	"Motion Event": [["detected_at"], ["camera", "detected_at"], ["vehicle", "detected_at"]],
-	"Camera": [["account"], ["area"], ["status"]],
-	"Camera Area": [["parent_camera_area"]],
+	"Camera": [["account"], ["city"], ["status"]],
 	"Geo Admin Area": [["parent_area"]],
 	"CAM Vehicle": [["creation"]],
 	"Camera Nearby Camera": [["parent"]],

@@ -149,17 +149,6 @@
 		return new Grid({ maxZoom: 22, minZoom: 0 });
 	}
 
-	function local_layer(L, config) {
-		return L.tileLayer(`/api/method/${API}tiles.local_tile?z={z}&x={x}&y={y}`, {
-			minZoom: 0,
-			maxZoom: 22,
-			minNativeZoom: config.minZoom,
-			maxNativeZoom: config.maxZoom,
-			// Leaflet reads an attribution as HTML.
-			attribution: frappe.utils.escape_html(config.attribution || ""),
-		});
-	}
-
 	let config_promise;
 	function tile_config() {
 		config_promise ??= call("tiles.config").catch(() => {
@@ -207,13 +196,12 @@
 		const config = (await tile_config()) || {};
 		if (!map._container) return;
 		const shared =
-			config.layers?.find((layer) => layer.id === "standard") || config.layers?.[0];
+			config.layers?.find((layer) => layer.id === config.default_layer) ||
+			config.layers?.find((layer) => layer.id === "standard") ||
+			config.layers?.[0];
 		let state = "none";
 		let layer;
-		if (config.local) {
-			state = "local";
-			layer = local_layer(L, config.local);
-		} else if (shared) {
+		if (shared) {
 			state = config.fetch_enabled ? "external" : "cache";
 			layer = L.tileLayer(
 				`/api/method/${API}tiles.tile?layer=${encodeURIComponent(
@@ -222,7 +210,7 @@
 				{
 					minZoom: shared.minZoom,
 					maxZoom: 22,
-					maxNativeZoom: shared.maxZoom,
+					maxNativeZoom: shared.maxNativeZoom ?? shared.maxZoom,
 					attribution: shared.attribution,
 				}
 			);
@@ -234,6 +222,21 @@
 		layer.on("tileerror", () => (missing = true));
 		layer.on("load", () => badge.show_missing(missing));
 		layer.addTo(map);
+		if (shared.overlay) {
+			L.tileLayer(
+				`/api/method/${API}tiles.tile?layer=${encodeURIComponent(
+					shared.id
+				)}&variant=overlay&z={z}&x={x}&y={y}`,
+				{
+					minZoom: shared.minZoom,
+					maxZoom: 22,
+					maxNativeZoom:
+						shared.overlayMaxNativeZoom ?? shared.maxNativeZoom ?? shared.maxZoom,
+					pane: "overlayPane",
+					attribution: shared.attribution,
+				}
+			).addTo(map);
+		}
 	}
 
 	// --- polygon editor -----------------------------------------------------------------------
@@ -347,8 +350,13 @@
 
 	// Shows the view of one camera with handles, and reports each change. It never saves.
 	class ViewEditor {
-		constructor(L, map, values, { onchange, readonly = false, move = true } = {}) {
-			Object.assign(this, { L, map, onchange, readonly, move });
+		constructor(
+			L,
+			map,
+			values,
+			{ onchange, readonly = false, move = true, reposition = false } = {}
+		) {
+			Object.assign(this, { L, map, onchange, readonly, move, reposition });
 			this.snap = false;
 			this.listeners = [];
 			this.street = false;
@@ -389,7 +397,7 @@
 				const bearing = fov().distance_and_bearing(...point, latlng.lat, latlng.lng)[1];
 				this.street = false;
 				this.update({ bearing_deg: this.rounded(bearing, 15) });
-			} else if (this.move && !point) {
+			} else if (this.move && (!point || this.reposition)) {
 				this.update(this.position(latlng));
 			}
 		}
@@ -992,7 +1000,6 @@
 		describe,
 		leaflet,
 		grid_layer,
-		local_layer,
 		tile_config,
 		add_basemap,
 		show_basemap_state,

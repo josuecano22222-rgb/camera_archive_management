@@ -1,277 +1,148 @@
-"""Dataset-agnostic local boundary and gazetteer reverse lookup."""
+"""Siraj-owned reverse resolution with Camera-compatible result aliases."""
 
 from __future__ import annotations
-
-import math
-from decimal import Decimal
 
 import frappe
 from frappe import _
 
+from camera_archive_management.geo import siraj
 from camera_archive_management.geo.coordinates import validate_pair
-from camera_archive_management.geo.geometry import haversine_m, point_in_stored_geometry
-from camera_archive_management.utils.database import number, stored_name
 
-MAX_BOUNDARIES = 5000
-MAX_GAZETTEER_CANDIDATES = 5000
-MAX_HIERARCHY_DEPTH = 32
+_LEVELS = ("country", "governorate", "district", "municipality", "village", "community")
 
 
-def _settings() -> dict:
-	settings = frappe.get_single("CAM Geo Settings")
-	return {
-		"dataset": settings.active_dataset,
-		"radius_m": int(settings.default_search_radius_m or 5000),
-		"ambiguity_m": int(settings.ambiguity_threshold_m or 250),
-	}
-
-
-def get_dataset(dataset: str | None) -> str:
-	"""Return the name of the given Geo Dataset, or of the active one."""
+def get_dataset(dataset=None):
 	if dataset is not None and (not isinstance(dataset, str) or len(dataset) > 140):
-		frappe.throw(_("Invalid Geo Dataset name."), frappe.ValidationError)
-	name = stored_name("Geo Dataset", dataset) or _settings()["dataset"]
-	if not name:
-		frappe.throw(_("No active Geo Dataset is configured."), frappe.ValidationError)
-	if not frappe.db.exists("Geo Dataset", name):
-		frappe.throw(_("The requested Geo Dataset does not exist."), frappe.ValidationError)
-	return name
-
-
-def _candidate_boundaries(dataset: str, lat: Decimal, lon: Decimal) -> list:
-	Boundary = frappe.qb.DocType("Geo Boundary")
-	west, east = number(Boundary.west), number(Boundary.east)
-	south, north = number(Boundary.south), number(Boundary.north)
-	bbox_matches = ((west <= lon) & (east >= lon)) | ((west > east) & ((west <= lon) | (east >= lon)))
-	return (
-		frappe.qb.from_(Boundary)
-		.select(
-			Boundary.name,
-			Boundary.dataset,
-			Boundary.boundary_code,
-			Boundary.label,
-			Boundary.level,
-			Boundary.parent_boundary,
-			Boundary.admin_area,
-			Boundary.west,
-			Boundary.south,
-			Boundary.east,
-			Boundary.north,
-			Boundary.area_m2,
+		frappe.throw(_("Invalid geographic dataset name."), frappe.ValidationError)
+	active = frappe.db.get_single_value("Geo Settings", "active_boundary_dataset")
+	if dataset and dataset != active:
+		# Siraj's public resolver is scoped to its active dataset; never silently
+		# resolve against another dataset or mutate Siraj settings for one request.
+		frappe.throw(
+			_("Select this dataset as the active boundary dataset in Siraj Geo Settings."),
+			frappe.ValidationError,
 		)
-		.where((Boundary.dataset == dataset) & bbox_matches & (south <= lat) & (north >= lat))
-		.orderby(Boundary.level, order=frappe.qb.desc)
-		.orderby(Boundary.name)
-		.limit(MAX_BOUNDARIES)
-		.run(as_dict=True)
-	)
+	return active
 
 
-def _matched_boundaries(dataset: str, lat: Decimal, lon: Decimal) -> list[dict]:
-	rows = _candidate_boundaries(dataset, lat, lon)
-	if not rows:
-		return []
-	names = [row.name for row in rows]
-	geometries = frappe.get_all(
-		"Geo Boundary Geometry",
-		filters={"parent": ["in", names], "geometry_role": "Resolution"},
-		fields=["parent", "geojson"],
-		order_by="parent asc, idx asc",
-		limit=MAX_BOUNDARIES,
-	)
-	geometry_by_boundary = {}
-	for row in geometries:
-		geometry_by_boundary.setdefault(row.parent, []).append(row.geojson)
-	matches = []
-	for row in rows:
-		for geometry in geometry_by_boundary.get(row.name, []):
-			try:
-				if point_in_stored_geometry(float(lon), float(lat), geometry):
-					matches.append(row)
-					break
-			except Exception as exc:
-				# Changed without the form. One damaged boundary must not stop every lookup.
-				frappe.logger("camera_archive_management.geo").warning(
-					"Invalid geometry skipped during point resolution: %s (%s)", row.name, type(exc).__name__
-				)
-	matches.sort(key=lambda row: (-(row.level or 0), row.area_m2 or float("inf"), row.name))
-	return matches
+def _name(entry):
+	return entry.get("name_en") or entry.get("name_ar") or entry.get("label") or entry.get("name")
 
 
-def _boundary_ancestors(start_name: str | None) -> list[dict]:
-	chain = []
-	frontier = {start_name} if start_name else set()
-	seen = set()
-	for _depth in range(MAX_HIERARCHY_DEPTH):
-		frontier -= seen
-		if not frontier:
-			break
-		rows = frappe.get_all(
-			"Geo Boundary",
-			filters={"name": ["in", sorted(frontier)]},
-			fields=["name", "boundary_code", "label", "level", "parent_boundary", "admin_area"],
-			order_by="level desc, name asc",
-			limit=len(frontier),
-		)
-		if not rows:
-			break
-		chain.extend(rows)
-		seen.update(row.name for row in rows)
-		frontier = {
-			row.parent_boundary for row in rows if row.parent_boundary and row.parent_boundary not in seen
-		}
-	return chain
-
-
-def _admin_area_ancestors(start_name: str | None) -> list[dict]:
-	"""Walk a parent chain with one batched query per hierarchy level."""
-	chain = []
-	frontier = {start_name} if start_name else set()
-	seen = set()
-	for _depth in range(MAX_HIERARCHY_DEPTH):
-		frontier -= seen
-		if not frontier:
-			break
-		rows = frappe.get_all(
-			"Geo Admin Area",
-			filters={"name": ["in", sorted(frontier)]},
-			fields=["name", "code", "label", "level", "parent_area", "dataset"],
-			order_by="level desc, name asc",
-			limit=len(frontier),
-		)
-		if not rows:
-			break
-		chain.extend(rows)
-		seen.update(row.name for row in rows)
-		frontier = {row.parent_area for row in rows if row.parent_area and row.parent_area not in seen}
-	return chain
-
-
-def _nearest_gazetteer(dataset: str, lat: Decimal, lon: Decimal, radius_m: int) -> dict | None:
-	lat_float, lon_float = float(lat), float(lon)
-	delta_lat = Decimal(str(radius_m / 110_574.0))
-	delta_lon = Decimal(
-		str(min(180.0, radius_m / (111_320.0 * max(0.01, math.cos(math.radians(lat_float))))))
-	)
-	Place = frappe.qb.DocType("Geo Gazetteer Place")
-	place_lat, place_lon = number(Place.latitude), number(Place.longitude)
-	west, east = lon - delta_lon, lon + delta_lon
-	if west < -180:
-		longitude_matches = (place_lon >= west + 360) | (place_lon <= east)
-	elif east > 180:
-		longitude_matches = (place_lon >= west) | (place_lon <= east - 360)
-	else:
-		longitude_matches = (place_lon >= west) & (place_lon <= east)
-	rows = (
-		frappe.qb.from_(Place)
-		.select(
-			Place.name,
-			Place.place_code,
-			Place.place_name,
-			Place.latitude,
-			Place.longitude,
-			Place.feature_type,
-			Place.admin_area,
-		)
-		.where(
-			(Place.dataset == dataset)
-			& (place_lat >= max(Decimal(-90), lat - delta_lat))
-			& (place_lat <= min(Decimal(90), lat + delta_lat))
-			& longitude_matches
-		)
-		.orderby(Place.name)
-		.limit(MAX_GAZETTEER_CANDIDATES)
-		.run(as_dict=True)
-	)
-	if not rows:
+def _boundary(dataset, pcode):
+	if not dataset or not pcode:
 		return None
-	for row in rows:
-		row.distance_m = haversine_m(lat_float, lon_float, float(row.latitude), float(row.longitude))
-	valid = [row for row in rows if row.distance_m <= radius_m]
-	if not valid:
-		return None
-	nearest = min(valid, key=lambda row: (row.distance_m, row.name))
-	return {
-		"name": nearest.name,
-		"place_code": nearest.place_code,
-		"place_name": nearest.place_name,
-		"latitude": str(nearest.latitude),
-		"longitude": str(nearest.longitude),
-		"feature_type": nearest.feature_type,
-		"admin_area": nearest.admin_area,
-		"distance_m": round(nearest.distance_m, 1),
-		"provenance": "local_gazetteer",
-	}
+	return frappe.db.get_value("Admin Boundary", {"dataset": dataset, "pcode": pcode}, "name")
 
 
-def resolve_point(latitude, longitude, dataset: str | None = None, radius_m: int | None = None) -> dict:
-	"""Resolve a WGS84 point against local boundaries and gazetteer records."""
-	try:
-		lat_d, lon_d = validate_pair(latitude, longitude)
-	except ValueError as exc:
-		frappe.throw(str(exc), frappe.ValidationError)
-	if lat_d is None or lon_d is None:
-		frappe.throw(_("Latitude and longitude are required."), frappe.ValidationError)
-	config = _settings()
-	dataset_name = get_dataset(dataset)
-	if radius_m in (None, ""):
-		radius = config["radius_m"]
-	elif isinstance(radius_m, bool) or not str(radius_m).isdigit():
-		frappe.throw(_("Lookup radius must be a whole number of meters."), frappe.ValidationError)
-	else:
-		radius = int(radius_m)
-	if not 1 <= radius <= 100_000:
-		frappe.throw(_("Lookup radius must be between 1 and 100000 meters."), frappe.ValidationError)
-
-	matches = _matched_boundaries(dataset_name, lat_d, lon_d)
-	primary = matches[0] if matches else None
-	chain = _boundary_ancestors(primary.parent_boundary) if primary else []
-	if primary:
-		chain.insert(
-			0,
+def _adapt(result, lat, lon, radius):
+	result = dict(result)
+	chain = result.get("admin_chain") or {}
+	hierarchy = []
+	for level, key in reversed(list(enumerate(_LEVELS))):
+		entry = chain.get(key)
+		if not isinstance(entry, dict) or not entry:
+			continue
+		hierarchy.append(
 			{
-				"name": primary.name,
-				"boundary_code": primary.boundary_code,
-				"label": primary.label,
-				"level": primary.level,
-				"parent_boundary": primary.parent_boundary,
-				"admin_area": primary.admin_area,
-			},
-		)
-	gazetteer = _nearest_gazetteer(dataset_name, lat_d, lon_d, radius)
-	admin_area_start = primary.admin_area if primary else (gazetteer.get("admin_area") if gazetteer else None)
-	admin_hierarchy = _admin_area_ancestors(admin_area_start)
-	ambiguous = False
-	candidates = []
-	if primary:
-		same_level = [row for row in matches if row.level == primary.level]
-		ambiguous = len(same_level) > 1
-		candidates = [
-			{"name": row.name, "code": row.boundary_code, "label": row.label} for row in same_level[:20]
-		]
-
-	return {
-		"dataset": dataset_name,
-		"coordinates": {"latitude": str(lat_d), "longitude": str(lon_d)},
-		"boundary": (
-			{
-				"name": primary.name,
-				"code": primary.boundary_code,
-				"label": primary.label,
-				"level": primary.level,
-				"admin_area": primary.admin_area,
+				"name": entry.get("pcode"),
+				"code": entry.get("pcode"),
+				"label": _name(entry),
+				"level": level,
+				"source": entry.get("source"),
 			}
-			if primary
-			else None
-		),
-		"hierarchy": [dict(row) for row in chain],
-		"admin_hierarchy": [dict(row) for row in admin_hierarchy],
-		"nearest_place": gazetteer,
-		"provenance": "local_boundary" if primary else ("local_gazetteer" if gazetteer else "no_local_match"),
-		"confidence": 0.95
-		if primary and not ambiguous
-		else (0.6 if primary else (0.55 if gazetteer else 0.0)),
-		"ambiguous": ambiguous,
-		"candidates": candidates,
-		"on_land": bool(primary),
-	}
+		)
+	primary = hierarchy[0] if hierarchy else None
+	boundary = None
+	if primary and primary.get("code"):
+		dataset = result.get("fallback_dataset") or result.get("dataset")
+		name = _boundary(dataset, primary["code"])
+		if name:
+			boundary = {
+				"name": name,
+				"code": primary["code"],
+				"label": primary["label"],
+				"level": primary["level"],
+				"admin_area": None,
+			}
+	candidates = []
+	for candidate in result.get("candidates") or []:
+		if isinstance(candidate, dict):
+			candidates.append(
+				{
+					**candidate,
+					"name": candidate.get("name") or candidate.get("pcode"),
+					"code": candidate.get("pcode"),
+					"label": _name(candidate),
+				}
+			)
+	place = result.get("nearest_place")
+	if isinstance(place, dict):
+		place = {**place, "place_name": _name(place), "place_code": place.get("pcode")}
+		if radius is not None and place.get("distance_m") is not None and float(place["distance_m"]) > radius:
+			place = None
+	provenance = result.get("provenance") or []
+	if not isinstance(provenance, list):
+		provenance = [provenance]
+	if "online_reverse_geocode" in provenance:
+		legacy_provenance = "external_provider"
+	elif boundary:
+		legacy_provenance = "local_boundary"
+	elif place:
+		legacy_provenance = "local_gazetteer"
+	else:
+		legacy_provenance = "no_local_match"
+	confidence = 0.6 if result.get("ambiguous") else (0.95 if boundary else (0.55 if place else 0.0))
+	if "online_reverse_geocode" in provenance and not boundary:
+		confidence = 0.5
+	result.update(
+		{
+			"coordinates": {"latitude": str(lat), "longitude": str(lon)},
+			"boundary": boundary,
+			"hierarchy": hierarchy,
+			"admin_hierarchy": hierarchy,
+			"nearest_place": place,
+			"candidates": candidates,
+			"siraj_provenance": provenance,
+			"provenance": legacy_provenance,
+			"confidence": confidence,
+		}
+	)
+	return result
+
+
+def resolve_point(latitude, longitude, dataset=None, radius_m=None, allow_external=False):
+	lat, lon = validate_pair(latitude, longitude)
+	if lat is None or lon is None:
+		frappe.throw(_("Latitude and longitude are required."), frappe.ValidationError)
+	if radius_m not in (None, ""):
+		if isinstance(radius_m, bool) or not str(radius_m).isdigit() or not 1 <= int(radius_m) <= 100000:
+			frappe.throw(_("Lookup radius must be between 1 and 100000 meters."), frappe.ValidationError)
+		radius_m = int(radius_m)
+	get_dataset(dataset)
+	result = siraj.read("resolve", "resolve_point", latitude=float(lat), longitude=float(lon), use_online=0)
+	external = None
+	if allow_external and siraj.read("online", "should_fallback", resolution=result):
+		external = siraj.read("online", "lookup", lat=float(lat), lon=float(lon))
+		if external.get("admin_chain") or external.get("nearest_place"):
+			result = siraj.read("resolve", "_merge_online", local=result, online=external)
+	adapted = _adapt(result, lat, lon, radius_m)
+	if external and external.get("provider") and not external.get("skipped") and not external.get("error"):
+		raw = external.get("raw") or {}
+		address = raw.get("address") if isinstance(raw.get("address"), dict) else {}
+		if isinstance(raw.get("features"), list) and raw["features"]:
+			address = raw["features"][0].get("properties") or {}
+		if not isinstance(address, dict):
+			address = {}
+		if raw.get("display_name"):
+			address = {**address, "display_name": raw["display_name"]}
+		if address or raw.get("formatted_address"):
+			adapted["external_result"] = {
+				"provider": external.get("provider"),
+				"display_name": raw.get("display_name") or raw.get("formatted_address") or "",
+				"address": address,
+				"confidence": 0.5,
+				"provenance": "external_provider",
+				"ambiguous": not bool(address),
+			}
+	return adapted

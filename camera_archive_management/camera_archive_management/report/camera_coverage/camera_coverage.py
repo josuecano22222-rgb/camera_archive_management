@@ -7,7 +7,7 @@ from camera_archive_management.utils.database import same_text
 from camera_archive_management.utils.reporting import add_limit_warning, report_filters, take_limited_rows
 
 GROUP_BY_MAP = {
-	"Camera Area": "area",
+	"City": "city",
 	"Camera Type": "camera_type",
 	"Status": "status",
 	"Lookup Source": "lookup_source",
@@ -16,12 +16,14 @@ GROUP_BY_MAP = {
 
 def execute(filters=None):
 	filters = report_filters(filters)
-	group_label = filters.get("group_by") or "Camera Area"
-	group_field = GROUP_BY_MAP.get(group_label, "area")
+	group_label = filters.get("group_by") or "City"
+	if group_label == "Camera Area":
+		group_label = "City"
+	group_field = GROUP_BY_MAP.get(group_label, "city")
 
 	conditions = {}
 	if filters.get("camera_area"):
-		conditions["area"] = filters.camera_area
+		conditions["city"] = filters.camera_area
 	if filters.get("camera_type"):
 		conditions["camera_type"] = filters.camera_type
 	if filters.get("status"):
@@ -38,7 +40,7 @@ def execute(filters=None):
 			"camera_name",
 			"camera_type",
 			"status",
-			"area",
+			"city",
 			"lookup_source",
 			"latitude",
 			"longitude",

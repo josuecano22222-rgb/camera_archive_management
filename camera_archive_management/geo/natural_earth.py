@@ -1,345 +1,339 @@
-"""Bundled Natural Earth vector layers: catalog, loading, country intelligence, choropleth.
+"""Camera presentation for Natural Earth data supplied exclusively by Siraj.
 
-This module is framework-independent (no Frappe import) so it can be unit-tested
-without a running site. It reads the committed data pack under
-``data/natural_earth/`` and never touches the network. The Frappe API layer
-(``api/natural_earth.py``) wraps these helpers with permission checks.
-
-The pack covers cultural and physical geography at three cartographic scales
-(1:110m, 1:50m, 1:10m) and all three vector geometry families (points, lines,
-polygons). It is generalized reference data, not legal or cadastral boundaries.
+The layer names, availability and geometry come from Siraj. These small aliases
+and styles only keep the Camera map's existing controls and appearance stable.
 """
 
 from __future__ import annotations
 
-import hashlib
 import json
-import math
-from functools import lru_cache
-from pathlib import Path
-from typing import Any
 
-from camera_archive_management.geo.geometry import (
-	containment_test,
-	geodesic_area_m2,
-	geometry_bounds,
-	load_geometry,
-)
+from camera_archive_management.geo import siraj
 
-DATA_DIR = Path(__file__).resolve().parents[1] / "data" / "natural_earth"
-CATALOG_PATH = DATA_DIR / "catalog.json"
 COUNTRY_LAYER = "countries_110m"
 COUNTRY_DETAIL_LAYER = "countries_50m"
 PLACES_LAYER = "populated_places_110m"
-MAX_LAYER_FEATURES = 5000
 CHOROPLETH_METRICS = ("cameras", "movements")
 CLASSIFICATION_METHODS = ("quantile", "equal_interval")
+ATTRIBUTION = "Natural Earth vector data; public domain. Generalized cartographic data — not legal, cadastral, or authoritative sovereignty boundaries."
+
+# id: (Siraj filename stem, label, theme, geometry, property, presentation style)
+_PRESENTATION = {
+	"countries_110m": (
+		"110m_admin_0_countries",
+		"Countries (1:110m)",
+		"countries",
+		"polygon",
+		"NAME",
+		{"color": "#0f766e", "weight": 1.2, "opacity": 0.8, "fillColor": "#14b8a6", "fillOpacity": 0.04},
+	),
+	"countries_50m": (
+		"50m_admin_0_countries",
+		"Countries (1:50m detail)",
+		"countries",
+		"polygon",
+		"NAME",
+		{"color": "#0f766e", "weight": 1.1, "opacity": 0.8, "fillColor": "#14b8a6", "fillOpacity": 0.04},
+	),
+	"admin1_110m": (
+		"110m_admin_1_states_provinces",
+		"States / provinces (1:110m)",
+		"administrative",
+		"polygon",
+		"name",
+		{
+			"color": "#64748b",
+			"weight": 0.7,
+			"opacity": 0.7,
+			"fillColor": "#94a3b8",
+			"fillOpacity": 0.02,
+			"dashArray": "2 3",
+		},
+	),
+	"boundary_lines_110m": (
+		"110m_admin_0_boundary_lines_land",
+		"Country boundary lines (1:110m)",
+		"boundaries",
+		"line",
+		"name",
+		{"color": "#475569", "weight": 1.1, "opacity": 0.8, "dashArray": "4 3"},
+	),
+	"disputed_boundaries_50m": (
+		"50m_admin_0_boundary_lines_disputed_areas",
+		"Disputed boundary lines (1:50m)",
+		"boundaries",
+		"line",
+		"name",
+		{"color": "#dc2626", "weight": 1.2, "opacity": 0.85, "dashArray": "2 3"},
+	),
+	"disputed_areas_50m": (
+		"50m_admin_0_breakaway_disputed_areas",
+		"Disputed areas (1:50m)",
+		"boundaries",
+		"polygon",
+		"name",
+		{"color": "#dc2626", "weight": 1, "opacity": 0.8, "fillColor": "#fca5a5", "fillOpacity": 0.12},
+	),
+	"populated_places_110m": (
+		"110m_populated_places",
+		"Populated places (1:110m)",
+		"places",
+		"point",
+		"NAME",
+		{"radius": 3.5, "color": "#1d4ed8", "weight": 1, "fillColor": "#3b82f6", "fillOpacity": 0.85},
+	),
+	"airports_10m": (
+		"10m_airports",
+		"Airports (1:10m)",
+		"transport",
+		"point",
+		"name",
+		{"radius": 3.5, "color": "#7c3aed", "weight": 1, "fillColor": "#a78bfa", "fillOpacity": 0.9},
+	),
+	"ports_10m": (
+		"10m_ports",
+		"Ports (1:10m)",
+		"transport",
+		"point",
+		"name",
+		{"radius": 3.5, "color": "#0891b2", "weight": 1, "fillColor": "#22d3ee", "fillOpacity": 0.9},
+	),
+	"land_110m": (
+		"110m_land",
+		"Land (1:110m)",
+		"land",
+		"polygon",
+		"featurecla",
+		{"color": "#d6d3d1", "weight": 0.5, "opacity": 0.6, "fillColor": "#f5f5f4", "fillOpacity": 0.5},
+	),
+	"ocean_110m": (
+		"110m_ocean",
+		"Ocean (1:110m)",
+		"water",
+		"polygon",
+		"featurecla",
+		{"color": "#bfdbfe", "weight": 0.5, "opacity": 0.6, "fillColor": "#dbeafe", "fillOpacity": 0.5},
+	),
+	"coastline_110m": (
+		"110m_coastline",
+		"Coastline (1:110m)",
+		"water",
+		"line",
+		"featurecla",
+		{"color": "#0ea5e9", "weight": 1.2, "opacity": 0.85},
+	),
+	"rivers_110m": (
+		"110m_rivers_lake_centerlines",
+		"Rivers (1:110m)",
+		"water",
+		"line",
+		"name",
+		{"color": "#38bdf8", "weight": 1.3, "opacity": 0.85},
+	),
+	"lakes_110m": (
+		"110m_lakes",
+		"Lakes (1:110m)",
+		"water",
+		"polygon",
+		"name",
+		{"color": "#7dd3fc", "weight": 0.8, "opacity": 0.8, "fillColor": "#bae6fd", "fillOpacity": 0.6},
+	),
+	"glaciated_110m": (
+		"110m_glaciated_areas",
+		"Glaciated areas (1:110m)",
+		"land",
+		"polygon",
+		"featurecla",
+		{"color": "#e0f2fe", "weight": 0.6, "opacity": 0.7, "fillColor": "#f0f9ff", "fillOpacity": 0.7},
+	),
+	"physical_points_110m": (
+		"110m_geography_regions_points",
+		"Geographic points (1:110m)",
+		"land",
+		"point",
+		"name",
+		{"radius": 3.5, "color": "#92400e", "weight": 1, "fillColor": "#d97706", "fillOpacity": 0.9},
+	),
+	"marine_polys_110m": (
+		"110m_geography_marine_polys",
+		"Marine regions (1:110m)",
+		"water",
+		"polygon",
+		"name",
+		{"color": "#93c5fd", "weight": 0.5, "opacity": 0.5, "fillColor": "#eff6ff", "fillOpacity": 0.25},
+	),
+	"graticules_20": (
+		"110m_graticules_20",
+		"Graticules (20 degrees)",
+		"grid",
+		"line",
+		"degrees",
+		{"color": "#94a3b8", "weight": 0.5, "opacity": 0.5, "dashArray": "1 4"},
+	),
+}
 
 
 class NaturalEarthError(ValueError):
-	"""Raised when the bundled pack is missing, corrupt, or fails its integrity pin."""
+	pass
 
 
-@lru_cache(maxsize=1)
-def catalog() -> dict:
-	"""Return the validated layer catalog (metadata only, no geometry)."""
-	if not CATALOG_PATH.is_file():
-		raise NaturalEarthError("The Natural Earth catalog is missing.")
-	try:
-		data = json.loads(CATALOG_PATH.read_text(encoding="utf-8"))
-	except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-		raise NaturalEarthError("The Natural Earth catalog is not valid JSON.") from exc
-	if not isinstance(data, dict) or not isinstance(data.get("layers"), list) or not data["layers"]:
-		raise NaturalEarthError("The Natural Earth catalog has no layers.")
-	seen = set()
-	for layer in data["layers"]:
-		if not isinstance(layer, dict) or not layer.get("id") or layer["id"] in seen:
-			raise NaturalEarthError("The Natural Earth catalog has an invalid or duplicate layer id.")
-		seen.add(layer["id"])
-		for key in ("label", "category", "geometry", "scale", "file", "sha256", "feature_count"):
-			if key not in layer:
-				raise NaturalEarthError(f"Natural Earth layer {layer['id']} is missing {key}.")
-		if layer["category"] not in ("cultural", "physical"):
-			raise NaturalEarthError(f"Natural Earth layer {layer['id']} has an invalid category.")
-		if layer["geometry"] not in ("point", "line", "polygon"):
-			raise NaturalEarthError(f"Natural Earth layer {layer['id']} has an invalid geometry family.")
-	return data
-
-
-def layer_spec(layer_id: str) -> dict | None:
-	for layer in catalog()["layers"]:
-		if layer["id"] == layer_id:
-			return layer
+def _filename(layer_id):
+	if layer_id in _PRESENTATION:
+		return f"ne_{_PRESENTATION[layer_id][0]}.geojson"
+	if isinstance(layer_id, str) and layer_id.startswith("ne_") and layer_id.endswith(".geojson"):
+		return layer_id
 	return None
 
 
-def layer_ids() -> list[str]:
-	return [layer["id"] for layer in catalog()["layers"]]
-
-
-@lru_cache(maxsize=32)
-def load_layer(layer_id: str) -> dict:
-	"""Load and integrity-check one bundled layer, returning a FeatureCollection."""
-	spec = layer_spec(layer_id)
-	if not spec:
-		raise NaturalEarthError(f"Unknown Natural Earth layer {layer_id!r}.")
-	path = DATA_DIR / spec["file"]
-	if not path.is_file():
-		raise NaturalEarthError(f"The Natural Earth layer file {spec['file']} is missing.")
-	raw = path.read_bytes()
-	if hashlib.sha256(raw).hexdigest() != spec["sha256"]:
-		raise NaturalEarthError(f"The Natural Earth layer {layer_id} failed its integrity check.")
-	try:
-		payload = json.loads(raw.decode("utf-8"))
-	except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-		raise NaturalEarthError(f"The Natural Earth layer {layer_id} is not valid JSON.") from exc
-	if not isinstance(payload, dict) or payload.get("type") != "FeatureCollection":
-		raise NaturalEarthError(f"The Natural Earth layer {layer_id} is not a FeatureCollection.")
-	features = payload.get("features")
-	if not isinstance(features, list) or len(features) > MAX_LAYER_FEATURES:
-		raise NaturalEarthError(f"The Natural Earth layer {layer_id} has an invalid feature list.")
-	if len(features) != spec["feature_count"]:
-		raise NaturalEarthError(
-			f"The Natural Earth layer {layer_id} feature count does not match its catalog."
+def _spec(layer_id, entry):
+	filename = entry["name"]
+	presentation = _PRESENTATION.get(layer_id)
+	if presentation:
+		_, label, theme, geometry, name_field, style = presentation
+	else:
+		label = (entry.get("description") or filename).replace("_", " ")
+		theme = entry.get("kind") or "other"
+		geometry = (
+			"point"
+			if theme in ("points", "places", "transport")
+			else ("line" if theme in ("lines", "rivers", "coastline") else "polygon")
 		)
+		name_field = "name"
+		style = {"color": "#64748b", "weight": 1, "opacity": 0.8, "fillColor": "#94a3b8", "fillOpacity": 0.1}
+	return {
+		"id": layer_id,
+		"label": label,
+		"category": entry.get("category", "physical"),
+		"theme": theme,
+		"geometry": geometry,
+		"scale": entry.get("scale"),
+		"name_field": name_field,
+		"description": entry.get("description") or "",
+		"style": style,
+		"feature_count": None,
+		"bounds": None,
+		"source": f"https://github.com/{siraj.module('catalog').SOURCE_REPO}",
+		"sha256": entry.get("sha256"),
+		"file": filename,
+		"available": True,
+	}
+
+
+def layer_spec(layer_id, entries=None):
+	filename = _filename(layer_id)
+	if not filename:
+		return None
+	catalog = siraj.module("catalog")
+	if not catalog.get_layer(filename):
+		return None
+	if entries is None:
+		entries = {entry["name"]: entry for entry in siraj.module("vector").available_layers()}
+	entry = entries.get(filename)
+	if not entry:
+		return None
+	return _spec(layer_id, entry)
+
+
+def layer_ids():
+	entries = {entry["name"]: entry for entry in siraj.module("vector").available_layers()}
+	return [key for key in _PRESENTATION if layer_spec(key, entries)]
+
+
+def catalog():
+	module = siraj.module("catalog")
+	vector = siraj.module("vector")
+	entries = {entry["name"]: entry for entry in vector.available_layers()}
+	layers = []
+	for key in _PRESENTATION:
+		entry = entries.get(_filename(key))
+		if entry:
+			layers.append(_spec(key, entry))
+	for filename, entry in entries.items():
+		if filename not in {_filename(key) for key in _PRESENTATION}:
+			layers.append(_spec(filename, entry))
+	return {
+		"catalog_version": 1,
+		"dataset_id": "siraj-natural-earth",
+		"label": "Natural Earth Vector — Siraj Research",
+		"revision": module.DATA_VERSION,
+		"source_repo": f"https://github.com/{module.SOURCE_REPO}",
+		"license": "Public Domain",
+		"attribution": ATTRIBUTION,
+		"limitations": "Siraj Research supplies this data. Higher-detail layers are available when provisioned in Siraj; population and GDP are estimates, not live statistics.",
+		"layers": layers,
+		"available_scales": vector.available_scales(),
+	}
+
+
+def summary(layers=None):
+	if layers is None:
+		layers = catalog()["layers"]
+	return {
+		"layers": len(layers),
+		"cultural": sum(layer["category"] == "cultural" for layer in layers),
+		"physical": sum(layer["category"] == "physical" for layer in layers),
+		"point": sum(layer["geometry"] == "point" for layer in layers),
+		"line": sum(layer["geometry"] == "line" for layer in layers),
+		"polygon": sum(layer["geometry"] == "polygon" for layer in layers),
+		"scales": sorted({layer["scale"] for layer in layers}),
+		"features": None,
+	}
+
+
+def load_layer(layer_id, spec=None):
+	if spec is None:
+		spec = layer_spec(layer_id)
+	if not spec:
+		raise NaturalEarthError(
+			"This layer is unavailable in Siraj Research; provision it in Siraj Geo Settings."
+		)
+	try:
+		payload = json.loads(siraj.module("vector").read_layer(spec["file"]))
+	except (TypeError, ValueError) as exc:
+		raise NaturalEarthError("Siraj returned an invalid Natural Earth layer.") from exc
+	if payload.get("type") != "FeatureCollection" or not isinstance(payload.get("features"), list):
+		raise NaturalEarthError("Siraj returned an invalid Natural Earth layer.")
 	return payload
 
 
-def summary() -> dict:
-	"""Aggregate counts by category, geometry family, and scale."""
-	data = catalog()
-	layers = data["layers"]
-	return {
-		"layers": len(layers),
-		"cultural": sum(1 for layer in layers if layer["category"] == "cultural"),
-		"physical": sum(1 for layer in layers if layer["category"] == "physical"),
-		"point": sum(1 for layer in layers if layer["geometry"] == "point"),
-		"line": sum(1 for layer in layers if layer["geometry"] == "line"),
-		"polygon": sum(1 for layer in layers if layer["geometry"] == "polygon"),
-		"scales": sorted({layer["scale"] for layer in layers}),
-		"features": sum(layer["feature_count"] for layer in layers),
-		"license": data.get("license"),
-		"revision": data.get("revision"),
-	}
+def iso_code(properties):
+	return siraj.module("geography").iso_code(properties)
 
 
-# ---------------------------------------------------------------------------
-# Country intelligence
-# ---------------------------------------------------------------------------
+def find_country(longitude, latitude):
+	return siraj.module("geography").find_country(longitude, latitude)
 
 
-def iso_code(properties: dict) -> str:
-	"""Natural Earth uses '-99' for some ISO_A3 values (e.g. France, Norway).
-
-	Prefer a valid alphabetic ISO_A3, then fall back to ADM0_A3 which carries the
-	real three-letter code in those cases.
-	"""
-	iso = properties.get("ISO_A3")
-	if isinstance(iso, str) and len(iso) == 3 and iso.isalpha():
-		return iso.upper()
-	adm = properties.get("ADM0_A3")
-	if isinstance(adm, str) and len(adm) == 3 and adm.isalpha():
-		return adm.upper()
-	return ""
+def country_profile(code=None, longitude=None, latitude=None):
+	return siraj.module("geography").country_profile(code=code, longitude=longitude, latitude=latitude)
 
 
-def _clean_label(value: Any) -> str:
-	"""Return a trimmed label, treating Natural Earth placeholders as empty."""
-	if value is None:
-		return ""
-	text = str(value).strip()
-	return "" if text in ("", "-99", "null", "None") else text
+def classify(values, method="quantile", classes=5):
+	return siraj.module("geography").classify(values, method=method, classes=classes)
 
 
-def _clean_number(value: Any) -> float | int | None:
-	if value is None or isinstance(value, bool):
-		return None
-	if isinstance(value, int | float):
-		return value if math.isfinite(float(value)) else None
-	return None
-
-
-@lru_cache(maxsize=1)
-def _country_index() -> tuple:
-	"""Precompute (properties, bbox, geometry, containment test) of every country."""
-	index = []
-	for feature in load_layer(COUNTRY_LAYER)["features"]:
-		geometry = feature.get("geometry")
-		properties = feature.get("properties") or {}
-		if not geometry:
-			continue
-		try:
-			bounds = geometry_bounds(geometry)
-			load_geometry(geometry)
-		except ValueError:
-			continue
-		index.append((properties, bounds, geometry, containment_test(geometry)))
-	return tuple(index)
-
-
-def find_country(longitude: float, latitude: float) -> dict | None:
-	"""Return the country properties containing a WGS84 point (bbox pre-filtered)."""
-	if not (-180 <= longitude <= 180 and -90 <= latitude <= 90):
-		return None
-	for properties, (west, south, east, north), _geometry, contains in _country_index():
-		if not (south <= latitude <= north):
-			continue
-		in_lon = (west <= longitude <= east) if west <= east else (longitude >= west or longitude <= east)
-		if not in_lon:
-			continue
-		if contains(longitude, latitude):
-			return properties
-	return None
-
-
-@lru_cache(maxsize=1)
-def _capital_index() -> dict:
-	"""Map ISO_A3 -> capital city properties from the populated-places layer."""
-	capitals = {}
-	try:
-		features = load_layer(PLACES_LAYER)["features"]
-	except NaturalEarthError:
-		return capitals
-	for feature in features:
-		properties = feature.get("properties") or {}
-		if properties.get("FEATURECLA") != "Admin-0 capital":
-			continue
-		code = properties.get("ADM0_A3")
-		if code and code not in capitals:
-			capitals[code] = properties
-	return capitals
-
-
-def country_profile(
-	code: str | None = None, longitude: float | None = None, latitude: float | None = None
-) -> dict | None:
-	"""Build a normalized country profile from the bundled attributes.
-
-	Accepts either an ISO_A3 / boundary code or a coordinate pair. The capital is
-	derived from the populated-places layer; the area is a spherical estimate.
-	"""
-	properties = None
-	if code:
-		code = str(code).strip().upper()
-		for candidate, *_rest in _country_index():
-			if iso_code(candidate) == code:
-				properties = candidate
-				break
-	elif longitude is not None and latitude is not None:
-		properties = find_country(float(longitude), float(latitude))
-	if not properties:
-		return None
-
-	iso_a3 = iso_code(properties)
-	capital = _capital_index().get(iso_a3)
-	geometry = None
-	for candidate, _bounds, geom, _contains in _country_index():
-		if candidate is properties:
-			geometry = geom
-			break
-	area_km2 = None
-	if geometry is not None:
-		try:
-			area_km2 = round(geodesic_area_m2(geometry) / 1_000_000, 1)
-		except ValueError:
-			area_km2 = None
-
-	return {
-		"code": iso_a3,
-		"iso_a2": properties.get("ISO_A2") or "",
-		"name": properties.get("NAME") or properties.get("ADMIN") or "",
-		"name_ar": _clean_label(properties.get("NAME_AR")),
-		"name_long": properties.get("NAME_LONG") or properties.get("FORMAL_EN") or "",
-		"sovereign": properties.get("SOVEREIGNT") or "",
-		"type": properties.get("TYPE") or "",
-		"continent": properties.get("CONTINENT") or "",
-		"region": properties.get("REGION_UN") or "",
-		"subregion": properties.get("SUBREGION") or "",
-		"economy": properties.get("ECONOMY") or "",
-		"income_group": properties.get("INCOME_GRP") or "",
-		"population_estimate": _clean_number(properties.get("POP_EST")),
-		"population_year": _clean_number(properties.get("POP_YEAR")),
-		"gdp_million_usd": _clean_number(properties.get("GDP_MD") or properties.get("GDP_MD_EST")),
-		"gdp_year": _clean_number(properties.get("GDP_YEAR")),
-		"area_km2": area_km2,
-		"label_longitude": _clean_number(properties.get("LABEL_X")),
-		"label_latitude": _clean_number(properties.get("LABEL_Y")),
-		"capital": (
-			{
-				"name": capital.get("NAME"),
-				"name_ar": _clean_label(capital.get("NAME_AR")),
-				"admin1": capital.get("ADM1NAME") or "",
-				"latitude": _clean_number(capital.get("LATITUDE")),
-				"longitude": _clean_number(capital.get("LONGITUDE")),
-				"population_max": _clean_number(capital.get("POP_MAX")),
-			}
-			if capital
-			else None
-		),
-		"provenance": "natural_earth_bundle",
-	}
-
-
-# ---------------------------------------------------------------------------
-# Choropleth classification (pure, testable)
-# ---------------------------------------------------------------------------
-
-
-def classify(values: list, method: str = "quantile", classes: int = 5) -> dict:
-	"""Compute choropleth class breaks for a list of numeric values.
-
-	Returns breakpoints (upper bound of each class), the observed min/max, and the
-	empty-data flag. ``quantile`` distributes features evenly across classes;
-	``equal_interval`` splits the value range into equal-width bands.
-	"""
-	if method not in CLASSIFICATION_METHODS:
-		raise NaturalEarthError(f"Unknown classification method {method!r}.")
-	if isinstance(classes, bool) or not isinstance(classes, int) or not 2 <= classes <= 9:
-		raise NaturalEarthError("Choropleth classes must be an integer between 2 and 9.")
-	numbers = sorted(
-		float(value)
-		for value in values
-		if isinstance(value, int | float) and not isinstance(value, bool) and math.isfinite(float(value))
+def search_countries(query, limit=8):
+	"""Search Siraj's bundled country names/codes without an external geocoder."""
+	features = load_layer(COUNTRY_LAYER)["features"]
+	rows = [feature.get("properties") or {} for feature in features]
+	ranked = siraj.module("search_utils").rank_candidates(
+		query,
+		rows,
+		label_keys=("NAME", "NAME_LONG", "ADMIN", "NAME_AR"),
+		pcode_keys=("ISO_A2", "ISO_A3", "ADM0_A3"),
 	)
-	if not numbers:
-		return {"method": method, "classes": classes, "breaks": [], "min": None, "max": None, "empty": True}
-	low, high = numbers[0], numbers[-1]
-	if method == "equal_interval" or high == low:
-		if high == low:
-			breaks = [high]
-		else:
-			width = (high - low) / classes
-			breaks = [low + width * (index + 1) for index in range(classes)]
-	else:  # quantile
-		breaks = []
-		for index in range(1, classes + 1):
-			position = (len(numbers) - 1) * index / classes
-			lower = math.floor(position)
-			upper = min(lower + 1, len(numbers) - 1)
-			fraction = position - lower
-			breaks.append(numbers[lower] + (numbers[upper] - numbers[lower]) * fraction)
-	# Ensure strictly increasing, finite breaks ending at the observed maximum.
-	cleaned = []
-	for value in breaks:
-		if not cleaned or value > cleaned[-1]:
-			cleaned.append(value)
-	if cleaned:
-		cleaned[-1] = high
-	return {
-		"method": method,
-		"classes": len(cleaned) or classes,
-		"breaks": cleaned,
-		"min": low,
-		"max": high,
-		"empty": False,
-	}
-
-
-def class_index(value: float, breaks: list) -> int:
-	"""Return the zero-based choropleth class for a value given upper-bound breaks."""
-	if not breaks:
-		return 0
-	for index, bound in enumerate(breaks):
-		if value <= bound:
-			return index
-	return len(breaks) - 1
+	out = []
+	for row in ranked[:limit]:
+		lat, lon = row.get("LABEL_Y"), row.get("LABEL_X")
+		if lat is None or lon is None:
+			continue
+		out.append(
+			{
+				"label": row.get("NAME") or row.get("ADMIN"),
+				"latitude": str(lat),
+				"longitude": str(lon),
+				"address": {"country": row.get("NAME") or row.get("ADMIN")},
+				"provider": "Siraj Natural Earth",
+			}
+		)
+	return out

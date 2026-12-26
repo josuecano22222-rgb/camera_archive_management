@@ -29,6 +29,7 @@ def _load_module_with_fake_frappe(
 	keys = [k for k in sys.modules if k == "frappe" or k.startswith("frappe.")]
 	for key in keys:
 		saved[key] = sys.modules.pop(key)
+	app_modules = {k for k in sys.modules if k.startswith("camera_archive_management.")}
 	fake_frappe.__path__ = []
 	if not hasattr(fake_frappe, "_"):
 		# identity translator, mirrors frappe._ when no translation is loaded
@@ -38,8 +39,71 @@ def _load_module_with_fake_frappe(
 	fake_utils.get_datetime = lambda v: v
 	fake_utils.now_datetime = lambda: None
 	fake_utils.cint = lambda v: int(v or 0)
+	fake_utils.flt = lambda v: float(v or 0)
+	fake_utils.today = lambda: None
+	fake_utils.add_days = lambda value, days: value
 	fake_utils.time_diff_in_hours = lambda end, start: 0
-	injected = {"frappe": fake_frappe, "frappe.utils": fake_utils, **(extra_modules or {})}
+	fake_utils.get_system_timezone = getattr(
+		getattr(fake_frappe, "utils", None), "get_system_timezone", lambda: "UTC"
+	)
+	fake_frappe.utils = fake_utils
+	fake_model = types.ModuleType("frappe.model")
+	fake_model.__path__ = []
+	fake_model.numeric_fieldtypes = ()
+	fake_document = types.ModuleType("frappe.model.document")
+	fake_document.Document = object
+	fake_query = types.ModuleType("frappe.query_builder")
+	fake_query.__path__ = []
+	fake_query.Case = type("Case", (), {})
+	fake_functions = types.ModuleType("frappe.query_builder.functions")
+	for name in ("Cast", "Coalesce", "Count", "Max", "Sum"):
+		setattr(fake_functions, name, type(name, (), {}))
+	injected = {
+		"frappe": fake_frappe,
+		"frappe.utils": fake_utils,
+		"frappe.model": fake_model,
+		"frappe.model.document": fake_document,
+		"frappe.query_builder": fake_query,
+		"frappe.query_builder.functions": fake_functions,
+	}
+	if importlib.util.find_spec("pypika") is None:
+
+		class _StubTerm:
+			def __init__(self, *args, **kwargs):
+				pass
+
+			def __getattr__(self, name):
+				return self
+
+			def __call__(self, *args, **kwargs):
+				return self
+
+			def __eq__(self, other):
+				return self
+
+			def __and__(self, other):
+				return self
+
+			def __or__(self, other):
+				return self
+
+			def __ge__(self, other):
+				return self
+
+			def __le__(self, other):
+				return self
+
+		fake_pypika = types.ModuleType("pypika")
+		fake_pypika.__path__ = []
+		fake_terms = types.ModuleType("pypika.terms")
+		for name in ("Criterion", "Function", "LiteralValue", "Term"):
+			setattr(fake_terms, name, _StubTerm)
+		fake_pypika_functions = types.ModuleType("pypika.functions")
+		fake_pypika_functions.NullIf = _StubTerm
+		injected.update(
+			{"pypika": fake_pypika, "pypika.terms": fake_terms, "pypika.functions": fake_pypika_functions}
+		)
+	injected.update(extra_modules or {})
 	sys.modules.update(injected)
 	try:
 		spec = importlib.util.spec_from_file_location(module_name, module_path)
@@ -50,6 +114,9 @@ def _load_module_with_fake_frappe(
 	finally:
 		for key in injected:
 			sys.modules.pop(key, None)
+		for key in set(sys.modules) - app_modules:
+			if key.startswith("camera_archive_management."):
+				sys.modules.pop(key, None)
 		sys.modules.update(saved)
 
 
@@ -160,7 +227,7 @@ class TestFrappeV16StaticContracts(unittest.TestCase):
 
 	def test_all_doctypes_use_creation_sort_and_unique_permissions(self):
 		doctype_jsons = sorted((MODULE_ROOT / "doctype").glob("*/*.json"))
-		self.assertEqual(len(doctype_jsons), 26)
+		self.assertEqual(len(doctype_jsons), 25)
 		for path in doctype_jsons:
 			data = json.loads(path.read_text(encoding="utf-8"))
 			self.assertEqual(data.get("sort_field"), "creation", f"{path.name} sort_field must be creation")
@@ -437,8 +504,10 @@ class TestFrappeV16PythonBugFixes(unittest.TestCase):
 		fake_model_doc.Document = object
 		fake_model = types.ModuleType("frappe.model")
 		fake_model.__path__ = []
+		fake_model.numeric_fieldtypes = ()
 		fake_qb_mod = types.ModuleType("frappe.query_builder")
 		fake_qb_mod.__path__ = []
+		fake_qb_mod.Case = lambda: _Expr()
 		fake_qb_fns = types.ModuleType("frappe.query_builder.functions")
 
 		class _Expr:
@@ -480,6 +549,7 @@ class TestFrappeV16PythonBugFixes(unittest.TestCase):
 			enable_nearby_camera_alerts=1, nearby_camera_radius=100
 		)
 		fake_frappe.db = SimpleNamespace(
+			db_type="mariadb",
 			get_single_value=lambda dt, field: {
 				"enable_nearby_camera_alerts": 1,
 				"nearby_camera_radius": 100,
@@ -532,8 +602,8 @@ class TestFrappeV16PythonBugFixes(unittest.TestCase):
 			SimpleNamespace(camera="CAM-B", note="South gate"),
 		]
 		peers = [
-			SimpleNamespace(name="CAM-A", area="A", status="Active", latitude="53.0", longitude="4.90"),
-			SimpleNamespace(name="CAM-B", area="B", status="Active", latitude="51.0", longitude="4.90"),
+			SimpleNamespace(name="CAM-A", city="A", status="Active", latitude="53.0", longitude="4.90"),
+			SimpleNamespace(name="CAM-B", city="B", status="Active", latitude="51.0", longitude="4.90"),
 		]
 
 		def fake_get_all_multi(dt, **kw):
@@ -917,32 +987,18 @@ for (const file of [{json.dumps(camera_js)}, {json.dumps(motion_js)}, {json.dump
 
 		fake_frappe.throw = _throw
 
-		module_name = "camera_archive_management.api.map"
-		prev_frappe = sys.modules.get("frappe")
-		prev_mod = sys.modules.get(module_name)
-		sys.modules["frappe"] = fake_frappe
-		sys.modules.pop(module_name, None)
-		try:
-			mod = importlib.import_module(module_name)
-			self.assertEqual(
-				mod._parse_map_datetime("2026-12-04T12:30:45Z"),
-				datetime(2026, 12, 4, 15, 30, 45),
-			)
-			self.assertEqual(
-				mod._parse_map_datetime("2026-12-04T14:30:45.987+02:00"),
-				datetime(2026, 12, 4, 15, 30, 45),
-			)
-			self.assertEqual(
-				mod._parse_map_datetime("2026-12-04", end_of_day=True),
-				datetime(2026, 12, 4, 23, 59, 59),
-			)
-			with self.assertRaises(ValueError):
-				mod._parse_map_datetime("not-a-date")
-		finally:
-			sys.modules.pop(module_name, None)
-			if prev_mod is not None:
-				sys.modules[module_name] = prev_mod
-			if prev_frappe is None:
-				sys.modules.pop("frappe", None)
-			else:
-				sys.modules["frappe"] = prev_frappe
+		mod = _load_module_with_fake_frappe(APP_ROOT / "api/map.py", "cam_api_map_datetime_test", fake_frappe)
+		self.assertEqual(
+			mod._parse_map_datetime("2026-12-04T12:30:45Z"),
+			datetime(2026, 12, 4, 15, 30, 45),
+		)
+		self.assertEqual(
+			mod._parse_map_datetime("2026-12-04T14:30:45.987+02:00"),
+			datetime(2026, 12, 4, 15, 30, 45),
+		)
+		self.assertEqual(
+			mod._parse_map_datetime("2026-12-04", end_of_day=True),
+			datetime(2026, 12, 4, 23, 59, 59),
+		)
+		with self.assertRaises(ValueError):
+			mod._parse_map_datetime("not-a-date")

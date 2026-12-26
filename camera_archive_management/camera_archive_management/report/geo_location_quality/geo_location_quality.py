@@ -11,7 +11,7 @@ def execute(filters=None):
 	filters = report_filters(filters)
 	conditions = {}
 	if filters.get("camera_area"):
-		conditions["area"] = filters.camera_area
+		conditions["city"] = filters.camera_area
 	if filters.get("status"):
 		conditions["status"] = filters.status
 	from_source = {}
@@ -27,13 +27,12 @@ def execute(filters=None):
 			"name",
 			"camera_name",
 			"camera_type",
-			"area",
+			"city",
 			"status",
 			"latitude",
 			"longitude",
 			"address",
-			"geo_admin_area",
-			"geo_boundary",
+			"siraj_boundary",
 			"lookup_source",
 			"lookup_confidence",
 			"lookup_ambiguous",
@@ -64,7 +63,7 @@ def execute(filters=None):
 		r["has_coordinates"] = 1 if has_coordinates else 0
 		if filters.get("only_missing_coordinates") and has_coordinates:
 			continue
-		if filters.get("only_missing_admin_area") and r.get("geo_admin_area"):
+		if filters.get("only_missing_admin_area") and r.get("siraj_boundary"):
 			continue
 		data.append(r)
 
@@ -79,10 +78,10 @@ def execute(filters=None):
 			"width": 130,
 		},
 		{
-			"fieldname": "area",
-			"label": _("Camera Area"),
+			"fieldname": "city",
+			"label": _("City"),
 			"fieldtype": "Link",
-			"options": "Camera Area",
+			"options": "CAM City",
 			"width": 140,
 		},
 		{"fieldname": "status", "label": _("Status"), "fieldtype": "Data", "width": 90},
@@ -91,18 +90,11 @@ def execute(filters=None):
 		{"fieldname": "longitude", "label": _("Longitude (exact string)"), "fieldtype": "Data", "width": 160},
 		{"fieldname": "address", "label": _("Address"), "fieldtype": "Data", "width": 240},
 		{
-			"fieldname": "geo_admin_area",
-			"label": _("Admin Area"),
+			"fieldname": "siraj_boundary",
+			"label": _("Siraj Boundary"),
 			"fieldtype": "Link",
-			"options": "Geo Admin Area",
-			"width": 160,
-		},
-		{
-			"fieldname": "geo_boundary",
-			"label": _("Boundary"),
-			"fieldtype": "Link",
-			"options": "Geo Boundary",
-			"width": 140,
+			"options": "Admin Boundary",
+			"width": 180,
 		},
 		{"fieldname": "lookup_source", "label": _("Provenance"), "fieldtype": "Data", "width": 130},
 		{
@@ -119,7 +111,7 @@ def execute(filters=None):
 	with_coords = sum(1 for r in data if r.get("has_coordinates"))
 	missing_coords = total - with_coords
 	ambiguous = sum(1 for r in data if r.get("lookup_ambiguous"))
-	missing_admin = sum(1 for r in data if not r.get("geo_admin_area"))
+	missing_admin = sum(1 for r in data if not r.get("siraj_boundary"))
 	resolved = sum(1 for r in data if r.get("lookup_resolved_at"))
 
 	report_summary = [
@@ -136,7 +128,7 @@ def execute(filters=None):
 		},
 		{"label": _("Ambiguous"), "value": ambiguous, "indicator": "red" if ambiguous else "green"},
 		{
-			"label": _("Missing Admin Area"),
+			"label": _("Missing Siraj Boundary"),
 			"value": missing_admin,
 			"indicator": "orange" if missing_admin else "green",
 		},

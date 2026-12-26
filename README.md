@@ -1,4 +1,4 @@
-# Camera Archive Management · 2.3.0
+# Camera Archive Management · 3.0.0
 
 [![CI](https://github.com/josuecano22222-rgb/camera_archive_management/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/josuecano22222-rgb/camera_archive_management/actions/workflows/ci.yml)
 [![Linters](https://github.com/josuecano22222-rgb/camera_archive_management/actions/workflows/linter.yml/badge.svg?branch=main)](https://github.com/josuecano22222-rgb/camera_archive_management/actions/workflows/linter.yml)
@@ -8,26 +8,26 @@
 
 **العربية:** [دليل التهيئة والتوثيق باللغة العربية](camera_archive_management/docs/ar/onboarding/README.md)
 
-A **Frappe v16** app for people who run camera networks. It keeps the camera registry, records what each camera saw, follows vehicles across cameras, and shows it all on a map that works offline. It answers *where is this?* from your own boundary data, without sending anything to the internet unless you allow it.
+A **Frappe v16** app for people who run camera networks. It keeps the camera registry, records what each camera saw, follows vehicles across cameras, and shows it all on a map. Siraj Research supplies geographic reference data and basemaps; external fetching is opt-in in Siraj.
 
 > **Credential storage:** Camera username, password, and secondary-secret fields are plaintext Data columns restricted to System Managers at permission level 1. The migration needs the original site `encryption_key` to recover legacy encrypted values; preserve it for migration and other Frappe-encrypted data, and protect database backups. The Camera bundle API packages attachments but excludes credential fields. See [Security](docs/security.md) and [the v2.3.0 release runbook](docs/releases/v2.3.0-release-runbook.md) before upgrading.
 
 ```text
    Camera Account ─┐
    Camera Category ├─ Camera ──(sees)── Motion Event ──(of)── CAM Vehicle ── Vehicle Type
-   Camera Area ────┤  └── nearby cameras · photos · credentials (System Manager only; see Security)
-   Camera Type ────┘  └── Country → CAM Governorate → CAM City → CAM Street
-                           └─ Geo Dataset ─ Geo Boundary / Admin Area / Gazetteer
+   Camera Type ────┘  └── nearby cameras · photos · credentials (System Manager only; see Security)
+                           └─ Country → CAM Governorate → CAM City → CAM Street
+                           └─ Siraj: Boundary Dataset → Admin Boundary / Gazetteer
 ```
 
 ## What you get
 
 | | |
 |---|---|
-| 📷 **Camera registry** | Camera Accounts and Categories, status, type, area tree, importance, precise coordinates, photo gallery, nearby-camera links, and a searchable Country → Governorate → City → Street catalog. Camera credentials are plaintext Data columns restricted to System Managers; see [Security](docs/security.md). |
+| 📷 **Camera registry** | Camera Accounts and Categories, status, type, importance, precise coordinates, photo gallery, nearby-camera links, and a searchable Country → Governorate → City → Street catalog. Camera credentials are plaintext Data columns restricted to System Managers; see [Security](docs/security.md). |
 | 🚗 **Motion events and vehicles** | Submittable Entry/Exit events that snapshot the camera's context at the time, plus nearby-camera alerts and vehicle registers with per-vehicle timelines. |
-| 🗺️ **Camera Archive Map** | Live filters, movement replay, distance and area tools, an insights panel, basemaps through the optional Siraj tile cache, and an opt-in offline snapshot that never passes for live data. |
-| 🌍 **Local-first geography** | Bundled Natural Earth layers (public domain, SHA-256 pinned), your own GeoJSON boundaries, exact point-in-polygon lookups and confidence scores. Online geocoding is opt-in. |
+| 🗺️ **Camera Archive Map** | Live filters, movement replay, distance and area tools, an insights panel, basemaps through the required Siraj tile service, and an opt-in offline snapshot that never passes for live data. |
+| 🌍 **Siraj geography** | Natural Earth layers (public domain), Siraj-managed boundaries and gazetteers, point lookups and confidence scores. Online geocoding is opt-in in Siraj. |
 | 📊 **Reports and workspace** | Eleven reports on cameras, movements, vehicles and areas; number cards, charts, an onboarding checklist and a grouped v16 sidebar. |
 | 🔐 **Built for sensitive data** | Five least-privilege roles, permission-filtered APIs, bounded payloads, no default egress and a redacted diagnostics bundle. |
 | 🌐 **English and Arabic** | Full translations with a right-to-left desk and map. |
@@ -38,9 +38,12 @@ On a machine that already has a Frappe v16 bench:
 
 ```bash
 cd ~/frappe-bench
-bench get-app --branch main https://github.com/josuecano22222-rgb/camera_archive_management
+bench get-app --branch v2.9.6 https://github.com/josuecano22222-rgb/Siraj-Research
+bench get-app --branch v3.0.0 https://github.com/josuecano22222-rgb/camera_archive_management
+bench --site <your-site> install-app siraj_research
 bench --site <your-site> install-app camera_archive_management
 bench --site <your-site> migrate
+bench build
 ```
 
 Then open `/desk/camera-archive-management`. Starting from a bare server? Follow **[docs/installation.md](docs/installation.md)**. It goes from a fresh Ubuntu/Debian machine to an HTTPS production site, including the database, Node 24, Python 3.14 via uv, bench and the optional components.
@@ -74,11 +77,12 @@ The full index is in [docs/README.md](docs/README.md).
 
 | App | Frappe | Python | Node | Database | Get it |
 |---|---|---|---|---|---|
-| **2.3.x** | v16 (tested 16.62.2, 16.67.1, 16.68.0) | 3.14 | 24 | MariaDB 10.6–11.8 and PostgreSQL 15–18, which Frappe itself still calls experimental ([Databases](docs/databases.md)) | `--branch main` or tag `v2.3.0` |
+| **3.0.x** | v16 (tested baseline 16.62.2) | 3.14 | 24 | MariaDB 10.6–11.8 and PostgreSQL 15–18, which Frappe itself still calls experimental ([Databases](docs/databases.md)) | `--branch main` or tag `v3.0.0` |
+| 2.3.x | v16 (tested 16.62.2, 16.67.1, 16.68.0) | 3.14 | 24 | MariaDB 10.6–11.8 and PostgreSQL 15–18 | tag `v2.3.0` |
 | 2.2.x | v16 | 3.14 | 24 | MariaDB 10.6–11.8 | tag `v2.2.0` |
 | 1.1.0 | v15 | 3.10–3.12 | 18/20 | MariaDB 10.6+ | tag `v1.1.0` |
 
-ERPNext is **not** required. Siraj-Research (`v2.9.6`) is an optional companion for shared raster tiles.
+ERPNext is **not** required. Siraj-Research (`v2.9.6`) is **required** for geographic data and raster tiles in 3.0.x.
 
 ## Quality
 
@@ -110,7 +114,7 @@ Security issues: please follow [SECURITY.md](SECURITY.md) instead of opening a p
 
 ## Data notes
 
-Reference catalogs (camera and vehicle types) are seeded additively and never overwrite your records. Synthetic demo data is never created by install or migrate. Natural Earth outlines are generalized cartography, not legal or cadastral boundaries; import authoritative data with its licence and attribution ([user guide §6](docs/user-guide.md#6-geographic-data)).
+Reference catalogs (camera and vehicle types) are seeded additively and never overwrite your records. Synthetic demo data is never created by install or migrate. Natural Earth outlines are generalized cartography, not legal or cadastral boundaries; import authoritative data with its licence and attribution into Siraj Research.
 
 ## License
 

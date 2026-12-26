@@ -7,10 +7,14 @@ description = "Camera inventory, motion events, vehicle registers, and offline-c
 requires-python = ">=3.14"
 readme = "README.md"
 dynamic = ["version"]
+dependencies = [
+    "shapely>=2,<3",
+]
 
 [project.optional-dependencies]
 geo = [
-    "shapely>=2,<3",
+    "pyproj>=3.6,<4",
+    "pyogrio>=0.7,<1",
 ]
 
 [build-system]

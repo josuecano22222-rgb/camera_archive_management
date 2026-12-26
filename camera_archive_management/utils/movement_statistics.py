@@ -18,9 +18,9 @@ def movement_statistics(filters: dict, group_by: str | None = None) -> dict[str,
 	event = _readable("Motion Event", ["camera", "vehicle", "motion_type", "detected_at"], filters, "event")
 	query = frappe.qb.from_(event)
 	if group_by == "area":
-		camera = _readable("Camera", ["name", "area"], {}, "camera")
+		camera = _readable("Camera", ["name", "city"], {}, "camera")
 		query = query.left_join(camera).on(camera.name == event.camera)
-		group = Coalesce(camera.area, "")
+		group = Coalesce(camera.city, "")
 	elif group_by in ("camera", "vehicle"):
 		group = Coalesce(event[group_by], "")
 	elif group_by is None:

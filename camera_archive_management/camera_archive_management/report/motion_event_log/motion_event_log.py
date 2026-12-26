@@ -29,7 +29,7 @@ def execute(filters=None):
 			"motion_type",
 			"camera",
 			"camera_name_snapshot",
-			"camera_area_snapshot",
+			"administrative_area_snapshot",
 			"vehicle",
 			"address_snapshot",
 			"latitude_snapshot",
@@ -54,7 +54,12 @@ def execute(filters=None):
 		{"fieldname": "motion_type", "label": _("Movement"), "fieldtype": "Data", "width": 90},
 		{"fieldname": "camera", "label": _("Camera"), "fieldtype": "Link", "options": "Camera", "width": 150},
 		{"fieldname": "camera_name_snapshot", "label": _("Camera Name"), "fieldtype": "Data", "width": 180},
-		{"fieldname": "camera_area_snapshot", "label": _("Area"), "fieldtype": "Data", "width": 140},
+		{
+			"fieldname": "administrative_area_snapshot",
+			"label": _("City / Locality"),
+			"fieldtype": "Data",
+			"width": 140,
+		},
 		{
 			"fieldname": "vehicle",
 			"label": _("Vehicle"),

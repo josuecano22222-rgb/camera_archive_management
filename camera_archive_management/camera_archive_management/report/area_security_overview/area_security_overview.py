@@ -44,20 +44,20 @@ def execute(filters=None):
 	if filters.get("camera_area"):
 		area_filters["name"] = filters.camera_area
 	areas = frappe.get_list(
-		"Camera Area",
+		"CAM City",
 		filters=area_filters,
-		fields=["name", "area_name", "parent_camera_area", "is_group", "is_demo_record"],
-		order_by="area_name asc, name asc",
+		fields=["name", "city_name", "governorate"],
+		order_by="city_name asc, name asc",
 		limit=10001,
 	)
 	areas, areas_truncated = take_limited_rows(areas, 10000)
 	by_area = {
 		area.name: _empty_row(
 			area.name,
-			area_name=area.area_name or area.name,
-			parent_camera_area=area.parent_camera_area,
-			is_group=area.is_group,
-			is_demo_record=area.is_demo_record,
+			area_name=area.city_name or area.name,
+			parent_camera_area=area.governorate,
+			is_group=0,
+			is_demo_record=0,
 		)
 		for area in areas
 	}
@@ -70,14 +70,14 @@ def execute(filters=None):
 
 	camera_counts = frappe.get_list(
 		"Camera",
-		filters={"area": filters.camera_area} if filters.get("camera_area") else {},
-		fields=["area", "status", {"COUNT": "name", "as": "total"}],
-		group_by="area, status",
+		filters={"city": filters.camera_area} if filters.get("camera_area") else {},
+		fields=["city", "status", {"COUNT": "name", "as": "total"}],
+		group_by="city, status",
 		order_by=None,
 		limit=0,
 	)
 	for count in camera_counts:
-		row = area_row(count.area or "")
+		row = area_row(count.city or "")
 		row["total_cameras"] += count.total
 		if count.status in ("Active", "Inactive", "Maintenance"):
 			row[count.status.lower()] += count.total
@@ -97,17 +97,17 @@ def execute(filters=None):
 	columns = [
 		{
 			"fieldname": "camera_area",
-			"label": _("Camera Area"),
+			"label": _("City"),
 			"fieldtype": "Link",
-			"options": "Camera Area",
+			"options": "CAM City",
 			"width": 160,
 		},
-		{"fieldname": "area_name", "label": _("Area Name"), "fieldtype": "Data", "width": 180},
+		{"fieldname": "area_name", "label": _("City Name"), "fieldtype": "Data", "width": 180},
 		{
 			"fieldname": "parent_camera_area",
-			"label": _("Parent Area"),
+			"label": _("Governorate"),
 			"fieldtype": "Link",
-			"options": "Camera Area",
+			"options": "CAM Governorate",
 			"width": 160,
 		},
 		{"fieldname": "total_cameras", "label": _("Total Cameras"), "fieldtype": "Int", "width": 110},
@@ -125,10 +125,10 @@ def execute(filters=None):
 	if filters.get("camera_area"):
 		unique_vehicles = sum(r["unique_vehicles"] for r in data)
 	else:
-		# One vehicle can visit several areas, so the total is not the sum of the rows.
+		# One vehicle can visit several cities, so the total is not the sum of the rows.
 		unique_vehicles = movement_statistics(event_conditions)[""].unique_vehicles
 	report_summary = [
-		{"label": _("Areas"), "value": len(data), "indicator": "blue"},
+		{"label": _("Cities"), "value": len(data), "indicator": "blue"},
 		{"label": _("Cameras"), "value": sum(r["total_cameras"] for r in data), "indicator": "green"},
 		{"label": _("Events"), "value": sum(r["total_events"] for r in data), "indicator": "orange"},
 		{"label": _("Unique Vehicles"), "value": unique_vehicles, "indicator": "purple"},

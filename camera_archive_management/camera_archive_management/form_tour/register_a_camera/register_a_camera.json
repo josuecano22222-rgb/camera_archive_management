@@ -51,9 +51,9 @@
   {
    "doctype": "Form Tour Step",
    "idx": 3,
-   "title": "Put the camera in its operational area",
-   "description": "Area is your team's grouping: a site, a station, a district. It is not a legal jurisdiction. Area reports, area coverage targets and area-based User Permissions all read this link, so an unassigned camera is invisible to the people limited to an area.",
-   "fieldname": "area",
+   "title": "Select the camera's city",
+   "description": "Use the administrative locality hierarchy. Choose the city; its governorate and country are filled automatically.",
+   "fieldname": "city",
    "position": "Left",
    "is_table_field": 0,
    "hide_buttons": 0,

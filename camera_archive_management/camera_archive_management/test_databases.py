@@ -6,6 +6,7 @@ Every expectation holds for both databases, so this module has to run on both of
 from __future__ import annotations
 
 import json
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import frappe
@@ -50,6 +51,7 @@ from camera_archive_management.camera_archive_management.report.vehicle_activity
 from camera_archive_management.camera_archive_management.report.vehicle_movement_timeline import (
 	vehicle_movement_timeline,
 )
+from camera_archive_management.geo import siraj
 from camera_archive_management.geo.resolver import resolve_point
 from camera_archive_management.patches.v1_0 import (
 	migrate_camera_location_catalogs,
@@ -64,6 +66,7 @@ from camera_archive_management.tests.factory import (
 	make_camera,
 	make_dataset,
 	make_event,
+	make_siraj_boundary,
 	make_user,
 	make_vehicle,
 	square,
@@ -163,7 +166,6 @@ class TestUniqueTexts(DatabaseTestCase):
 	def test_a_name_exists_once_in_any_spelling(self):
 		for doctype, fieldname in (
 			("Camera Account", "account_name"),
-			("Camera Area", "area_name"),
 			("Camera Category", "category_name"),
 			("Camera Type", "type_name"),
 			("Vehicle Type", "type_name"),
@@ -382,27 +384,47 @@ class TestSearches(DatabaseTestCase):
 				self.assertEqual(get_account_cameras(account, **{field: "No such place"}), [])
 
 	def test_names_in_other_api_calls(self):
-		dataset = make_dataset().name
-		camera, spelling = self.camera.lower(), dataset.upper()
-		self.assertEqual(fold(resolve_coordinates("10", "10", dataset=spelling)["dataset"]), dataset)
-		with patch.object(frappe, "enqueue") as enqueue:
-			queue_camera_resolution([camera], dataset=spelling)
+		boundary = make_siraj_boundary(square(10, 10))
+		dataset = boundary.dataset
+		camera = self.camera.lower()
+		with (
+			patch.object(frappe.db, "get_single_value", return_value=dataset),
+			patch.object(
+				siraj, "read", return_value={"dataset": dataset, "admin_chain": {}, "provenance": []}
+			),
+		):
+			self.assertEqual(fold(resolve_coordinates("10", "10", dataset=dataset)["dataset"]), dataset)
+		with (
+			patch.object(frappe.db, "get_single_value", return_value=dataset),
+			patch.object(frappe, "enqueue") as enqueue,
+		):
+			queue_camera_resolution([camera], dataset=dataset)
 		self.assertTrue(frappe.db.exists("Camera", enqueue.call_args.kwargs["camera_names"][0]))
-		self.assert_refused(lambda: queue_geo_dataset_import(spelling), "Attach a private GeoJSON")
+		self.assert_refused(lambda: queue_geo_dataset_import(dataset), "Siraj Research")
 		self.assertEqual(import_camera_bundle_content(build_camera_bundle(camera), camera), self.camera)
 
 	def test_places(self):
-		dataset = make_dataset().name
-		frappe.db.set_single_value("CAM Geo Settings", "active_dataset", dataset)
-		position = {"latitude": "10", "longitude": "10", "dataset": dataset}
-		self.insert("Geo Gazetteer Place", place_code="1", place_name=f"Zürich {self.hash}", **position)
-		self.insert("Geo Admin Area", code="1", label=f"Kanton Zürich {self.hash}", level=1, **position)
-		for query in (f"Zürich {self.hash}", f"zurich {self.hash}", f"ZÜRICH {self.hash.upper()}"):
-			with self.subTest(query=query):
-				self.assertEqual(
-					[place["label"] for place in search_locations(query)],
-					[f"Zürich {self.hash}", f"Kanton Zürich {self.hash}"],
-				)
+		boundary = make_siraj_boundary(square(10, 10))
+		place = f"Zürich {self.hash}"
+		area = f"Kanton Zürich {self.hash}"
+		response = {
+			"places": [{"name_en": place, "point": ["10", "10"]}],
+			"regions": [{"name_en": area, "centroid": ["10", "10"]}],
+		}
+		for query in (place, f"zurich {self.hash}", f"ZÜRICH {self.hash.upper()}"):
+			with (
+				self.subTest(query=query),
+				patch.object(
+					siraj, "module", return_value=SimpleNamespace(parse_coordinate_query=lambda value: None)
+				),
+				patch.object(siraj, "read", return_value=response) as read,
+				patch(
+					"camera_archive_management.api.spatial.natural_earth.search_countries", return_value=[]
+				),
+			):
+				self.assertEqual([row["label"] for row in search_locations(query)], [place, area])
+				self.assertEqual([call.kwargs["query"] for call in read.call_args_list], [query, query])
+				self.assertTrue(frappe.db.exists("Boundary Dataset", boundary.dataset))
 
 
 class TestNumbersInText(DatabaseTestCase):
@@ -427,19 +449,23 @@ class TestNumbersInText(DatabaseTestCase):
 		self.assertTrue(make_event(make_camera(latitude="-72", longitude="-42").name, NOON).name)
 
 	def test_a_place_or_boundary_without_a_position_does_not_stop_a_lookup(self):
-		dataset = make_dataset().name
-		make_boundary(dataset, "GOOD", square(-41, -71))
-		broken = make_boundary(dataset, "BROKEN", square(-41, -71)).name
-		place = {"dataset": dataset, "latitude": "-70.5", "longitude": "-40.5"}
-		good = self.insert("Geo Gazetteer Place", place_code="GOOD", place_name="Good", **place).name
-		other = self.insert("Geo Gazetteer Place", place_code="BROKEN", place_name="Broken", **place).name
+		boundary = make_siraj_boundary(square(-41, -71))
 		for value in self.NO_NUMBERS:
 			with self.subTest(value=value):
-				frappe.db.set_value("Geo Boundary", broken, dict.fromkeys(("west", "south"), value))
-				frappe.db.set_value("Geo Gazetteer Place", other, {"latitude": value, "longitude": value})
-				result = resolve_point("-70.5", "-40.5", dataset=dataset)
-				self.assertEqual([row["code"] for row in result["candidates"]], ["GOOD"])
-				self.assertEqual(result["nearest_place"]["name"], good)
+				response = {
+					"dataset": boundary.dataset,
+					"admin_chain": {},
+					"candidates": [{"pcode": "GOOD"}, {"pcode": "BROKEN", "distance_m": value}],
+					"nearest_place": {"name_en": "Good", "pcode": "GOOD"},
+					"provenance": [],
+				}
+				with (
+					patch.object(frappe.db, "get_single_value", return_value=boundary.dataset),
+					patch.object(siraj, "read", return_value=response),
+				):
+					result = resolve_point("-70.5", "-40.5", dataset=boundary.dataset)
+				self.assertEqual([row["code"] for row in result["candidates"]], ["GOOD", "BROKEN"])
+				self.assertEqual(result["nearest_place"]["place_name"], "Good")
 
 
 class TestPermissionsWithNumbers(DatabaseTestCase):
@@ -449,7 +475,7 @@ class TestPermissionsWithNumbers(DatabaseTestCase):
 		event = make_event(make_camera(area=area).name, NOON).name
 		make_event(make_camera(area=make_area()).name, NOON)
 		user = make_user("CAM Viewer")
-		allow_only(user, "Camera Area", area)
+		allow_only(user, "CAM City", area)
 		frappe.set_user(user)
 		self.assertIn("=10", build_match_conditions("Camera", user=user))
 		self.assertEqual(frappe.get_list("Motion Event", pluck="name"), [event])
@@ -538,10 +564,10 @@ class TestCharts(DatabaseTestCase):
 				make_camera(area=area)
 		data = self.chart(
 			"Camera",
-			[["Camera", "area", "in", list(areas)]],
+			[["Camera", "city", "in", list(areas)]],
 			chart_type="Group By",
 			group_by_type="Count",
-			group_by_based_on="area",
+			group_by_based_on="city",
 		)
 		self.assertEqual(data["datasets"][0]["values"], [5, 4, 3, 2, 1])
 		self.assertEqual(data["labels"], sorted(areas, key=areas.get, reverse=True))
@@ -594,15 +620,15 @@ class TestConflicts(DatabaseTestCase):
 		MariaDB refuses the second one through its unique index. PostgreSQL has no such key, because
 		*Unique* can be taken off a field in Customize Form, so the checks are held one at a time.
 		"""
-		doc = frappe.new_doc("Camera Area")
-		doc.area_name = f"Gate {frappe.generate_hash(length=8)}"
+		doc = frappe.new_doc("Camera Category")
+		doc.category_name = f"Gate {frappe.generate_hash(length=8)}"
 		with (
 			patch("camera_archive_management.utils.database.find_same", return_value=None),
 			patch.object(frappe.db, "sql") as sql,
 		):
 			refuse_same_text(doc)
 			# A rename takes the same lock before it compares the names.
-			refuse_same_name(frappe._dict(doctype="Camera Area"), None, "Gate 1", doc.area_name)
+			refuse_same_name(frappe._dict(doctype="Camera Category"), None, "Gate 1", doc.category_name)
 		if is_postgres():
 			self.assertEqual(sql.call_count, 2)
 			self.assertIn("pg_advisory_xact_lock", str(sql.call_args_list[0]))

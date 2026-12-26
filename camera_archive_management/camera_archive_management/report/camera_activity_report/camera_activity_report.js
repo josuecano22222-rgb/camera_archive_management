@@ -20,9 +20,9 @@ frappe.query_reports["Camera Activity Report"] = {
 		},
 		{
 			fieldname: "camera_area",
-			label: __("Camera Area"),
+			label: __("City"),
 			fieldtype: "Link",
-			options: "Camera Area",
+			options: "CAM City",
 		},
 		{
 			fieldname: "status",

@@ -32,9 +32,9 @@ frappe.query_reports["Vehicle Movement Timeline"] = {
 		},
 		{
 			fieldname: "camera_area",
-			label: __("Camera Area"),
+			label: __("City"),
 			fieldtype: "Link",
-			options: "Camera Area",
+			options: "CAM City",
 		},
 	],
 };

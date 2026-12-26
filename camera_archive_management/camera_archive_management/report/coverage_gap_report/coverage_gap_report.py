@@ -6,7 +6,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint
 
-from camera_archive_management.utils.areas import area_outline
+from camera_archive_management.utils.areas import boundary_outline
 from camera_archive_management.utils.coverage import analyze, check_targets, targets_of
 from camera_archive_management.utils.reporting import add_limit_warning, report_filters, take_limited_rows
 
@@ -15,30 +15,35 @@ MAX_AREAS = 50
 
 
 def execute(filters=None):
+	filters = frappe._dict(filters or {})
+	boundary = filters.pop("boundary", None) or filters.get("camera_area")
+	filters.pop("camera_area", None)
 	filters = report_filters(filters)
 	demo = bool(cint(filters.get("include_demo")))
-	conditions = {"name": filters.camera_area} if filters.get("camera_area") else {}
-	wanted = frappe.get_list(
-		"Camera Area",
-		filters=conditions,
-		or_filters=None
-		if conditions
-		else [
-			["area_geometry", "is", "set"],
-			["geo_boundary", "is", "set"],
-			["Camera Coverage Target", "name", "is", "set"],
-		],
-		pluck="name",
-		order_by="name asc",
-		distinct=True,
-		limit=MAX_AREAS + 1,
-	)
+	from camera_archive_management.geo import siraj
+
+	siraj.require_camera_reader()
+	if boundary:
+		from camera_archive_management.utils.database import stored_name
+
+		boundary = stored_name("Admin Boundary", boundary)
+	if boundary:
+		wanted = [boundary] if frappe.db.exists("Admin Boundary", boundary) else []
+	else:
+		wanted = frappe.get_all(
+			"Admin Boundary Geom",
+			filters={"parenttype": "Admin Boundary", "precision": "full"},
+			pluck="parent",
+			order_by="parent asc",
+			limit=0,
+		)
+		wanted = list(dict.fromkeys(wanted))
 	areas, truncated = take_limited_rows(wanted, MAX_AREAS)
 
 	rows, chart = [], []
 	targets_seen = targets_known = 0
 	for area in areas:
-		outline = area_outline(area)
+		outline = boundary_outline(area)
 		if outline:
 			try:
 				result = analyze(outline, include_demo=demo)
@@ -58,7 +63,7 @@ def execute(filters=None):
 						"gap": int(result["covered_pct"] < 100),
 					}
 				)
-		for target in check_targets(targets_of(area), include_demo=demo):
+		for target in check_targets(targets_of(boundary=area), include_demo=demo):
 			state = target["state"]
 			targets_known += state != "no_position"
 			targets_seen += state == "seen"
@@ -84,9 +89,9 @@ def execute(filters=None):
 	columns = [
 		{
 			"fieldname": "area",
-			"label": _("Camera Area"),
+			"label": _("Siraj Boundary"),
 			"fieldtype": "Link",
-			"options": "Camera Area",
+			"options": "Admin Boundary",
 			"width": 200,
 		},
 		{"fieldname": "item", "label": _("Checked"), "fieldtype": "Data", "width": 220},
@@ -104,7 +109,7 @@ def execute(filters=None):
 	]
 	missed = targets_known - targets_seen
 	summary = [
-		{"label": _("Areas"), "value": len(areas), "indicator": "blue"},
+		{"label": _("Boundaries"), "value": len(areas), "indicator": "blue"},
 		{"label": _("Targets Covered"), "value": targets_seen, "indicator": "green"},
 		{"label": _("Targets Not Covered"), "value": missed, "indicator": "red" if missed else "green"},
 	]

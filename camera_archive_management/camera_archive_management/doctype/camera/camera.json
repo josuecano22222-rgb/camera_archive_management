@@ -56,12 +56,16 @@
   "longitude",
   "location_source",
   "location_accuracy_m",
+  "layout_section_3_map",
   "location_map_picker",
   "location",
   "layout_section_3_2",
   "layout_section_3_3",
+  "legacy_area_geometry",
   "geo_admin_area",
   "geo_boundary",
+  "siraj_boundary",
+  "siraj_place",
   "layout_section_3_4",
   "lookup_source",
   "lookup_confidence",
@@ -213,12 +217,12 @@
   },
   {
    "fieldname": "area",
-   "search_index": 1,
-   "fieldtype": "Link",
-   "in_list_view": 1,
-   "in_standard_filter": 1,
-   "label": "Area",
-   "options": "Camera Area"
+   "fieldtype": "Data",
+   "hidden": 1,
+   "read_only": 1,
+   "no_copy": 1,
+   "label": "Legacy Camera Area",
+   "description": "Historical value preserved when Camera Area was retired. Use Country, Governorate, City and Street for locality."
   },
   {
    "fieldname": "serial_number",
@@ -231,7 +235,10 @@
   {
    "fieldname": "camera_number",
    "fieldtype": "Data",
-   "label": "Camera Number"
+   "label": "Camera Number",
+   "hidden": 1,
+   "read_only": 1,
+   "description": "Historical camera number. Use Registration Code or Serial Number for new records."
   },
   {
    "fieldname": "installation_date",
@@ -272,8 +279,9 @@
   },
   {
    "fieldname": "location",
-   "fieldtype": "Geolocation",
+   "fieldtype": "Long Text",
    "hidden": 1,
+   "read_only": 1,
    "label": "Location"
   },
   {
@@ -297,40 +305,74 @@
   {
    "fieldname": "layout_section_3_2",
    "fieldtype": "Section Break",
-   "label": "Geographic References & Verification"
+   "label": "Geographic References & Verification",
+   "hidden": 1
+  },
+  {
+   "fieldname": "legacy_area_geometry",
+   "fieldtype": "Long Text",
+   "label": "Legacy Camera Area Outline",
+   "hidden": 1,
+   "read_only": 1,
+   "no_copy": 1
   },
   {
    "fieldname": "geo_admin_area",
    "fieldtype": "Link",
-   "label": "Geo Admin Area",
-   "options": "Geo Admin Area"
+   "label": "Geo Admin Area (legacy)",
+   "options": "Geo Admin Area",
+   "hidden": 1,
+   "read_only": 1
   },
   {
    "fieldname": "geo_boundary",
    "fieldtype": "Link",
-   "label": "Geo Boundary",
-   "options": "Geo Boundary"
+   "label": "Geo Boundary (legacy)",
+   "options": "Geo Boundary",
+   "hidden": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "siraj_boundary",
+   "fieldtype": "Link",
+   "label": "Siraj Admin Boundary",
+   "options": "Admin Boundary",
+   "read_only": 1,
+   "description": "Geographic reference managed by Siraj Research; populated by the geographic lookup."
+  },
+  {
+   "fieldname": "siraj_place",
+   "fieldtype": "Link",
+   "label": "Siraj Place",
+   "options": "Place",
+   "hidden": 1,
+   "read_only": 1,
+   "description": "Optional geographic reference managed by Siraj Research."
   },
   {
    "fieldname": "lookup_source",
    "fieldtype": "Data",
-   "label": "Lookup Source"
+   "label": "Lookup Source",
+   "read_only": 1
   },
   {
    "fieldname": "lookup_confidence",
    "fieldtype": "Float",
-   "label": "Lookup Confidence"
+   "label": "Lookup Confidence",
+   "read_only": 1
   },
   {
    "default": "0",
    "fieldname": "lookup_ambiguous",
    "fieldtype": "Check",
-   "label": "Lookup Ambiguous"
+   "label": "Lookup Ambiguous",
+   "read_only": 1
   },
   {
    "fieldname": "lookup_resolved_at",
    "fieldtype": "Datetime",
-   "label": "Lookup Resolved At"
+   "label": "Lookup Resolved At",
+   "read_only": 1
   },
   {
    "fieldname": "layout_tab_4",
@@ -340,13 +382,15 @@
   {
    "fieldname": "layout_section_4_1",
    "fieldtype": "Section Break",
-   "label": "Coverage & Operational Notes"
+   "label": "Operational Notes"
   },
   {
    "fieldname": "field_of_view",
    "fieldtype": "Small Text",
-   "label": "Field of View Notes",
-   "description": "Free text. The coverage map and all analysis use the structured fields above, never this text."
+   "label": "Legacy Field of View Notes",
+   "hidden": 1,
+   "read_only": 1,
+   "description": "Historical free text. Use Description for notes and the structured fields for coverage."
   },
   {
    "fieldname": "description",
@@ -468,12 +512,16 @@
   {
    "fieldname": "layout_section_3_3",
    "fieldtype": "Section Break",
-   "label": "Administrative References"
+   "label": "Siraj Geographic Reference",
+   "collapsible": 1,
+   "collapsible_depends_on": "eval:!doc.siraj_boundary"
   },
   {
    "fieldname": "layout_section_3_4",
    "fieldtype": "Section Break",
-   "label": "Lookup Provenance"
+   "label": "Lookup Provenance",
+   "collapsible": 1,
+   "collapsible_depends_on": "eval:!doc.lookup_source"
   },
   {
    "fieldname": "column_break_tbsw",
@@ -517,8 +565,9 @@
   {
    "fieldname": "note",
    "fieldtype": "Small Text",
-   "label": "Note",
-   "depends_on": "eval:!doc.configuration_type || ['IP-based', 'Email-based'].includes(doc.configuration_type)"
+   "label": "Legacy Connectivity Note",
+   "hidden": 1,
+   "read_only": 1
   },
   {
    "fieldname": "country",
@@ -545,9 +594,14 @@
    "description": "Filtered by Governorate; selecting a City fills its Governorate and Country."
   },
   {
+   "fieldname": "layout_section_3_map",
+   "fieldtype": "Section Break",
+   "label": "Location & Coverage Map"
+  },
+  {
    "fieldname": "location_map_picker",
    "fieldtype": "HTML",
-   "label": "Select location on map"
+   "label": "Select location and edit field of view"
   },
   {
    "fieldname": "street",
@@ -645,12 +699,12 @@
   {
    "fieldname": "layout_section_4_3",
    "fieldtype": "Section Break",
-   "label": "Coverage Map"
+   "label": "Shared Location & Coverage Map"
   },
   {
    "fieldname": "fov_editor",
    "fieldtype": "HTML",
-   "label": "Coverage Map Editor"
+   "label": "Open shared camera map"
   },
   {
    "fieldname": "fov_geometry",
@@ -704,7 +758,8 @@
   {
    "fieldname": "layout_section_4_6",
    "fieldtype": "Section Break",
-   "label": "Mounting & Optics"
+   "label": "Mounting & Optics",
+   "collapsible": 1
   },
   {
    "fieldname": "mount_type",
@@ -758,7 +813,8 @@
   {
    "fieldname": "layout_section_4_7",
    "fieldtype": "Section Break",
-   "label": "Verification & Completeness"
+   "label": "Verification & Completeness",
+   "collapsible": 1
   },
   {
    "fieldname": "last_verified_on",
@@ -795,7 +851,9 @@
   {
    "fieldname": "installation_notes",
    "fieldtype": "Small Text",
-   "label": "Installation Notes"
+   "label": "Legacy Installation Notes",
+   "hidden": 1,
+   "read_only": 1
   }
  ],
  "image_field": "primary_image",
