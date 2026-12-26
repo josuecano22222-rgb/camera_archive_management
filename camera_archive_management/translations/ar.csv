@@ -2259,3 +2259,4 @@ Install Siraj Research v{0} on this site before installing or migrating Camera A
 "Camera Archive requires Siraj Research v{0} or newer; found {1}.",يتطلب أرشيف الكاميرات Siraj Research v{0} أو أحدث؛ الإصدار الموجود {1}.
 an unknown version,إصدار غير معروف
 Invalid country code.,رمز البلد غير صالح.
+Unsupported boundary type.,نوع الحدود غير مدعوم.

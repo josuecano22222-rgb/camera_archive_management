@@ -14,18 +14,26 @@ from frappe.tests import IntegrationTestCase
 
 from camera_archive_management.api import map as map_api
 from camera_archive_management.api import spatial
+from camera_archive_management.camera_archive_management.report.coverage_gap_report.coverage_gap_report import (
+	boundary_query,
+)
 from camera_archive_management.tests.factory import (
 	allow_only,
 	make_area,
 	make_camera,
 	make_event,
+	make_siraj_boundary,
 	make_user,
 	make_vehicle,
+	square,
 )
 
 MODULE_ROOT = Path(__file__).parent
 ROLES = ("CAM Viewer", "CAM Operator", "CAM Analyst", "CAM Archive Manager", "CAM Geo Administrator")
+FILTER_BLOCK = re.compile(r'\{\s*fieldname:\s*"[^"]+",(.*?)(?=\n\t\t\})', re.S)
 LINK_FILTER = re.compile(r'fieldtype:\s*"Link",\s*options:\s*"([^"]+)"')
+QUERY_FILTER = re.compile(r'get_query:\s*(?:\(\)\s*=>\s*)?"([^"]+)"')
+BOUNDARY_QUERY = "camera_archive_management.camera_archive_management.report.coverage_gap_report.coverage_gap_report.boundary_query"
 
 
 def doctype_definition(name: str) -> dict:
@@ -70,11 +78,42 @@ class TestRoleAccess(IntegrationTestCase):
 		for name, role in self.listed("Report"):
 			folder = frappe.scrub(name)
 			script = MODULE_ROOT / "report" / folder / f"{folder}.js"
-			doctypes = LINK_FILTER.findall(script.read_text(encoding="utf-8")) if script.exists() else []
-			for doctype in doctypes:
+			blocks = FILTER_BLOCK.findall(script.read_text(encoding="utf-8")) if script.exists() else []
+			for block in blocks:
+				link = LINK_FILTER.search(block)
+				if not link:
+					continue
+				doctype = link.group(1)
+				query = QUERY_FILTER.search(block)
 				with self.subTest(report=name, role=role, filter=doctype):
 					frappe.set_user(self.users[role])
-					search_link(doctype, "")
+					search_link(doctype, "", query=query.group(1) if query else None)
+
+	def test_boundary_filter_exposes_only_reference_fields_to_report_roles(self):
+		from frappe.client import validate_link_and_fetch
+
+		boundary = make_siraj_boundary(square(1, 1), label="Camera filter boundary")
+		for role in ("CAM Viewer", "CAM Analyst", "CAM Archive Manager", "CAM Geo Administrator"):
+			with self.subTest(role=role):
+				frappe.set_user(self.users[role])
+				self.assertFalse(frappe.has_permission("Admin Boundary", "read"))
+				results = search_link("Admin Boundary", "filter boundary", query=BOUNDARY_QUERY)
+				self.assertEqual(results[0]["value"], boundary.name)
+				self.assertEqual(results[0]["label"], "Camera filter boundary")
+				self.assertEqual(set(results[0]), {"value", "label", "description"})
+				self.assertIn(boundary.pcode, results[0]["description"])
+				self.assertEqual(
+					validate_link_and_fetch("Admin Boundary", boundary.name, query=BOUNDARY_QUERY),
+					{"name": boundary.name},
+				)
+				self.assertEqual(boundary_query("Admin Boundary", boundary.pcode)[0][0], boundary.name)
+				self.assertEqual(boundary_query("Admin Boundary", "no such boundary"), [])
+		frappe.set_user(self.users["CAM Operator"])
+		with self.assertRaises(frappe.PermissionError):
+			boundary_query("Admin Boundary", "filter boundary")
+		frappe.set_user("Guest")
+		with self.assertRaises(frappe.PermissionError):
+			boundary_query("Admin Boundary", "filter boundary")
 
 	def test_each_role_opens_every_page_that_names_it(self):
 		for name, role in self.listed("Page"):

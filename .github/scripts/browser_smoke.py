@@ -134,16 +134,18 @@ def map_state(page: Page) -> dict:
 	)
 
 
-def add_places(page: Page) -> None:
-	"""One admin area and one place: Frappe hides the Map view of a list without records."""
+def add_legacy_places(page: Page) -> None:
+	"""Exercise the retained legacy map lists without treating them as Siraj-owned geography."""
 	page.evaluate(
 		"""async () => {
 			const [dataset] = await frappe.db.get_list('Geo Dataset', {limit: 1});
 			const place = {dataset: dataset.name, latitude: '36.1915', longitude: '44.0120'};
-			await frappe.xcall('frappe.client.insert', {
+			const [area] = await frappe.db.get_list('Geo Admin Area', {filters: {dataset: dataset.name, code: 'SMOKE'}, limit: 1});
+			if (!area) await frappe.xcall('frappe.client.insert', {
 				doc: {doctype: 'Geo Admin Area', code: 'SMOKE', label: 'Smoke area', level: 1, ...place}
 			});
-			await frappe.xcall('frappe.client.insert', {
+			const [gazetteer] = await frappe.db.get_list('Geo Gazetteer Place', {filters: {dataset: dataset.name, place_code: 'SMOKE'}, limit: 1});
+			if (!gazetteer) await frappe.xcall('frappe.client.insert', {
 				doc: {doctype: 'Geo Gazetteer Place', place_code: 'SMOKE', place_name: 'Smoke place', ...place}
 			});
 		}"""
@@ -496,11 +498,10 @@ def english_checks(page: Page) -> None:
 			fail("Reference Catalogs sidebar", f"could not open shell {catalog_shell_slug}: {exc}")
 	check_map(page, "/desk/camera/view/map", "03-camera-map")
 	check_map(page, "/desk/motion-event/view/map", "04-motion-event-map")
-	# backfill_geo_boundary_centroids / GeoBoundary.validate give every seeded Natural Earth
-	# boundary an interior label point, so the Geo Boundary list map must show markers.
+	# The historical Geo Boundary list map delegates to Siraj's migrated Natural Earth boundaries.
 	check_map(page, "/desk/geo-boundary/view/map", "05-geo-boundary-map")
-	# Frappe gives every DocType with a latitude and a longitude a Map view.
-	add_places(page)
+	# Frappe gives these retained legacy lists Map views when they contain coordinates.
+	add_legacy_places(page)
 	check_map(page, "/desk/geo-admin-area/view/map", "05b-geo-admin-area-map")
 	check_map(page, "/desk/geo-gazetteer-place/view/map", "05c-gazetteer-map")
 	onboarding_checks(page)
@@ -586,7 +587,7 @@ def arabic_checks(page: Page) -> None:
 			timeout=30000,
 		)
 		labels = page.evaluate("() => frappe.query_report.columns.map(c => c.label)")
-		expected = "منطقة الكاميرا"  # Camera Area
+		expected = "المدينة"  # City
 		if expected in labels:
 			note("Arabic report labels", f"{labels}")
 		else:

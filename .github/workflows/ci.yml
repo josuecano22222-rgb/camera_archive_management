@@ -321,6 +321,7 @@ jobs:
           step bench --site v15site execute frappe.utils.password.set_encrypted_password --args "['Camera', '${cam}', 'ci-v15-credential', 'password']"
           echo "CI_CRED_CAMERA=${cam}" >> "$GITHUB_ENV"
           step bench --site v15site backup --with-files
+          (cd sites && ../env/bin/python "$GITHUB_WORKSPACE/.github/scripts/site_state.py" write v15site "$RUNNER_TEMP/v15-state.json")
           echo "V15_VERSION=$(bench version | tr '\n' ' ')" >> "$GITHUB_ENV"
 
       - name: Restore the v15 backup into a v16 bench and migrate
@@ -378,7 +379,7 @@ jobs:
           db15=$(jq -r .db_name ~/bench15/sites/v15site/site_config.json)
           db16=$(jq -r .db_name ~/bench16/sites/v16site/site_config.json)
           failures=0
-          tables=$(q "$db15" "SELECT CONCAT('tab', name) FROM tabDocType WHERE module='Camera Archive Management' AND issingle=0 ORDER BY name")
+          tables=$(q "$db15" "SELECT CONCAT('tab', name) FROM tabDocType WHERE module='Camera Archive Management' AND issingle=0 AND name <> 'Camera Area' ORDER BY name")
           report=""
           while IFS= read -r table; do
             before=$(q "$db15" "SELECT COUNT(*) FROM \`$table\`")
@@ -390,6 +391,12 @@ jobs:
             fi
           done <<< "$tables"
           echo "::notice title=Row counts v15 -> v16::$report"
+          (cd ~/bench16/sites && ../env/bin/python "$GITHUB_WORKSPACE/.github/scripts/site_state.py" write v16site "$RUNNER_TEMP/v16-state.json")
+          python3 "$GITHUB_WORKSPACE/.github/scripts/site_state.py" compare "$RUNNER_TEMP/v15-state.json" "$RUNNER_TEMP/v16-state.json" || failures=$((failures + 1))
+          retired=$(q "$db16" "SELECT COUNT(*) FROM tabDocType WHERE name='Camera Area'")
+          archive=$(q "$db16" "SELECT COUNT(*) FROM tabFile WHERE attached_to_doctype='CAM Geo Settings' AND attached_to_name='CAM Geo Settings' AND file_name='camera-area-history.json' AND is_private=1")
+          echo "::notice title=Camera Area retirement::DocType=${retired} private history files=${archive}"
+          [ "$retired" = "0" ] && [ "$archive" = "1" ] || failures=$((failures + 1))
           non_creation=$(q "$db16" "SELECT GROUP_CONCAT(name) FROM tabDocType WHERE module='Camera Archive Management' AND IFNULL(sort_field,'') <> 'creation'")
           geo_perms=$(q "$db16" "SELECT COUNT(*) FROM tabDocPerm WHERE parent='CAM Geo Settings'")
           cards=$(q "$db16" "SELECT COUNT(*) FROM \`tabNumber Card\` WHERE module='Camera Archive Management'")
@@ -433,7 +440,7 @@ jobs:
           [ -z "$non_creation" ] || [ "$non_creation" = "NULL" ] || failures=$((failures + 1))
           [ "$geo_perms" = "2" ] || failures=$((failures + 1))
           [ "$cards" = "6" ] || failures=$((failures + 1))
-          [ "$doctype_count" = "26" ] || failures=$((failures + 1))
+          [ "$doctype_count" = "25" ] || failures=$((failures + 1))
           [ "$camera_location_fields" = "6" ] || failures=$((failures + 1))
           [ "$dock_record" = "1" ] || failures=$((failures + 1))
           [ "$catalog_sidebar_record" = "1" ] || failures=$((failures + 1))

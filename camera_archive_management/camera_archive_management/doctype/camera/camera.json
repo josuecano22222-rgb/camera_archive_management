@@ -590,6 +590,7 @@
    "fieldtype": "Link",
    "label": "City",
    "in_standard_filter": 1,
+   "search_index": 1,
    "options": "CAM City",
    "description": "Filtered by Governorate; selecting a City fills its Governorate and Country."
   },

@@ -2,8 +2,7 @@
 
 1. Eight clients record events at the same moment. Each event takes the next number of one series, and
    by default both databases refuse a transaction that finds that number changed.
-2. A worker imports a dataset while somebody saves one of its boundaries. The database undoes the job,
-   and Frappe has to repeat it.
+2. A Camera location job runs while somebody updates another camera through REST.
 3. Two people add the same new name in two spellings at the same moment. Only one of the two may be
    saved, as on MariaDB, whose unique keys ignore case and accents.
 
@@ -26,7 +25,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 BASE = os.environ.get("LIVE_BASE_URL", "http://127.0.0.1:8000").rstrip("/")
 SITE = os.environ.get("LIVE_SITE")
-CLIENTS, EVENTS_EACH, BOUNDARIES = 8, 10, 400
+CLIENTS, EVENTS_EACH = 8, 10
 
 cookies = http.cookiejar.CookieJar()
 opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cookies))
@@ -90,84 +89,39 @@ def check_simultaneous_events() -> bool:
 	)
 
 
-def import_file(dataset: str, label: str) -> None:
-	"""Attach a file with another label for every boundary, and queue its import."""
-	features = []
-	for number in range(BOUNDARIES):
-		west, south = -170 + number % 60, -60 + number // 60
-		ring = [[west, south], [west + 1, south], [west + 1, south + 1], [west, south + 1], [west, south]]
-		features.append(
-			{
-				"type": "Feature",
-				"properties": {"code": f"CI-{number:04}", "name": f"{label} {number}", "level": 1},
-				"geometry": {"type": "Polygon", "coordinates": [ring]},
-			}
-		)
-	file = create(
-		"File",
-		file_name=f"ci-{uuid.uuid4().hex[:8]}.geojson",
-		content=json.dumps({"type": "FeatureCollection", "features": features}),
-		is_private=1,
-		attached_to_doctype="Geo Dataset",
-		attached_to_name=dataset,
+def check_resolution_during_changes() -> bool:
+	"""The Camera worker and an operator can write unrelated Camera records at the same time."""
+	camera = create("Camera", camera_name=f"CI lookup {uuid.uuid4().hex[:8]}", latitude="0", longitude="0")[
+		"name"
+	]
+	other = create("Camera", camera_name=f"CI update {uuid.uuid4().hex[:8]}")["name"]
+	status, queued = call(
+		"POST",
+		"/api/method/camera_archive_management.api.spatial.queue_camera_resolution",
+		{"camera_names": json.dumps([camera])},
 	)
-	status, answer = call("PUT", resource("Geo Dataset", dataset), {"source_file": file["file_url"]})
-	if status == 200:
-		path = "/api/method/camera_archive_management.api.spatial.queue_geo_dataset_import"
-		status, answer = call("POST", path, {"dataset_name": dataset})
-	if status != 200:
-		raise RuntimeError(f"The import was not queued: HTTP {status} {str(answer)[:300]}")
-
-
-def wait_for_import(dataset: str) -> dict:
-	deadline = time.monotonic() + 180
+	if status != 200 or not queued.get("message", {}).get("queued"):
+		raise RuntimeError(f"The Camera resolution was not queued: HTTP {status} {str(queued)[:300]}")
+	saves = 0
+	for number in range(10):
+		status, _ = call("PUT", resource("Camera", other), {"status": "Active" if number % 2 else "Inactive"})
+		saves += status == 200
+		time.sleep(0.1)
+	deadline = time.monotonic() + 120
+	result = {}
 	while time.monotonic() < deadline:
-		record = call("GET", resource("Geo Dataset", dataset))[1]["data"]
-		if record["import_status"] in ("Complete", "Failed"):
+		status, answer = call("GET", resource("Camera", camera))
+		result = answer.get("data", {}) if status == 200 else {}
+		if result.get("lookup_resolved_at"):
 			break
 		time.sleep(0.5)
-	# The worker still has to finish the job itself, which takes no second one for the same dataset.
-	time.sleep(3)
-	return record
-
-
-def boundaries(dataset: str, *fields: str) -> list[dict]:
-	query = urllib.parse.urlencode(
-		{
-			"filters": json.dumps([["dataset", "=", dataset]]),
-			"fields": json.dumps(fields),
-			"limit": BOUNDARIES,
-		}
-	)
-	return call("GET", f"{resource('Geo Boundary')}?{query}")[1]["data"]
-
-
-def check_import_that_is_disturbed() -> bool:
-	about = {"label": "CI", "version": "1", "source": "CI", "license_id": "CC0-1.0", "attribution": "CI"}
-	dataset = create("Geo Dataset", dataset_id=f"ci-{uuid.uuid4().hex[:8]}", **about)["name"]
-	import_file(dataset, "first")
-	first = wait_for_import(dataset)
-	last = max(boundaries(dataset, "boundary_code", "name"), key=lambda row: row["boundary_code"])["name"]
-	import_file(dataset, "second")
-	saves = 0
-	while (
-		call("GET", resource("Geo Dataset", dataset))[1]["data"]["import_status"] == "Queued" and saves < 40
-	):
-		# The job reads all boundaries at its start and changes this one at its end. It is repeated five
-		# times at most, so the saves have to come to an end.
-		saves += call("PUT", resource("Geo Boundary", last), {"label": f"person {saves}"})[0] == 200
-		time.sleep(0.1)
-	second = wait_for_import(dataset)
-	labels = Counter(row["label"].split()[0] for row in boundaries(dataset, "label"))
-	ok = second["import_status"] == "Complete" and labels == {"second": BOUNDARIES} and saves > 0
-	for row in boundaries(dataset, "name"):
-		call("DELETE", resource("Geo Boundary", row["name"]))
-	call("DELETE", resource("Geo Dataset", dataset))
+	ok = bool(result.get("lookup_resolved_at") and result.get("lookup_source") and saves == 10)
+	call("DELETE", resource("Camera", camera))
+	call("DELETE", resource("Camera", other))
 	return annotate(
 		ok,
-		"Import during changes",
-		f"first={first['import_status']} second={second['import_status']} saves in between={saves} "
-		f"labels={dict(labels)} error={second.get('import_error') or '-'}",
+		"Camera resolution during changes",
+		f"lookup={result.get('lookup_source') or '-'} resolved={bool(result.get('lookup_resolved_at'))} saves={saves}/10",
 	)
 
 
@@ -179,14 +133,14 @@ def check_two_spellings_of_a_name() -> bool:
 		with ThreadPoolExecutor(2) as pool:
 			answers = list(
 				pool.map(
-					lambda name: call("POST", resource("Camera Area"), {"area_name": name}),
+					lambda name: call("POST", resource("Camera"), {"camera_name": name}),
 					(f"Gate {token}", f"GATE {token}"),
 				)
 			)
 		created = [answer["data"]["name"] for status, answer in answers if status == 200]
 		accepted_twice += len(created) == 2
 		for name in created:
-			call("DELETE", resource("Camera Area", name))
+			call("DELETE", resource("Camera", name))
 	return annotate(
 		accepted_twice == 0,
 		"Two spellings at the same moment",
@@ -202,7 +156,7 @@ def main() -> int:
 		return 1
 	results = [
 		check_simultaneous_events(),
-		check_import_that_is_disturbed(),
+		check_resolution_during_changes(),
 		check_two_spellings_of_a_name(),
 	]
 	return 0 if all(results) else 1

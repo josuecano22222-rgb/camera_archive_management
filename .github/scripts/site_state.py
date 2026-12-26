@@ -40,6 +40,25 @@ FIELDS = {
 }
 
 
+def _areas(frappe):
+	if frappe.db.exists("DocType", "Camera Area"):
+		return frappe.get_all("Camera Area", fields=["name", *FIELDS["Camera Area"]], order_by=None, limit=0)
+	archive = frappe.db.get_value(
+		"File",
+		{
+			"attached_to_doctype": "CAM Geo Settings",
+			"attached_to_name": "CAM Geo Settings",
+			"file_name": "camera-area-history.json",
+			"is_private": 1,
+		},
+		"name",
+	)
+	if not archive:
+		return []
+	content = frappe.get_doc("File", archive).get_content()
+	return [frappe._dict(row) for row in json.loads(content)["areas"]]
+
+
 def write(site: str, path: str) -> None:
 	import frappe
 
@@ -47,7 +66,11 @@ def write(site: str, path: str) -> None:
 	frappe.connect()
 	state = {}
 	for doctype, fields in FIELDS.items():
-		rows = frappe.get_all(doctype, fields=["name", *fields], order_by=None, limit=0)
+		rows = (
+			_areas(frappe)
+			if doctype == "Camera Area"
+			else frappe.get_all(doctype, fields=["name", *fields], order_by=None, limit=0)
+		)
 		records = {}
 		for row in rows:
 			# An empty text and no text are the same in a form. Numbers can be Decimal or float.

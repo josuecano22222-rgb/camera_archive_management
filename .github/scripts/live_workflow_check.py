@@ -2,9 +2,9 @@
 
 Like ``live_jobs_check.py`` this uses only the HTTP API, while a real ``bench worker`` runs the jobs:
 
-1. import a GeoJSON boundary dataset,
+1. import a GeoJSON boundary dataset through Siraj Research,
 2. create a camera with neighbours, and attach a photo that only signed-in users can open,
-3. let the bulk lookup find the boundary of the camera,
+3. let Camera's bulk lookup find the Siraj boundary of the camera,
 4. record a motion event, and compare its snapshot and nearby cameras,
 5. submit it, move the camera, and see that the event stays as it was; then cancel it.
 
@@ -24,7 +24,7 @@ import urllib.error
 import urllib.request
 import uuid
 
-from live_jobs_check import AUTH, BASE, HTTPStatusError, annotate, call, resource, square, upload_private_file
+from live_jobs_check import AUTH, BASE, HTTPStatusError, annotate, call, resource
 
 # In the South Pacific, far from any demo or real camera.
 LATITUDE, LONGITUDE = "-48.500", "-123.400"
@@ -34,6 +34,7 @@ PNG = base64.b64decode(
 	"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
 )
 SPATIAL = "/api/method/camera_archive_management.api.spatial"
+SIRAJ_IMPORT = "/api/method/siraj_research.api.boundary_import"
 
 created: list[tuple[str, str]] = []
 
@@ -45,6 +46,30 @@ def expect(actual, expected, what: str) -> None:
 
 def send(method: str, path: str, values: dict) -> dict:
 	return call(method, path, body=json.dumps(values).encode(), content_type="application/json")
+
+
+def square(lon: float, lat: float, size: float) -> dict:
+	ring = [[lon, lat], [lon + size, lat], [lon + size, lat + size], [lon, lat + size], [lon, lat]]
+	return {"type": "Polygon", "coordinates": [ring]}
+
+
+def upload_private_file(filename: str, content: bytes, content_type: str, **fields: str) -> dict:
+	boundary = uuid.uuid4().hex
+	form_fields = "".join(
+		f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{value}\r\n'
+		for name, value in {"is_private": "1", **fields}.items()
+	)
+	file_header = (
+		f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{filename}"\r\n'
+		+ f"Content-Type: {content_type}\r\n\r\n"
+	)
+	parts = [form_fields.encode(), file_header.encode() + content + b"\r\n", f"--{boundary}--\r\n".encode()]
+	return call(
+		"POST",
+		"/api/method/upload_file",
+		body=b"".join(parts),
+		content_type=f"multipart/form-data; boundary={boundary}",
+	)["message"]
 
 
 def create(doctype: str, **values) -> dict:
@@ -102,28 +127,38 @@ def import_boundary(nonce: str) -> tuple[str, str]:
 	code = f"E2E-{nonce}"
 	feature = {
 		"type": "Feature",
-		"properties": {"boundary_code": code, "label": "E2E area", "level": 0},
+		"properties": {"pcode": code, "name_en": "E2E area"},
 		"geometry": square(-124.0, -49.0, 1.0),
 	}
 	content = json.dumps({"type": "FeatureCollection", "features": [feature]}).encode()
-	source = upload_private_file(f"e2e-{nonce}.geojson", content)
-	created.append(("File", source["name"]))
 	dataset = create(
-		"Geo Dataset",
-		dataset_id=f"e2e-{nonce}",
-		label=f"E2E {nonce}",
+		"Boundary Dataset",
+		code=f"e2e-{nonce}",
+		label_en=f"E2E {nonce}",
 		source="CI",
-		license_id="CC0-1.0",
-		attribution="CI",
-		source_file=source["file_url"],
+		license_id="Public Domain",
+		level=1,
 	)["name"]
-	call("POST", f"{SPATIAL}.queue_geo_dataset_import", data={"dataset_name": dataset})
-	doc = wait_for("Geo Dataset", dataset, "import_status", lambda status: status in ("Complete", "Failed"))
-	rows = call("GET", resource("Geo Boundary"), params={"filters": json.dumps({"dataset": dataset})})["data"]
-	created.extend(("Geo Boundary", row["name"]) for row in rows)
-	expect((doc["import_status"], doc.get("import_error")), ("Complete", None), "Dataset import")
+	source = call(
+		"POST",
+		f"{SIRAJ_IMPORT}.upload_file",
+		data={"filename": f"e2e-{nonce}.geojson", "filedata": base64.b64encode(content).decode()},
+	)["message"]
+	queued = call(
+		"POST", f"{SIRAJ_IMPORT}.start_import", data={"dataset": dataset, "file_path": source["path"]}
+	)["message"]
+	expect(queued.get("queued"), True, "Siraj import queue")
+	doc = wait_for(
+		"Boundary Dataset", dataset, "import_status", lambda status: status in ("Complete", "Failed")
+	)
+	rows = call("GET", resource("Admin Boundary"), params={"filters": json.dumps({"dataset": dataset})})[
+		"data"
+	]
+	created.extend(("Admin Boundary", row["name"]) for row in rows)
+	if doc["import_status"] != "Complete":
+		raise AssertionError(f"Siraj dataset import failed: {doc.get('import_log')}")
 	expect((doc["feature_count"], len(rows)), (1, 1), "Imported boundaries")
-	annotate("notice", "Workflow: geo import job", f"{dataset} complete, boundary {rows[0]['name']}")
+	annotate("notice", "Workflow: Siraj geo import job", f"{dataset} complete, boundary {rows[0]['name']}")
 	return dataset, rows[0]["name"]
 
 
@@ -167,7 +202,7 @@ def geolocate(camera: str, dataset: str, boundary: str) -> dict:
 		data={"camera_names": json.dumps([camera]), "dataset": dataset},
 	)
 	doc = wait_for("Camera", camera, "lookup_resolved_at", bool)
-	expect((doc["geo_boundary"], doc["lookup_source"]), (boundary, "local_boundary"), "Camera lookup")
+	expect((doc["siraj_boundary"], doc["lookup_source"]), (boundary, "local_boundary"), "Camera lookup")
 	annotate("notice", "Workflow: camera lookup job", f"{camera} is in {boundary}")
 	return doc
 
@@ -243,12 +278,15 @@ def main() -> int:
 	nonce = uuid.uuid4().hex[:8]
 	fields = ("enable_nearby_camera_alerts", "nearby_camera_radius")
 	settings = ("CAM Geo Settings", "CAM Geo Settings")
+	siraj_settings = ("Geo Settings", "Geo Settings")
 	before = read(*settings)
+	siraj_before = read(*siraj_settings)
 	ok = True
 	try:
 		check_lifecycle_metadata()
 		update(*settings, enable_nearby_camera_alerts=1, nearby_camera_radius=RADIUS)
 		dataset, boundary = import_boundary(nonce)
+		update(*siraj_settings, active_boundary_dataset=dataset)
 		camera, near, linked = make_cameras(nonce)
 		attach_photo(camera["name"], nonce)
 		record_event(geolocate(camera["name"], dataset, boundary), near, linked)
@@ -256,6 +294,7 @@ def main() -> int:
 		annotate("error", "Workflow check failed", f"{type(error).__name__}: {error}")
 		ok = False
 	finally:
+		update(*siraj_settings, active_boundary_dataset=siraj_before.get("active_boundary_dataset"))
 		problems = clean_up()
 		update(*settings, **{field: before.get(field) for field in fields})
 	if problems:
