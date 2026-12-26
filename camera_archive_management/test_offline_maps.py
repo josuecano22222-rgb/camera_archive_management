@@ -17,7 +17,7 @@ const [tools, offline, scenario] = process.argv.slice(1);
 const OSM = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 const element = () => ({ dataset: {}, style: {}, append() {}, setAttribute() {}, addEventListener() {}, textContent: "" });
 const requested = [];
-	const layer = (url, options) => ({ url, options, on() { return this; }, addTo(map) { map.layers.push(this); if (url) requested.push(url); return this; } });
+	const layer = (url, options) => ({ url, options, handlers: {}, on(event, callback) { this.handlers[event] = callback; return this; }, fire(event, data) { this.handlers[event]?.(data); }, getTileUrl(coords) { return `${url}&z=${coords.z}&x=${coords.x}&y=${coords.y}`; }, addTo(map) { map.layers.push(this); if (url) requested.push(url); return this; } });
 const L = {
 	Icon: { Default: {} }, FeatureGroup: class {},
 	map: () => ({ _container: {}, layers: [], setView() { return this; } }),
@@ -35,6 +35,7 @@ const configs = {
 	external: { layers: [{ id: "standard", minZoom: 0, maxZoom: 19 }], local: null, fetch_enabled: true },
 	both: { layers: [{ id: "standard", minZoom: 0, maxZoom: 19 }], local: null, fetch_enabled: true },
 	hybrid: { layers: [{ id: "hybrid", minZoom: 0, maxZoom: 19, maxNativeZoom: 12, overlay: true, overlayMaxNativeZoom: 10 }], default_layer: "hybrid", local: null, fetch_enabled: false },
+	drawn: { layers: [{ id: "local", minZoom: 0, maxZoom: 19, local: true }], default_layer: "local", local: { id: "local" }, fetch_enabled: false },
 	failed: null,
 };
 const frappe = {
@@ -45,7 +46,7 @@ const frappe = {
 	call: () => configs[scenario] ? Promise.resolve({ message: configs[scenario] }) : Promise.reject(new Error("offline")),
 };
 const window = { L, location: { origin: "https://site.test" } };
-const context = vm.createContext({ frappe, window, L, console, document: { createElement: element }, __: (text) => text, setTimeout });
+const context = vm.createContext({ frappe, window, L, console, document: { createElement: element }, __: (text) => text, setTimeout, clearTimeout });
 for (const file of [tools, offline]) vm.runInContext(fs.readFileSync(file, "utf8"), context);
 
 // Frappe defines both classes later, when somebody opens a list or a form.
@@ -87,6 +88,30 @@ frappe.ui.form.ControlGeolocation = class {
 """
 
 
+MONITOR_HARNESS = r"""
+const assert = require('node:assert/strict'), fs = require('node:fs'), vm = require('node:vm');
+let next = 0, provider = {state: 'ready'}; const timers = new Map(), calls = [], handlers = {};
+const timer = (callback) => { const id = ++next; timers.set(id, callback); return id; };
+const context = vm.createContext({ window: {}, frappe: { call({method, args}) { calls.push({method, args}); return Promise.resolve({message: provider}); } }, document: {}, __: text => text, setTimeout: timer, clearTimeout: id => timers.delete(id) });
+vm.runInContext(fs.readFileSync(process.argv[1], 'utf8'), context);
+const layer = { on(event, callback) { handlers[event] = callback; return this; }, getTileUrl(coords) { return `/tile?z=${coords.z}&x=${coords.x}&y=${coords.y}`; } };
+const coords = {z: 9, x: 305, y: 208}; const image = {naturalWidth: 510, src: 'initial'}; const states = [];
+const runTimer = async () => { const [id, callback] = [...timers][0]; timers.delete(id); await callback(); };
+(async () => {
+  context.window.cam_geo.monitor_tiles(layer, 'standard', value => states.push(value));
+  handlers.tileload({tile: image, coords}); assert.deepEqual(states, [true]);
+  await runTimer(); assert.equal(calls.length, 1); assert.equal(calls[0].args.layer, 'standard'); assert.match(image.src, /cam_retry=/);
+  image.naturalWidth = 256; handlers.tileload({tile: image, coords}); assert.deepEqual(states, [true, false]);
+  image.naturalWidth = 510; handlers.tileload({tile: image, coords});
+  provider = {state: 'disabled'}; await runTimer(); assert.equal(timers.size, 0);
+  handlers.remove(); assert.equal(timers.size, 0);
+  const local = {on(event, callback) { handlers[event] = callback; return this; }, getTileUrl: layer.getTileUrl};
+  context.window.cam_geo.monitor_tiles(local, 'local'); handlers.tileload({tile: image, coords}); assert.equal(timers.size, 0);
+  assert.equal(calls.length, 2);
+})().catch(error => { console.error(error); process.exit(1); });
+"""
+
+
 @unittest.skipUnless(shutil.which("node"), "Node.js is needed to run the browser code")
 class TestFrappeMapsStayLocal(unittest.TestCase):
 	def run_maps(self, scenario):
@@ -112,6 +137,20 @@ class TestFrappeMapsStayLocal(unittest.TestCase):
 			self.assertEqual(result["states"], [state])
 			self.assertEqual(len(result["urls"]), 1)
 			self.assertRegex(result["urls"][0], r"^/api/method/camera_archive_management\.api\.tiles\.tile\?")
+
+	def test_siraj_substitutes_retry_only_when_provider_allows_recovery(self):
+		done = subprocess.run(
+			["node", "-e", MONITOR_HARNESS, str(JS / "camera_geo_tools.js")],
+			capture_output=True,
+			text=True,
+			check=False,
+		)
+		self.assertEqual(done.returncode, 0, done.stderr)
+
+	def test_explicit_siraj_local_layer_is_named_and_never_external(self):
+		result = self.run_maps("drawn")
+		self.assertEqual(result["states"], ["local"])
+		self.assertTrue(all("layer=local" in url for url in result["urls"]))
 
 	def test_without_images_the_map_is_a_grid(self):
 		for scenario in ("none", "failed"):

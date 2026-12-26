@@ -138,6 +138,13 @@ class TestLocationSearch(IntegrationTestCase):
 			spatial.resolve_coordinates("52.3", "4.9", allow_external="1")
 		resolve.assert_called_once_with("52.3", "4.9", dataset=None, radius_m=None, allow_external=True)
 
+	def test_explicit_country_filter_reaches_siraj(self):
+		with patch.object(spatial, "resolve_point", return_value={}) as resolve:
+			spatial.resolve_coordinates("52.3", "4.9", country_code="NL")
+		resolve.assert_called_once_with(
+			"52.3", "4.9", dataset=None, radius_m=None, allow_external=False, country_code="NL"
+		)
+
 	def test_invalid_external_flag_is_rejected(self):
 		with self.assertRaises(frappe.ValidationError):
 			spatial.resolve_coordinates("52.3", "4.9", allow_external="yes")
@@ -175,6 +182,32 @@ class TestSirajResolutionAdapter(IntegrationTestCase):
 		read.assert_called_once_with("resolve", "resolve_point", latitude=52.3, longitude=4.9, use_online=0)
 		self.assertEqual(result["coordinates"], {"latitude": "52.3", "longitude": "4.9"})
 		self.assertEqual(result["provenance"], "no_local_match")
+
+	def test_configured_country_filter_uses_latest_siraj_resolution_contract(self):
+		local = {"admin_chain": {}, "provenance": [], "depth": {"reached": 1}}
+		with (
+			patch.object(resolver.frappe.db, "get_single_value", return_value=None),
+			patch.object(
+				resolver.siraj,
+				"module",
+				return_value=SimpleNamespace(
+					configured_country_code=lambda code: "NL" if code == "Netherlands" else None
+				),
+			),
+			patch.object(resolver.siraj, "read", return_value=local) as read,
+		):
+			result = resolver.resolve_point("52.3", "4.9", country_code="Netherlands")
+			read.assert_called_once_with(
+				"resolve", "resolve_point", latitude=52.3, longitude=4.9, use_online=0, country_code="NL"
+			)
+			self.assertEqual(result["depth"], {"reached": 1})
+			read.reset_mock()
+			resolver.resolve_point("52.3", "4.9", country_code="unconfigured")
+			read.assert_called_once_with(
+				"resolve", "resolve_point", latitude=52.3, longitude=4.9, use_online=0
+			)
+			with self.assertRaises(frappe.ValidationError):
+				resolver.resolve_point("52.3", "4.9", country_code=123)
 
 	def test_external_reverse_only_when_siraj_allows_fallback(self):
 		local = {"admin_chain": {}, "provenance": []}

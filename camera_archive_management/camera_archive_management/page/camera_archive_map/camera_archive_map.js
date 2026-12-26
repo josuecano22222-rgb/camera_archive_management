@@ -1259,9 +1259,12 @@ function update_tile_telemetry(page) {
 		page.cam_tile_telemetry.textContent = `z${zoom} · ${__("Blank grid")}`;
 		return;
 	}
-	const sourceMode = page.cam_tile_fetch_enabled
-		? __("shared cache plus configured provider")
-		: __("shared server cache only");
+	const sourceMode =
+		layerId === "local"
+			? __("Local map drawn by Siraj from boundaries on this server")
+			: page.cam_tile_fetch_enabled
+			? __("shared cache plus configured provider")
+			: __("shared server cache only");
 	const layerName = config?.label || __("shared Siraj cache/provider");
 	page.cam_tile_telemetry.textContent = `${layerName} · ${__(
 		"tile source"
@@ -1326,7 +1329,9 @@ async function load_tile_config(page) {
 			return;
 		}
 		page.cam_tile_config = Object.fromEntries(layers.map((layer) => [layer.id, layer]));
-		page.cam_tile_fetch_enabled = Boolean(config.fetch_enabled);
+		page.cam_default_tile_layer = config.default_layer;
+		page.cam_default_tile_fetch = Boolean(config.fetch_enabled);
+		page.cam_tile_fetch_enabled = page.cam_default_tile_fetch;
 		const select = page.main.get(0).querySelector(".cam-map-layer");
 		const current = select.value;
 		select.replaceChildren(
@@ -1439,6 +1444,37 @@ function plain_basemap_options() {
 	});
 }
 
+function refresh_tile_provider(page, selected) {
+	if (selected === "local") {
+		page.cam_tile_fetch_enabled = false;
+		return;
+	}
+	if (selected === page.cam_default_tile_layer) {
+		page.cam_tile_fetch_enabled = page.cam_default_tile_fetch;
+		return;
+	}
+	page.cam_tile_fetch_enabled = false;
+	frappe
+		.call({
+			method: "camera_archive_management.api.tiles.provider",
+			args: { layer: selected },
+			type: "GET",
+		})
+		.then((response) => {
+			if (page.cam_selected_tile_layer !== selected) return;
+			page.cam_tile_fetch_enabled = ["ready", "unknown", "trying", "paused"].includes(
+				response.message?.state
+			);
+			window.cam_geo?.show_basemap_state(
+				page.cam_leaflet,
+				page.cam_map,
+				page.cam_tile_fetch_enabled ? "external" : "cache"
+			);
+			update_tile_telemetry(page);
+		})
+		.catch(() => {});
+}
+
 function set_basemap(page) {
 	const leaflet = page.cam_leaflet;
 	const select = page.main.find(".cam-map-layer");
@@ -1472,17 +1508,24 @@ function set_basemap(page) {
 	page.cam_base_layers[selected] = base;
 	base.addTo(map);
 	page.cam_selected_tile_layer = selected;
+	refresh_tile_provider(page, selected);
+	if (!base.cam_siraj_monitored) {
+		window.cam_geo?.monitor_tiles?.(base, selected);
+		base.cam_siraj_monitored = true;
+	}
 	window.cam_geo?.show_basemap_state(
 		leaflet,
 		map,
-		page.cam_tile_fetch_enabled ? "external" : "cache"
+		selected === "local" ? "local" : page.cam_tile_fetch_enabled ? "external" : "cache"
 	);
-	if (selected === "hybrid" && config.overlay !== false) {
+	if (config.overlay) {
+		if (page.cam_overlay && page.cam_overlay_id !== selected) page.cam_overlay = null;
+		page.cam_overlay_id = selected;
 		page.cam_overlay =
 			page.cam_overlay ||
 			bind_tile_status(
 				page,
-				leaflet.tileLayer(tile_template("hybrid", "overlay", page.cam_map_context), {
+				leaflet.tileLayer(tile_template(selected, "overlay", page.cam_map_context), {
 					minZoom: config.minZoom,
 					maxNativeZoom:
 						config.overlayMaxNativeZoom ?? config.maxNativeZoom ?? config.maxZoom,

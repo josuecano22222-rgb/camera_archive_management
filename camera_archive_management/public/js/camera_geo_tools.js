@@ -162,7 +162,7 @@
 	function show_basemap_state(L, map, state) {
 		map.cam_basemap_badge?.remove();
 		const text = {
-			local: __("Local map: images are stored on this server"),
+			local: __("Local map drawn by Siraj from boundaries on this server"),
 			cache: __("Shared map cache on this server, no outside requests"),
 			external: __("External map provider, turned on by the administrator"),
 			grid: __("Coordinate grid, no map images"),
@@ -187,9 +187,72 @@
 		return badge;
 	}
 
-	// Local images first, then the cache of the server, and the grid below both for what is
-	// missing. Every address is on this server. An outside provider is only asked by the server,
-	// and only after the administrator turned that on.
+	// Siraj marks substitutes with widths that providers never return. Recheck only while the
+	// selected provider can recover; never fetch directly or retry indefinitely when disabled.
+	function monitor_tiles(layer, name, on_missing) {
+		const pending = new Map();
+		let timer = null;
+		let active = true;
+		const cancel = () => {
+			if (timer !== null) clearTimeout(timer);
+			timer = null;
+		};
+		const plan = (milliseconds) => {
+			if (timer === null && active) timer = setTimeout(check, milliseconds);
+		};
+		const check = async () => {
+			timer = null;
+			if (!active || !pending.size || name === "local") return;
+			try {
+				const state = (await call("tiles.provider", { layer: name })) || {};
+				if (!active || !pending.size) return;
+				if (state.state === "ready" || state.state === "unknown") {
+					for (const [image, entry] of pending) {
+						if (entry.attempts >= 2) continue;
+						entry.attempts++;
+						image.src = `${entry.url}&cam_retry=${Date.now()}`;
+					}
+					if ([...pending.values()].some((entry) => entry.attempts < 2)) plan(6000);
+				} else if (state.state === "paused" || state.state === "trying") {
+					const seconds = Number(state.retry_in);
+					plan(
+						Math.max(
+							5000,
+							Math.min(Number.isFinite(seconds) ? seconds * 1000 : 15000, 300000)
+						)
+					);
+				}
+			} catch (_) {
+				// The map remains usable with the substitute when the Bench cannot answer.
+			}
+		};
+		const note = (image, coords) => {
+			if (!image || !coords) return;
+			if (!pending.has(image))
+				pending.set(image, { url: layer.getTileUrl?.(coords) || image.src, attempts: 0 });
+			on_missing?.(true);
+			if (name !== "local") plan(2000);
+		};
+		layer.on("tileload", (event) => {
+			if ([510, 508, 1].includes(event.tile?.naturalWidth)) note(event.tile, event.coords);
+			else if (pending.delete(event.tile)) on_missing?.(pending.size > 0);
+		});
+		layer.on("tileerror", (event) => note(event.tile, event.coords));
+		layer.on("tileunload", (event) => {
+			if (pending.delete(event.tile)) on_missing?.(pending.size > 0);
+		});
+		layer.on("add", () => {
+			active = true;
+		});
+		layer.on("remove", () => {
+			active = false;
+			cancel();
+			pending.clear();
+		});
+		return layer;
+	}
+
+	// The grid stays below Siraj's images for failures; all requests are on this server.
 	async function add_basemap(L, map) {
 		grid_layer(L).addTo(map);
 		L.control.scale({ imperial: false }).addTo(map);
@@ -202,7 +265,7 @@
 		let state = "none";
 		let layer;
 		if (shared) {
-			state = config.fetch_enabled ? "external" : "cache";
+			state = shared.id === "local" ? "local" : config.fetch_enabled ? "external" : "cache";
 			layer = L.tileLayer(
 				`/api/method/${API}tiles.tile?layer=${encodeURIComponent(
 					shared.id
@@ -217,10 +280,7 @@
 		}
 		const badge = show_basemap_state(L, map, state);
 		if (!layer) return;
-		let missing = false;
-		layer.on("loading", () => (missing = false));
-		layer.on("tileerror", () => (missing = true));
-		layer.on("load", () => badge.show_missing(missing));
+		monitor_tiles(layer, shared.id, (missing) => badge.show_missing(missing));
 		layer.addTo(map);
 		if (shared.overlay) {
 			L.tileLayer(
@@ -1001,6 +1061,7 @@
 		leaflet,
 		grid_layer,
 		tile_config,
+		monitor_tiles,
 		add_basemap,
 		show_basemap_state,
 		print_html,

@@ -12,7 +12,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Breaking changes
 
-- **Siraj Research `v2.9.6` is required.** Install it on the Bench and on each site before upgrading Camera Archive. Siraj owns geographic datasets, boundaries, gazetteers, Natural Earth data, geocoding, map providers, tile fetching and caches. Camera Archive no longer owns a geographic importer or tile cache.
+- **Siraj Research `v2.14.0` is required.** Install it on the Bench and on each site before upgrading Camera Archive. Siraj owns geographic datasets, boundaries, gazetteers, Natural Earth data, geocoding, map providers, tile fetching and caches. Camera Archive no longer owns a geographic importer or tile cache.
 - **Camera Area is retired.** The Camera form and maps use the existing Country → CAM Governorate → CAM City → CAM Street hierarchy. Existing area records, targets and permissions are archived privately; mapped City permissions and Camera records are preserved. Migration stops if an old permission cannot be mapped safely.
 
 ### Changed
@@ -24,7 +24,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Upgrade
 
-- Back up every site and its files, retain the original Frappe `encryption_key`, install Siraj `v2.9.6` on the Bench and site, then migrate Camera Archive. Rebuild assets and restart workers/web processes. Test on a copy first and resolve any migration error before retrying.
+- Back up every site and its files, retain the original Frappe `encryption_key`, install Siraj `v2.14.0` on the Bench and site, then migrate Camera Archive. Rebuild assets and restart workers/web processes. Test on a copy first and resolve any migration error before retrying.
 
 ## [2.3.0] – 2026-12-23
 
@@ -192,7 +192,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - **File lookups** for dataset sources resolve exactly one *private* File (attached to the dataset first). Public files are never used.
 - **HTTP methods**: `map.get_custom_map_coords` now declares `GET, POST` explicitly, like every other endpoint. The HTTP behaviour is unchanged.
 - **Translations**: all server-side user-facing messages are wrapped in `_()`; the Arabic catalogue is complete, with placeholders checked by tests.
-- **CI** now runs the full suite on `v16.62.2`, `version-16`, and `version-16` + Siraj-Research `v2.9.6`. A **v15 → v16 upgrade** job adds live worker, scheduler, REST and browser (en + ar) checks.
+- **CI** ran the full suite on `v16.62.2`, `version-16`, and `version-16` + Siraj-Research `v2.9.6` at this historical release. The current 3.0 integration pins `v2.14.0`. A **v15 → v16 upgrade** job adds live worker, scheduler, REST and browser (en + ar) checks.
 
 ### Fixed
 

@@ -178,6 +178,10 @@ override_whitelisted_methods = {
 
 scheduler_events = {}
 
+# Enforce the Siraj contract before patches or initial schema synchronization.
+before_install = ["camera_archive_management.geo.siraj.ensure_minimum_version"]
+before_migrate = ["camera_archive_management.geo.siraj.ensure_minimum_version"]
+
 # A new site marks all patches as done without running them, and needs these keys as well.
 after_install = [
 	"camera_archive_management.patches.v1_0.ensure_unique_keys.execute",

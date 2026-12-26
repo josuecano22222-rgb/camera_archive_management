@@ -8,7 +8,7 @@ def reverse_lookup(latitude, longitude):
 
 
 def search_lookup(query):
-	# Siraj v2.9.6 provides textual search for its local reference data, not an
+	# Siraj v2.14.0 provides textual search for its local reference data, not an
 	# external text geocoder. The public Camera search endpoint delegates to it.
 	from camera_archive_management.api.spatial import search_locations
 

@@ -16,7 +16,7 @@ concurrency:
 jobs:
   tests:
     runs-on: ubuntu-latest
-    name: Frappe v16 server tests (${{ matrix.frappe-ref }}, ${{ matrix.postgres && format('PostgreSQL {0}', matrix.postgres) || 'MariaDB 11.8' }} + Siraj v2.9.6)
+    name: Frappe v16 server tests (${{ matrix.frappe-ref }}, ${{ matrix.postgres && format('PostgreSQL {0}', matrix.postgres) || 'MariaDB 11.8' }} + Siraj v2.14.0)
     strategy:
       fail-fast: false
       matrix:
@@ -26,11 +26,11 @@ jobs:
           # Exact release this migration targets (pyproject.toml frappe-tested-version).
           - frappe-ref: v16.62.2
           # Siraj is required on every leg. These rows additionally probe its public contract.
-          # Pinned to the v16 release tag (v2.9.6 = 15a05e3).
+          # Pinned to the latest Siraj release (v2.14.0 = 7fb7757).
           - frappe-ref: version-16
             companion: siraj_research
             companion-repo: https://github.com/josuecano22222-rgb/Siraj-Research
-            companion-ref: v2.9.6
+            companion-ref: v2.14.0
           # The same tests on PostgreSQL: on the release that Frappe tests with, and on the oldest one that
           # this app supports (docs/databases.md).
           - frappe-ref: version-16
@@ -43,7 +43,7 @@ jobs:
             postgres: "18"
             companion: siraj_research
             companion-repo: https://github.com/josuecano22222-rgb/Siraj-Research
-            companion-ref: v2.9.6
+            companion-ref: v2.14.0
     env:
       POSTGRES: ${{ matrix.postgres }}
     services:
@@ -123,7 +123,7 @@ jobs:
         env:
           CI: "Yes"
         run: |
-          bench get-app --branch v2.9.6 https://github.com/josuecano22222-rgb/Siraj-Research
+          bench get-app --branch v2.14.0 https://github.com/josuecano22222-rgb/Siraj-Research
           bench get-app camera_archive_management "$GITHUB_WORKSPACE"
           bench setup requirements --dev
           if [ -n "$POSTGRES" ]; then
@@ -329,7 +329,7 @@ jobs:
           bench set-config -g redis_cache redis://127.0.0.1:13000
           bench set-config -g redis_queue redis://127.0.0.1:11000
           bench set-config -g redis_socketio redis://127.0.0.1:13000
-          step bench get-app --branch v2.9.6 https://github.com/josuecano22222-rgb/Siraj-Research
+          step bench get-app --branch v2.14.0 https://github.com/josuecano22222-rgb/Siraj-Research
           step bench get-app camera_archive_management "$GITHUB_WORKSPACE"
           step bench setup requirements --dev
           step bench new-site --db-root-password root --admin-password admin v16site
@@ -347,6 +347,9 @@ jobs:
           # `--` ends option parsing: a Fernet key may start with "-" (URL-safe base64), which click
           # would otherwise read as an option ("No such option: -8").
           step bench --site v16site set-config -- encryption_key "$key"
+          # A v15 backup lacks v16 core DocTypes (e.g. Sidebar) that Siraj imports at installation.
+          # Sync only Frappe core before installing Siraj; Camera's migration guard must not be bypassed.
+          step bench --site v16site execute frappe.model.sync.sync_for --args '["frappe"]'
           step bench --site v16site install-app siraj_research
           step bench --site v16site migrate
           # v2.2.0 deliberately migrates Camera credential values into plain-text Data columns
@@ -653,7 +656,7 @@ jobs:
           bench set-config -g redis_cache redis://127.0.0.1:13000
           bench set-config -g redis_queue redis://127.0.0.1:11000
           bench set-config -g redis_socketio redis://127.0.0.1:13000
-          step bench get-app --branch v2.9.6 https://github.com/josuecano22222-rgb/Siraj-Research
+          step bench get-app --branch v2.14.0 https://github.com/josuecano22222-rgb/Siraj-Research
           step bench get-app camera_archive_management "$GITHUB_WORKSPACE"
           step bench setup requirements --dev
           step bench new-site v16site $NEW_SITE
@@ -661,6 +664,8 @@ jobs:
             --with-public-files "$(ls "$RUNNER_TEMP"/backup/*-files.tar | grep -v -- '-private-files\.tar$')" \
             --with-private-files "$(ls "$RUNNER_TEMP"/backup/*-private-files.tar)" \
             --db-root-username postgres --db-root-password postgres --admin-password admin --force
+          # A v15 backup lacks v16 core DocTypes (e.g. Sidebar) that Siraj imports at installation.
+          step bench --site v16site execute frappe.model.sync.sync_for --args '["frappe"]'
           step bench --site v16site install-app siraj_research
           step bench --site v16site migrate
           echo "::notice title=Versions::v15: $(cd ~/bench15 && bench version | tr '\n' ' ') | v16: $(bench version | tr '\n' ' ') | PostgreSQL $(bench --site v16site postgres -Atc 'SHOW server_version')"

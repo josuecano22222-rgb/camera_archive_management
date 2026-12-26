@@ -6,7 +6,7 @@ import frappe
 from frappe.tests import IntegrationTestCase
 
 from camera_archive_management.geo.files import resolve_private_source_file
-from camera_archive_management.jobs.geo import _private_file_content
+from camera_archive_management.jobs.geo import import_geo_dataset
 
 
 class TestPrivateSourceFileResolution(IntegrationTestCase):
@@ -88,16 +88,14 @@ class TestPrivateSourceFileResolution(IntegrationTestCase):
 		self.assertIsNone(resolve_private_source_file(public.file_url))
 		with self.assertRaises(frappe.ValidationError):
 			self._dataset(public.file_url)
-		with self.assertRaises(frappe.ValidationError):
-			_private_file_content(public.file_url)
+		with self.assertRaisesRegex(frappe.ValidationError, "Import geographic data in Siraj Research"):
+			import_geo_dataset("legacy-dataset")
 
-	def test_import_reader_returns_the_resolved_file_content(self):
+	def test_duplicate_content_still_resolves_to_the_original_private_row(self):
 		first = self._file()
-		self._file()
-		self.assertEqual(_private_file_content(first.file_url), self.content)
+		second = self._file()
+		self.assertEqual(resolve_private_source_file(second.file_url), first.name)
 
-	def test_unknown_url_is_rejected(self):
+	def test_unknown_url_is_not_resolved(self):
 		self.assertIsNone(resolve_private_source_file("/private/files/does-not-exist.geojson"))
 		self.assertIsNone(resolve_private_source_file(""))
-		with self.assertRaises(frappe.ValidationError):
-			_private_file_content("/private/files/does-not-exist.geojson")

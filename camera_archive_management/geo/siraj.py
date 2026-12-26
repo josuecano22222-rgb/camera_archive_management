@@ -10,10 +10,14 @@ form and permission caches are restored even when a call fails.
 from __future__ import annotations
 
 import importlib
+import re
 from contextlib import contextmanager
-from functools import lru_cache
+
+MIN_SIRAJ_VERSION = "2.14.0"
+LOCAL_TILE_LAYER = "local"
 
 _MODULES = {
+	"package": "siraj_research",
 	"tiles": "siraj_research.tile_cache",
 	"search": "siraj_research.api.map_search",
 	"resolve": "siraj_research.api.geo_resolve",
@@ -22,6 +26,7 @@ _MODULES = {
 	"geography": "siraj_research.natural_earth_geography",
 	"online": "siraj_research.geo_online",
 	"search_utils": "siraj_research.utils.map_search",
+	"country_config": "siraj_research.country_admin_config",
 }
 
 
@@ -71,7 +76,7 @@ def geography_reader():
 def read(module_name: str, function: str, **kwargs):
 	"""Call an explicitly allowlisted Siraj read operation, never an arbitrary method."""
 	allowed = {
-		"tiles": {"active_layer", "tile"},
+		"tiles": {"active_layer", "tile", "provider", "layers"},
 		"search": {"search"},
 		"resolve": {"resolve_point", "resolve_area", "_merge_online"},
 		"geography": {"country_profile", "find_country", "choropleth_from_values"},
@@ -86,7 +91,59 @@ def read(module_name: str, function: str, **kwargs):
 		return implementation(**kwargs)
 
 
-@lru_cache(maxsize=1)
 def layer_names() -> dict[str, str]:
 	"""Public Siraj layer catalog, not archive provider data."""
-	return dict(getattr(module("tiles"), "LAYERS", {}))
+	return {
+		**{name: spec.get("label", name) for name, spec in tile_catalog().items()},
+		LOCAL_TILE_LAYER: "Local map",
+	}
+
+
+def tile_catalog():
+	"""Siraj's enabled settings may differ from its catalog; local is always offered."""
+	return module("tiles").layers()
+
+
+def tile_layer(layer, catalog=None):
+	if layer == LOCAL_TILE_LAYER:
+		return {"label": "Local map", "min_zoom": 0, "max_zoom": 19}
+	return (tile_catalog() if catalog is None else catalog).get(layer)
+
+
+def _release_parts(value):
+	match = re.match(r"^v?(\d+)\.(\d+)\.(\d+)(?:[.-]([^+]+))?(?:\+[0-9A-Za-z.-]+)?$", str(value or ""))
+	if not match:
+		return None
+	major, minor, patch, suffix = match.groups()
+	return (int(major), int(minor), int(patch)), suffix
+
+
+def version_supported(value):
+	"""The minimum is the tested tile/search/resolver contract, not a dependency downgrade."""
+	actual, required = _release_parts(value), _release_parts(MIN_SIRAJ_VERSION)
+	if not actual or not required:
+		return False
+	return not actual[1] and actual[0] >= required[0]
+
+
+def ensure_minimum_version():
+	"""Fail before Camera patches when the required Siraj site or release is outdated."""
+	import frappe
+	from frappe import _
+
+	if "siraj_research" not in frappe.get_installed_apps():
+		frappe.throw(
+			_(
+				"Install Siraj Research v{0} on this site before installing or migrating Camera Archive."
+			).format(MIN_SIRAJ_VERSION)
+		)
+	try:
+		version = getattr(module("package"), "__version__", None)
+	except SirajUnavailable:
+		version = None
+	if not version_supported(version):
+		frappe.throw(
+			_("Camera Archive requires Siraj Research v{0} or newer; found {1}.").format(
+				MIN_SIRAJ_VERSION, version or _("an unknown version")
+			)
+		)

@@ -33,8 +33,10 @@ def parse_xyz(z, x, y):
 def validate_layer(layer, variant="base"):
 	if not isinstance(layer, str) or variant not in ("base", "overlay"):
 		raise InvalidTile("Invalid tile layer")
-	catalog = siraj.module("tiles").LAYERS
-	if layer not in catalog or (variant == "overlay" and "overlay_url" not in catalog[layer]):
+	catalog = siraj.tile_catalog()
+	if layer not in catalog and layer != siraj.LOCAL_TILE_LAYER:
+		raise InvalidTile("Invalid tile layer")
+	if variant == "overlay" and "overlay_url" not in (catalog.get(layer) or {}):
 		raise InvalidTile("Invalid tile layer")
 	return layer, variant
 

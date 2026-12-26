@@ -2254,3 +2254,8 @@ some images are missing here,some images are missing here
 Change this row in its {0}.,Change this row in its {0}.
 The browser is connected again.,The browser is connected again.
 "Coordinate grid, no map images","Coordinate grid, no map images"
+Local map drawn by Siraj from boundaries on this server,Local map drawn by Siraj from boundaries on this server
+Install Siraj Research v{0} on this site before installing or migrating Camera Archive.,Install Siraj Research v{0} on this site before installing or migrating Camera Archive.
+"Camera Archive requires Siraj Research v{0} or newer; found {1}.","Camera Archive requires Siraj Research v{0} or newer; found {1}."
+an unknown version,an unknown version
+Invalid country code.,Invalid country code.

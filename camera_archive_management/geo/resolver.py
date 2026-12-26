@@ -111,7 +111,7 @@ def _adapt(result, lat, lon, radius):
 	return result
 
 
-def resolve_point(latitude, longitude, dataset=None, radius_m=None, allow_external=False):
+def resolve_point(latitude, longitude, dataset=None, radius_m=None, allow_external=False, country_code=None):
 	lat, lon = validate_pair(latitude, longitude)
 	if lat is None or lon is None:
 		frappe.throw(_("Latitude and longitude are required."), frappe.ValidationError)
@@ -120,7 +120,16 @@ def resolve_point(latitude, longitude, dataset=None, radius_m=None, allow_extern
 			frappe.throw(_("Lookup radius must be between 1 and 100000 meters."), frappe.ValidationError)
 		radius_m = int(radius_m)
 	get_dataset(dataset)
-	result = siraj.read("resolve", "resolve_point", latitude=float(lat), longitude=float(lon), use_online=0)
+	filters = {}
+	if country_code:
+		if not isinstance(country_code, str) or len(country_code.strip()) > 140:
+			frappe.throw(_("Invalid country code."), frappe.ValidationError)
+		configured = siraj.module("country_config").configured_country_code(country_code.strip())
+		if configured:
+			filters["country_code"] = configured
+	result = siraj.read(
+		"resolve", "resolve_point", latitude=float(lat), longitude=float(lon), use_online=0, **filters
+	)
 	external = None
 	if allow_external and siraj.read("online", "should_fallback", resolution=result):
 		external = siraj.read("online", "lookup", lat=float(lat), lon=float(lon))

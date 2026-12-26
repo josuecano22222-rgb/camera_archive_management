@@ -94,15 +94,17 @@ def resolve_coordinates(
 	dataset: str | None = None,
 	radius_m: str | int | None = None,
 	allow_external: int | str = 0,
+	country_code: str | None = None,
 ):
 	"""Resolve using Siraj's active dataset; external reverse lookup is explicit POST only."""
 	siraj.require_camera_reader()
 	allow_external = _strict_flag(allow_external, "allow_external")
 	if allow_external and getattr(frappe.request, "method", "POST") != "POST":
 		frappe.throw(_("External geocoding requires a POST request."), frappe.PermissionError)
-	return resolve_point(
-		latitude, longitude, dataset=dataset, radius_m=radius_m, allow_external=allow_external
-	)
+	options = {"dataset": dataset, "radius_m": radius_m, "allow_external": allow_external}
+	if country_code:
+		options["country_code"] = country_code
+	return resolve_point(latitude, longitude, **options)
 
 
 @frappe.whitelist(methods=["POST"])

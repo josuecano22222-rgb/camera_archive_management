@@ -128,6 +128,7 @@ class TestFrappeV16StaticContracts(unittest.TestCase):
 		self.assertEqual(meta["frappe-version"], ">=16,<17")
 		self.assertEqual(meta["frappe-branch"], "version-16")
 		self.assertEqual(meta["frappe-tested-version"], "16.62.2")
+		self.assertEqual(meta["siraj-version"], "2.14.0")
 		self.assertEqual(data["tool"]["ruff"]["target-version"], "py314")
 
 	def test_hooks_declares_v16_desk_navigation_and_existing_logo(self):

@@ -11,7 +11,9 @@ from camera_archive_management.geo import tile_cache
 
 class TestTileCache(unittest.TestCase):
 	def setUp(self):
-		self.catalog = SimpleNamespace(LAYERS={"standard": {}, "hybrid": {"overlay_url": "configured"}})
+		self.catalog = SimpleNamespace(
+			layers=Mock(return_value={"standard": {}, "hybrid": {"overlay_url": "configured"}})
+		)
 		patcher = patch.object(tile_cache.siraj, "module", return_value=self.catalog)
 		self.module = patcher.start()
 		self.addCleanup(patcher.stop)
@@ -24,7 +26,7 @@ class TestTileCache(unittest.TestCase):
 			("0", "0", "0"),
 		):
 			with self.subTest(z=z):
-				self.assertEqual(tile_cache.parse_xyz(z, x, y), tuple(map(int, (z, x, y))))
+				self.assertEqual(tile_cache.parse_xyz(z, x, y), tuple(int(value) for value in (z, x, y)))
 
 	def test_xyz_rejects_malformed_and_out_of_bounds(self):
 		for values in (
@@ -40,11 +42,13 @@ class TestTileCache(unittest.TestCase):
 
 	def test_layer_and_overlay_must_exist_in_siraj(self):
 		self.assertEqual(tile_cache.validate_layer("standard"), ("standard", "base"))
+		self.assertEqual(tile_cache.validate_layer("local"), ("local", "base"))
 		self.assertEqual(tile_cache.validate_layer("hybrid", "overlay"), ("hybrid", "overlay"))
 		for layer, variant in (
 			("missing", "base"),
 			("standard", "overlay"),
 			("standard", "labels"),
+			("local", "overlay"),
 			(None, "base"),
 		):
 			with self.subTest(layer=layer, variant=variant), self.assertRaises(tile_cache.InvalidTile):

@@ -38,7 +38,7 @@ On a machine that already has a Frappe v16 bench:
 
 ```bash
 cd ~/frappe-bench
-bench get-app --branch v2.9.6 https://github.com/josuecano22222-rgb/Siraj-Research
+bench get-app --branch v2.14.0 https://github.com/josuecano22222-rgb/Siraj-Research
 bench get-app --branch v3.0.0 https://github.com/josuecano22222-rgb/camera_archive_management
 bench --site <your-site> install-app siraj_research
 bench --site <your-site> install-app camera_archive_management
@@ -60,7 +60,7 @@ bench --site <test-site> execute camera_archive_management.setup.demo_data.creat
 | I want to… | Read |
 |---|---|
 | Install from scratch with bench (dev or production, or Docker) | [Installation](docs/installation.md) |
-| Upgrade from v15, update, switch branches, roll back | [Upgrading](docs/upgrading.md) |
+| Upgrade from v15, update, switch branches, roll back | [Upgrading](docs/upgrading.md) · [3.0.0 runbook](docs/releases/v3.0.0-release-runbook.md) |
 | Configure roles, settings, tiles and geocoding | [Configuration](docs/configuration.md) |
 | Use the app day to day | [User guide](docs/user-guide.md) · [Onboarding (en)](camera_archive_management/docs/onboarding/README.md) · [(ar)](camera_archive_management/docs/ar/onboarding/README.md) |
 | Run it in production: backups, monitoring, troubleshooting | [Operations](docs/operations.md) |
@@ -82,7 +82,7 @@ The full index is in [docs/README.md](docs/README.md).
 | 2.2.x | v16 | 3.14 | 24 | MariaDB 10.6–11.8 | tag `v2.2.0` |
 | 1.1.0 | v15 | 3.10–3.12 | 18/20 | MariaDB 10.6+ | tag `v1.1.0` |
 
-ERPNext is **not** required. Siraj-Research (`v2.9.6`) is **required** for geographic data and raster tiles in 3.0.x.
+ERPNext is **not** required. Siraj-Research (`v2.14.0` minimum, latest tested) is **required** for geographic data and raster tiles in 3.0.x.
 
 ## Quality
 

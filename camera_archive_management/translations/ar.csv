@@ -2254,3 +2254,8 @@ some images are missing here,بعض الصور غير متوفرة هنا
 Change this row in its {0}.,غيّر هذا الصف من داخل {0}.
 The browser is connected again.,عاد اتصال المتصفح.
 "Coordinate grid, no map images",شبكة إحداثيات بدون صور خريطة
+Local map drawn by Siraj from boundaries on this server,خريطة محلية يرسمها سراج من الحدود المخزنة على هذا الخادم
+Install Siraj Research v{0} on this site before installing or migrating Camera Archive.,ثبّت Siraj Research v{0} على هذا الموقع قبل تثبيت أرشيف الكاميرات أو ترقيته.
+"Camera Archive requires Siraj Research v{0} or newer; found {1}.",يتطلب أرشيف الكاميرات Siraj Research v{0} أو أحدث؛ الإصدار الموجود {1}.
+an unknown version,إصدار غير معروف
+Invalid country code.,رمز البلد غير صالح.

@@ -14,7 +14,7 @@ class PermissionErrorForTest(Exception):
 	pass
 
 
-def _throw(message, exception):
+def _throw(message, exception=ValueError):
 	raise exception(message)
 
 
@@ -28,6 +28,7 @@ class TestSirajBridge(unittest.TestCase):
 			_=lambda value: value,
 			has_permission=Mock(return_value=False),
 			throw=Mock(side_effect=_throw),
+			get_installed_apps=Mock(return_value=["siraj_research"]),
 			PermissionError=PermissionErrorForTest,
 		)
 		self.frappe_patch = patch.dict(sys.modules, {"frappe": self.frappe})
@@ -95,14 +96,33 @@ class TestSirajBridge(unittest.TestCase):
 			with self.assertRaisesRegex(siraj.SirajUnavailable, "does not provide"):
 				siraj.read("tiles", "tile")
 
+	def test_minimum_release_is_enforced_but_newer_versions_are_accepted(self):
+		for value in (None, "", "2.9.6", "2.13.9", "2.14.0-rc1", "2.15.0-rc1", "invalid"):
+			with self.subTest(value=value):
+				self.assertFalse(siraj.version_supported(value))
+		for value in ("2.14.0", "v2.14.0", "2.14.0+build.1", "2.14.1", "2.15.0", "3.0.0"):
+			with self.subTest(value=value):
+				self.assertTrue(siraj.version_supported(value))
+
+	def test_migration_fails_before_patches_for_missing_or_old_siraj(self):
+		self.frappe.get_installed_apps.return_value = []
+		with self.assertRaisesRegex(ValueError, "Install Siraj Research"):
+			siraj.ensure_minimum_version()
+		self.frappe.get_installed_apps.return_value = ["siraj_research"]
+		with patch.object(siraj, "module", return_value=SimpleNamespace(__version__="2.9.6")):
+			with self.assertRaisesRegex(ValueError, "found 2.9.6"):
+				siraj.ensure_minimum_version()
+		with patch.object(siraj, "module", return_value=SimpleNamespace(__version__="2.14.0")):
+			siraj.ensure_minimum_version()
+
 	def test_layer_names_are_copied_from_siraj_not_archive_data(self):
-		siraj.layer_names.cache_clear()
-		catalog = {"standard": {}, "hybrid": {}}
-		with patch.object(siraj, "module", return_value=SimpleNamespace(LAYERS=catalog)):
+		catalog = {"standard": {"label": "Standard"}, "hybrid": {"label": "Hybrid"}}
+		with patch.object(siraj, "module", return_value=SimpleNamespace(layers=lambda: catalog)):
 			result = siraj.layer_names()
-			self.assertEqual(result, catalog)
+			self.assertEqual(result, {"standard": "Standard", "hybrid": "Hybrid", "local": "Local map"})
 			self.assertIsNot(result, catalog)
-		siraj.layer_names.cache_clear()
+			catalog.clear()
+			self.assertEqual(siraj.layer_names(), {"local": "Local map"})
 
 
 if __name__ == "__main__":
