@@ -174,7 +174,11 @@ function render_motion_event_clusters(state) {
 	for (const cluster of clusters) {
 		const rows = cluster.rows;
 		if (rows.length === 1) {
-			layer.addLayer(make_motion_vehicle_marker(rows, cluster.center, vehicleTotals, state));
+			layer.addLayer(
+				motion_map_record(
+					make_motion_vehicle_marker(rows, cluster.center, vehicleTotals, state)
+				)
+			);
 			continue;
 		}
 		const clusterKey = rows
@@ -201,9 +205,11 @@ function render_motion_event_clusters(state) {
 					opacity: 0.7,
 					interactive: false,
 				});
-				layer.addLayer(leg);
+				layer.addLayer(motion_map_record(leg));
 				layer.addLayer(
-					make_motion_vehicle_marker(group.rows, position, vehicleTotals, state)
+					motion_map_record(
+						make_motion_vehicle_marker(group.rows, position, vehicleTotals, state)
+					)
 				);
 			});
 			continue;
@@ -223,8 +229,23 @@ function render_motion_event_clusters(state) {
 			expanded.add(clusterKey);
 			state.render();
 		});
-		layer.addLayer(marker);
+		layer.addLayer(motion_map_record(marker));
 	}
+}
+
+function motion_map_record(layer) {
+	// Siraj 2.14 iterates each GeoJSON record and then its markers; Motion's cluster and spider
+	// lines are direct Leaflet layers unless wrapped. Keep the custom vehicle/cluster icons.
+	const record = window.L.featureGroup();
+	record.addLayer(layer);
+	const setIcon = layer.setIcon;
+	if (typeof setIcon === "function") {
+		layer.setIcon = function (icon) {
+			if ((icon?.options?.className || icon?.className) === "sx-pin-wrapper") return this;
+			return setIcon.call(this, icon);
+		};
+	}
+	return record;
 }
 
 function cluster_motion_event_features(features, map, radius) {

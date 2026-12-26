@@ -490,8 +490,13 @@ def english_checks(page: Page) -> None:
 				note("Reference Catalogs sidebar", json.dumps(catalog_labels, ensure_ascii=False))
 			page.wait_for_selector(".cam-reference-catalog-grid button", timeout=15000)
 			page_catalogs = page.locator(".cam-reference-catalog-grid button").all_text_contents()
-			if len(page_catalogs) != 6:
-				fail("Reference Catalogs page", f"expected six catalog launchers, rendered {page_catalogs}")
+			page_targets = catalog_targets | {
+				"Siraj Boundary Dataset",
+				"Siraj Admin Boundary",
+				"Siraj Gazetteer Place",
+			}
+			if len(page_catalogs) != len(page_targets) or set(page_catalogs) != page_targets:
+				fail("Reference Catalogs page", f"expected {sorted(page_targets)}, rendered {page_catalogs}")
 			else:
 				note("Reference Catalogs page", json.dumps(page_catalogs, ensure_ascii=False))
 		except Exception as exc:

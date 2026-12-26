@@ -5,19 +5,20 @@
 (function () {
 	const MODULE = "Camera Archive Management";
 	const is_ours = (doctype) => Boolean(doctype) && frappe.get_meta(doctype)?.module === MODULE;
+	const camera_maps = new WeakSet();
 
 	// Frappe loads its list code when somebody opens a list. The change must be in place before
 	// the first map is made: a later change comes after the first tiles were already requested.
 	function when_defined(owner, name, change) {
 		let value = owner[name];
-		if (value) change(value.prototype);
+		if (value) change(value);
 		Object.defineProperty(owner, name, {
 			configurable: true,
 			enumerable: true,
 			get: () => value,
 			set(next) {
 				value = next;
-				if (next) change(next.prototype);
+				if (next) change(next);
 			},
 		});
 	}
@@ -25,24 +26,50 @@
 	function make_map(id) {
 		window.L.Icon.Default.imagePath = frappe.utils.map_defaults.image_path;
 		const map = window.L.map(id).setView([20, 0], 2);
+		camera_maps.add(map);
 		window.cam_geo.add_basemap(window.L, map);
 		return map;
 	}
 
+	// Siraj 2.14's MapView wrapper removes Frappe's street layer and attaches its own basemap.
+	// Camera's basemap is already installed through the Camera-reader facade; attaching Siraj's
+	// browser controller a second time would call Place-protected endpoints directly.
+	when_defined(window, "SirajBasemap", (basemap) => {
+		if (basemap.__cam_facade || typeof basemap.attach !== "function") return;
+		const original = basemap.attach;
+		basemap.attach = function (map) {
+			if (!camera_maps.has(map)) return original.apply(this, arguments);
+			return {
+				control() {
+					return { addTo: () => {} };
+				},
+			};
+		};
+		basemap.__cam_facade = true;
+	});
+
 	frappe.provide("frappe.views");
-	when_defined(frappe.views, "MapView", (prototype) => {
+	when_defined(frappe.views, "MapView", (view) => {
+		const prototype = view.prototype;
+		if (!prototype || prototype.__cam_offline_map_patch) return;
 		const original = prototype.setup_map;
 		prototype.setup_map = function () {
 			if (!is_ours(this.doctype)) return original.apply(this, arguments);
 			this.map_id = frappe.dom.get_unique_id();
 			this.$result.html(`<div id="${this.map_id}" class="map-view-container"></div>`);
 			this.map = make_map(this.map_id);
+			// Siraj unconditionally removes Frappe's street layer, even when Camera supplied the map.
+			// A real but empty layer satisfies that contract without requesting outside tiles.
+			this.streetLayer = window.L.layerGroup().addTo(this.map);
 			this.bind_leaflet_locate_control();
 		};
+		prototype.__cam_offline_map_patch = true;
 	});
 
 	frappe.provide("frappe.ui.form");
-	when_defined(frappe.ui.form, "ControlGeolocation", (prototype) => {
+	when_defined(frappe.ui.form, "ControlGeolocation", (control) => {
+		const prototype = control.prototype;
+		if (!prototype || prototype.__cam_offline_map_patch) return;
 		const { bind_leaflet_map, bind_leaflet_layers_control } = prototype;
 		const owner = (control) => control.frm?.doctype || control.doctype;
 		prototype.bind_leaflet_map = function () {
@@ -53,5 +80,6 @@
 		prototype.bind_leaflet_layers_control = function () {
 			if (!is_ours(owner(this))) return bind_leaflet_layers_control.apply(this, arguments);
 		};
+		prototype.__cam_offline_map_patch = true;
 	});
 })();

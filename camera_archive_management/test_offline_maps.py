@@ -16,12 +16,12 @@ const assert = require("node:assert/strict"), fs = require("node:fs"), vm = requ
 const [tools, offline, scenario] = process.argv.slice(1);
 const OSM = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 const element = () => ({ dataset: {}, style: {}, append() {}, setAttribute() {}, addEventListener() {}, textContent: "" });
-const requested = [];
-	const layer = (url, options) => ({ url, options, handlers: {}, on(event, callback) { this.handlers[event] = callback; return this; }, fire(event, data) { this.handlers[event]?.(data); }, getTileUrl(coords) { return `${url}&z=${coords.z}&x=${coords.x}&y=${coords.y}`; }, addTo(map) { map.layers.push(this); if (url) requested.push(url); return this; } });
+const requested = [], sirajCalls = [], removed = [];
+const layer = (url, options) => ({ url, options, handlers: {}, on(event, callback) { this.handlers[event] = callback; return this; }, fire(event, data) { this.handlers[event]?.(data); }, getTileUrl(coords) { return `${url}&z=${coords.z}&x=${coords.x}&y=${coords.y}`; }, addTo(map) { map.layers.push(this); if (url) requested.push(url); return this; } });
 const L = {
 	Icon: { Default: {} }, FeatureGroup: class {},
-	map: () => ({ _container: {}, layers: [], setView() { return this; } }),
-	tileLayer: layer,
+	map: () => ({ _container: {}, layers: [], setView() { return this; }, removeLayer(layer) { if (!layer) throw new Error("missing street layer"); removed.push(layer); const index = this.layers.indexOf(layer); if (index >= 0) this.layers.splice(index, 1); } }),
+	layerGroup: () => layer(), tileLayer: layer,
 	GridLayer: { extend: () => class { addTo(map) { map.layers.push(this); return this; } } },
 	control: Object.assign(
 		() => ({ addTo(map) { this.box = this.onAdd(); map.badge = this.box.dataset.state; return this; }, getContainer() { return this.box; }, remove() {} }),
@@ -37,6 +37,8 @@ const configs = {
 	hybrid: { layers: [{ id: "hybrid", minZoom: 0, maxZoom: 19, maxNativeZoom: 12, overlay: true, overlayMaxNativeZoom: 10 }], default_layer: "hybrid", local: null, fetch_enabled: false },
 	drawn: { layers: [{ id: "local", minZoom: 0, maxZoom: 19, local: true }], default_layer: "local", local: { id: "local" }, fetch_enabled: false },
 	failed: null,
+	"siraj-early": { layers: [{ id: "standard", minZoom: 0, maxZoom: 19 }], local: null, fetch_enabled: false },
+	"siraj-late": { layers: [{ id: "standard", minZoom: 0, maxZoom: 19 }], local: null, fetch_enabled: false },
 };
 const frappe = {
 	views: {}, ui: { form: {} }, provide() {},
@@ -47,14 +49,28 @@ const frappe = {
 };
 const window = { L, location: { origin: "https://site.test" } };
 const context = vm.createContext({ frappe, window, L, console, document: { createElement: element }, __: (text) => text, setTimeout, clearTimeout });
-for (const file of [tools, offline]) vm.runInContext(fs.readFileSync(file, "utf8"), context);
-
-// Frappe defines both classes later, when somebody opens a list or a form.
-frappe.views.MapView = class {
+function sirajBasemap() {
+	window.SirajBasemap = { attach(map) { sirajCalls.push(map); return { control() { return { addTo() {} }; } }; } };
+}
+function sirajWrap() {
+	const original = frappe.views.MapView.prototype.setup_map;
+	frappe.views.MapView.prototype.setup_map = function () {
+		original.apply(this, arguments);
+		this.map.removeLayer(this.streetLayer);
+		window.SirajBasemap.attach(this.map).control().addTo(this.map);
+	};
+}
+class MapView {
 	constructor(doctype) { this.doctype = doctype; this.$result = { html() {} }; }
 	setup_map() { this.map = L.map(); this.streetLayer = L.tileLayer(OSM).addTo(this.map); }
 	bind_leaflet_locate_control() { this.located = true; }
-};
+}
+if (scenario === "siraj-early") { sirajBasemap(); frappe.views.MapView = MapView; sirajWrap(); }
+for (const file of [tools, offline]) vm.runInContext(fs.readFileSync(file, "utf8"), context);
+
+// Frappe defines both classes later, when somebody opens a list or a form.
+if (scenario !== "siraj-early") frappe.views.MapView = MapView;
+if (scenario === "siraj-late") { sirajBasemap(); sirajWrap(); }
 frappe.ui.form.ControlGeolocation = class {
 	constructor(doctype) { this.frm = { doctype }; }
 	bind_leaflet_map() { this.map = L.map(); this.streetLayer = L.tileLayer(OSM).addTo(this.map); }
@@ -80,10 +96,12 @@ frappe.ui.form.ControlGeolocation = class {
 	assert.equal(control.layers_control, undefined);
 	states.push(control.map.badge);
 	const ours = [...requested];
+	if (scenario.startsWith("siraj-")) assert.equal(sirajCalls.length, 0, "Camera's basemap facade must not call Siraj's Place-protected basemap");
 	// A DocType of another app keeps what Frappe gives it.
 	new frappe.views.MapView("Location").setup_map();
 	assert.equal(requested.at(-1), OSM);
-	console.log(JSON.stringify({ states: [...new Set(states)], urls: [...new Set(ours)], tiles: tiles.map(({url, options}) => ({url, options})) }));
+	if (scenario.startsWith("siraj-")) assert.equal(sirajCalls.length, 1, "Siraj still handles other DocTypes");
+	console.log(JSON.stringify({ states: [...new Set(states)], urls: [...new Set(ours)], tiles: tiles.map(({url, options}) => ({url, options})), sirajCalls: sirajCalls.length, removed: removed.length }));
 })().catch((error) => { console.error(error); process.exit(1); });
 """
 
@@ -180,6 +198,20 @@ class TestFrappeMapsStayLocal(unittest.TestCase):
 			result = self.run_maps(scenario)
 			self.assertEqual(result["states"], [scenario])
 			self.assertRegex(result["urls"][0], r"^/api/method/camera_archive_management\.api\.tiles\.tile\?")
+
+	def test_siraj_can_wrap_map_view_before_or_after_camera(self):
+		for scenario in ("siraj-early", "siraj-late"):
+			with self.subTest(scenario=scenario):
+				result = self.run_maps(scenario)
+				self.assertEqual(result["states"], ["cache"])
+				self.assertEqual(result["sirajCalls"], 1)
+				self.assertEqual(result["removed"], 1 if scenario == "siraj-early" else 6)
+				self.assertTrue(
+					all(
+						url.startswith("/api/method/camera_archive_management.api.tiles.tile?")
+						for url in result["urls"]
+					)
+				)
 
 
 class TestMapSources(unittest.TestCase):

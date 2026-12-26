@@ -15,6 +15,7 @@ from frappe.handler import execute_cmd
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, get_datetime, set_request, today
 
+from camera_archive_management.api import charts
 from camera_archive_management.api import map as map_api
 from camera_archive_management.api.accounts import get_account_cameras
 from camera_archive_management.api.camera_bundle import (
@@ -472,16 +473,26 @@ class TestPermissionsWithNumbers(DatabaseTestCase):
 	def test_an_area_name_that_looks_like_sql(self):
 		"""Frappe changes "=10" in SQL text for PostgreSQL, also inside a quoted name."""
 		area = make_area(name=f"Site =10 to =20, 100% 'A' {self.hash}")
-		event = make_event(make_camera(area=area).name, NOON).name
-		make_event(make_camera(area=make_area()).name, NOON)
+		camera = make_camera(area=area).name
+		event = make_event(camera, NOON).name
+		other = make_event(make_camera(area=make_area()).name, NOON).name
 		user = make_user("CAM Viewer")
 		allow_only(user, "CAM City", area)
 		frappe.set_user(user)
 		self.assertIn("=10", build_match_conditions("Camera", user=user))
-		self.assertEqual(frappe.get_list("Motion Event", pluck="name"), [event])
-		self.assertEqual([row["name"] for row in motion_event_log.execute({})[1]], [event])
-		self.assertEqual(sum(row["total_events"] for row in camera_activity_report.execute({})[1]), 1)
-		payload = map_api.map_payload(start=DAY, end=DAY)
+		# Non-strict Frappe User Permissions intentionally allow cameras with no city. A restored
+		# site can have such records; only assert that this test's explicitly hidden event is absent.
+		visible = frappe.get_list("Motion Event", pluck="name", limit=0)
+		self.assertIn(event, visible)
+		self.assertNotIn(other, visible)
+		self.assertEqual(
+			frappe.get_list("Motion Event", filters={"name": ["in", [event, other]]}, pluck="name"), [event]
+		)
+		self.assertEqual([row["name"] for row in motion_event_log.execute({"camera": camera})[1]], [event])
+		self.assertEqual(
+			sum(row["total_events"] for row in camera_activity_report.execute({"camera": camera})[1]), 1
+		)
+		payload = map_api.map_payload(camera=camera, start=DAY, end=DAY)
 		self.assertEqual([row["name"] for row in payload["movements"]], [event])
 
 
@@ -509,7 +520,14 @@ class TestCharts(DatabaseTestCase):
 			}
 		).insert(ignore_permissions=True)
 		self.addCleanup(frappe.cache.delete_value, f"chart-data:{chart.name}")
-		self.request("POST", "/", chart_name=chart.name, refresh=1)
+		self.request(
+			"POST",
+			"/api/method/frappe.desk.doctype.dashboard_chart.dashboard_chart.get",
+			chart_name=chart.name,
+			refresh=1,
+		)
+		for hook in frappe.get_hooks("before_request", app_name="camera_archive_management"):
+			frappe.get_attr(hook)()
 		return execute_cmd("frappe.desk.doctype.dashboard_chart.dashboard_chart.get")
 
 	def test_movements_are_counted_on_their_own_day(self):
@@ -582,6 +600,46 @@ class TestCharts(DatabaseTestCase):
 			)
 		self.assertEqual(original.call_args.kwargs["refresh"], 1)
 
+	def test_camera_and_siraj_dispatch_both_keep_camera_dates_ordered(self):
+		camera = make_camera().name
+		for day, count in (("2026-01-05", 2), ("2026-01-28", 1), ("2026-01-12", 3)):
+			for hour in range(count):
+				make_event(camera, f"{day} {8 + hour:02}:00:00")
+		chart = self.insert(
+			"Dashboard Chart",
+			chart_name=unique("Dispatch chart"),
+			document_type="Motion Event",
+			chart_type="Count",
+			type="Bar",
+			based_on="detected_at",
+			timeseries=1,
+			timespan="Select Date Range",
+			from_date="2026-01-01",
+			to_date="2026-01-31",
+			time_interval="Daily",
+			filters_json=json.dumps([["Motion Event", "camera", "=", camera]]),
+		)
+		self.addCleanup(frappe.cache.delete_value, f"chart-data:{chart.name}")
+		self.request("POST", "/api/method/frappe.desk.doctype.dashboard_chart.dashboard_chart.get")
+		charts.install()
+		wrapped = charts.dashboard_chart.get_chart_config
+		charts.install()
+		self.assertIs(charts.dashboard_chart.get_chart_config, wrapped)
+		siraj_get = frappe.get_attr("siraj_research.api.charts.get_chart")
+		for endpoint in (charts.get, siraj_get):
+			with self.subTest(endpoint=endpoint.__module__):
+				data = endpoint(chart_name=chart.name, refresh=1)
+				values = dict(zip(data["dates"], data["datasets"][0]["values"], strict=True))
+				self.assertEqual(list(values), sorted(values))
+				self.assertEqual(
+					{day: value for day, value in values.items() if value},
+					{
+						"2026-01-05": 2,
+						"2026-01-12": 3,
+						"2026-01-28": 1,
+					},
+				)
+
 
 class TestOrder(DatabaseTestCase):
 	def test_cameras_that_were_never_looked_up_come_last(self):
@@ -601,12 +659,16 @@ class TestConflicts(DatabaseTestCase):
 
 		pgcode = "40001"
 
+	class DeadlockDetected(Exception):
+		pgcode = "40P01"
+
 	def test_a_job_is_repeated_after_a_conflict(self):
 		def job(error: Exception) -> None:
 			raise error
 
 		for error, expected in (
 			(self.SerializationFailure(), frappe.RetryBackgroundJobError),
+			(self.DeadlockDetected(), frappe.RetryBackgroundJobError),
 			(frappe.QueryDeadlockError(), frappe.QueryDeadlockError),
 			(ValueError(), ValueError),
 		):
@@ -657,18 +719,27 @@ class TestConflicts(DatabaseTestCase):
 	def test_requests_that_need_the_next_number_wait_for_each_other(self):
 		"""Which requests do so. That it helps is checked on a running site in CI."""
 		event = {"doctype": "Motion Event", "camera": "CAM-0001"}
+		case = {"doctype": "Camera Incident Case", "title": "Concurrent case"}
 		for method, path, form, waits in (
 			("POST", "/api/resource/Motion Event", {}, True),
 			("POST", "/api/v2/document/CAM Vehicle", {}, True),
+			("POST", "/api/resource/Camera%20Incident%20Case", {}, True),
+			("POST", "/api/v1/resource/Camera Incident Case", {}, True),
+			("POST", "/api/v2/document/Camera Incident Case", {}, True),
 			("POST", "/api/method/frappe.client.insert", {"doc": event}, True),
-			("POST", "/api/method/frappe.client.insert_many", {"docs": json.dumps([event])}, True),
-			("POST", "/api/method/frappe.desk.form.save.savedocs", {"doc": json.dumps(event)}, True),
+			("POST", "/api/method/frappe.client.insert_many", {"docs": json.dumps([event, case])}, True),
+			("POST", "/api/method/frappe.desk.form.save.savedocs", {"doc": json.dumps(case)}, True),
+			("POST", "/", {"cmd": "frappe.client.insert", "doctype": "Camera Incident Case"}, True),
 			("POST", f"/api/method/{import_camera_bundle.__module__}.import_camera_bundle", {}, True),
 			("POST", "/api/method/camera_archive_management.api.camera_table.import_cameras", {}, True),
 			("POST", "/api/method/camera_archive_management.api.events.import_events", {}, True),
 			("POST", "/api/method/camera_archive_management.api.events.create_sequence", {}, True),
+			("POST", "/api/v1/method/camera_archive_management.api.events.create_sequence", {}, True),
+			("POST", "/api/v2/method/camera_archive_management.api.events.create_sequence", {}, True),
 			("GET", "/api/resource/Motion Event", {}, False),
 			("PUT", "/api/resource/Motion Event/MOT-00001", {}, False),
+			("POST", "/api/resource/Camera Account", {}, False),
+			("POST", "/api/method/frappe.desk.reportview.get", {"doctype": "Camera"}, False),
 			("POST", "/api/resource/ToDo", {}, False),
 		):
 			setting = (("innodb_snapshot_isolation", "ON"),)

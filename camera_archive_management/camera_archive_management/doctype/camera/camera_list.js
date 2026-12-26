@@ -117,7 +117,7 @@ function install_camera_map_view_override() {
 				pin?.classList.remove("is-selected", "cam-pin-selected");
 				if (this.__camPinnedCamera === marker) this.__camPinnedCamera = null;
 			});
-			this.markerLayer.addLayer(marker);
+			this.markerLayer.addLayer(camera_map_record(marker));
 		}
 		this.markerLayer.addTo(this.map);
 		const bounds = this.markerLayer.getBounds();
@@ -169,6 +169,21 @@ async function render_custom_camera_map(mapView) {
 }
 
 install_camera_map_view_override();
+
+function camera_map_record(marker) {
+	// Siraj 2.14 expects each Frappe GeoJSON record to contain a group of markers.
+	const record = L.featureGroup();
+	record.addLayer(marker);
+	const setIcon = marker.setIcon;
+	if (typeof setIcon === "function") {
+		marker.setIcon = function (icon) {
+			// Keep Camera's status/image icon when Siraj applies its generic DocType pin.
+			if ((icon?.options?.className || icon?.className) === "sx-pin-wrapper") return this;
+			return setIcon.call(this, icon);
+		};
+	}
+	return record;
+}
 
 function schedule_native_camera_popup_close(mapView, marker) {
 	clearTimeout(mapView.__camCameraPopupTimer);

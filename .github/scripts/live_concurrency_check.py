@@ -5,6 +5,7 @@
 2. A Camera location job runs while somebody updates another camera through REST.
 3. Two people add the same new name in two spellings at the same moment. Only one of the two may be
    saved, as on MariaDB, whose unique keys ignore case and accents.
+4. Several clients create incident cases, which share a separate yearly naming series.
 
 Created records are deleted afterwards. Results are printed as GitHub annotations.
 """
@@ -125,6 +126,32 @@ def check_resolution_during_changes() -> bool:
 	)
 
 
+def check_simultaneous_cases() -> bool:
+	"""Incident cases take a yearly naming-series row and must wait for each other too."""
+	clients, cases_each = 4, 5
+	prefix = f"CI case {uuid.uuid4().hex[:8]}"
+
+	def client(number: int) -> list[tuple[int, dict]]:
+		return [
+			call("POST", resource("Camera Incident Case"), {"title": f"{prefix} {number}-{index}"})
+			for index in range(cases_each)
+		]
+
+	started = time.monotonic()
+	with ThreadPoolExecutor(clients) as pool:
+		answers = [answer for answers in pool.map(client, range(clients)) for answer in answers]
+	seconds = time.monotonic() - started
+	names = {answer["data"]["name"] for status, answer in answers if status == 200}
+	refused = Counter(f"{status} {answer.get('exc_type')}" for status, answer in answers if status != 200)
+	for name in names:
+		call("DELETE", resource("Camera Incident Case", name))
+	return annotate(
+		len(names) == clients * cases_each,
+		"Simultaneous incident cases",
+		f"{len(names)} of {clients * cases_each} recorded in {seconds:.1f}s; refused={dict(refused)}",
+	)
+
+
 def check_two_spellings_of_a_name() -> bool:
 	"""Two spellings of one new name at the same moment: the second one is refused."""
 	rounds, accepted_twice = 10, 0
@@ -158,6 +185,7 @@ def main() -> int:
 		check_simultaneous_events(),
 		check_resolution_during_changes(),
 		check_two_spellings_of_a_name(),
+		check_simultaneous_cases(),
 	]
 	return 0 if all(results) else 1
 

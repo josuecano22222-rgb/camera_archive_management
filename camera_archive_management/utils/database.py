@@ -9,10 +9,12 @@ same text in every filter and unique key. PostgreSQL takes them for three.
 
 from __future__ import annotations
 
+import json
 import re
 import unicodedata
 from collections.abc import Callable
 from functools import wraps
+from urllib.parse import unquote
 
 import frappe
 from frappe import _
@@ -36,17 +38,11 @@ _IGNORED = (
 _LETTERS = ("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹ς", "01234567890123456789σ")  # noqa: RUF001
 
 SERIALIZATION_FAILURE = "40001"
+DEADLOCK_DETECTED = "40P01"
 
-# Requests that add a record with the next number of a series have one of these in their path or document.
-_NUMBERED = (
-	"Motion Event",
-	"CAM Vehicle",
-	"Camera",
-	"import_camera_bundle",
-	"import_cameras",
-	"import_events",
-	"create_sequence",
-)
+# These DocTypes take their name from a shared Frappe naming-series row.
+_NUMBERED = {"Motion Event", "CAM Vehicle", "Camera", "Camera Incident Case"}
+_NUMBERED_METHODS = {"import_camera_bundle", "import_cameras", "import_events", "create_sequence"}
 
 
 def is_postgres() -> bool:
@@ -189,6 +185,42 @@ def in_read_only_mode() -> bool:
 	return bool(frappe.flags.read_only or getattr(frappe.db, "in_read_only_transaction", False))
 
 
+def _document_doctypes(value) -> set[str]:
+	if isinstance(value, str):
+		try:
+			value = json.loads(value)
+		except (TypeError, ValueError):
+			return set()
+	if isinstance(value, dict):
+		return {value["doctype"]} if isinstance(value.get("doctype"), str) else set()
+	if isinstance(value, (list, tuple)):
+		return set().union(*(_document_doctypes(item) for item in value))
+	return set()
+
+
+def _needs_next_number(request, form) -> bool:
+	if request.method != "POST":
+		return False
+	path = unquote(request.path or "").strip("/").split("/")
+	if len(path) >= 3 and path[0] == "api":
+		if path[1] == "resource" and path[2] in _NUMBERED:
+			return True
+		if path[1:3] == ["v1", "resource"] and len(path) >= 4 and path[3] in _NUMBERED:
+			return True
+		if path[1:3] == ["v2", "document"] and len(path) >= 4 and path[3] in _NUMBERED:
+			return True
+	method = path[2] if len(path) >= 3 and path[1] == "method" else ""
+	if path[1] in {"v1", "v2"} and path[2:3] == ["method"] and len(path) >= 4:
+		method = path[3]
+	method = method or (form.get("cmd") if isinstance(form.get("cmd"), str) else "")
+	if method.rsplit(".", 1)[-1] in _NUMBERED_METHODS:
+		return True
+	if method in {"frappe.client.insert", "frappe.client.save", "frappe.desk.form.save.savedocs"}:
+		if isinstance(form.get("doctype"), str) and form["doctype"] in _NUMBERED:
+			return True
+	return bool(_NUMBERED & (_document_doctypes(form.get("doc")) | _document_doctypes(form.get("docs"))))
+
+
 def wait_for_the_next_number() -> None:
 	"""Let requests that add records at the same moment wait for each other. Hook for ``before_request``.
 
@@ -196,10 +228,8 @@ def wait_for_the_next_number() -> None:
 	the second request with an error, because that row has changed since the request began. At the level
 	READ COMMITTED the request waits and takes the next number. Frappe's automation engine works like that.
 	"""
-	request, form = frappe.local.request, frappe.local.form_dict
-	# REST names the DocType in the path, the form and frappe.client name it in the document.
-	target = f"{request.path} {form.get('doc')} {form.get('docs')}"
-	if request.method != "POST" or not any(name in target for name in _NUMBERED):
+	request, form = getattr(frappe.local, "request", None), getattr(frappe.local, "form_dict", None)
+	if not request or not _needs_next_number(request, form or {}):
 		return
 	if in_read_only_mode():
 		return  # The transaction may not write, and cannot change its own isolation level.
@@ -219,17 +249,16 @@ def wait_for_the_next_number() -> None:
 
 def transaction_was_undone(error: Exception) -> bool:
 	"""Whether the database gave up because of another transaction. Everything has to be done again."""
-	return (
-		isinstance(error, frappe.QueryDeadlockError | frappe.QueryTimeoutError)
-		or getattr(error, "pgcode", None) == SERIALIZATION_FAILURE
-	)
+	return isinstance(error, frappe.QueryDeadlockError | frappe.QueryTimeoutError) or getattr(
+		error, "pgcode", None
+	) in {SERIALIZATION_FAILURE, DEADLOCK_DETECTED}
 
 
 def repeat_after_conflict(job: Callable) -> Callable:
 	"""Let a background job run again after such an error.
 
-	Frappe v16 does so by itself for the errors of MariaDB, but not for PostgreSQL's serialization
-	failure. It ends the job there, as any other error does.
+	Frappe v16 does so by itself for its wrapped MariaDB errors, but not for raw PostgreSQL
+	serialization or deadlock errors. It ends the job there, as any other error does.
 	"""
 
 	@wraps(job)
@@ -237,7 +266,7 @@ def repeat_after_conflict(job: Callable) -> Callable:
 		try:
 			return job(*args, **kwargs)
 		except Exception as error:
-			if getattr(error, "pgcode", None) == SERIALIZATION_FAILURE:
+			if getattr(error, "pgcode", None) in {SERIALIZATION_FAILURE, DEADLOCK_DETECTED}:
 				raise frappe.RetryBackgroundJobError from error
 			raise
 
