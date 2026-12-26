@@ -12,6 +12,7 @@ import types
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import Mock
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 APP_ROOT = REPO_ROOT / "camera_archive_management"
@@ -403,6 +404,41 @@ class TestFrappeV16PythonBugFixes(unittest.TestCase):
 		)
 		values = mod._motion_settings_values()
 		self.assertEqual(values, legacy_row)
+
+	def test_retired_area_columns_are_read_from_the_restored_physical_table(self):
+		fake_frappe = types.ModuleType("frappe")
+		fake_frappe.db = SimpleNamespace(
+			table_exists=Mock(return_value=True),
+			describe=Mock(return_value=[("name", "varchar"), ("area_name", "varchar")]),
+		)
+		mod = _load_module_with_fake_frappe(
+			APP_ROOT / "patches/v1_0/remove_camera_area.py", "cam_area_columns_test", fake_frappe
+		)
+		self.assertEqual(mod._columns("Camera Area"), {"name", "area_name"})
+		fake_frappe.db.table_exists.assert_called_once_with("Camera Area", cached=False)
+		fake_frappe.db.describe.assert_called_once_with("Camera Area")
+
+	def test_retired_area_archive_finds_suffixed_files_and_keeps_the_logical_name(self):
+		fake_frappe = types.ModuleType("frappe")
+		fake_frappe.db = SimpleNamespace(get_value=Mock(side_effect=[None, "FILE-1"]), set_value=Mock())
+		file = Mock()
+		file.name = "FILE-1"
+		file.get.return_value = "camera-area-historyabcdef.json"
+		file.get_content.return_value = json.dumps(
+			{"format": "camera-area-history", "areas": [{"name": "AREA-1"}]}
+		).encode()
+		fake_frappe.get_doc = Mock(return_value=file)
+		mod = _load_module_with_fake_frappe(
+			APP_ROOT / "patches/v1_0/remove_camera_area.py", "cam_area_archive_test", fake_frappe
+		)
+		mod._archive([SimpleNamespace(name="AREA-1")], [], [], {})
+		self.assertEqual(
+			fake_frappe.db.get_value.call_args_list[1].args[1]["file_name"],
+			["like", "camera-area-history%.json"],
+		)
+		fake_frappe.db.set_value.assert_called_once_with(
+			"File", "FILE-1", "file_name", "camera-area-history.json", update_modified=False
+		)
 
 	def test_has_app_permission_returns_explicit_bool(self):
 		fake_frappe = types.ModuleType("frappe")

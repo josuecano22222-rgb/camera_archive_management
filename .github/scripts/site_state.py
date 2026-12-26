@@ -43,16 +43,16 @@ FIELDS = {
 def _areas(frappe):
 	if frappe.db.exists("DocType", "Camera Area"):
 		return frappe.get_all("Camera Area", fields=["name", *FIELDS["Camera Area"]], order_by=None, limit=0)
-	archive = frappe.db.get_value(
-		"File",
-		{
-			"attached_to_doctype": "CAM Geo Settings",
-			"attached_to_name": "CAM Geo Settings",
-			"file_name": "camera-area-history.json",
-			"is_private": 1,
-		},
-		"name",
-	)
+	filters = {
+		"attached_to_doctype": "CAM Geo Settings",
+		"attached_to_name": "CAM Geo Settings",
+		"is_private": 1,
+	}
+	archive = frappe.db.get_value("File", {**filters, "file_name": "camera-area-history.json"}, "name")
+	if not archive:
+		archive = frappe.db.get_value(
+			"File", {**filters, "file_name": ["like", "camera-area-history%.json"]}, "name"
+		)
 	if not archive:
 		return []
 	content = frappe.get_doc("File", archive).get_content()

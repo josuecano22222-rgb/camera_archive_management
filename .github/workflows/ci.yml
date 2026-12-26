@@ -394,8 +394,9 @@ jobs:
           (cd ~/bench16/sites && ../env/bin/python "$GITHUB_WORKSPACE/.github/scripts/site_state.py" write v16site "$RUNNER_TEMP/v16-state.json")
           python3 "$GITHUB_WORKSPACE/.github/scripts/site_state.py" compare "$RUNNER_TEMP/v15-state.json" "$RUNNER_TEMP/v16-state.json" || failures=$((failures + 1))
           retired=$(q "$db16" "SELECT COUNT(*) FROM tabDocType WHERE name='Camera Area'")
-          archive=$(q "$db16" "SELECT COUNT(*) FROM tabFile WHERE attached_to_doctype='CAM Geo Settings' AND attached_to_name='CAM Geo Settings' AND file_name='camera-area-history.json' AND is_private=1")
-          echo "::notice title=Camera Area retirement::DocType=${retired} private history files=${archive}"
+          archive=$(q "$db16" "SELECT COUNT(*) FROM tabFile WHERE attached_to_doctype='CAM Geo Settings' AND attached_to_name='CAM Geo Settings' AND file_name LIKE 'camera-area-history%.json' AND is_private=1")
+          archive_names=$(q "$db16" "SELECT GROUP_CONCAT(file_name) FROM tabFile WHERE attached_to_doctype='CAM Geo Settings' AND attached_to_name='CAM Geo Settings'")
+          echo "::notice title=Camera Area retirement::DocType=${retired} private history files=${archive} attachment names=${archive_names}"
           [ "$retired" = "0" ] && [ "$archive" = "1" ] || failures=$((failures + 1))
           non_creation=$(q "$db16" "SELECT GROUP_CONCAT(name) FROM tabDocType WHERE module='Camera Archive Management' AND IFNULL(sort_field,'') <> 'creation'")
           geo_perms=$(q "$db16" "SELECT COUNT(*) FROM tabDocPerm WHERE parent='CAM Geo Settings'")

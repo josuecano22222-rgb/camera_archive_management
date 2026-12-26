@@ -50,7 +50,7 @@ def boundary_query(
 		)
 		# Frappe link validation looks for the exact stored name, even when many labels contain it.
 		query = query.orderby(Case().when(boundary.name == txt, 0).else_(1))
-	return (
+	return list(
 		query.orderby(boundary.name_en, boundary.name)
 		.offset(max(0, cint(start)))
 		.limit(max(1, min(cint(page_length) or 10, 25000)))

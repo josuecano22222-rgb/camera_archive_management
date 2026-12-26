@@ -45,7 +45,11 @@ TARGET_FIELDS = (
 
 
 def _columns(doctype):
-	return set(frappe.db.get_table_columns(doctype)) if frappe.db.table_exists(doctype) else set()
+	if not frappe.db.table_exists(doctype, cached=False):
+		return set()
+	# The restored database can replace a freshly created site while Frappe's table/column caches
+	# still describe the old site. DESCRIBE reads the physical table and works on both databases.
+	return {row[0] for row in frappe.db.describe(doctype)}
 
 
 def _rows(doctype, fields):
@@ -138,23 +142,43 @@ def _transfer_targets(targets, camera):
 		seen.add(_target_key(row))
 
 
+def _archive_file():
+	filters = {
+		"attached_to_doctype": "CAM Geo Settings",
+		"attached_to_name": "CAM Geo Settings",
+		"is_private": 1,
+	}
+	exact = frappe.db.get_value("File", {**filters, "file_name": ARCHIVE}, "name")
+	return exact or frappe.db.get_value(
+		"File", {**filters, "file_name": ["like", "camera-area-history%.json"]}, "name"
+	)
+
+
 def _archive(records, targets, permissions, mappings):
 	if not (records or targets or permissions):
 		return
-	existing = frappe.db.exists(
-		"File",
-		{
-			"attached_to_doctype": "CAM Geo Settings",
-			"attached_to_name": "CAM Geo Settings",
-			"file_name": ARCHIVE,
-		},
-	)
+	existing = _archive_file()
 	if existing:
-		content = frappe.get_doc("File", existing).get_content()
+		file = frappe.get_doc("File", existing)
+		content = file.get_content()
 		if not content:
 			frappe.throw(
 				_("The Camera Area history file is empty; no data was removed."), frappe.ValidationError
 			)
+		try:
+			payload = json.loads(content)
+			archived = {row["name"] for row in payload["areas"]}
+			valid = payload["format"] == "camera-area-history" and all(
+				row.name in archived for row in records
+			)
+		except (KeyError, TypeError, ValueError):
+			valid = False
+		if not valid:
+			frappe.throw(
+				_("Camera Area history could not be saved; no data was removed."), frappe.ValidationError
+			)
+		if file.get("file_name") != ARCHIVE:
+			frappe.db.set_value("File", file.name, "file_name", ARCHIVE, update_modified=False)
 		return
 	from frappe.utils.file_manager import save_file
 
@@ -177,6 +201,10 @@ def _archive(records, targets, permissions, mappings):
 		frappe.throw(
 			_("Camera Area history could not be saved; no data was removed."), frappe.ValidationError
 		)
+	# Frappe may suffix the physical filename for a collision. Keep the logical attachment name
+	# stable so repeat migrations and operators can find it without guessing the suffix.
+	if file.get("file_name") != ARCHIVE:
+		frappe.db.set_value("File", file.name, "file_name", ARCHIVE, update_modified=False)
 
 
 def _assert_references():
@@ -290,6 +318,12 @@ def execute():
 			)
 	_assert_references()
 	records = _rows(OLD, AREA_FIELDS)
+	if not records and frappe.db.table_exists(OLD, cached=False):
+		table = frappe.qb.DocType(OLD)
+		if frappe.qb.from_(table).select(table.name).limit(1).run():
+			frappe.throw(
+				_("Camera Area history could not be saved; no data was removed."), frappe.ValidationError
+			)
 	by_name = {row.name: row for row in records}
 	targets = (
 		frappe.get_all(
