@@ -182,6 +182,9 @@ jobs:
           { printf '%s\n' "$clean" | grep -E "✖|^ ?(ERROR|FAIL) " || true; } | head -50 | while IFS= read -r line; do
             echo "::error title=Test failure::${line}"
           done
+          # Keep actionable traceback lines in a single annotation (the GitHub UI caps per-step annotations).
+          details=$(printf '%s\n' "$clean" | grep -E '^[[:space:]]*(AssertionError|[A-Za-z_.]*(Error|Exception):|[A-Za-z_.]*(Error|Exception)\b|E[[:space:]]+)' | tail -15 | cut -c1-250 | sed 's/%/%25/g; s/\r/%0D/g' | awk '{printf "%s%%0A", $0}')
+          if [ -n "$details" ]; then echo "::error title=App test traceback::${details}"; fi
           if [ "$status" -ne 0 ]; then exit "$status"; fi
           # Guard against a green run that silently discovered nothing.
           if [ "$total" -lt 500 ]; then
@@ -349,7 +352,7 @@ jobs:
           step bench --site v16site set-config -- encryption_key "$key"
           # A v15 backup lacks v16 core DocTypes (e.g. Sidebar) that Siraj imports at installation.
           # Sync only Frappe core before installing Siraj; Camera's migration guard must not be bypassed.
-          step bench --site v16site execute frappe.model.sync.sync_for --args '["frappe"]'
+          step bench --site v16site execute camera_archive_management.setup.framework.sync_frappe_core
           step bench --site v16site install-app siraj_research
           step bench --site v16site migrate
           # v2.2.0 deliberately migrates Camera credential values into plain-text Data columns
@@ -665,7 +668,7 @@ jobs:
             --with-private-files "$(ls "$RUNNER_TEMP"/backup/*-private-files.tar)" \
             --db-root-username postgres --db-root-password postgres --admin-password admin --force
           # A v15 backup lacks v16 core DocTypes (e.g. Sidebar) that Siraj imports at installation.
-          step bench --site v16site execute frappe.model.sync.sync_for --args '["frappe"]'
+          step bench --site v16site execute camera_archive_management.setup.framework.sync_frappe_core
           step bench --site v16site install-app siraj_research
           step bench --site v16site migrate
           echo "::notice title=Versions::v15: $(cd ~/bench15 && bench version | tr '\n' ' ') | v16: $(bench version | tr '\n' ' ') | PostgreSQL $(bench --site v16site postgres -Atc 'SHOW server_version')"

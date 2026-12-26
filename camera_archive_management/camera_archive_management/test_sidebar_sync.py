@@ -128,5 +128,8 @@ class TestShippedSidebar(IntegrationTestCase):
 		self.assertIn("Camera Type", _labels(self._resolve(email, "Camera Archive Settings")))
 		# CAM Viewer has no permission on the settings, so their sidebar must not offer them.
 		geography = _labels(self._resolve(email, "Geographic Camera Management"))
-		self.assertIn("Geo Dataset", geography)
+		self.assertIn("Country", geography)
+		self.assertIn("CAM City", geography)
+		self.assertNotIn("Geo Dataset", geography)
+		self.assertNotIn("Siraj Boundary Dataset", geography)
 		self.assertNotIn("CAM Geo Settings", geography)

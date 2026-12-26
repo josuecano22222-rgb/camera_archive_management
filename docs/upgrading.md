@@ -86,7 +86,7 @@ bench --site $SITE restore ~/frappe-bench-v15/sites/$SITE/private/backups/<times
 bench --site $SITE set-config -- encryption_key "$(jq -r '.encryption_key // empty' ~/site_config.$SITE.json)"
 # A restored v15 database lacks v16 core DocTypes (e.g. Sidebar) that Siraj imports.
 # Sync only Frappe core before installing Siraj; do not skip Camera's migration guard.
-bench --site $SITE execute frappe.model.sync.sync_for --args '["frappe"]'
+bench --site $SITE execute camera_archive_management.setup.framework.sync_frappe_core
 bench --site $SITE install-app siraj_research
 bench --site $SITE migrate
 bench build --app camera_archive_management
