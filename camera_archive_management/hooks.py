@@ -180,6 +180,12 @@ override_whitelisted_methods = {
 	"frappe.desk.doctype.dashboard_chart.dashboard_chart.get": "camera_archive_management.api.charts.get",
 }
 
+# Match both canonical and translated seeded type names without translating arbitrary records.
+standard_queries = {
+	"Camera Type": "camera_archive_management.api.reference.search_reference",
+	"Vehicle Type": "camera_archive_management.api.reference.search_reference",
+}
+
 scheduler_events = {}
 
 # Enforce the Siraj contract before patches or initial schema synchronization.

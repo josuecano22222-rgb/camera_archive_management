@@ -332,7 +332,9 @@
 		if (factor === "distance") return geo().distance_text(Number(value));
 		if (["off_center", "direction", "facing"].includes(factor)) return `${value}°`;
 		if (factor === "time_gap") return __("{0} minutes", [Math.round(value / 60)]);
-		return __(text(value));
+		if (factor === "status") return geo().display_value("status", text(value));
+		if (factor === "confidence") return geo().display_value("fov_confidence", text(value));
+		return text(value);
 	}
 
 	// --- clicks -------------------------------------------------------------------------------
@@ -678,7 +680,7 @@
 		geo().view_controls(editor, controls, { presets: () => view.presets });
 		const choice = (field, options) =>
 			geo().select(
-				[["", "—"], ...options.map((key) => [key, __(key)])],
+				[["", "—"], ...options.map((key) => [key, geo().display_value(field, key)])],
 				view.values[field],
 				(v) => {
 					tools.changes[field] = v;
@@ -784,7 +786,10 @@
 				interactive: false,
 			}).addTo(result);
 		const place = (row) =>
-			`${geo().distance_text(row.distance_m)} · ${row.compass} · ${__(row.status)}`;
+			`${geo().distance_text(row.distance_m)} · ${geo().display_value(
+				"compass",
+				row.compass
+			)} · ${geo().display_value("status", row.status)}`;
 		panel(
 			page,
 			data.cameras.length
@@ -917,7 +922,11 @@
 				fillOpacity: 0.8,
 			})
 				.bindTooltip(
-					el("span", { text: `${__(target.target_type)} ${target.description}`.trim() })
+					el("span", {
+						text: `${geo().display_value("target_type", target.target_type)} ${
+							target.description
+						}`.trim(),
+					})
 				)
 				.addTo(result);
 		}
@@ -962,9 +971,11 @@
 			...data.targets.map((target) =>
 				el("div", {
 					class: `cam-geo-result small cam-geo-target-${target.state}`,
-					text: `${__(target.target_type)} ${target.description} — ${
-						states[target.state]
-					}${target.seen_by.length ? ` (${target.seen_by.length})` : ""}`,
+					text: `${geo().display_value("target_type", target.target_type)} ${
+						target.description
+					} — ${states[target.state]}${
+						target.seen_by.length ? ` (${target.seen_by.length})` : ""
+					}`,
 				})
 			),
 			data.cameras.length ? el("h5", { text: __("Cameras") }) : null,
@@ -1216,7 +1227,10 @@
 					{},
 					el("a", {
 						href: "#",
-						text: `${event_time(event)} · ${__(event.motion_type)}`,
+						text: `${event_time(event)} · ${geo().display_value(
+							"motion_type",
+							event.motion_type
+						)}`,
 						onclick: (click) => {
 							click.preventDefault();
 							frappe.set_route("Form", "Motion Event", event.name);
@@ -1561,7 +1575,17 @@
 				]),
 			]);
 		const active = page.main.get(0).querySelector(".cam-map-filter-note").textContent;
-		const extra = Object.values(filters(page)).map((value) => __(value));
+		const extra = Object.entries(filters(page)).map(([key, value]) => {
+			if (key === "fov_state")
+				return (
+					{
+						has: __("With field of view"),
+						missing: __("Without field of view"),
+						unverified: __("Not verified"),
+					}[value] || value
+				);
+			return geo().display_value(key, value);
+		});
 		lines.push([[null, [active, ...extra].filter(Boolean).join(" · ")]]);
 		const attribution = page.cam_map.attributionControl?.getContainer()?.textContent || "";
 		lines.push([

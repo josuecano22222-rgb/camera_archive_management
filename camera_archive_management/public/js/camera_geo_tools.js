@@ -4,6 +4,319 @@
 	const VENDOR = "/assets/camera_archive_management/vendor/leaflet/";
 	const API = "camera_archive_management.api.";
 	const STATUS_COLOR = { Active: "#0f766e", Inactive: "#64748b", Maintenance: "#d97706" };
+	// These are fixed application values, not arbitrary record names or user-entered text.
+	const CAMERA_TYPES = new Set([
+		"Fixed",
+		"PTZ",
+		"Dome",
+		"Bullet",
+		"Thermal",
+		"ANPR",
+		"Multi-sensor",
+	]);
+	const VEHICLE_TYPES = new Set([
+		"Passenger car",
+		"Van",
+		"Truck",
+		"Bus",
+		"Motorcycle",
+		"Bicycle",
+		"Emergency vehicle",
+		"Other / unknown",
+	]);
+	const VALUES = {
+		status: new Set(["Active", "Inactive", "Maintenance"]),
+		camera_status: new Set(["Active", "Inactive", "Maintenance"]),
+		vehicle_status: new Set(["Active", "Inactive"]),
+		account_status: new Set(["Active", "Inactive"]),
+		importance: new Set(["Low", "Medium", "High", "Critical"]),
+		priority: new Set(["Low", "Medium", "High", "Critical"]),
+		severity: new Set(["Low", "Medium", "High", "Critical"]),
+		case_status: new Set(["Open", "In Review", "Closed"]),
+		target_type: new Set(["Gate", "Road", "Entrance", "Yard", "Other"]),
+		event_source: new Set(["Manual log", "Imported"]),
+		compass: new Set([
+			"N",
+			"NNE",
+			"NE",
+			"ENE",
+			"E",
+			"ESE",
+			"SE",
+			"SSE",
+			"S",
+			"SSW",
+			"SW",
+			"WSW",
+			"W",
+			"WNW",
+			"NW",
+			"NNW",
+		]),
+		tile_label: new Set([
+			"Local map",
+			"Natural Earth Vector — Siraj Research",
+			"Standard (OpenStreetMap)",
+			"Aerial — Esri World Imagery",
+			"Hybrid — Esri Imagery + Labels",
+			"Stamen Toner (high-contrast B&W)",
+			"Stamen Terrain (hillshade)",
+			"Stamen Watercolor (artistic)",
+			"USGS Topographic (North America)",
+			"NASA MODIS True-Color (satellite, daily)",
+		]),
+		configuration_type: new Set(["Registration-based", "IP-based", "Email-based"]),
+		sensor_size: new Set([
+			'1/4"',
+			'1/3.2"',
+			'1/3"',
+			'1/2.9"',
+			'1/2.8"',
+			'1/2.7"',
+			'1/2.5"',
+			'1/2"',
+			'1/1.8"',
+			'1/1.2"',
+			'2/3"',
+			'1"',
+		]),
+		motion_type: new Set(["Entry", "Exit"]),
+		confidence: new Set(["Certain", "Probable", "Uncertain"]),
+		lookup_source: new Set([
+			"Manual",
+			"manual",
+			"GPS",
+			"Address Lookup",
+			"Imported",
+			"Siraj",
+			"Natural Earth",
+			"Geocoder",
+			"Unknown",
+			"local_boundary",
+			"local_gazetteer",
+			"no_local_match",
+			"external_provider",
+		]),
+		location_source: new Set([
+			"Manual",
+			"manual",
+			"Manual map",
+			"GPS",
+			"GPS entry",
+			"Address Lookup",
+			"Address lookup",
+			"Imported",
+			"Siraj",
+			"Natural Earth",
+			"Geocoder",
+			"Unknown",
+			"local_boundary",
+			"local_gazetteer",
+			"no_local_match",
+			"external_provider",
+		]),
+		lookup_confidence: new Set(["Low", "Medium", "High", "Certain", "Probable", "Uncertain"]),
+		location_confidence: new Set([
+			"Low",
+			"Medium",
+			"High",
+			"Certain",
+			"Probable",
+			"Uncertain",
+		]),
+		fov_shape: new Set(["Wedge", "360", "Polygon"]),
+		fov_source: new Set(["Manual", "Estimated", "Surveyed", "Imported"]),
+		fov_confidence: new Set(["Low", "Medium", "High"]),
+		mount_type: new Set(["Wall", "Pole", "Ceiling"]),
+		indoor_outdoor: new Set(["Indoor", "Outdoor"]),
+		camera_type: CAMERA_TYPES,
+		vehicle_type: VEHICLE_TYPES,
+	};
+	const RAW_LINKS = new Set([
+		"Camera",
+		"CAM Vehicle",
+		"Camera Account",
+		"Camera Category",
+		"CAM City",
+		"CAM Governorate",
+		"CAM Street",
+		"Camera Incident Case",
+		"Motion Event",
+		"CAM Map View",
+		"Geo Admin Area",
+		"Geo Boundary",
+		"Geo Dataset",
+		"Geo Gazetteer Place",
+		"CAM Export Log",
+	]);
+	const REFERENCE_DESCRIPTIONS = {
+		"Camera Type": {
+			Fixed: "Fixed-view camera with a stationary field of view.",
+			PTZ: "Pan-tilt-zoom camera with steerable optics.",
+			Dome: "Dome-housed camera; specify fixed or PTZ behavior in the record.",
+			Bullet: "Weather-resistant directional camera housing.",
+			Thermal: "Thermal or infrared imaging camera.",
+			ANPR: "Automatic number-plate recognition camera.",
+			"Multi-sensor": "Multi-imager or panoramic surveillance device.",
+		},
+		"Vehicle Type": {
+			"Passenger car": "Passenger vehicles including saloons, estates, and SUVs.",
+			Van: "Light commercial vans and delivery vehicles.",
+			Truck: "Heavy goods and freight vehicles.",
+			Bus: "Public, school, and charter buses.",
+			Motorcycle: "Powered two- and three-wheel vehicles.",
+			Bicycle: "Pedal bicycles and cargo bicycles.",
+			"Emergency vehicle": "Emergency response and public-safety vehicles.",
+			"Other / unknown": "Unclassified or not-yet-identified vehicle.",
+		},
+	};
+	function display_value(field, value) {
+		if (typeof value !== "string" || !value) return value;
+		return VALUES[field]?.has?.(value) ? __(value) : value;
+	}
+	function reference_description(doctype, name, value) {
+		if (typeof value !== "string" || REFERENCE_DESCRIPTIONS[doctype]?.[name] !== value)
+			return value;
+		return __(value);
+	}
+	function reference_field(doctype) {
+		if (doctype === "Camera Type") return "camera_type";
+		if (doctype === "Vehicle Type") return "vehicle_type";
+		return null;
+	}
+	function reference_link(field, value, df) {
+		if (value === null || value === undefined || value === "") return "";
+		const canonical = String(value);
+		const label = display_value(field, canonical);
+		const title = __(df?.label || (field === "camera_type" ? "Type" : "Vehicle Type"));
+		const escape = frappe.utils.escape_html;
+		return `<span class="ellipsis" title="${escape(
+			`${title}: ${label}`
+		)}"><a class="filterable ellipsis" data-filter="${escape(
+			`${field},=,${canonical}`
+		)}">${escape(label)}</a></span>`;
+	}
+	function install_reference_links() {
+		if (typeof frappe === "undefined") return;
+		// Native Link formatting translates every title. Limit that behavior to our seeded types;
+		// the same formatter is used by forms, lists, Script Reports and Report Builder.
+		const formatters = frappe.form?.formatters;
+		if (formatters?.Data && !formatters.Data.__cam_reference) {
+			const original = formatters.Data;
+			const fields = {
+				Camera: { lookup_source: "lookup_source" },
+				"Motion Event": {
+					location_source_snapshot: "location_source",
+					camera_type_snapshot: "camera_type",
+				},
+				"Motion Event Nearby Camera": { camera_status: "camera_status" },
+			};
+			const wrapped = function (value, df) {
+				const fieldsForType = Object.hasOwn(fields, df?.parent) ? fields[df.parent] : null;
+				const field = df?.fieldtype === "Data" && fieldsForType?.[df.fieldname];
+				return original.call(this, field ? display_value(field, value) : value, df);
+			};
+			wrapped.__cam_reference = true;
+			formatters.Data = wrapped;
+		}
+		if (formatters?.Select && !formatters.Select.__cam_reference) {
+			const original = formatters.Select;
+			const parents = new Set([
+				"Camera",
+				"CAM Vehicle",
+				"Camera Account",
+				"Motion Event",
+				"Camera Coverage Target",
+				"Camera Incident Case",
+			]);
+			const wrapped = function (value, df) {
+				const field =
+					df?.fieldname === "status"
+						? {
+								"Camera Incident Case": "case_status",
+								"CAM Vehicle": "vehicle_status",
+								"Camera Account": "account_status",
+						  }[df.parent] || df.fieldname
+						: df?.fieldname;
+				if (
+					parents.has(df?.parent) &&
+					(field === "naming_series" || !VALUES[field]?.has?.(value)) &&
+					typeof value === "string" &&
+					value
+				)
+					return formatters.Data(value, df);
+				return original.call(this, value, df);
+			};
+			wrapped.__cam_reference = true;
+			formatters.Select = wrapped;
+		}
+		if (formatters?.Link && !formatters.Link.__cam_reference) {
+			const original = formatters.Link;
+			const wrapped = function (value, df, options, doc) {
+				const doctype = df?._options || df?.options;
+				const field = reference_field(doctype);
+				if (!field && !RAW_LINKS.has(doctype)) return original.apply(this, arguments);
+				if (value === null || value === undefined || value === "") return "";
+				const canonical = String(value);
+				let title = frappe.utils.get_link_title?.(doctype, canonical);
+				if (title === canonical) title = null;
+				const custom = frappe.form.link_formatters?.[doctype];
+				if (!title && custom && doc && doctype !== doc.doctype)
+					title = custom(canonical, doc, df);
+				const text = options?.label || title || canonical;
+				const label = text === canonical && field ? display_value(field, canonical) : text;
+				if (options?.only_value) return label;
+				const escape = frappe.utils.escape_html;
+				if (options?.for_print) return escape(label);
+				if (df.link_onclick) {
+					return `<a onclick="${escape(
+						`${df.link_onclick}; return false;`
+					)}" href="#">${escape(label)}</a>`;
+				}
+				if (frappe.model?.can_read?.(doctype) === false) return escape(label);
+				const slug =
+					frappe.router?.slug?.(doctype) || doctype.toLowerCase().replaceAll(" ", "-");
+				return `<a href="/desk/${encodeURIComponent(slug)}/${encodeURIComponent(
+					canonical
+				)}" data-doctype="${escape(doctype)}" data-name="${escape(
+					canonical
+				)}" data-value="${escape(canonical)}">${escape(label)}</a>`;
+			};
+			wrapped.__cam_reference = true;
+			formatters.Link = wrapped;
+		}
+		const link = frappe.ui?.form?.ControlLink?.prototype;
+		if (link?.get_translated && !link.__cam_reference) {
+			const original = link.get_translated;
+			link.get_translated = function (value) {
+				const doctype = this.get_options?.();
+				const field = reference_field(doctype);
+				if (field) return display_value(field, value);
+				return RAW_LINKS.has(doctype) ? value : original.call(this, value);
+			};
+			link.__cam_reference = true;
+		}
+	}
+	function reference_form(frm) {
+		const field = frm.fields_dict.description;
+		const nameField = frm.fields_dict.type_name;
+		const name = frm.doc.type_name || frm.doc.name;
+		const description = reference_description(frm.doctype, name, frm.doc.description);
+		const fieldname = frm.doctype === "Camera Type" ? "camera_type" : "vehicle_type";
+		const translatedName = display_value(fieldname, name);
+		if (field?.set_description)
+			field.set_description(
+				description && description !== frm.doc.description
+					? frappe.utils.escape_html(description)
+					: ""
+			);
+		if (nameField?.set_description)
+			nameField.set_description(
+				translatedName && translatedName !== name
+					? frappe.utils.escape_html(translatedName)
+					: ""
+			);
+	}
 	const fov = () => window.cam_fov;
 	const number = (value) => {
 		const result = Number.parseFloat(value);
@@ -757,14 +1070,21 @@
 			["S", 0, 34],
 			["W", -30, 4],
 		])
-			add("text", { x, y, "text-anchor": "middle", class: "cam-geo-compass-text" }, text);
+			add(
+				"text",
+				{ x, y, "text-anchor": "middle", class: "cam-geo-compass-text" },
+				__(text)
+			);
 		const needle = add("path", { d: "M0 -40L5 8L0 4L-5 8Z", class: "cam-geo-compass-needle" });
 		let bearing = 0;
 		const show = (value) => {
 			bearing = fov().mod(Number(value) || 0);
 			needle.setAttribute("transform", `rotate(${bearing})`);
 			svg.setAttribute("aria-valuenow", String(Math.round(bearing)));
-			svg.setAttribute("aria-valuetext", `${round(bearing)}° ${fov().compass(bearing)}`);
+			svg.setAttribute(
+				"aria-valuetext",
+				`${round(bearing)}° ${display_value("compass", fov().compass(bearing))}`
+			);
 		};
 		const turn = (event) => {
 			const box = svg.getBoundingClientRect();
@@ -994,8 +1314,8 @@
 		const parts = [];
 		if (values.fov_shape !== "360")
 			parts.push(
-				`${round(Number(values.bearing_deg) || 0)}° ${fov().compass(
-					Number(values.bearing_deg) || 0
+				`${round(Number(values.bearing_deg) || 0)}° ${__(
+					fov().compass(Number(values.bearing_deg) || 0)
 				)}`
 			);
 		parts.push(`${round(Number(values.horizontal_fov_deg) || 0)}°`);
@@ -1158,8 +1478,18 @@
 		});
 	}
 
+	install_reference_links();
+	if (typeof frappe !== "undefined" && typeof frappe.ready === "function")
+		frappe.ready(install_reference_links);
+	else if (typeof window.addEventListener === "function")
+		window.addEventListener("DOMContentLoaded", install_reference_links, { once: true });
+
 	window.cam_geo = {
 		STATUS_COLOR,
+		display_value,
+		reference_description,
+		reference_link,
+		reference_form,
 		PolygonEditor,
 		ViewEditor,
 		view_controls,

@@ -57,12 +57,12 @@ async function render_timeline(frm) {
 			...data.entries.map((entry) => {
 				const event = entry.event || {};
 				const facts = [
-					event.motion_type && __(event.motion_type),
+					event.motion_type && geo.display_value("motion_type", event.motion_type),
 					event.camera_name_snapshot || entry.camera,
 					event.address_snapshot,
 					event.vehicle,
 					event.subject_description,
-					event.confidence && __(event.confidence),
+					event.confidence && geo.display_value("confidence", event.confidence),
 				];
 				return geo.el(
 					"li",

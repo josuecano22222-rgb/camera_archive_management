@@ -720,7 +720,11 @@ function update_filter_note(page) {
 	if (event) parts.push(`${__("Event")}: ${event}`);
 	if (camera_status)
 		parts.push(
-			`${__("Status")}: ${camera_status === "all" ? __("All statuses") : __(camera_status)}`
+			`${__("Status")}: ${
+				camera_status === "all"
+					? __("All statuses")
+					: window.cam_geo.display_value("status", camera_status)
+			}`
 		);
 	else parts.push(`${__("Status")}: ${camera ? __("not restricted") : __("Active (default)")}`);
 	if (area) parts.push(`${__("City")}: ${area}`);
@@ -1222,7 +1226,9 @@ function update_tile_telemetry(page) {
 			: page.cam_tile_fetch_enabled
 			? __("shared cache plus configured provider")
 			: __("shared server cache only");
-	const layerName = config?.label || __("shared Siraj cache/provider");
+	const layerName = config?.label
+		? window.cam_geo?.display_value?.("tile_label", config.label) ?? config.label
+		: __("shared Siraj cache/provider");
 	page.cam_tile_telemetry.textContent = `${layerName} · ${__(
 		"tile source"
 	)}: ${sourceMode} · z${zoom} · ${zoomCue} · ${overlay}`;
@@ -1296,7 +1302,11 @@ async function load_tile_config(page) {
 			...layers.map((layer) => {
 				const option = document.createElement("option");
 				option.value = layer.id;
-				option.textContent = cam_archive_safe_text(layer.label);
+				option.textContent =
+					window.cam_geo?.display_value?.(
+						"tile_label",
+						cam_archive_safe_text(layer.label)
+					) ?? cam_archive_safe_text(layer.label);
 				return option;
 			}),
 			...plain_basemap_options()
@@ -1639,7 +1649,12 @@ function last_leg_bearing(points) {
 	const [from, to] = points.slice(-2);
 	const geodesic = siraj_geodesic();
 	const bearing = geodesic.bearing(from, to);
-	return ` · ${__("bearing {0}", [`${bearing.toFixed(1)}° ${geodesic.compass(bearing)}`])}`;
+	return ` · ${__("bearing {0}", [
+		`${bearing.toFixed(1)}° ${window.cam_geo.display_value(
+			"compass",
+			geodesic.compass(bearing)
+		)}`,
+	])}`;
 }
 
 function spherical_polygon_area(points) {
@@ -2108,7 +2123,12 @@ function siraj_camera_pin_icon(camera, leaflet, page, selected = false) {
 	const body = pin?.querySelector(".siraj-pin-body");
 	if (!pin || !body) return null;
 	pin.classList.add("cam-camera-pin");
-	pin.setAttribute("aria-label", `${label} · ${status || __("Unknown status")}`);
+	pin.setAttribute(
+		"aria-label",
+		`${label} · ${
+			status ? window.cam_geo.display_value("status", camera.status) : __("Unknown status")
+		}`
+	);
 	if (camera.is_demo_record) pin.classList.add("cam-pin-demo");
 	body.replaceChildren(camera_pin_glyph());
 	const photos = Array.isArray(camera.photos) ? camera.photos : [];
@@ -2159,7 +2179,14 @@ function camera_icon_fallback(camera, leaflet, page, selected = false) {
 			camera.is_demo_record ? " cam-pin-demo" : ""
 		}`
 	);
-	shell.setAttribute("aria-label", `${label} · ${statusValue || __("Unknown status")}`);
+	shell.setAttribute(
+		"aria-label",
+		`${label} · ${
+			statusValue
+				? window.cam_geo.display_value("status", statusValue)
+				: __("Unknown status")
+		}`
+	);
 	const photos = Array.isArray(camera.photos) ? camera.photos : [];
 	const primary =
 		photos.find((photo) => photo?.primary && photo.url) ||
@@ -2243,7 +2270,11 @@ function vehicle_icon(movement, leaflet, page) {
 	const kind = cam_archive_safe_text(movement?.motion_type).toLowerCase();
 	const vehicleName =
 		cam_archive_safe_text(movement?.vehicle_name) || __("Unidentified vehicle");
-	const motionType = cam_archive_safe_text(movement?.motion_type) || __("Movement");
+	const motionType =
+		window.cam_geo.display_value(
+			"motion_type",
+			cam_archive_safe_text(movement?.motion_type)
+		) || __("Movement");
 	const eventMark = kind === "entry" ? "E" : kind === "exit" ? "X" : "•";
 	const shell = node("div", "cam-pin cam-vehicle-pin");
 	shell.setAttribute("aria-label", `${vehicleName} · ${motionType}`);
@@ -2346,7 +2377,7 @@ function camera_detail_card(camera, page, galleryDetails, openEvents) {
 		node(
 			"span",
 			"cam-camera-card-subtitle",
-			[camera.name, camera.camera_type]
+			[camera.name, window.cam_geo.display_value("camera_type", camera.camera_type)]
 				.map(cam_archive_safe_text)
 				.filter(Boolean)
 				.join(" · ") || __("Camera details")
@@ -2358,7 +2389,9 @@ function camera_detail_card(camera, page, galleryDetails, openEvents) {
 		node(
 			"span",
 			`cam-camera-status-badge cam-camera-status-${status.toLowerCase()}`,
-			statusValue ? __(statusValue) : __("Unknown status")
+			statusValue
+				? window.cam_geo.display_value("status", statusValue)
+				: __("Unknown status")
 		)
 	);
 	heading.append(meta);
@@ -2378,7 +2411,12 @@ function camera_detail_card(camera, page, galleryDetails, openEvents) {
 		.map(cam_archive_safe_text)
 		.filter(Boolean)
 		.join(" · ");
-	const typeAndStatus = [camera.camera_type, camera.importance, camera.status, endpoint]
+	const typeAndStatus = [
+		window.cam_geo.display_value("camera_type", camera.camera_type),
+		window.cam_geo.display_value("importance", camera.importance),
+		window.cam_geo.display_value("status", camera.status),
+		endpoint,
+	]
 		.map(cam_archive_safe_text)
 		.filter(Boolean)
 		.join(" · ");
@@ -2525,8 +2563,11 @@ function camera_popup(camera, page, movements) {
 		["Boundary (legacy)", !camera.siraj_boundary && camera.geo_boundary],
 	]);
 	append_archive_camera_info_group(more, "Coordinate quality", [
-		["Lookup source", camera.lookup_source],
-		["Lookup confidence", camera.lookup_confidence],
+		["Lookup source", window.cam_geo.display_value("lookup_source", camera.lookup_source)],
+		[
+			"Lookup confidence",
+			window.cam_geo.display_value("lookup_confidence", camera.lookup_confidence),
+		],
 		["Lookup ambiguous", camera.lookup_ambiguous ? __("Yes") : __("No")],
 		["Lookup resolved at", camera.lookup_resolved_at],
 	]);
@@ -2541,9 +2582,10 @@ function camera_popup(camera, page, movements) {
 		for (const movement of relatedEvents)
 			add_record_link(
 				eventList,
-				`${cam_archive_safe_text(movement.motion_type)} · ${cam_archive_safe_text(
-					movement.detected_at
-				)}`,
+				`${window.cam_geo.display_value(
+					"motion_type",
+					cam_archive_safe_text(movement.motion_type)
+				)} · ${cam_archive_safe_text(movement.detected_at)}`,
 				"Motion Event",
 				movement.name
 			);
@@ -2605,13 +2647,16 @@ function movement_popup(movement, page) {
 		root.append(node("span", "cam-demo-badge", __("SYNTHETIC DEMO DATA")));
 	const details = node("dl", "cam-popup-details");
 	for (const [label, value] of [
-		["Movement type", movement.motion_type],
+		["Movement type", window.cam_geo.display_value("motion_type", movement.motion_type)],
 		["Detected at", movement.detected_at],
 		["Vehicle number", movement.vehicle_number],
-		["Vehicle type", movement.vehicle_type],
-		["Vehicle status", movement.vehicle_status],
+		["Vehicle type", window.cam_geo.display_value("vehicle_type", movement.vehicle_type)],
+		[
+			"Vehicle status",
+			window.cam_geo.display_value("vehicle_status", movement.vehicle_status),
+		],
 		["Camera", movement.camera_name || movement.camera],
-		["Camera category", movement.camera_type],
+		["Camera category", window.cam_geo.display_value("camera_type", movement.camera_type)],
 		["City / Locality", movement.camera_area],
 		["Coordinate latitude snapshot", movement.latitude],
 		["Coordinate longitude snapshot", movement.longitude],
@@ -2625,7 +2670,7 @@ function movement_popup(movement, page) {
 						item.distance_m && `${cam_archive_safe_text(item.distance_m)} m`,
 						item.bearing,
 						item.area,
-						item.camera_status,
+						window.cam_geo.display_value("camera_status", item.camera_status),
 						item.note,
 					]
 						.map(cam_archive_safe_text)
@@ -2635,11 +2680,17 @@ function movement_popup(movement, page) {
 				.filter(Boolean)
 				.join(" | "),
 		],
-		["Location source", movement.location_source],
-		["Location confidence", movement.location_confidence],
+		[
+			"Location source",
+			window.cam_geo.display_value("location_source", movement.location_source),
+		],
+		[
+			"Location confidence",
+			window.cam_geo.display_value("location_confidence", movement.location_confidence),
+		],
 		["Location ambiguous", movement.location_ambiguous ? __("Yes") : __("No")],
 		["Resolved at", movement.location_resolved_at],
-		["Importance", movement.importance],
+		["Importance", window.cam_geo.display_value("importance", movement.importance)],
 		["Notes", movement.notes],
 	])
 		add_popup_detail(details, label, value);
@@ -2681,7 +2732,10 @@ function add_movement_card(page, movement) {
 			"span",
 			"",
 			`${
-				cam_archive_safe_text(movement.motion_type) || __("Movement")
+				window.cam_geo.display_value(
+					"motion_type",
+					cam_archive_safe_text(movement.motion_type)
+				) || __("Movement")
 			} · ${cam_archive_safe_text(movement.detected_at)}`
 		)
 	);
@@ -2729,7 +2783,12 @@ function render_map_payload(page, data, { offline = false, savedAt = null, fit =
 		camera.movement_count = cameraMovements.length;
 		const latestMovement = cameraMovements[cameraMovements.length - 1];
 		camera.latest_activity = latestMovement
-			? [latestMovement.motion_type, latestMovement.detected_at].filter(Boolean).join(" · ")
+			? [
+					window.cam_geo.display_value("motion_type", latestMovement.motion_type),
+					latestMovement.detected_at,
+			  ]
+					.filter(Boolean)
+					.join(" · ")
 			: "";
 		const marker = leaflet.marker(point, {
 			icon: camera_icon(camera, leaflet, page),

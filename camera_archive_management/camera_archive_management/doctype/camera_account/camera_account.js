@@ -110,7 +110,7 @@ function build_camera_filters(root, cameras) {
 		values.forEach((value) => {
 			const option = document.createElement("option");
 			option.value = value;
-			option.textContent = value;
+			option.textContent = window.cam_geo.display_value(field, value);
 			select.append(option);
 		});
 		filters.append(select);
@@ -231,16 +231,16 @@ function render_account_cameras(frm, root) {
 		open.addEventListener("click", () => frappe.set_route("Form", "Camera", camera.name));
 		nameCell.append(open);
 		[
-			camera.camera_category,
-			camera.camera_type,
-			camera.status,
-			camera.importance,
-			camera.country,
-			camera.province,
-			camera.city,
-			camera.street,
-		].forEach((value) => {
-			row.insertCell().textContent = value || "—";
+			["camera_category", camera.camera_category],
+			["camera_type", camera.camera_type],
+			["status", camera.status],
+			["importance", camera.importance],
+			["country", camera.country],
+			["province", camera.province],
+			["city", camera.city],
+			["street", camera.street],
+		].forEach(([field, value]) => {
+			row.insertCell().textContent = window.cam_geo.display_value(field, value) || "—";
 		});
 		const imageCell = row.insertCell();
 		if (
@@ -359,9 +359,9 @@ function update_account_map_markers(root, cameras) {
 		const meta = document.createElement("p");
 		meta.textContent = [
 			camera.camera_category,
-			camera.camera_type,
-			camera.status,
-			camera.importance,
+			window.cam_geo.display_value("camera_type", camera.camera_type),
+			window.cam_geo.display_value("status", camera.status),
+			window.cam_geo.display_value("importance", camera.importance),
 		]
 			.filter(Boolean)
 			.join(" · ");

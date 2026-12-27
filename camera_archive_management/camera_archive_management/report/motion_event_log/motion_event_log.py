@@ -4,6 +4,7 @@ import frappe
 from frappe import _
 from frappe.utils import getdate
 
+from camera_archive_management.utils.localization import display_value
 from camera_archive_management.utils.reporting import add_limit_warning, movement_filters, report_filters
 
 
@@ -73,6 +74,9 @@ def execute(filters=None):
 		{"fieldname": "importance", "label": _("Importance"), "fieldtype": "Data", "width": 90},
 	]
 	data = [dict(row) for row in rows]
+	for row in data:
+		for field in ("motion_type", "importance"):
+			row[field] = display_value(field, row.get(field))
 	summary = [{"label": _("Visible Events"), "value": len(data), "indicator": "blue"}]
 	add_limit_warning(summary, 5000, truncated)
 	return columns, data, None, None, summary

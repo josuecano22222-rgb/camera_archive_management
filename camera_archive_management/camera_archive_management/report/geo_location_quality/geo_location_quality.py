@@ -4,6 +4,7 @@ import frappe
 from frappe import _
 
 from camera_archive_management.utils.database import same_text
+from camera_archive_management.utils.localization import display_value, provenance
 from camera_archive_management.utils.reporting import add_limit_warning, report_filters, take_limited_rows
 
 
@@ -52,6 +53,7 @@ def execute(filters=None):
 	rows, rows_truncated = take_limited_rows(query.run(as_dict=True), 10000)
 
 	data = []
+	by_source = {}
 	for row in rows:
 		r = dict(row)
 		has_coordinates = (
@@ -61,10 +63,15 @@ def execute(filters=None):
 			and str(r.get("longitude")).strip() != ""
 		)
 		r["has_coordinates"] = 1 if has_coordinates else 0
+		r["lookup_source"] = provenance(r.get("lookup_source"))
+		r["status"] = display_value("status", r.get("status"))
 		if filters.get("only_missing_coordinates") and has_coordinates:
 			continue
 		if filters.get("only_missing_admin_area") and r.get("siraj_boundary"):
 			continue
+		source = row.get("lookup_source")
+		source = source.strip() if isinstance(source, str) else ""
+		by_source[source] = by_source.get(source, 0) + 1
 		data.append(r)
 
 	columns = [
@@ -136,15 +143,11 @@ def execute(filters=None):
 	]
 	add_limit_warning(report_summary, 10000, rows_truncated)
 
-	# Chart: by lookup_source
-	by_source = {}
-	for r in data:
-		src = (r.get("lookup_source") or _("Unspecified")).strip() or _("Unspecified")
-		by_source[src] = by_source.get(src, 0) + 1
-	labels = sorted(by_source.keys(), key=lambda k: (-by_source[k], k))[:12]
+	# Group raw provenance first: an arbitrary value equal to a translated label is still distinct.
+	labels = sorted(by_source, key=lambda value: (-by_source[value], value))[:12]
 	chart = {
 		"data": {
-			"labels": labels,
+			"labels": [provenance(value) if value else _("Unspecified") for value in labels],
 			"datasets": [{"name": _("Cameras"), "values": [by_source[l] for l in labels]}],
 		},
 		"type": "donut",

@@ -494,7 +494,7 @@ Work Performed,Work Performed
 Yes,Yes
 You need an Offline Maps role (Offline Map User / Manager / Administrator) or System Manager to load offline map tiles. Camera markers still render — on the online fallback basemap.,You need an Offline Maps role (Offline Map User / Manager / Administrator) or System Manager to load offline map tiles. Camera markers still render — on the online fallback basemap.
 You're all set.,You're all set.
-{0} camera(s) shown,`{0} camera(s) shown`
+{0} camera(s) shown,{0} camera(s) shown
 native defaults (online),native defaults (online)
 offline packages + shared cache,offline packages + shared cache
 online fallback (no Offline Maps role),online fallback (no Offline Maps role)
@@ -2265,3 +2265,287 @@ Install Siraj Research v{0} on this site before installing or migrating Camera A
 "Camera Archive requires Siraj Research v{0} or newer; found {1}.","Camera Archive requires Siraj Research v{0} or newer; found {1}."
 an unknown version,an unknown version
 Invalid country code.,Invalid country code.
+Unsupported boundary type.,Unsupported boundary type.
+Open Camera map,Open Camera map
+Open Siraj Geo Settings,Open Siraj Geo Settings
+"Siraj Research owns geographic data, basemaps, providers, fetching and caches. Camera-only motion and verification settings remain here. Legacy geographic settings are preserved read-only.","Siraj Research owns geographic data, basemaps, providers, fetching and caches. Camera-only motion and verification settings remain here. Legacy geographic settings are preserved read-only."
+Open location and coverage map,Open location and coverage map
+"Showing active cameras by default; no exact camera, vehicle, event, or city filter is active.","Showing active cameras by default; no exact camera, vehicle, event, or city filter is active."
+Siraj Research map tools are required.,Siraj Research map tools are required.
+Only Missing Siraj Boundary,Only Missing Siraj Boundary
+Choose a city or a Siraj boundary.,Choose a city or a Siraj boundary.
+Legacy Active Dataset,Legacy Active Dataset
+Preserved historical selection; configure the active dataset in Siraj Geo Settings.,Preserved historical selection; configure the active dataset in Siraj Geo Settings.
+Default Search Radius M (legacy),Default Search Radius M (legacy)
+Ambiguity Threshold M (legacy),Ambiguity Threshold M (legacy)
+Enable Online Geocoder (legacy),Enable Online Geocoder (legacy)
+Online Provider (legacy),Online Provider (legacy)
+Online User Agent (legacy),Online User Agent (legacy)
+Historical only; configure provider contact in Siraj Geo Settings.,Historical only; configure provider contact in Siraj Geo Settings.
+Online Rate Limit Per Min (legacy),Online Rate Limit Per Min (legacy)
+Online Cache Days (legacy),Online Cache Days (legacy)
+Allow Online Setup (legacy),Allow Online Setup (legacy)
+Enable Online Tile Fetch (legacy),Enable Online Tile Fetch (legacy)
+Historical only; fetching is controlled exclusively in Siraj Geo Settings.,Historical only; fetching is controlled exclusively in Siraj Geo Settings.
+Allow Shared Tile Cache Writes (legacy),Allow Shared Tile Cache Writes (legacy)
+Historical only; Siraj owns tile cache writes.,Historical only; Siraj owns tile cache writes.
+Tile Connect Timeout Seconds (legacy),Tile Connect Timeout Seconds (legacy)
+Tile Read Timeout Seconds (legacy),Tile Read Timeout Seconds (legacy)
+Legacy Local Basemap,Legacy Local Basemap
+Historical only; provision map packs in Siraj Research.,Historical only; provision map packs in Siraj Research.
+Local Tile Source (legacy),Local Tile Source (legacy)
+Name in private/cam_tiles (legacy),Name in private/cam_tiles (legacy)
+Attribution (legacy),Attribution (legacy)
+Minimum Zoom (legacy),Minimum Zoom (legacy)
+Maximum Zoom (legacy),Maximum Zoom (legacy)
+Legacy Camera Area,Legacy Camera Area
+"Historical value preserved when Camera Area was retired. Use Country, Governorate, City and Street for locality.","Historical value preserved when Camera Area was retired. Use Country, Governorate, City and Street for locality."
+Historical camera number. Use Registration Code or Serial Number for new records.,Historical camera number. Use Registration Code or Serial Number for new records.
+Legacy Camera Area Outline,Legacy Camera Area Outline
+Geo Admin Area (legacy),Geo Admin Area (legacy)
+Geo Boundary (legacy),Geo Boundary (legacy)
+Geographic reference managed by Siraj Research; populated by the geographic lookup.,Geographic reference managed by Siraj Research; populated by the geographic lookup.
+Optional geographic reference managed by Siraj Research.,Optional geographic reference managed by Siraj Research.
+Operational Notes,Operational Notes
+Legacy Field of View Notes,Legacy Field of View Notes
+Historical free text. Use Description for notes and the structured fields for coverage.,Historical free text. Use Description for notes and the structured fields for coverage.
+Siraj Geographic Reference,Siraj Geographic Reference
+Legacy Connectivity Note,Legacy Connectivity Note
+Location & Coverage Map,Location & Coverage Map
+Select location and edit field of view,Select location and edit field of view
+360,360
+Shared Location & Coverage Map,Shared Location & Coverage Map
+Open shared camera map,Open shared camera map
+"1/4""","1/4"""
+"1/3.2""","1/3.2"""
+"1/3""","1/3"""
+"1/2.9""","1/2.9"""
+"1/2.8""","1/2.8"""
+"1/2.7""","1/2.7"""
+"1/2.5""","1/2.5"""
+"1/2""","1/2"""
+"1/1.8""","1/1.8"""
+"1/1.2""","1/1.2"""
+"2/3""","2/3"""
+"1""","1"""
+Legacy Installation Notes,Legacy Installation Notes
+Read-only migration link. Manage geographic data in Siraj Research.,Read-only migration link. Manage geographic data in Siraj Research.
+Legacy Camera Area Snapshot,Legacy Camera Area Snapshot
+City / Locality Snapshot,City / Locality Snapshot
+Geo Dataset (legacy),Geo Dataset (legacy)
+Geo Gazetteer Place (legacy),Geo Gazetteer Place (legacy)
+Camera Reference Catalogs,Camera Reference Catalogs
+Registration code,Registration code
+Siraj boundary,Siraj boundary
+Boundary (legacy),Boundary (legacy)
+Open city,Open city
+Vehicle number,Vehicle number
+Vehicle status,Vehicle status
+Open motion event,Open motion event
+Local map,Local map
+Natural Earth Vector — Siraj Research,Natural Earth Vector — Siraj Research
+Not Specified,Not Specified
+Admin Boundary,Admin Boundary
+Boundary Dataset,Boundary Dataset
+Gazetteer Place,Gazetteer Place
+Geo Settings,Geo Settings
+Place,Place
+CAM Viewer,CAM Viewer
+CAM Operator,CAM Operator
+CAM Analyst,CAM Analyst
+CAM Archive Manager,CAM Archive Manager
+CAM Geo Administrator,CAM Geo Administrator
+System Manager,System Manager
+Camera archive map tour,Camera archive map tour
+Choose what the map shows,Choose what the map shows
+"Vehicle movements or camera locations, a time window or a preset, then any filter on camera, vehicle, event, area or status. The counts, the events list and the map all follow the same filters.","Vehicle movements or camera locations, a time window or a preset, then any filter on camera, vehicle, event, area or status. The counts, the events list and the map all follow the same filters."
+"Standard, aerial or hybrid, drawn from the local map images an administrator configured. With none configured the map falls back to a coordinate grid. A tile provider on the internet is used only when an administrator has turned one on in CAM Geo Settings.","Standard, aerial or hybrid, drawn from the local map images an administrator configured. With none configured the map falls back to a coordinate grid. A tile provider on the internet is used only when an administrator has turned one on in CAM Geo Settings."
+Where the picture came from,Where the picture came from
+"This line, and the badge on the map itself, say which images are being drawn: the basemap stored on this server, the shared cache on this server, an external provider an administrator turned on, or only the coordinate grid. Read it before showing a map outside the team: it is the honest answer to whether this picture needed the internet.","This line, and the badge on the map itself, say which images are being drawn: the basemap stored on this server, the shared cache on this server, an external provider an administrator turned on, or only the coordinate grid. Read it before showing a map outside the team: it is the honest answer to whether this picture needed the internet."
+Tools,Tools
+"Draw or edit a field of view, measure a distance, capture the map as an image, save a view, or reopen a saved view. A saved view keeps your filters and extent, never the data behind them.","Draw or edit a field of view, measure a distance, capture the map as an image, save a view, or reopen a saved view. A saved view keeps your filters and extent, never the data behind them."
+Keep a copy on this device,Keep a copy on this device
+"Save map snapshot, details and images offline stores the current view, the popup details and the pictures you opened in this browser profile, so the page can show them again without asking the server. Clear offline data removes that copy. Nothing is uploaded anywhere, and the images it keeps are the ones the badge already says came from local tiles or the cache.","Save map snapshot, details and images offline stores the current view, the popup details and the pictures you opened in this browser profile, so the page can show them again without asking the server. Clear offline data removes that copy. Nothing is uploaded anywhere, and the images it keeps are the ones the badge already says came from local tiles or the cache."
+What the counts mean,What the counts mean
+"The counts describe the filtered result, not the whole archive. Coverage and overlap are geometric estimates from the recorded views and targets; they are a planning aid, not a guarantee of what a camera really sees.","The counts describe the filtered result, not the whole archive. Coverage and overlap are geometric estimates from the recorded views and targets; they are a planning aid, not a guarantee of what a camera really sees."
+Record a motion event,Record a motion event
+Which camera saw it,Which camera saw it
+"The camera carries the area, the coordinates and the snapshots that are copied onto this event. Choose it first: the area, address and position snapshots follow, and a later change to the camera does not rewrite this event.","The camera carries the area, the coordinates and the snapshots that are copied onto this event. Choose it first: the area, address and position snapshots follow, and a later change to the camera does not rewrite this event."
+Entry or exit,Entry or exit
+"Motion Type is the direction of the movement through this camera's field of view, not the direction of the vehicle along the road. The map draws entries and exits differently, and the timeline follows one camera's sequence of passes.","Motion Type is the direction of the movement through this camera's field of view, not the direction of the vehicle along the road. The map draws entries and exits differently, and the timeline follows one camera's sequence of passes."
+When it happened,When it happened
+"Detected At is the time of the movement, not the time of the data entry. An event entered later than the warning hours in CAM Geo Settings is flagged, so the timeline shows how fresh the record was rather than pretending it was immediate.","Detected At is the time of the movement, not the time of the data entry. An event entered later than the warning hours in CAM Geo Settings is flagged, so the timeline shows how fresh the record was rather than pretending it was immediate."
+"Link the vehicle, if you know it","Link the vehicle, if you know it"
+"Link a CAM Vehicle when the plate or the class is known. Leave it empty rather than guessing: an unlinked event is still evidence, and a wrong link is harder to see later than a missing one.","Link a CAM Vehicle when the plate or the class is known. Leave it empty rather than guessing: an unlinked event is still evidence, and a wrong link is harder to see later than a missing one."
+Say how certain this is,Say how certain this is
+"Certain, Probable or Uncertain, with an Importance for the review queue. Keep a doubtful link doubtful: the case bundle and every export carry the value exactly as recorded.","Certain, Probable or Uncertain, with an Importance for the review queue. Keep a doubtful link doubtful: the case bundle and every export carry the value exactly as recorded."
+Attach the evidence carefully,Attach the evidence carefully
+"The file is private, filed under the camera's folder and listed in the case history. Attach only material you are authorised to store. A case on legal hold refuses to detach, replace or delete its files, and a bundle re-checks your permission on every exhibit.","The file is private, filed under the camera's folder and listed in the case history. Attach only material you are authorised to store. A case on legal hold refuses to detach, replace or delete its files, and a bundle re-checks your permission on every exhibit."
+Write what the picture shows,Write what the picture shows
+"Describe the subject, not your conclusion, and leave out the personal data of people who are not the subject. Save a draft while the record is incomplete; submit it when it is done. A held event cannot be cancelled or rewritten while the hold lasts.","Describe the subject, not your conclusion, and leave out the personal data of people who are not the subject. Save a draft while the record is incomplete; submit it when it is done. A held event cannot be cancelled or rewritten while the hold lasts."
+Name the camera,Name the camera
+"Use a name an operator recognises on the map: building, level and direction, for example North gate, outbound lane. Keep the serial number in its own field. The name is copied onto every motion event when it is recorded, so renaming the camera later does not rewrite history.","Use a name an operator recognises on the map: building, level and direction, for example North gate, outbound lane. Keep the serial number in its own field. The name is copied onto every motion event when it is recorded, so renaming the camera later does not rewrite history."
+"Describe the device, not this location","Describe the device, not this location"
+"Type is a capability class shared by many cameras: dome, PTZ, ANPR. Site facts such as the station, coordinates and notes belong elsewhere. Review the seeded types before adding a near duplicate.","Type is a capability class shared by many cameras: dome, PTZ, ANPR. Site facts such as the station, coordinates and notes belong elsewhere. Review the seeded types before adding a near duplicate."
+Select the camera's city,Select the camera's city
+Use the administrative locality hierarchy. Choose the city; its governorate and country are filled automatically.,Use the administrative locality hierarchy. Choose the city; its governorate and country are filled automatically.
+Enter the position exactly,Enter the position exactly
+"Latitude and longitude are WGS84 decimal degrees. Keep the precision of the source, never round and never swap the two. A camera without coordinates cannot appear on the map or in the coverage figures. The map below the fields accepts a click, pasted text or a search.","Latitude and longitude are WGS84 decimal degrees. Keep the precision of the source, never round and never swap the two. A camera without coordinates cannot appear on the map or in the coverage figures. The map below the fields accepts a click, pasted text or a search."
+Record where the position came from,Record where the position came from
+"Manual map, GPS entry, address lookup or imported, with Location Accuracy in metres when it is known. A lookup returns a proposal, not a verified position: resolve an ambiguous result instead of saving it as if it were checked.","Manual map, GPS entry, address lookup or imported, with Location Accuracy in metres when it is known. A lookup returns a proposal, not a verified position: resolve an ambiguous result instead of saving it as if it were checked."
+Turn on the field of view,Turn on the field of view
+"Show Field of View draws the covered wedge, the full circle or a drawn polygon on every map that shows this camera. It is an estimate from the recorded geometry, not proof that the camera sees that ground. Leave it off when the view is unknown rather than inventing one.","Show Field of View draws the covered wedge, the full circle or a drawn polygon on every map that shows this camera. It is an estimate from the recorded geometry, not proof that the camera sees that ground. Leave it off when the view is unknown rather than inventing one."
+Aim the view,Aim the view
+"Bearing is clockwise from north, so 0 is north and 90 is east. Horizontal View is the width of the wedge and View Range is how far it reaches. The coverage editor redraws as you type, and the area shown is a flat estimate in square metres, not a survey.","Bearing is clockwise from north, so 0 is north and 90 is east. Horizontal View is the width of the wedge and View Range is how far it reaches. The coverage editor redraws as you type, and the area shown is a flat estimate in square metres, not a survey."
+Say how the view was measured,Say how the view was measured
+"Manual, Estimated, Surveyed or Imported, with a confidence. A survey or a documented import is evidence; a guess stays an estimate. Known blind sectors belong in the Blind Sectors table, so that gaps are recorded rather than smoothed over by a wider wedge.","Manual, Estimated, Surveyed or Imported, with a confidence. A survey or a documented import is evidence; a guess stays an estimate. Known blind sectors belong in the Blind Sectors table, so that gaps are recorded rather than smoothed over by a wider wedge."
+Add Governorate,Add Governorate
+"Create the Camera locality hierarchy: Country, Governorate, City, then Street. Use the linked CAM catalogs and select the parent before adding a child. Siraj Research owns geographic boundary data and provides the optional geographic reference for the Camera map.","Create the Camera locality hierarchy: Country, Governorate, City, then Street. Use the linked CAM catalogs and select the parent before adding a child. Siraj Research owns geographic boundary data and provides the optional geographic reference for the Camera map."
+Create the cities used by Camera records under their Governorates. The Country is inherited from the Governorate. Add Streets under each City where needed; the Camera location form filters each linked level by its parent. These catalogs are distinct from Siraj geographic boundaries.,Create the cities used by Camera records under their Governorates. The Country is inherited from the Governorate. Add Streets under each City where needed; the Camera location form filters each linked level by its parent. These catalogs are distinct from Siraj geographic boundaries.
+Open archive map,Open archive map
+"Inspect registered cameras and recorded movement locations spatially. Confirm markers match the exact saved coordinates, active camera filters behave as expected, and no unexpected network tile/geocoder request occurs under your privacy policy. A missing background tile is not proof that a camera coordinate is missing; use the coordinate and location-quality reports too.
+
+The map is a discovery/operations aid, not a substitute for source verification or authoritative boundary data. If the basemap is offline, review the offline tile/cache guide and its provider/license constraints.
+
+The first time this page opens, a short guided tour of the map explains the filters, the basemap choice, the badge that says where the tiles came from (`local`, `cache`, `external`, `grid` or `none`), the tools, offline mode and the counts. You can skip it; it does not open again once it is finished or skipped.","Inspect registered cameras and recorded movement locations spatially. Confirm markers match the exact saved coordinates, active camera filters behave as expected, and no unexpected network tile/geocoder request occurs under your privacy policy. A missing background tile is not proof that a camera coordinate is missing; use the coordinate and location-quality reports too.
+
+The map is a discovery/operations aid, not a substitute for source verification or authoritative boundary data. If the basemap is offline, review the offline tile/cache guide and its provider/license constraints.
+
+The first time this page opens, a short guided tour of the map explains the filters, the basemap choice, the badge that says where the tiles came from (`local`, `cache`, `external`, `grid` or `none`), the tools, offline mode and the counts. You can skip it; it does not open again once it is finished or skipped."
+"Create the physical camera record after its type exists. Enter a stable camera name, active status, type, installation/serial identifiers where appropriate, and exact latitude/longitude. Select Country, Governorate, City, and Street from the linked CAM locality catalog; each child list is filtered by its parent, and selecting a lower level fills its ancestors. Use Street Address for house/unit details. Siraj supplies the geographic boundary when available. Record location source and confidence; resolve ambiguous lookups instead of treating a guess as verified.
+
+Connectivity fields can reveal infrastructure; follow your access policy. Store account credentials in the Access Credentials tab only; all credential values are plain-text Data fields restricted to System Managers. Preserve the site's encryption_key for legacy migrations and other Frappe-encrypted values. Never put secrets in free-text descriptions or notes. Camera Files are private and organized in logical Frappe folders; portable Camera bundles include attachments but omit credentials. Add a main image only when authorized and useful. Save, reopen, and verify the marker, coverage, and location snapshots on the Camera Archive Map.","Create the physical camera record after its type exists. Enter a stable camera name, active status, type, installation/serial identifiers where appropriate, and exact latitude/longitude. Select Country, Governorate, City, and Street from the linked CAM locality catalog; each child list is filtered by its parent, and selecting a lower level fills its ancestors. Use Street Address for house/unit details. Siraj supplies the geographic boundary when available. Record location source and confidence; resolve ambiguous lookups instead of treating a guess as verified.
+
+Connectivity fields can reveal infrastructure; follow your access policy. Store account credentials in the Access Credentials tab only; all credential values are plain-text Data fields restricted to System Managers. Preserve the site's encryption_key for legacy migrations and other Frappe-encrypted values. Never put secrets in free-text descriptions or notes. Camera Files are private and organized in logical Frappe folders; portable Camera bundles include attachments but omit credentials. Add a main image only when authorized and useful. Save, reopen, and verify the marker, coverage, and location snapshots on the Camera Archive Map."
+"Check camera status, type, city, and coordinate coverage. Use filters that match your operational scope, then follow up on cameras with missing or ambiguous locations. Coverage is only as good as the inventory and boundary sources supplied.","Check camera status, type, city, and coordinate coverage. Use filters that match your operational scope, then follow up on cameras with missing or ambiguous locations. Coverage is only as good as the inventory and boundary sources supplied."
+"Compare camera location and status by city; investigate gaps, duplicates, and stale devices.","Compare camera location and status by city; investigate gaps, duplicates, and stale devices."
+"Review the active dataset and spatial lookup policy before entering locations. The install seeds a coarse Natural Earth world-country dataset; it is a generalized cartographic reference, not a legal boundary layer or detailed street map. Set the active dataset deliberately, check that online geocoding and tile fetching match your privacy policy, and prefer local/offline data where external disclosure is not approved.
+
+This step is done once an active dataset is saved: a camera cannot resolve an area, a boundary or a coverage figure without one. The Motion Events tab holds the default event importance and the nearby-camera alert radius used when movement events are recorded. Use exact WGS84 decimal-degree coordinates (latitude −90…90, longitude −180…180). Do not round precise source coordinates. A blank active dataset or missing regional coverage is not fixed by creating a camera; import an authorized dataset first.","Review the active dataset and spatial lookup policy before entering locations. The install seeds a coarse Natural Earth world-country dataset; it is a generalized cartographic reference, not a legal boundary layer or detailed street map. Set the active dataset deliberately, check that online geocoding and tile fetching match your privacy policy, and prefer local/offline data where external disclosure is not approved.
+
+This step is done once an active dataset is saved: a camera cannot resolve an area, a boundary or a coverage figure without one. The Motion Events tab holds the default event importance and the nearby-camera alert radius used when movement events are recorded. Use exact WGS84 decimal-degree coordinates (latitude −90…90, longitude −180…180). Do not round precise source coordinates. A blank active dataset or missing regional coverage is not fixed by creating a camera; import an authorized dataset first."
+"Track cameras, motion events, and vehicle movements in one place. Use the dock sections for the map, geographic data, reports, and reference setup — this home page keeps the live operational pulse.","Track cameras, motion events, and vehicle movements in one place. Use the dock sections for the map, geographic data, reports, and reference setup — this home page keeps the live operational pulse."
+"<span class=""h4"">Camera Archive</span>","<span class=""h4"">Camera Archive</span>"
+"<span class=""h5""><b>Work queues</b></span>","<span class=""h5""><b>Work queues</b></span>"
+"<span class=""h5""><b>Quick navigation</b></span>","<span class=""h5""><b>Quick navigation</b></span>"
+"<span class=""h5""><b>Live insights</b></span>","<span class=""h5""><b>Live insights</b></span>"
+Work queues,Work queues
+Quick navigation,Quick navigation
+Live insights,Live insights
+Fixed,Fixed
+PTZ,PTZ
+Dome,Dome
+Bullet,Bullet
+Thermal,Thermal
+ANPR,ANPR
+Multi-sensor,Multi-sensor
+Passenger car,Passenger car
+Van,Van
+Truck,Truck
+Bus,Bus
+Motorcycle,Motorcycle
+Bicycle,Bicycle
+Emergency vehicle,Emergency vehicle
+Other / unknown,Other / unknown
+Fixed-view camera with a stationary field of view.,Fixed-view camera with a stationary field of view.
+Pan-tilt-zoom camera with steerable optics.,Pan-tilt-zoom camera with steerable optics.
+Dome-housed camera; specify fixed or PTZ behavior in the record.,Dome-housed camera; specify fixed or PTZ behavior in the record.
+Weather-resistant directional camera housing.,Weather-resistant directional camera housing.
+Thermal or infrared imaging camera.,Thermal or infrared imaging camera.
+Automatic number-plate recognition camera.,Automatic number-plate recognition camera.
+Multi-imager or panoramic surveillance device.,Multi-imager or panoramic surveillance device.
+"Passenger vehicles including saloons, estates, and SUVs.","Passenger vehicles including saloons, estates, and SUVs."
+Light commercial vans and delivery vehicles.,Light commercial vans and delivery vehicles.
+Heavy goods and freight vehicles.,Heavy goods and freight vehicles.
+"Public, school, and charter buses.","Public, school, and charter buses."
+Powered two- and three-wheel vehicles.,Powered two- and three-wheel vehicles.
+Pedal bicycles and cargo bicycles.,Pedal bicycles and cargo bicycles.
+Emergency response and public-safety vehicles.,Emergency response and public-safety vehicles.
+Unclassified or not-yet-identified vehicle.,Unclassified or not-yet-identified vehicle.
+Standard (OpenStreetMap),Standard (OpenStreetMap)
+Aerial — Esri World Imagery,Aerial — Esri World Imagery
+Hybrid — Esri Imagery + Labels,Hybrid — Esri Imagery + Labels
+Stamen Toner (high-contrast B&W),Stamen Toner (high-contrast B&W)
+Stamen Terrain (hillshade),Stamen Terrain (hillshade)
+Stamen Watercolor (artistic),Stamen Watercolor (artistic)
+USGS Topographic (North America),USGS Topographic (North America)
+"NASA MODIS True-Color (satellite, daily)","NASA MODIS True-Color (satellite, daily)"
+N,N
+NNE,NNE
+NE,NE
+ENE,ENE
+E,E
+ESE,ESE
+SE,SE
+SSE,SSE
+S,S
+SSW,SSW
+SW,SW
+WSW,WSW
+W,W
+WNW,WNW
+NW,NW
+NNW,NNW
+manual,manual
+local_boundary,local_boundary
+local_gazetteer,local_gazetteer
+no_local_match,no_local_match
+external_provider,external_provider
+GPS,GPS
+Address Lookup,Address Lookup
+Siraj,Siraj
+Geocoder,Geocoder
+point,point
+line,line
+polygon,polygon
+cameras,cameras
+population,population
+gdp,gdp
+custom,custom
+quantile,quantile
+equal_interval,equal_interval
+"Natural Earth vector data; public domain. Generalized cartographic data — not legal, cadastral, or authoritative sovereignty boundaries.","Natural Earth vector data; public domain. Generalized cartographic data — not legal, cadastral, or authoritative sovereignty boundaries."
+Administrative 0 boundaries (countries features),Administrative 0 boundaries (countries features)
+Administrative 1 boundaries (states_provinces features),Administrative 1 boundaries (states_provinces features)
+Administrative 0 boundaries (boundary_lines_land features),Administrative 0 boundaries (boundary_lines_land features)
+Administrative 0 boundaries (boundary_lines_disputed_areas features),Administrative 0 boundaries (boundary_lines_disputed_areas features)
+Administrative 0 boundaries (breakaway_disputed_areas features),Administrative 0 boundaries (breakaway_disputed_areas features)
+Populated places (cities / settlements),Populated places (cities / settlements)
+Ports / airports points,Ports / airports points
+Land polygons,Land polygons
+Ocean polygons,Ocean polygons
+Coastline lines,Coastline lines
+River centerlines,River centerlines
+Lake polygons,Lake polygons
+Glaciated areas,Glaciated areas
+Geographic reference lines,Geographic reference lines
+Marine / regional geography polygons,Marine / regional geography polygons
+Graticule (reference grid) lines at 20° intervals,Graticule (reference grid) lines at 20° intervals
+Administrative {0} boundaries ({1} features),Administrative {0} boundaries ({1} features)
+Graticule (reference grid) lines at {0}° intervals,Graticule (reference grid) lines at {0}° intervals
+bathymetry {0} {1},bathymetry {0} {1}
+Roads / railways / pipelines lines,Roads / railways / pipelines lines
+antarctic ice shelves lines,antarctic ice shelves lines
+antarctic ice shelves polys,antarctic ice shelves polys
+land ocean label points,land ocean label points
+land ocean seams,land ocean seams
+land scale rank,land scale rank
+minor islands,minor islands
+minor islands coastline,minor islands coastline
+minor islands label points,minor islands label points
+ocean scale rank,ocean scale rank
+parks and protected lands area,parks and protected lands area
+parks and protected lands line,parks and protected lands line
+parks and protected lands point,parks and protected lands point
+parks and protected lands scale rank,parks and protected lands scale rank
+playas,playas
+reefs,reefs
+time zones,time zones
+urban areas,urban areas
+urban areas landscan,urban areas landscan
+wgs84 bounding box,wgs84 bounding box
+countries,countries
+states_provinces,states_provinces
+boundary_lines_land,boundary_lines_land
+boundary_lines_disputed_areas,boundary_lines_disputed_areas
+breakaway_disputed_areas,breakaway_disputed_areas

@@ -110,7 +110,7 @@ for (const configuration of configurations) {
     function camera_image_unavailable() { return new FakeElement("span", "", "image unavailable"); }
     const L = { DomEvent: { disableClickPropagation() {}, disableScrollPropagation() {} } };
     const frappe = { route_options: {}, set_route() {} };
-    const window = { requestAnimationFrame(callback) { callback(); } };
+    const window = { cam_geo: { display_value(field, value) { return value; } }, requestAnimationFrame(callback) { callback(); } };
     const navigator = { onLine: false };
     ${renderDeclarations}
     this.renderTargets = configuration.api === "cam_archive"

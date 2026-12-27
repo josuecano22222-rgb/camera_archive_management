@@ -60,7 +60,7 @@
 .cam-mix-other { background: #8b5cf6; }
 .cam-map-mix-legend { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-top: 6px; color: var(--text-muted); font-size: 8px; }
 .cam-map-mix-legend > span { white-space: nowrap; }
-.cam-map-mix-legend i { display: inline-block; width: 6px; height: 6px; margin-right: 3px; border-radius: 50%; }
+.cam-map-mix-legend i { display: inline-block; width: 6px; height: 6px; margin-inline-end: 3px; border-radius: 50%; }
 .cam-dot-entry { background: #0f766e; }
 .cam-dot-exit { background: #f97316; }
 .cam-map-insights .cam-map-summary { padding: 8px 2px 4px; border-top: 1px solid var(--border-color); font-size: 10px; }
@@ -135,10 +135,17 @@
 .cam-camera-card-description { margin: 7px 0 0; color: var(--text-muted); font-size: 11px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; text-align: start; }
 .cam-camera-event-list { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
 .cam-camera-detail-popup .cam-popup-details { max-height: none; }
-html[lang^="ar"] .cam-camera-card-label { letter-spacing: 0; }
+html[lang^="ar"] .cam-camera-card-label,
+html[lang^="ar"] .cam-map-insight-heading h3,
+html[lang^="ar"] .cam-map-eyebrow,
+html[lang^="ar"] .cam-photo-main-badge,
+html[lang^="ar"] .cam-demo-badge,
+html[lang^="ar"] .cam-overview-intro h2,
+html[lang^="ar"] .cam-overview-directory-heading h2,
+html[lang^="ar"] .cam-overview-eyebrow { letter-spacing: 0; }
 .cam-popup-address, .cam-popup-meta { margin: 4px 0 8px; color: var(--text-muted); font-size: 12px; }
 .cam-popup-actions { margin-top: 8px; }
-.cam-movement-card { display: flex; gap: 10px; width: 100%; text-align: left; align-items: center; padding: 9px 6px; border: 0; border-top: 1px solid var(--border-color); background: transparent; color: var(--text-color); }
+.cam-movement-card { display: flex; gap: 10px; width: 100%; text-align: start; align-items: center; padding: 9px 6px; border: 0; border-top: 1px solid var(--border-color); background: transparent; color: var(--text-color); }
 .cam-movement-card:hover { background: var(--subtle-fg); }
 .cam-movement-image { width: 44px; height: 44px; min-width: 44px; border-radius: 50%; object-fit: cover; border: 2px solid var(--border-color); }
 .cam-movement-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; font-size: 11px; overflow-wrap: anywhere; }
@@ -168,11 +175,11 @@ html[lang^="ar"] .cam-camera-card-label { letter-spacing: 0; }
 .cam-photo-actions .btn { min-width: 30px; }
 .cam-map-toolbox { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 10px 0; padding: 10px 12px; border: 1px solid var(--border-color); border-radius: 12px; background: var(--card-bg); box-shadow: 0 2px 10px rgba(15,23,42,.06); }
 .cam-map-toolgroup { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
-.cam-map-toolgroup label { display: inline-flex; align-items: center; gap: 5px; margin: 0 6px 0 0; color: var(--text-muted); white-space: nowrap; }
+.cam-map-toolgroup label { display: inline-flex; align-items: center; gap: 5px; margin-block: 0; margin-inline: 0 6px; color: var(--text-muted); white-space: nowrap; }
 .cam-map-tool-status { flex: 1 1 250px; min-width: 180px; color: var(--text-muted); font-size: 12px; }
 .cam-map-playback { display: flex; flex: 1 1 300px; align-items: center; gap: 8px; min-width: 240px; }
 .cam-map-time { flex: 1; accent-color: #0f766e; }
-.cam-map-time-label { min-width: 94px; color: var(--text-muted); font-size: 11px; text-align: right; }
+.cam-map-time-label { min-width: 94px; color: var(--text-muted); font-size: 11px; text-align: end; }
 .cam-map-demo-toggle { color: #9a3412 !important; font-weight: 600; }
 .cam-demo-badge { display: inline-flex; margin: 0 0 6px; padding: 3px 7px; border-radius: 999px; background: #fff7ed; color: #9a3412; font-size: 10px; font-weight: 800; letter-spacing: .04em; }
 .cam-pin-demo { outline: 2px dashed #f97316; outline-offset: 2px; }
@@ -238,8 +245,9 @@ html[lang^="ar"] .cam-camera-card-label { letter-spacing: 0; }
 .cam-overview-directory-card h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 13px; font-weight: 750; }
 .cam-overview-directory-card h3 span { display: grid; width: 28px; height: 28px; place-items: center; border-radius: 8px; background: rgba(15,118,110,.1); color: #0f766e; font-size: 17px; }
 .cam-overview-directory-links { display: grid; gap: 6px; }
-.cam-overview-link { display: flex; justify-content: space-between; align-items: center; min-height: 34px; padding: 6px 9px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--cam-overview-text); font-size: 11px; text-align: left; transition: background .12s ease, border-color .12s ease; }
+.cam-overview-link { display: flex; justify-content: space-between; align-items: center; min-height: 34px; padding: 6px 9px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--cam-overview-text); font-size: 11px; text-align: start; transition: background .12s ease, border-color .12s ease; }
 .cam-overview-link::after { content: "›"; color: var(--cam-overview-muted); font-size: 15px; }
+html[lang^="ar"] .cam-overview-link::after { content: "‹"; }
 .cam-overview-link:hover, .cam-overview-link:focus-visible { border-color: var(--cam-overview-border); background: rgba(15,118,110,.06); outline: none; }
 .cam-overview-footnote { margin: 14px 2px 0; color: var(--cam-overview-muted); font-size: 10px; }
 @media (max-width: 1000px) { .cam-overview-kpis { grid-template-columns: repeat(3, minmax(0,1fr)); } .cam-overview-directory { grid-template-columns: repeat(2, minmax(0,1fr)); } }
@@ -282,5 +290,5 @@ html[lang^="ar"] .cam-camera-card-label { letter-spacing: 0; }
 .cam-camera-location-tools .cam-location-search { flex: 1 1 260px; min-width: 190px; }
 .cam-camera-location-tools .cam-location-status { flex: 1 1 100%; min-height: 18px; }
 .cam-location-search-results { display: grid; gap: 8px; max-height: 55vh; overflow: auto; }
-.cam-location-search-results .btn { overflow-wrap: anywhere; white-space: normal; text-align: left; }
-.cam-account-overview-actions .btn-danger { margin-left: 4px; }
+.cam-location-search-results .btn { overflow-wrap: anywhere; white-space: normal; text-align: start; }
+.cam-account-overview-actions .btn-danger { margin-inline-start: 4px; }

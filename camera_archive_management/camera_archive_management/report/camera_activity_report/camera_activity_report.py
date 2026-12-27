@@ -4,6 +4,7 @@ import frappe
 from frappe import _
 from frappe.utils import getdate
 
+from camera_archive_management.utils.localization import display_value
 from camera_archive_management.utils.movement_statistics import movement_statistics
 from camera_archive_management.utils.reporting import (
 	add_limit_warning,
@@ -61,7 +62,7 @@ def execute(filters=None):
 			{
 				"camera": camera.name,
 				"camera_name": camera.camera_name,
-				"status": camera.status,
+				"status": display_value("status", camera.status),
 				"area": camera.city,
 				"camera_type": camera.camera_type,
 				"total_events": total_events,
@@ -110,7 +111,7 @@ def execute(filters=None):
 	]
 
 	total_events = sum(r["total_events"] for r in data)
-	active_cameras = sum(1 for r in data if r["status"] == "Active")
+	active_cameras = sum(1 for camera in cameras if camera.get("status") == "Active")
 	cameras_with_activity = sum(1 for r in data if r["total_events"] > 0)
 	unidentified = sum(r["unidentified_events"] for r in data)
 

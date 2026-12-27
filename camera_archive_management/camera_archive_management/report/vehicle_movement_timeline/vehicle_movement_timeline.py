@@ -8,6 +8,7 @@ from frappe.utils import getdate
 
 from camera_archive_management.utils.database import same_text
 from camera_archive_management.utils.files import is_safe_frappe_file_url, known_readable
+from camera_archive_management.utils.localization import display_value
 from camera_archive_management.utils.reporting import (
 	add_limit_warning,
 	movement_filters,
@@ -184,7 +185,7 @@ def execute(filters=None):
 			{
 				"name": event.name,
 				"detected_at": event.detected_at,
-				"motion_type": event.motion_type,
+				"motion_type": display_value("motion_type", event.motion_type),
 				"vehicle_name": vehicle.vehicle_name
 				if vehicle
 				else (event.get("vehicle") or _("Unidentified vehicle")),
@@ -197,14 +198,14 @@ def execute(filters=None):
 				"latitude_snapshot": event.latitude_snapshot,
 				"longitude_snapshot": event.longitude_snapshot,
 				"address_snapshot": event.address_snapshot,
-				"importance": event.importance,
+				"importance": display_value("importance", event.importance),
 				"location_ambiguous_snapshot": event.get("location_ambiguous_snapshot"),
 			}
 		)
 
 	total = len(data)
-	entries = sum(1 for r in data if r.get("motion_type") == "Entry")
-	exits = sum(1 for r in data if r.get("motion_type") == "Exit")
+	entries = sum(1 for event in events if event.get("motion_type") == "Entry")
+	exits = sum(1 for event in events if event.get("motion_type") == "Exit")
 	unique_vehicles = len({r["vehicle"] for r in data if r.get("vehicle")})
 	unique_cameras = len({r["camera"] for r in data if r.get("camera")})
 	report_summary = [
@@ -217,10 +218,10 @@ def execute(filters=None):
 	add_limit_warning(report_summary, 5000, events_truncated)
 
 	by_day = {}
-	for r in data:
-		day = str(r.get("detected_at"))[:10] if r.get("detected_at") else _("Unknown")
+	for event in events:
+		day = str(event.get("detected_at"))[:10] if event.get("detected_at") else _("Unknown")
 		bucket = by_day.setdefault(day, {"Entry": 0, "Exit": 0})
-		mt = r.get("motion_type")
+		mt = event.get("motion_type")
 		if mt in bucket:
 			bucket[mt] += 1
 		else:

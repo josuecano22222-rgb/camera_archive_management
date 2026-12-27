@@ -362,9 +362,9 @@
 					line(__("Camera Name"), doc.camera_name),
 					line(__("Serial Number"), doc.serial_number),
 					line(__("Registration Code (ID)"), doc.registration_code),
-					line(__("Type"), doc.camera_type),
+					line(__("Type"), geo().display_value("camera_type", doc.camera_type)),
 					line(__("Account"), doc.account),
-					line(__("Priority"), doc.importance && __(doc.importance)),
+					line(__("Priority"), geo().display_value("importance", doc.importance)),
 					line(__("City"), doc.city),
 					line(
 						__("Coordinates"),
@@ -375,7 +375,7 @@
 						__("Field of View"),
 						doc.fov_enabled ? geo().describe(doc) : __("Not recorded")
 					),
-					line(__("Mount Type"), doc.mount_type && __(doc.mount_type)),
+					line(__("Mount Type"), geo().display_value("mount_type", doc.mount_type)),
 					line(__("Photos"), photos.files.length ? String(photos.files.length) : "")
 				)
 			);
@@ -938,9 +938,9 @@
 						? __(
 								"Direction of travel unknown: the event has no earlier event in its track."
 						  )
-						: `${__("Direction of travel")}: ${
-								data.direction_deg
-						  }° ${window.cam_fov.compass(data.direction_deg)}`,
+						: `${__("Direction of travel")}: ${data.direction_deg}° ${__(
+								window.cam_fov.compass(data.direction_deg)
+						  )}`,
 			}),
 			...data.suggestions.map((row, index) =>
 				el(

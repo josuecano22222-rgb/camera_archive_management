@@ -21,6 +21,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Camera-only users can read Siraj geographic reference data through a narrow Camera-authorized facade; Siraj research records and administration are not exposed.
 - Preserve legacy geographic records read-only and migrate their boundaries and gazetteer data to Siraj where possible. Existing Camera references are never overwritten; new geographic lookups use Siraj.
 - Map basemaps honor Siraj’s configured layer, zoom limits and hybrid labels. Camera map popups and reports use City where applicable.
+- Complete English and Arabic presentation for setup, camera and vehicle reference types, fixed map values and provenance, and Natural Earth labels and thematic metrics. Custom record names and descriptions remain unchanged.
 
 ### Upgrade
 

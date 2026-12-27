@@ -1024,6 +1024,7 @@ const window = {{
 	location: {{ origin: "https://example.test" }},
 	setTimeout,
 	requestAnimationFrame: (fn) => fn(),
+	cam_geo: {{ display_value(field, value) {{ return value; }} }},
 	L,
 }};
 

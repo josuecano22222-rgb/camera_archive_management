@@ -4,6 +4,7 @@ import frappe
 from frappe import _
 from frappe.utils import getdate
 
+from camera_archive_management.utils.localization import display_value
 from camera_archive_management.utils.movement_statistics import movement_statistics
 from camera_archive_management.utils.reporting import (
 	add_limit_warning,
@@ -78,7 +79,7 @@ def execute(filters=None):
 				"vehicle_name": vehicle.vehicle_name,
 				"vehicle_number": vehicle.vehicle_number,
 				"vehicle_type": vehicle.vehicle_type,
-				"status": vehicle.status,
+				"status": display_value("vehicle_status", vehicle.status),
 				"total_events": stats.total_events or 0,
 				"entries": stats.entries or 0,
 				"exits": stats.exits or 0,

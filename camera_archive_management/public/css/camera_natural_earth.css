@@ -10,6 +10,9 @@
 .cam-ne-panel[hidden] { display: none; }
 .cam-ne-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--border-color); }
 .cam-ne-head strong { font-size: 12px; letter-spacing: .01em; }
+html[lang^="ar"] .cam-ne-head strong,
+html[lang^="ar"] .cam-ne-section h4,
+html[lang^="ar"] .cam-ne-group h5 { letter-spacing: 0; }
 .cam-ne-body { flex: 1 1 auto; overflow-y: auto; padding: 4px 12px 10px; }
 .cam-ne-section { padding: 8px 0; border-bottom: 1px solid var(--border-color); }
 .cam-ne-section:last-child { border-bottom: 0; }
@@ -22,7 +25,7 @@
 .cam-ne-row input { margin: 0; }
 .cam-ne-row-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cam-ne-badge { flex: none; padding: 1px 6px; border-radius: 999px; background: rgba(15,118,110,.1); color: #0f766e; font-size: 9px; font-weight: 750; }
-.cam-ne-count { flex: none; min-width: 34px; color: var(--text-muted); font-size: 10px; text-align: right; }
+.cam-ne-count { flex: none; min-width: 34px; color: var(--text-muted); font-size: 10px; text-align: end; }
 .cam-ne-choropleth-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .cam-ne-choropleth-controls label { display: flex; flex-direction: column; gap: 2px; margin: 0; color: var(--text-muted); font-size: 10px; }
 .cam-ne-choropleth-controls label:first-child { grid-column: span 2; }
@@ -37,7 +40,7 @@
 .cam-ne-card-head strong { font-size: 13px; }
 .cam-ne-card-sub { margin: 6px 0; font-size: 10px; line-height: 1.4; }
 .cam-ne-props { width: 100%; border-collapse: collapse; margin: 4px 0; }
-.cam-ne-props th { width: 42%; padding: 2px 6px 2px 0; color: var(--text-muted); font-weight: 550; text-align: left; vertical-align: top; }
+.cam-ne-props th { width: 42%; padding-block: 2px; padding-inline: 0 6px; color: var(--text-muted); font-weight: 550; text-align: start; vertical-align: top; }
 .cam-ne-props td { padding: 2px 0; overflow-wrap: anywhere; vertical-align: top; }
 .cam-ne-props tr + tr th, .cam-ne-props tr + tr td { border-top: 1px solid var(--subtle-fg, #f1f5f9); }
 .cam-ne-foot { padding: 8px 12px; border-top: 1px solid var(--border-color); color: var(--text-muted); font-size: 9px; line-height: 1.4; }

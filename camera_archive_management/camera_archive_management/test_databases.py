@@ -16,7 +16,7 @@ from frappe.model.naming import getseries
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, get_datetime, set_request, today
 
-from camera_archive_management.api import charts
+from camera_archive_management.api import charts, reference
 from camera_archive_management.api import map as map_api
 from camera_archive_management.api.accounts import get_account_cameras
 from camera_archive_management.api.camera_bundle import (
@@ -348,6 +348,34 @@ class TestSearches(DatabaseTestCase):
 				rows = report.execute(dict(filters))[1]
 				self.assertEqual({row[column] for row in rows}, expected)
 
+	def test_reference_links_search_seeded_names_in_both_languages(self):
+		from frappe.desk.search import search_link
+
+		seed_core_reference_data()
+		custom = self.insert("Camera Type", type_name=f"A Fixed {self.hash}").name
+		old = getattr(frappe.local, "lang", None)
+		self.addCleanup(setattr, frappe.local, "lang", old)
+		frappe.local.lang = "ar"
+		self.assertEqual(frappe._("Fixed"), "ثابتة")
+		for text in ("Fixed", "fixed", "ثابتة"):
+			with self.subTest(text=text):
+				rows = search_link("Camera Type", text, filters={"is_active": 1}, page_length=20)
+				self.assertEqual(rows[0]["value"], "Fixed")
+				self.assertTrue(all(row["value"] == "Fixed" or row["value"] == custom for row in rows))
+		for text in ("Van", "شاحنة خفيفة"):
+			with self.subTest(text=text):
+				rows = search_link("Vehicle Type", text, filters={"is_active": 1})
+				self.assertEqual(rows[0]["value"], "Van")
+		rows = search_link("Camera Type", custom, filters={"is_active": 1})
+		self.assertEqual(rows[0]["value"], custom)
+		self.assertEqual(rows[0]["label"], custom)
+		self.assertEqual(search_link("Camera Type", "Fixed", filters={"name": "Fixed", "is_active": 0}), [])
+		self.assertEqual(reference.search_reference("Camera Type", "Fixed", as_dict=True)[0]["name"], "Fixed")
+		if not frappe.db.exists("Camera Type", "ثابتة"):
+			self.insert("Camera Type", type_name="ثابتة")
+		rows = search_link("Camera Type", "ثابتة", filters={"is_active": 1}, page_length=20)
+		self.assertEqual([row["value"] for row in rows], ["ثابتة", "Fixed"])
+
 	def test_map(self):
 		dates = {"start": DAY, "end": DAY, "camera_status": "all"}
 		for filters in (
@@ -591,6 +619,30 @@ class TestCharts(DatabaseTestCase):
 		)
 		self.assertEqual(data["datasets"][0]["values"], [5, 4, 3, 2, 1])
 		self.assertEqual(data["labels"], sorted(areas, key=areas.get, reverse=True))
+
+	def test_fixed_camera_groups_are_translated_without_changing_counts(self):
+		old = getattr(frappe.local, "lang", None)
+		self.addCleanup(setattr, frappe.local, "lang", old)
+		frappe.local.lang = "ar"
+		counts = {"Active": 3, "Inactive": 2, "Maintenance": 1}
+		cameras = [make_camera(status=status).name for status, count in counts.items() for _ in range(count)]
+		data = self.chart(
+			"Camera",
+			[["Camera", "name", "in", cameras]],
+			chart_type="Group By",
+			group_by_type="Count",
+			group_by_based_on="status",
+		)
+		self.assertEqual(data["labels"], ["نشطة", "غير نشطة", "صيانة"])
+		self.assertEqual(data["datasets"][0]["values"], [3, 2, 1])
+		self.assertEqual(data["datasets"][0]["name"], frappe.local.form_dict.chart_name)
+		chart_name = frappe.local.form_dict.chart_name
+		frappe.local.lang = "en"
+		english = charts.get(chart_name=chart_name, refresh=0)
+		self.assertEqual(english["labels"], ["Active", "Inactive", "Maintenance"])
+		self.assertEqual(english["datasets"][0]["values"], [3, 2, 1])
+		frappe.local.lang = "ar"
+		self.assertEqual(charts.get(chart_name=chart_name, refresh=0)["labels"], data["labels"])
 
 	def test_charts_of_other_doctypes_are_left_to_frappe(self):
 		values = {"chart_type": "Count", "based_on": "creation", "timespan": "Last Year"}
