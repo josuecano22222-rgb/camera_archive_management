@@ -168,10 +168,10 @@ class SidebarContractTests(unittest.TestCase):
 		self.assertEqual(linked_doctypes - {"Country"} - SIRAJ_DOCTYPES, set(doctypes) - tables)
 		self.assertTrue(SIRAJ_DOCTYPES <= linked_doctypes)
 		self.assertEqual({to for kind, to in keys if kind == "Report"}, set(_named("report")))
-		# The reference-catalogs Page is surfaced by its dedicated dock-linked Sidebar
-		# shell rather than duplicated in the canonical module sidebar.
+		# The reference-catalogs and settings Pages are surfaced by their dedicated dock-linked
+		# Sidebar shells rather than duplicated in the canonical module sidebar.
 		page_links = {to for kind, to in keys if kind == "Page"}
-		self.assertEqual(page_links, set(_named("page")) - {"camera-reference-catalogs"})
+		self.assertEqual(page_links, set(_named("page")) - {"camera-reference-catalogs", "camera-archive-settings"})
 
 	def test_sections_nest_their_links_one_level_deep(self):
 		items = _sidebar()["items"]

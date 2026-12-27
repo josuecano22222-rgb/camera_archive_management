@@ -181,6 +181,7 @@ has_permission = {
 # the before-request helper also covers sites where Siraj's override is selected instead.
 override_whitelisted_methods = {
 	"frappe.desk.doctype.dashboard_chart.dashboard_chart.get": "camera_archive_management.api.charts.get",
+	"frappe.desk.doctype.form_tour.form_tour.update_user_status": "camera_archive_management.api.form_tour.update_user_status",
 }
 
 # Match both canonical and translated seeded type names without translating arbitrary records.
