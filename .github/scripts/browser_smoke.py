@@ -111,7 +111,13 @@ def dismiss_tour(page: Page) -> None:
 
 
 def goto(page: Page, route: str, dismiss: bool = True) -> None:
-	page.goto(f"{BASE}{route}", wait_until="domcontentloaded")
+	response = page.goto(f"{BASE}{route}", wait_until="domcontentloaded")
+	if response and response.status >= 400:
+		try:
+			text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", response.text())).strip()
+		except Exception:
+			text = ""
+		raise RuntimeError(f"HTTP {response.status} for {route}: {text[:1000]}")
 	wait_for_desk(page)
 	page.wait_for_timeout(1500)
 	if dismiss:

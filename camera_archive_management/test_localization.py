@@ -305,12 +305,14 @@ class TestLocalizationCatalog(unittest.TestCase):
 			self.assertEqual(localization.camera_translation("High", context="Camera"), "site high")
 			self.assertEqual(localization.camera_translation("High", context="Motion Event"), ar["High"])
 			self.assertEqual(localization.camera_translation("High", context="Other"), "High")
-			translations.get_translations_from_apps = lambda lang: {}
-			translations.get_user_translations = lambda lang: {}
-			english = {"lang": "en", "__messages": {}}
+			translations.get_translations_from_apps = Mock(side_effect=AssertionError("English is identity"))
+			translations.get_user_translations = Mock(side_effect=AssertionError("English is identity"))
+			english = {"lang": "en", "__messages": {"Active": "site English"}}
 			localization.boot_translations(english)
 			self.assertEqual(english["camera_archive_translations"], {})
-			self.assertEqual(english["__messages"], {})
+			self.assertEqual(english["__messages"], {"Active": "site English"})
+			translations.get_translations_from_apps.assert_not_called()
+			translations.get_user_translations.assert_not_called()
 
 	def test_stored_reference_name_prefers_an_arbitrary_exact_record(self):
 		ar = dict(catalog("ar"))

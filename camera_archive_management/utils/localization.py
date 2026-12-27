@@ -152,7 +152,7 @@ def camera_translation(value, lang=None, context=None):
 			try:
 				from frappe.translate import get_user_translations
 
-				user = get_user_translations(language)
+				user = get_user_translations(language) or {}
 			except (AttributeError, ImportError, RuntimeError):
 				user = {}
 			if context and f"{value}:{context}" in user:
@@ -172,12 +172,14 @@ def boot_translations(bootinfo):
 
 	language = bootinfo.get("lang") or getattr(getattr(frappe, "local", None), "lang", None)
 	own = camera_catalog(str(language)) if language else {}
-	if not own:
+	if not own or language == "en":
+		# English is the source language. Frappe already supplies site overrides; do not
+		# load the app catalogs again just to add thousands of identity entries to boot.
 		bootinfo["camera_archive_translations"] = {}
 		return
-	apps = get_translations_from_apps(language)
+	apps = get_translations_from_apps(language) or {}
 	try:
-		user = get_user_translations(language)
+		user = get_user_translations(language) or {}
 	except (AttributeError, RuntimeError):
 		user = {}
 	bootinfo["camera_archive_translations"] = {
@@ -185,7 +187,8 @@ def boot_translations(bootinfo):
 	}
 	# Native controls translate labels/options with the DocType as context. Add only Camera's
 	# shipped fields to those contexts; leave generic keys and other apps' UI untouched.
-	messages = bootinfo.setdefault("__messages", {})
+	messages = bootinfo.get("__messages") or {}
+	bootinfo["__messages"] = messages
 	for context, values in camera_contexts().items():
 		for key in values:
 			if key not in own or key in user:
