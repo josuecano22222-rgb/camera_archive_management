@@ -586,7 +586,7 @@ This browser does not provide geolocation.,This browser does not provide geoloca
 Waiting for browser location permission…,Waiting for browser location permission…
 Your browser-reported location is shown locally; it was not sent to the server.,Your browser-reported location is shown locally; it was not sent to the server.
 Unable to access browser location.,Unable to access browser location.
-No bundled country boundary data is available.,No bundled country boundary data is available.
+No country boundary data is available.,No country boundary data is available.
 SYNTHETIC DEMO DATA,SYNTHETIC DEMO DATA
 Map activity insights,Map activity insights
 CAMERA ARCHIVE · FIELD INTELLIGENCE,CAMERA ARCHIVE · FIELD INTELLIGENCE
@@ -847,8 +847,8 @@ Boundary latitude bounds must have south <= north.,Boundary latitude bounds must
 Boundary lines in disputed areas; alternative political representations.,Boundary lines in disputed areas; alternative political representations.
 Boundary longitude bounds must contain the full resolution geometry.,Boundary longitude bounds must contain the full resolution geometry.
 Breakaway and disputed territories polygons.,Breakaway and disputed territories polygons.
-Bundled Natural Earth estimates,Bundled Natural Earth estimates
-Bundled country boundary count exceeded its safe map payload limit.,Bundled country boundary count exceeded its safe map payload limit.
+Natural Earth estimates,Natural Earth estimates
+Country boundary count exceeded its safe map payload limit.,Country boundary count exceeded its safe map payload limit.
 CAM Geo Settings is already owned by another app; refusing to modify it.,CAM Geo Settings is already owned by another app; refusing to modify it.
 CAM Vehicle is already owned by another app; refusing to modify it.,CAM Vehicle is already owned by another app; refusing to modify it.
 Camera Archive,Camera Archive
@@ -872,7 +872,7 @@ Cities & populated places (1:110m),Cities & populated places (1:110m)
 Classes,Classes
 Classes must be an integer.,Classes must be an integer.
 Clear theme,Clear theme
-"Click a country, city, river, airport or any bundled feature — or click the map — to inspect it.","Click a country, city, river, airport or any bundled feature — or click the map — to inspect it."
+"Click a country, city, river, airport or any available feature — or click the map — to inspect it.","Click a country, city, river, airport or any available feature — or click the map — to inspect it."
 Close geography panel,Close geography panel
 Coastline (1:110m),Coastline (1:110m)
 Computing thematic classes…,Computing thematic classes…
@@ -982,9 +982,9 @@ Nearby cameras must be unique and cannot include this camera.,Nearby cameras mus
 Nearby-camera distance cannot be negative.,Nearby-camera distance cannot be negative.
 Nearby-camera radius must be between 0 and 100000 meters.,Nearby-camera radius must be between 0 and 100000 meters.
 No active Geo Dataset is configured.,No active Geo Dataset is configured.
-No bundled profile is available for this feature.,No bundled profile is available for this feature.
+No country profile is available for this feature.,No country profile is available for this feature.
 No camera images yet. Add a photo to create the map pin portrait.,No camera images yet. Add a photo to create the map pin portrait.
-No country at this point — open ocean or outside the bundled coverage.,No country at this point — open ocean or outside the bundled coverage.
+No country at this point — open ocean or outside the available coverage.,No country at this point — open ocean or outside the available coverage.
 No data,No data
 No values are available for this metric.,No values are available for this metric.
 Ocean (1:110m),Ocean (1:110m)
@@ -1011,6 +1011,12 @@ Provide a contact-bearing User-Agent before enabling Nominatim.,Provide a contac
 Provide a country code or a latitude/longitude pair.,Provide a country code or a latitude/longitude pair.
 Provide between 1 and 250 camera names.,Provide between 1 and 250 camera names.
 Public Domain,Public Domain
+"Siraj Research supplies this data. Higher-detail layers are available when provisioned in Siraj; population and GDP are estimates, not live statistics.","Siraj Research supplies this data. Higher-detail layers are available when provisioned in Siraj; population and GDP are estimates, not live statistics."
+Disputed areas (1:50m),Disputed areas (1:50m)
+Populated places (1:110m),Populated places (1:110m)
+Geographic points (1:110m),Geographic points (1:110m)
+Marine regions (1:110m),Marine regions (1:110m)
+Graticules (20 degrees),Graticules (20 degrees)
 Quantile,Quantile
 Reference layers,Reference layers
 Region,Region

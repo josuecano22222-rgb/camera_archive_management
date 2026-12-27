@@ -14,7 +14,7 @@
 
 | نقطة النهاية | السلوك |
 |---|---|
-| `camera_archive_management.api.tiles.config` | تعيد طبقات Siraj المفعّلة والافتراضية والإسناد والتكبير و`local` وحالة المزود الافتراضي. تتطلب قراءة Camera. |
+| `camera_archive_management.api.tiles.config` | تعيد طبقات Siraj المفعّلة والافتراضية والإسناد والتكبير و`local`. يمكن تمرير `layer` لقراءة حالة مزود تلك الطبقة دون تغيير الافتراضية. تتطلب قراءة Camera. |
 | `camera_archive_management.api.tiles.tile` | تقبل `layer`, `variant=base\|overlay`, `z`, `x`, `y`. الإحداثيات أعداد صحيحة، `0 <= z <= 22`, `0 <= x,y < 2^z`. يحدد Siraj التكبير الأصلي واستجابة الصورة. تتطلب قراءة Camera. |
 | `camera_archive_management.api.tiles.provider` | تعيد حالة الطبقة `ready` أو `disabled` أو `paused` أو `trying`، ومعها `text` أو `retry_in` عند توفرها. تتطلب قراءة Camera. |
 | `camera_archive_management.api.tiles.companion_status` | تشخيص من الخادم فقط: التثبيت والإصدار والعقد والإعدادات وأسماء الطبقات دون مفاتيح المزود. |

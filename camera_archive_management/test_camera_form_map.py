@@ -32,7 +32,7 @@ class ViewEditor {
   fit() {}
   destroy() { this.destroyed = true; }
 }
-const window = { L, setTimeout() {}, cam_geo: { add_basemap() {}, ViewEditor, el: () => new Element(), position_input: () => new Element(), view_controls: () => ({ refresh() {} }) } };
+const window = { L, setTimeout() {}, cam_geo: { leaflet: () => Promise.resolve(L), coordinates(latitude, longitude) { if (latitude === null || longitude === null || latitude === "" || longitude === "") return null; const lat = Number(latitude), lon = Number(longitude); return Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? [lat, lon] : null; }, add_basemap() {}, ViewEditor, el: () => new Element(), position_input: () => new Element(), view_controls: () => ({ refresh() {} }) } };
 const document = { createElement: () => new Element(), querySelector: () => ({}), querySelectorAll: () => [{href: "https://site.test/assets/camera_archive_management/vendor/leaflet/leaflet.css"}], head: new Element() };
 const frappe = {
   ui: { form: { on(doctype, value) { handlers[doctype] = value; } } },

@@ -155,6 +155,20 @@ class TestTileEndpoints(IntegrationTestCase):
 		self.assertEqual(result["layers"][0]["attribution"], "Siraj pack")
 		self.assertEqual(result["layers"][0]["maxNativeZoom"], 19)
 
+	def test_config_can_read_a_selected_provider_without_changing_the_default(self):
+		active = {"layer": "standard", "layers": [{"key": "standard"}, {"key": "hybrid"}]}
+		state = {"state": "paused", "retry_in": 25}
+		with patch.object(tiles.siraj, "read", side_effect=[active, state]) as read:
+			result = tiles.config("hybrid")
+		self.assertEqual(result["default_layer"], "standard")
+		self.assertEqual(result["provider"], state)
+		self.assertTrue(result["fetch_enabled"])
+		self.assertEqual(read.call_args_list[1].kwargs, {"layer": "hybrid"})
+		with patch.object(tiles.siraj, "read") as read:
+			with self.assertRaises(frappe.ValidationError):
+				tiles.config("missing")
+		read.assert_not_called()
+
 	def test_no_enabled_layer_does_not_claim_provider_fetching(self):
 		with patch.object(tiles.siraj, "read", return_value={"layers": []}) as read:
 			result = tiles.config()
@@ -184,6 +198,9 @@ class TestTileEndpoints(IntegrationTestCase):
 		with patch.object(tiles.siraj, "read", return_value=Response(PNG)) as tile_read:
 			self.assertEqual(tiles.tile("local", 0, 0, 0).get_data(), PNG)
 			tile_read.assert_called_once_with("tiles", "tile", layer="local", z=0, x=0, y=0)
+		with patch.object(tiles.siraj, "read") as read:
+			self.assertEqual(tiles.provider("local"), {"state": "disabled"})
+		read.assert_not_called()
 
 	def test_provider_endpoint_preserves_siraj_state_without_exposing_settings(self):
 		state = {"state": "paused", "text": "Provider unavailable", "retry_in": 25}

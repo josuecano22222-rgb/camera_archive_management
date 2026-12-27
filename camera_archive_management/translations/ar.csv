@@ -586,7 +586,7 @@ This browser does not provide geolocation.,هذا المتصفح لا يوفر �
 Waiting for browser location permission…,بانتظار إذن المتصفح لتحديد الموقع…
 Your browser-reported location is shown locally; it was not sent to the server.,يُعرض الموقع الذي أبلغ عنه المتصفح محلياً ولم يُرسل إلى الخادم.
 Unable to access browser location.,تعذر الوصول إلى موقع المتصفح.
-No bundled country boundary data is available.,لا تتوفر بيانات حدود دول مضمنة.
+No country boundary data is available.,لا تتوفر بيانات حدود دول.
 SYNTHETIC DEMO DATA,بيانات تجريبية اصطناعية
 Map activity insights,رؤى نشاط الخريطة
 CAMERA ARCHIVE · FIELD INTELLIGENCE,أرشيف الكاميرات · ذكاء ميداني
@@ -1170,8 +1170,8 @@ Boundary latitude bounds must have south <= north.,يجب أن يكون الجن
 Boundary lines in disputed areas; alternative political representations.,خطوط حدودية في المناطق المتنازع عليها؛ تمثيلات سياسية بديلة.
 Boundary longitude bounds must contain the full resolution geometry.,يجب أن تحتوي حدود خط الطول للحد الجغرافي على كامل هندسة Resolution.
 Breakaway and disputed territories polygons.,مضلعات الأقاليم الانفصالية والمتنازع عليها.
-Bundled Natural Earth estimates,تقديرات Natural Earth المضمّنة
-Bundled country boundary count exceeded its safe map payload limit.,تجاوز عدد الحدود الوطنية المضمّنة الحد الآمن لحمولة الخريطة.
+Natural Earth estimates,تقديرات Natural Earth
+Country boundary count exceeded its safe map payload limit.,تجاوز عدد الحدود الوطنية الحد الآمن لحمولة الخريطة.
 CAM Geo Settings is already owned by another app; refusing to modify it.,CAM Geo Settings مملوكة بالفعل لتطبيق آخر؛ يُرفض تعديلها.
 CAM Vehicle is already owned by another app; refusing to modify it.,CAM Vehicle مملوكة بالفعل لتطبيق آخر؛ يُرفض تعديلها.
 Camera Archive,أرشيف الكاميرات
@@ -1195,7 +1195,7 @@ Cities & populated places (1:110m),المدن والأماكن المأهولة 
 Classes,الفئات
 Classes must be an integer.,يجب أن يكون عدد الفئات عدداً صحيحاً.
 Clear theme,مسح السمة
-"Click a country, city, river, airport or any bundled feature — or click the map — to inspect it.",انقر على دولة أو مدينة أو نهر أو مطار أو أي معلم مضمّن — أو انقر على الخريطة — لفحصه.
+"Click a country, city, river, airport or any available feature — or click the map — to inspect it.",انقر على دولة أو مدينة أو نهر أو مطار أو أي معلم متاح — أو انقر على الخريطة — لفحصه.
 Close geography panel,إغلاق لوحة الجغرافيا
 Coastline (1:110m),الساحل (1:110m)
 Computing thematic classes…,جارٍ حساب الفئات الموضوعية…
@@ -1305,9 +1305,9 @@ Nearby cameras must be unique and cannot include this camera.,يجب أن تكو
 Nearby-camera distance cannot be negative.,لا يمكن أن تكون مسافة الكاميرا القريبة سالبة.
 Nearby-camera radius must be between 0 and 100000 meters.,يجب أن يكون نصف قطر الكاميرات القريبة بين 0 و100000 متر.
 No active Geo Dataset is configured.,لا توجد مجموعة بيانات جغرافية نشطة مُعدّة.
-No bundled profile is available for this feature.,لا يتوفر ملف مضمّن لهذا المعلم.
+No country profile is available for this feature.,لا يتوفر ملف دولة لهذا المعلم.
 No camera images yet. Add a photo to create the map pin portrait.,لا توجد صور للكاميرا بعد. أضف صورة لإنشاء صورة دبوس الخريطة.
-No country at this point — open ocean or outside the bundled coverage.,لا توجد دولة عند هذه النقطة — محيط مفتوح أو خارج التغطية المضمّنة.
+No country at this point — open ocean or outside the available coverage.,لا توجد دولة عند هذه النقطة — محيط مفتوح أو خارج التغطية المتاحة.
 No data,لا توجد بيانات
 No values are available for this metric.,لا تتوفر قيم لهذا المقياس.
 Ocean (1:110m),المحيط (1:110m)
@@ -1334,6 +1334,12 @@ Provide a contact-bearing User-Agent before enabling Nominatim.,وفّر User-Ag
 Provide a country code or a latitude/longitude pair.,وفّر رمز دولة أو زوج خط عرض/خط طول.
 Provide between 1 and 250 camera names.,وفّر ما بين 1 و250 اسم كاميرا.
 Public Domain,ملك عام
+"Siraj Research supplies this data. Higher-detail layers are available when provisioned in Siraj; population and GDP are estimates, not live statistics.",يوفر Siraj Research هذه البيانات. تتوفر الطبقات الأعلى دقة عند إضافتها في Siraj؛ وعدد السكان والناتج المحلي تقديرات وليست إحصاءات حية.
+Disputed areas (1:50m),المناطق المتنازع عليها (1:50m)
+Populated places (1:110m),الأماكن المأهولة (1:110m)
+Geographic points (1:110m),النقاط الجغرافية (1:110m)
+Marine regions (1:110m),المناطق البحرية (1:110m)
+Graticules (20 degrees),شبكة الإحداثيات (20 درجة)
 Quantile,التجزئة الكمية
 Reference layers,الطبقات المرجعية
 Region,الإقليم

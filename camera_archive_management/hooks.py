@@ -66,9 +66,8 @@ fixtures = [
 	},
 ]
 
-# Keep map presentation styles global, but load Leaflet only inside our map page.
-# The small compatibility script restores Frappe's Draw plugin only for the
-# Camera Geolocation control when another app has replaced the global Leaflet.
+# Keep map presentation styles global. Camera-owned maps load their bundled
+# Leaflet without replacing Frappe's global runtime or its Draw plugin.
 
 
 def _content_versioned_asset(relative: str) -> str:

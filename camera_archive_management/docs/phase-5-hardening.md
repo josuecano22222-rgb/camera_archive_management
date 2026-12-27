@@ -4,96 +4,34 @@
 
 ## Current verification boundary
 
-The repository tests can verify deterministic cache, controller, API and migration
-policy behavior. They cannot establish the state of a live production site,
-its installed Siraj source, provider terms, Supervisor/Nginx/Redis health, or the
-contents and ownership of `private/siraj_tile_cache`. Do not represent those
-items as verified until site operators collect and review the evidence below.
+Repository tests verify deterministic Camera facade, controller, API and migration behavior. They cannot establish a live production site's Siraj source, provider terms, Supervisor/Nginx/Redis health or the contents and ownership of `private/siraj_tile_cache`. Do not mark those as verified until the site operator collects evidence.
 
-Run the Frappe-integrated suite and migration rehearsal on a disposable staging
-site cloned from the production schema and app versions, with credentials and
-personal data protected. Do not run destructive or schema-changing tests
-against the production site. Use a verified backup and restore rehearsal before
-any production migration.
+Run integrated tests and migration rehearsals on a disposable staging site cloned from production, protecting credentials and personal data. Never run destructive or schema-changing tests on production. Verify a backup and restoration before migration.
 
 ## Automated test manifest
 
-- `camera_archive_management/api/test_tiles.py`: authenticated tile API behavior,
-  valid multi-digit XYZ requests, cache hits, invalid coordinates, layer config,
-  Camera-read permission boundary, bounded upstream responses, and throttled
-  diagnostics.
-- `camera_archive_management/api/test_map.py`: map API Camera-read permission,
-  filter validation, and separation from Siraj's Place permission model.
-- `camera_archive_management/api/test_permissions.py`: Camera plaintext credential
-  read/write behavior, migration out of ``__Auth``, and map-payload redaction.
-- `camera_archive_management/geo/test_tile_cache.py`: cache safety, atomic
-  writes, Siraj `_`/legacy `base` behavior and canonical precedence, strict
-  bounds, image validation, offline behavior, and concurrent miss deduplication.
-- `camera_archive_management/camera_archive_management/doctype/cam_geo_settings/test_cam_geo_settings.py`:
-  default-off fetch/write controls, timeout bounds, and the relocated Motion
-  Event defaults with nearby-camera radius limits.
-- Existing Camera and Motion Event tests cover exact coordinate strings,
-  historical location snapshots, and the merged credential validation.
-- `camera_archive_management/patches/v1_0/test_migration_guards.py`: repeatable
-  no-legacy/no-child-table cases, fail-closed collision checks, the credential
-  merge into Camera, and the archive DocType retirement with settings
-  preservation.
+- `camera_archive_management/api/test_tiles.py`: authenticated facade, XYZ bounds, layers, provider state and Siraj response preservation.
+- `camera_archive_management/api/test_map.py`: Camera read permission, filters and coordinate behavior; Siraj Place access is separate.
+- `camera_archive_management/api/test_permissions.py`: Camera credential read/write and map-payload redaction.
+- `camera_archive_management/geo/test_tile_cache.py`: strict XYZ/layer validation and delegation without an archive cache or upstream.
+- `camera_archive_management/test_offline_maps.py`: Siraj wrapper order, native Leaflet coexistence and Camera tile-provider fallback.
+- `camera_archive_management/test_camera_form_map.py`: Camera picker, exact zero coordinates and editor lifecycle.
+- `camera_archive_management/camera_archive_management/doctype/cam_geo_settings/test_cam_geo_settings.py`: historical flags remain read-only; Motion Event defaults and nearby-camera radius limits survive migration.
+- `camera_archive_management/patches/v1_0/test_migration_guards.py`: idempotent migration, collision handling, credential migration and archive DocType retirement.
 
-These tests complement, but do not replace, a staging migration rehearsal on a
-representative copy with legacy data. Review migration output and row counts
-before and after; confirm prior encrypted secrets were migrated into the Camera
-Data columns, the old Camera ``__Auth`` rows were removed, and no duplicate legacy
-values remain. Confirm the retired archive DocTypes and their dependent records
-are gone, the Motion Event defaults survived in CAM Geo
-Settings, Siraj's `Geo Settings` metadata and Singles are unchanged, and
-existing app data is retained. Rehearse the second migration pass on the same
-staging copy and confirm it makes no unintended data changes.
+Review row counts and migration output before and after. Confirm Camera credentials were migrated, legacy `__Auth` rows were removed, retired archive records are gone, Motion Event defaults survived, and Siraj `Geo Settings` metadata and Singles were unchanged. Repeat the migration on staging and confirm that it is idempotent.
 
 ## Live site evidence required
 
-1. **Provider policy:** record the installed Siraj version and exact enabled
-   layer catalog; the resolved provider host, User-Agent/headers, attribution,
-   zoom limits, current provider terms, rate limits, cache/retention rights, and
-   any credentials or date requirements. Keep both CAM tile controls disabled
-   until the provider owner approves that record.
-2. **Settings:** verify CAM fetch and cache-write flags are both disabled before
-   rollout; confirm connect/read timeouts are 1–5 seconds. Capture Siraj's
-   provider-fetch flag and per-layer enablement separately. A Siraj setting must
-   not be treated as CAM authorization.
-3. **Shared cache:** inventory overlapping `<layer>/base/<z>/<x>/<y>` and
-   `<layer>/_/<z>/<x>/<y>` paths without changing or deleting files. CAM reads
-   canonical `_` before legacy `base`; new base writes use `_`, overlays use
-   `overlay`. Record duplicate counts and confirm which content is served for a
-   known duplicate tile.
-4. **HTTP behavior:** in an authenticated Camera-reader Desk session, exercise
-   `standard/base` at `z=9,x=305,y=208` and `z=10,x=607,y=418`. A valid request
-   must never return 417. Expect a cache hit or stale response with the matching
-   cache header, a clean 404 JSON miss while fetching is disabled, or a 200 MISS
-   only after policy-approved fetching and writing are deliberately enabled.
-   `z=9,x=512,y=0` must return 400 JSON. A controlled upstream outage on an
-   uncached tile should produce bounded 503 JSON with `Retry-After`; a cached
-   tile must remain available without upstream connectivity.
-5. **Coexistence and UI:** inspect CAM and Siraj map pages before and after
-   rollout. Confirm attribution and layer controls, Desk-host tile URLs, route
-   filter state/cleanup, camera image pins, vehicle icons/tracks, and cache/offline
-   status. Verify Siraj Draw/map plugins and its own tile endpoint remain intact.
-   Smoke-test Camera and Event forms and reports without changing records.
-6. **Operations:** verify the backup archive and restore process, app build and
-   migration results, web/worker/scheduler processes, Supervisor/Nginx/Redis
-   health, logs, cache filesystem owner/mode, and that production
-   `developer_mode` is disabled.
+1. **Provider policy:** record Siraj's installed version, catalog, attribution, zoom limits and provider terms/rate limits. Siraj alone controls provider fetching and cache policy; Camera's historical flags are read-only and have no effect.
+2. **Settings:** capture Siraj's provider-fetch flag and enabled layers, not Camera's historical flags. Use the `local` layer when external fetching is not approved.
+3. **Shared cache:** inspect Siraj's `private/siraj_tile_cache` and map-pack ownership without modifying files. Camera does not read or write a legacy `private/cam_tiles` folder.
+4. **HTTP behavior:** in an authenticated Camera-reader Desk session, exercise `standard/base` at `z=9,x=305,y=208` and `z=10,x=607,y=418`. A valid Camera method must not return 417 due to a missing deployed endpoint. Siraj may return an actual tile, enlarged tile, drawn local substitute or an HTTP error; Camera preserves its status and adds private cache headers. Invalid XYZ must fail validation without calling Siraj. Verify the local layer separately.
+5. **Coexistence and UI:** inspect Camera and Siraj maps and the Camera form/editor. Check attribution, tile URLs on the Desk host, coordinate order/zero values, route filters, camera pins, vehicle icons/tracks, and the provider/local/grid fallback. Verify Siraj's own Draw and tile endpoints remain intact.
+6. **Operations:** verify backup/restore, migration and asset build, web/worker/scheduler processes, Supervisor/Nginx/Redis health, logs, filesystem ownership and disabled production `developer_mode`.
 
 ## Go/no-go gate
 
-**No-go** if provider terms or attribution are unresolved, the installed Siraj
-catalog does not match the integration assumptions, valid coordinates return
-417, cache paths are unsafe, permission behavior is ambiguous, migration
-rehearsal changes unrelated rows, tests fail, services are unhealthy, or the
-backup cannot be restored.
+**No-go** if terms or attribution are unresolved, Siraj's catalog or version does not satisfy the integration, valid requests return 417, cache paths are unsafe, permissions are ambiguous, migration changes unrelated rows, tests fail, services are unhealthy or backup restoration fails.
 
-**Go to controlled production enablement** only after all automated tests pass
-on staging; migration is rehearsed twice on a representative clone; the live
-policy/configuration and cache inventory are approved; UI/Siraj coexistence
-passes; and backup, service health, logs, and production hardening are signed
-by the site owner. Then an authorized administrator may enable both CAM flags
-under the approved provider policy and verify one known tile before broader use.
+**Go to controlled enablement** only after staging tests and a repeated migration pass, policy and cache review, UI coexistence, and backup/service/log/hardening sign-off. Enable provider fetching only in Siraj Geo Settings under the approved policy and verify a known tile before broader use.

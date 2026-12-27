@@ -567,14 +567,14 @@ class TestDocTypeInterfaceMetadata(unittest.TestCase):
 		literals |= set(re.findall(r"__\(\s*'((?:[^'\\]|\\.)*)'\s*[,)]", script))
 		label_block = re.search(r"PROFILE_LABELS = \{(.*?)\};", script, re.S).group(1)
 		literals |= set(re.findall(r':\s*"([^"]+)"', label_block))
-		catalog = json.loads(
-			(app_root / "data" / "natural_earth" / "catalog.json").read_text(encoding="utf-8")
+		from camera_archive_management.geo import natural_earth
+
+		for spec in natural_earth._PRESENTATION.values():
+			literals.add(spec[1])
+		literals.add("Public Domain")
+		literals.add(
+			"Siraj Research supplies this data. Higher-detail layers are available when provisioned in Siraj; population and GDP are estimates, not live statistics."
 		)
-		for layer in catalog["layers"]:
-			literals.add(layer["label"])
-			literals.add(layer["description"])
-		literals.add(catalog["license"])
-		literals.add(catalog["limitations"])
 		missing = sorted(text for text in literals if not arabic.get(text, "").strip())
 		self.assertEqual(missing, [], f"Untranslated Natural Earth strings: {missing}")
 

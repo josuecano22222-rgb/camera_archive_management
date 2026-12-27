@@ -4,7 +4,22 @@
 // Frappe are never made. Other apps on the site keep the maps of Frappe.
 (function () {
 	const MODULE = "Camera Archive Management";
-	const is_ours = (doctype) => Boolean(doctype) && frappe.get_meta(doctype)?.module === MODULE;
+	const MAP_DOCTYPES = new Set([
+		"Camera",
+		"Motion Event",
+		"Geo Boundary",
+		"Geo Admin Area",
+		"Geo Gazetteer Place",
+	]);
+	const is_ours = (doctype) => {
+		if (!doctype) return false;
+		if (MAP_DOCTYPES.has(doctype)) return true;
+		try {
+			return frappe.get_meta(doctype)?.module === MODULE;
+		} catch (_) {
+			return false;
+		}
+	};
 	const camera_maps = new WeakSet();
 
 	// Frappe loads its list code when somebody opens a list. The change must be in place before
@@ -24,10 +39,19 @@
 	}
 
 	function make_map(id) {
-		window.L.Icon.Default.imagePath = frappe.utils.map_defaults.image_path;
-		const map = window.L.map(id).setView([20, 0], 2);
+		const L = window.L;
+		L.Icon.Default.imagePath = frappe.utils.map_defaults.image_path;
+		const map = L.map(id).setView([20, 0], 2);
+		map.cam_leaflet = L;
 		camera_maps.add(map);
-		window.cam_geo.add_basemap(window.L, map);
+		// Siraj 2.14 removes streetLayer without checking it. Also tolerate a missing
+		// layer if another app or an older Desk build replaces setup_map after ours.
+		const remove = map.removeLayer;
+		map.removeLayer = function (layer) {
+			if (!layer) return this;
+			return remove.call(this, layer);
+		};
+		window.cam_geo.add_basemap(L, map);
 		return map;
 	}
 

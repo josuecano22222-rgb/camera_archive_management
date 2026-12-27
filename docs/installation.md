@@ -232,7 +232,7 @@ No sample records are created. The optional synthetic demo is described in [§10
 
 ### 9.1 Geometry dependencies
 
-`shapely>=2,<3` is installed by Bench requirements. Siraj also lists optional `pyproj` and `pyogrio` for importing some boundary formats; install them only when your chosen import needs them.
+`shapely>=2,<3` is installed by Bench requirements. Camera does not declare `pyproj` or `pyogrio`; if you need Siraj's optional import formats, consult Siraj's own documentation and install its dependencies separately.
 
 ### 9.2 Siraj-Research (required geography and raster service)
 

@@ -62,15 +62,13 @@ def _view_summary(row) -> dict:
 
 @frappe.whitelist(methods=["GET"])
 def get_core_country_boundaries() -> dict:
-	"""Return the bundled public-domain generalized country outlines for map context."""
+	"""Return Siraj's public-domain generalized country outlines for map context."""
 	if frappe.session.user == "Guest" or not frappe.has_permission("Camera", "read"):
 		frappe.throw(_("Sign in with Camera read permission to use the map."), frappe.PermissionError)
 	data = natural_earth.load_layer(natural_earth.COUNTRY_LAYER)
 	features = data.get("features") or []
 	if len(features) >= MAX_CORE_COUNTRY_BOUNDARIES:
-		frappe.throw(
-			_("Bundled country boundary count exceeded its safe map payload limit."), frappe.ValidationError
-		)
+		frappe.throw(_("Country boundary count exceeded its safe map payload limit."), frappe.ValidationError)
 	return {
 		"type": "FeatureCollection",
 		"features": [

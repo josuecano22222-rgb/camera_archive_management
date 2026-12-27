@@ -54,6 +54,19 @@ class TestTileCache(unittest.TestCase):
 			with self.subTest(layer=layer, variant=variant), self.assertRaises(tile_cache.InvalidTile):
 				tile_cache.validate_layer(layer, variant)
 
+	def test_validation_keeps_camera_api_error_messages(self):
+		for args, message in (
+			((None, "base"), "Invalid map layer."),
+			(("standard", None), "Invalid map layer."),
+			(("standard", "labels"), "Invalid map layer variant."),
+			(("missing", "base"), "Unknown map layer."),
+			(("standard", "overlay"), "Unknown map layer."),
+		):
+			with self.subTest(args=args), self.assertRaisesRegex(tile_cache.InvalidTile, message):
+				tile_cache.validate_layer(*args)
+		with self.assertRaisesRegex(tile_cache.InvalidTile, "Invalid tile coordinates."):
+			tile_cache.parse_xyz(23, 0, 0)
+
 	def test_get_tile_delegates_once_without_archive_cache_or_provider(self):
 		response = object()
 		with patch.object(tile_cache.siraj, "read", return_value=response) as read:

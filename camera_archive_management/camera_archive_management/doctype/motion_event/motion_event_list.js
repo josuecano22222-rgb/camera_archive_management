@@ -82,8 +82,16 @@ function install_motion_event_map_override() {
 				feature.geometry?.type === "Point" &&
 				Array.isArray(coordinates) &&
 				coordinates.length >= 2 &&
-				Number.isFinite(Number(coordinates[0])) &&
-				Number.isFinite(Number(coordinates[1]))
+				(window.cam_geo?.coordinates
+					? Boolean(window.cam_geo.coordinates(coordinates[1], coordinates[0]))
+					: (typeof coordinates[0] === "number" || typeof coordinates[0] === "string") &&
+					  (typeof coordinates[1] === "number" || typeof coordinates[1] === "string") &&
+					  coordinates[0] !== "" &&
+					  coordinates[1] !== "" &&
+					  Number.isFinite(Number(coordinates[0])) &&
+					  Number.isFinite(Number(coordinates[1])) &&
+					  Math.abs(Number(coordinates[0])) <= 180 &&
+					  Math.abs(Number(coordinates[1])) <= 90)
 			);
 		});
 		const state = {
@@ -106,7 +114,12 @@ function install_motion_event_map_override() {
 			const bounds = window.L.latLngBounds(
 				features.map((feature) => {
 					const [longitude, latitude] = feature.geometry.coordinates;
-					return [Number(latitude), Number(longitude)];
+					return (
+						window.cam_geo?.coordinates?.(latitude, longitude) || [
+							Number(latitude),
+							Number(longitude),
+						]
+					);
 				})
 			);
 			if (bounds.isValid()) map.fitBounds(bounds.pad(0.12), { maxZoom: 15 });
@@ -252,10 +265,14 @@ function cluster_motion_event_features(features, map, radius) {
 	const zoom = map.getZoom();
 	const points = features.map((feature, index) => {
 		const [longitude, latitude] = feature.geometry.coordinates;
+		const point = window.cam_geo?.coordinates?.(latitude, longitude) || [
+			Number(latitude),
+			Number(longitude),
+		];
 		return {
 			feature,
 			index,
-			point: map.project(window.L.latLng(Number(latitude), Number(longitude)), zoom),
+			point: map.project(window.L.latLng(point[0], point[1]), zoom),
 		};
 	});
 	const parents = points.map((point) => point.index);

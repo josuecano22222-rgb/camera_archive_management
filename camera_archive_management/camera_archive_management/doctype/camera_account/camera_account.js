@@ -4,24 +4,8 @@ frappe.ui.form.on("Camera Account", {
 	},
 });
 
-async function require_account_leaflet() {
-	const cssPath = "/assets/camera_archive_management/vendor/leaflet/leaflet.css";
-	const css = Array.from(document.querySelectorAll('link[rel="stylesheet"]')).find(
-		(link) => new URL(link.href).pathname === cssPath
-	);
-	if (!css) {
-		await new Promise((resolve) => {
-			const link = document.createElement("link");
-			link.rel = "stylesheet";
-			link.href = cssPath;
-			link.onload = resolve;
-			link.onerror = resolve;
-			document.head.append(link);
-		});
-	}
-	if (!window.L?.map)
-		await frappe.require("/assets/camera_archive_management/vendor/leaflet/leaflet.js");
-	return window.L;
+function require_account_leaflet() {
+	return window.cam_geo.leaflet();
 }
 
 function render_camera_account_overview(frm) {
@@ -329,6 +313,7 @@ async function initialize_account_map(frm, root) {
 	root._camAccountMap?.remove();
 	const map = L.map(host).setView([20, 0], 2);
 	root._camAccountMap = map;
+	root._camAccountLeaflet = L;
 	window.cam_geo.add_basemap(L, map);
 	root._camMarkers = [];
 	map.invalidateSize();
@@ -352,16 +337,15 @@ async function initialize_account_map(frm, root) {
 
 function update_account_map_markers(root, cameras) {
 	const map = root._camAccountMap;
-	const L = window.L;
+	const L = root._camAccountLeaflet;
 	if (!map || !L) return;
 	(root._camMarkers || []).forEach((marker) => map.removeLayer(marker));
 	root._camMarkers = [];
 	const bounds = [];
 	cameras.forEach((camera) => {
-		const latitude = Number.parseFloat(camera.latitude);
-		const longitude = Number.parseFloat(camera.longitude);
-		if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
-		const marker = L.marker([latitude, longitude]).addTo(map);
+		const point = window.cam_geo.coordinates(camera.latitude, camera.longitude);
+		if (!point) return;
+		const marker = L.marker(point).addTo(map);
 		const popup = document.createElement("div");
 		popup.className = "cam-account-map-popup";
 		const title = document.createElement("strong");
@@ -390,7 +374,7 @@ function update_account_map_markers(root, cameras) {
 		popup.append(button);
 		marker.bindPopup(popup);
 		root._camMarkers.push(marker);
-		bounds.push([latitude, longitude]);
+		bounds.push(point);
 	});
 	if (bounds.length) map.fitBounds(bounds, { padding: [24, 24], maxZoom: 13 });
 }

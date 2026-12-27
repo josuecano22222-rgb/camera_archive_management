@@ -9,6 +9,24 @@
 		const result = Number.parseFloat(value);
 		return Number.isFinite(result) ? result : null;
 	};
+	const coordinate = (value, limit) => {
+		if (typeof value !== "string" && typeof value !== "number") return null;
+		const digits = "٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹";
+		const text = String(value)
+			.trim()
+			.replace(/[٠-٩۰-۹٫]/g, (digit) => {
+				const index = digits.indexOf(digit);
+				return index < 0 ? "." : String(index % 10);
+			});
+		if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(text)) return null;
+		const parsed = Number(text);
+		return Number.isFinite(parsed) && Math.abs(parsed) <= limit ? parsed : null;
+	};
+	const coordinates = (latitude, longitude) => {
+		const lat = coordinate(latitude, 90),
+			lon = coordinate(longitude, 180);
+		return lat === null || lon === null ? null : [lat, lon];
+	};
 	const round = (value, digits = 1) => Math.round(value * 10 ** digits) / 10 ** digits;
 
 	// --- small helpers ------------------------------------------------------------------------
@@ -88,21 +106,43 @@
 
 	// --- Leaflet and basemaps -----------------------------------------------------------------
 
-	let leaflet_promise;
+	let leaflet_runtime, leaflet_promise;
 	function leaflet() {
-		if (window.L?.map) return Promise.resolve(window.L);
+		if (leaflet_runtime) return Promise.resolve(leaflet_runtime);
 		leaflet_promise ??= new Promise((resolve, reject) => {
 			const href = `${VENDOR}leaflet.css`;
-			if (!document.querySelector(`link[href="${href}"]`))
+			if (
+				!Array.from(document.querySelectorAll('link[rel="stylesheet"]')).some(
+					(link) =>
+						link.getAttribute("href") === href ||
+						link.href?.split("?")[0].endsWith(href)
+				)
+			)
 				document.head.append(el("link", { rel: "stylesheet", href }));
+			// Frappe 1.2 and Camera 1.9 must never share L: Frappe's Draw plugin
+			// registers global-L hooks on Marker. Restore both UMD globals synchronously
+			// on script load, before any other async callback can construct a marker.
+			const previous = window.L,
+				previousExport = window.leaflet;
+			const restore = () => {
+				window.L = previous;
+				if (previousExport === undefined) delete window.leaflet;
+				else window.leaflet = previousExport;
+			};
 			const script = el("script", { src: `${VENDOR}leaflet.js` });
 			script.onload = () => {
 				const loaded = window.L;
-				// Frappe's own maps keep the Leaflet that they load themselves.
-				loaded.noConflict();
+				restore();
+				if (!loaded || loaded === previous || typeof loaded.map !== "function") {
+					leaflet_promise = null;
+					reject(new Error(__("The local map library did not load.")));
+					return;
+				}
+				leaflet_runtime = loaded;
 				resolve(loaded);
 			};
 			script.onerror = () => {
+				restore();
 				leaflet_promise = null;
 				reject(new Error(__("The local map library did not load.")));
 			};
@@ -146,16 +186,65 @@
 				return canvas;
 			},
 		});
-		return new Grid({ maxZoom: 22, minZoom: 0 });
+		return new Grid({ maxZoom: 22, minZoom: 0, zIndex: 0 });
 	}
 
-	let config_promise;
+	let config_promise,
+		provider_unavailable = false;
 	function tile_config() {
 		config_promise ??= call("tiles.config").catch(() => {
 			config_promise = null;
 			return {};
 		});
 		return config_promise;
+	}
+
+	async function tile_provider(layer) {
+		if (layer === "local") return { state: "disabled" };
+		if (!provider_unavailable) {
+			try {
+				return (await call("tiles.provider", { layer })) || {};
+			} catch (error) {
+				if (
+					![404, 417].includes(
+						Number(
+							error?.status ||
+								error?.statusCode ||
+								error?.status_code ||
+								error?.response?.status
+						)
+					)
+				)
+					throw error;
+				provider_unavailable = true;
+			}
+		}
+		try {
+			const config = await call("tiles.config", { layer });
+			if (config?.provider) return config.provider;
+		} catch (_) {
+			// Older deployments may reject an extra argument; only their default is safe to reuse.
+		}
+		const current = await tile_config();
+		return current.default_layer === layer ? current.provider || {} : {};
+	}
+
+	function local_fallback(L, map, config, selected) {
+		if (selected === "local" || !map?._container || map.cam_local_fallback) return;
+		const local = config?.local || config?.layers?.find((layer) => layer.id === "local");
+		if (!local) return;
+		const layer = L.tileLayer(
+			`/api/method/${API}tiles.tile?layer=local&variant=base&z={z}&x={x}&y={y}`,
+			{
+				minZoom: local.minZoom,
+				maxZoom: 22,
+				maxNativeZoom: local.maxNativeZoom ?? local.maxZoom,
+				attribution: local.attribution,
+				zIndex: 1,
+			}
+		);
+		map.cam_local_fallback = layer.addTo(map);
+		return layer;
 	}
 
 	// Says on the map where its images come from: "local", "cache", "external", "grid" (chosen) or "none".
@@ -192,25 +281,28 @@
 	function monitor_tiles(layer, name, on_missing) {
 		const pending = new Map();
 		let timer = null;
-		let active = true;
+		let active = true,
+			failed_requests = 0,
+			unavailable = false;
 		const cancel = () => {
 			if (timer !== null) clearTimeout(timer);
 			timer = null;
 		};
 		const plan = (milliseconds) => {
-			if (timer === null && active) timer = setTimeout(check, milliseconds);
+			if (timer === null && active && !unavailable) timer = setTimeout(check, milliseconds);
 		};
 		const check = async () => {
 			timer = null;
 			if (!active || !pending.size || name === "local") return;
 			try {
-				const state = (await call("tiles.provider", { layer: name })) || {};
+				const state = (await tile_provider(name)) || {};
 				if (!active || !pending.size) return;
 				if (state.state === "ready" || state.state === "unknown") {
 					for (const [image, entry] of pending) {
 						if (entry.attempts >= 2) continue;
 						entry.attempts++;
-						image.src = `${entry.url}&cam_retry=${Date.now()}`;
+						const separator = entry.url.includes("?") ? "&" : "?";
+						image.src = `${entry.url}${separator}cam_retry=${Date.now()}`;
 					}
 					if ([...pending.values()].some((entry) => entry.attempts < 2)) plan(6000);
 				} else if (state.state === "paused" || state.state === "trying") {
@@ -226,18 +318,25 @@
 				// The map remains usable with the substitute when the Bench cannot answer.
 			}
 		};
-		const note = (image, coords) => {
+		const note = (image, coords, failed = false) => {
 			if (!image || !coords) return;
-			if (!pending.has(image))
-				pending.set(image, { url: layer.getTileUrl?.(coords) || image.src, attempts: 0 });
+			if (failed && ++failed_requests >= 2) {
+				unavailable = true;
+				cancel();
+			}
+			if (!pending.has(image)) {
+				const url = layer.getTileUrl?.(coords) || image.src;
+				if (!url || url.startsWith("data:")) return;
+				pending.set(image, { url, attempts: 0 });
+			}
 			on_missing?.(true);
-			if (name !== "local") plan(2000);
+			if (name !== "local" && !unavailable) plan(2000);
 		};
 		layer.on("tileload", (event) => {
 			if ([510, 508, 1].includes(event.tile?.naturalWidth)) note(event.tile, event.coords);
 			else if (pending.delete(event.tile)) on_missing?.(pending.size > 0);
 		});
-		layer.on("tileerror", (event) => note(event.tile, event.coords));
+		layer.on("tileerror", (event) => note(event.tile, event.coords, true));
 		layer.on("tileunload", (event) => {
 			if (pending.delete(event.tile)) on_missing?.(pending.size > 0);
 		});
@@ -275,11 +374,21 @@
 					maxZoom: 22,
 					maxNativeZoom: shared.maxNativeZoom ?? shared.maxZoom,
 					attribution: shared.attribution,
+					zIndex: 2,
+					errorTileUrl:
+						"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='256' height='256'/%3E",
 				}
 			);
 		}
 		const badge = show_basemap_state(L, map, state);
 		if (!layer) return;
+		let failures = 0;
+		layer.on("tileerror", () => {
+			if (++failures >= 2) local_fallback(L, map, config, shared.id);
+		});
+		layer.on("tileload", () => {
+			failures = 0;
+		});
 		monitor_tiles(layer, shared.id, (missing) => badge.show_missing(missing));
 		layer.addTo(map);
 		if (shared.overlay) {
@@ -293,6 +402,7 @@
 					maxNativeZoom:
 						shared.overlayMaxNativeZoom ?? shared.maxNativeZoom ?? shared.maxZoom,
 					pane: "overlayPane",
+					zIndex: 3,
 					attribution: shared.attribution,
 				}
 			).addTo(map);
@@ -446,9 +556,7 @@
 			this.listeners.forEach((listener) => listener());
 		}
 		point() {
-			const latitude = number(this.values.latitude);
-			const longitude = number(this.values.longitude);
-			return latitude === null || longitude === null ? null : [latitude, longitude];
+			return coordinates(this.values.latitude, this.values.longitude);
 		}
 		clicked(latlng) {
 			if (this.readonly || this.polygon.drawing) return;
@@ -1059,8 +1167,11 @@
 		position_input,
 		describe,
 		leaflet,
+		coordinates,
 		grid_layer,
 		tile_config,
+		tile_provider,
+		local_fallback,
 		monitor_tiles,
 		add_basemap,
 		show_basemap_state,

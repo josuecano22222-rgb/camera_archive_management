@@ -159,6 +159,35 @@ class TestMapRenderingSerialization(unittest.TestCase):
 			text=True,
 		)
 
+	@unittest.skipUnless(shutil.which("node"), "Node.js is needed to run the map DOM regression checks")
+	def test_archive_fit_rejects_invalid_rows_and_keeps_zero_coordinates(self):
+		script = r"""
+const assert = require('node:assert/strict'), fs = require('node:fs'), vm = require('node:vm');
+const archive = fs.readFileSync(process.argv[1], 'utf8');
+const match = archive.match(/^function fit_map_to_results\b[\s\S]*?^}/m); assert.ok(match);
+const context = vm.createContext({window: {}, __: text => text});
+vm.runInContext(fs.readFileSync(process.argv[2], 'utf8'), context);
+vm.runInContext(match[0], context);
+const calls = [];
+const page = {cam_current_map_data: {cameras: [{latitude: '', longitude: '0'}, {latitude: '1e2', longitude: '0'}, {latitude: '0', longitude: '0'}]}, cam_map_mode: 'camera', cam_map: {setView(point, zoom) { calls.push({point, zoom}); }}, cam_leaflet: {latLngBounds: () => { throw new Error('only one point is valid'); }}};
+context.fit_map_to_results(page); assert.equal(calls.length, 1); assert.deepEqual(Array.from(calls[0].point), [0, 0]); assert.equal(calls[0].zoom, 14);
+page.cam_current_map_data.cameras = [{latitude: '91', longitude: '0'}, {latitude: '0', longitude: '181'}];
+context.set_tool_status = () => {};
+context.fit_map_to_results(page); assert.equal(calls.length, 1);
+"""
+		subprocess.run(
+			[
+				"node",
+				"-e",
+				script,
+				str(MAP_SCRIPT),
+				str(APP_ROOT.parent / "public" / "js" / "camera_geo_tools.js"),
+			],
+			check=True,
+			capture_output=True,
+			text=True,
+		)
+
 	def test_map_views_use_safe_icon_markup_for_camera_and_vehicle_symbols(self):
 		page_script = MAP_SCRIPT.read_text(encoding="utf-8")
 		camera_script = CAMERA_LIST_SCRIPT.read_text(encoding="utf-8")
@@ -171,6 +200,11 @@ class TestMapRenderingSerialization(unittest.TestCase):
 		self.assertIn("function camera_detail_card", page_script)
 		self.assertIn("function movement_popup", page_script)
 		self.assertIn("function add_movement_card", page_script)
+		self.assertIn("window.cam_geo.coordinates(camera.latitude, camera.longitude)", page_script)
+		self.assertIn("window.cam_geo.coordinates(movement.latitude, movement.longitude)", page_script)
+		self.assertIn("leaflet.marker(point", page_script)
+		self.assertIn("window.cam_geo.coordinates(latitude, longitude)", camera_script)
+		self.assertIn("window.cam_geo.coordinates(row.latitude, row.longitude)", page_script)
 		self.assertIn("cam_archive_safe_text(movement.detected_at)", page_script)
 		self.assertIn("cam_native_safe_text(photo.caption || photo.description)", camera_script)
 		self.assertIn("camera_image_unavailable()", camera_script)

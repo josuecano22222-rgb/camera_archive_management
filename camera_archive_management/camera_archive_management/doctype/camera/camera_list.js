@@ -69,9 +69,20 @@ function install_camera_map_view_override() {
 			)
 				continue;
 			const [longitude, latitude] = geometry.coordinates;
-			if (!Number.isFinite(Number(latitude)) || !Number.isFinite(Number(longitude)))
-				continue;
-			const marker = L.marker([Number(latitude), Number(longitude)], {
+			const point = window.cam_geo?.coordinates
+				? window.cam_geo.coordinates(latitude, longitude)
+				: (typeof latitude === "number" || typeof latitude === "string") &&
+				  (typeof longitude === "number" || typeof longitude === "string") &&
+				  String(latitude).trim() !== "" &&
+				  String(longitude).trim() !== "" &&
+				  Number.isFinite(Number(latitude)) &&
+				  Number.isFinite(Number(longitude)) &&
+				  Math.abs(Number(latitude)) <= 90 &&
+				  Math.abs(Number(longitude)) <= 180
+				? [Number(latitude), Number(longitude)]
+				: null;
+			if (!point) continue;
+			const marker = L.marker(point, {
 				icon: camera_map_icon(feature.properties || {}),
 			});
 			const popup = camera_map_popup(feature.properties || {});

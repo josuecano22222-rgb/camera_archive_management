@@ -1,8 +1,8 @@
 // Natural Earth vector geography for the Camera Archive map.
 // Self-hosted reference layers (cultural + physical, points/lines/polygons at
 // 1:110m, 1:50m and 1:10m), click-to-inspect country intelligence, and choropleth
-// theming. All data comes from the Bench server's committed public-domain pack;
-// no external map or statistics API is contacted.
+// theming. All data comes from Siraj Research on the Bench server; no external
+// map or statistics API is contacted by the browser.
 (function () {
 	"use strict";
 
@@ -185,7 +185,7 @@
 					<h4>${__("Inspector")}</h4>
 					<div class="cam-ne-inspector">
 						<p class="text-muted">${__(
-							"Click a country, city, river, airport or any bundled feature — or click the map — to inspect it."
+							"Click a country, city, river, airport or any available feature — or click the map — to inspect it."
 						)}</p>
 					</div>
 				</section>
@@ -500,7 +500,7 @@
 			inspector.innerHTML = `<strong>${esc(
 				fallback_label
 			)}</strong><p class="text-muted">${__(
-				"No bundled profile is available for this feature."
+				"No country profile is available for this feature."
 			)}</p>`;
 			return;
 		}
@@ -529,7 +529,7 @@
 				display_name
 			)}</strong><span class="cam-ne-badge">${esc(profile.code)}</span></div>
 			<table class="cam-ne-props">${rows}</table>
-			<p class="text-muted cam-ne-card-sub">${__("Bundled Natural Earth estimates")}${
+			<p class="text-muted cam-ne-card-sub">${__("Natural Earth estimates")}${
 			estimates.length ? " · " + esc([...new Set(estimates)].join("/")) : ""
 		} · ${__("generalized boundaries, not legal or cadastral.")}</p>
 			<button class="btn btn-default btn-xs cam-ne-zoom" type="button">${__(
@@ -570,7 +570,7 @@
 					render_country_card(page, response.profile, response.profile.name, null);
 				} else {
 					inspector.innerHTML = `<p class="text-muted">${__(
-						"No country at this point — open ocean or outside the bundled coverage."
+						"No country at this point — open ocean or outside the available coverage."
 					)}</p>`;
 				}
 			})

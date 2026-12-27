@@ -21,7 +21,7 @@ bench use dev.localhost
 bench start                                  # http://dev.localhost:8000
 ```
 
-`bench get-app <path>` clones your local repository into `apps/`. Commit in your clone and pull into `apps/camera_archive_management`, or develop directly in `apps/camera_archive_management` and push from there. Optional: `bench pip install "shapely>=2,<3"` for faster geometry; results are identical without it.
+`bench get-app <path>` clones your local repository into `apps/`. Commit in your clone and pull into `apps/camera_archive_management`, or develop directly in `apps/camera_archive_management` and push from there. Bench installs Camera's required `shapely>=2,<3` dependency.
 
 With `developer_mode` on, saving a DocType, Report, Workspace, Number Card or Sidebar in the desk writes its JSON back into the app. Review those diffs carefully: Frappe also rewrites `modified` timestamps and key order.
 
@@ -46,13 +46,12 @@ camera_archive_management/                 repository root
 │   ├── setup/                             seed reference data, number cards, demo scenario
 │   ├── dock/                              v16 Dock entry
 │   ├── fixtures/                          roles, dashboard charts
-│   ├── data/                              bundled reference data and Natural Earth pack (+ catalog.json pins)
-│   ├── public/                            JS/CSS, vendored Leaflet plugins (see public/vendor/NOTICE.md)
+│   ├── data/                              reference data, demo illustrations and country geometry test fixture
+│   ├── public/                            JS/CSS, vendored Leaflet (see public/vendor/NOTICE.md)
 │   ├── translations/                      en.csv, ar.csv
 │   ├── change_log/v2/                     in-desk "What's new" notes
 │   └── docs/                              in-app docs (tile cache, offline storage, onboarding en/ar)
 ├── docs/                                  this documentation set
-├── scripts/build_natural_earth_bundle.py  rebuilds the Natural Earth pack from a pinned revision
 └── .github/                               CI, linters, diagnostics and smoke-test scripts
 ```
 
@@ -120,7 +119,7 @@ python3 -m venv /tmp/cam-venv && /tmp/cam-venv/bin/pip install pre-commit
 /tmp/cam-venv/bin/pre-commit run --all-files
 ```
 
-CI additionally runs [Frappe's Semgrep rules](https://github.com/frappe/semgrep-rules) and checks the optional Shapely (`pip-audit`) and the bundled Leaflet (`npm audit`) for known vulnerabilities (workflow **Linters**). That check also runs every Monday.
+CI additionally runs [Frappe's Semgrep rules](https://github.com/frappe/semgrep-rules) and checks the required Shapely (`pip-audit`) and the bundled Leaflet (`npm audit`) for known vulnerabilities (workflow **Linters**). That check also runs every Monday.
 
 ## 6. Continuous integration
 

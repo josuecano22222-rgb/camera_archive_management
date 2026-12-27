@@ -30,7 +30,7 @@ Documentation for **Camera Archive Management 3.0** on Frappe v16. Start with th
 - [api-reference.md](api-reference.md): every whitelisted endpoint with parameters, responses and errors.
 - [development.md](development.md): dev bench, layout, conventions, tests, CI, release process.
 - [doctype-interface.md](doctype-interface.md): DocType field contracts.
-- [natural-earth-vector.md](natural-earth-vector.md): the bundled Natural Earth pack and its API.
+- [natural-earth-vector.md](natural-earth-vector.md): Siraj's Natural Earth integration and Camera's API.
 
 ### In-app topics
 

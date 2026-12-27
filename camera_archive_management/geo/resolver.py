@@ -5,7 +5,7 @@ from __future__ import annotations
 import frappe
 from frappe import _
 
-from camera_archive_management.geo import siraj
+from camera_archive_management.geo import online, siraj
 from camera_archive_management.geo.coordinates import validate_pair
 
 _LEVELS = ("country", "governorate", "district", "municipality", "village", "community")
@@ -132,7 +132,7 @@ def resolve_point(latitude, longitude, dataset=None, radius_m=None, allow_extern
 	)
 	external = None
 	if allow_external and siraj.read("online", "should_fallback", resolution=result):
-		external = siraj.read("online", "lookup", lat=float(lat), lon=float(lon))
+		external = online.reverse_lookup(lat, lon)
 		if external.get("admin_chain") or external.get("nearest_place"):
 			result = siraj.read("resolve", "_merge_online", local=result, online=external)
 	adapted = _adapt(result, lat, lon, radius_m)

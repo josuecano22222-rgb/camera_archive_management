@@ -141,7 +141,7 @@ Tile caching and offline storage are covered in depth in [camera_archive_managem
 |---|---|---|
 | List-view map markers (Camera, Motion Event, Geo Boundary) | 5000 per request; the response says `truncated` and the UI shows an alert | `api.map.get_custom_map_coords` |
 | Archive map cameras / movements | 500 / 2000 per request. The newest movements are kept; the response says `truncated` for each and the map shows a note | `api.map.map_payload` |
-| Bundled country outlines | 200 | `api.map.get_core_country_boundaries` |
+| Siraj country outlines | 200 | `api.map.get_core_country_boundaries` |
 | Bulk camera resolution | 1–250 cameras per job, no duplicates | `api.spatial.queue_camera_resolution` |
 | Custom choropleth values | 300 ISO codes | `api.natural_earth.get_country_choropleth` |
 | Fields of view on the map | 500 per request; the map says when some are left out | `api.fov.map_views` |

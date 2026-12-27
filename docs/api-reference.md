@@ -48,17 +48,17 @@ Returns a GeoJSON `FeatureCollection` of points with foreign members `truncated`
 
 ### `map.get_core_country_boundaries` · GET
 
-Returns the bundled Natural Earth 1:110m country outlines (≤ 200) as a `FeatureCollection`, so the map has context with no tile access. Requires Camera read.
+Returns Siraj's Natural Earth 1:110m country outlines (≤ 200) as a `FeatureCollection`, so the map has context with no external tile access. Requires Camera read.
 
 ## Natural Earth
 
-All require a signed-in user with Camera read. Data is served from the integrity-checked bundle in `camera_archive_management/data/natural_earth` (SHA-256 pinned in `catalog.json`). No network is involved. Full details: [natural-earth-vector.md](natural-earth-vector.md).
+All require a signed-in user with Camera read. Siraj Research supplies the dynamic catalog and integrity-checked vector data; Camera does not bundle a duplicate pack or call external geography from the browser. Full details: [natural-earth-vector.md](natural-earth-vector.md).
 
 | Method | Parameters | Returns |
 |---|---|---|
 | `natural_earth.get_catalog` · GET | — | Layer metadata, provenance, licence and limitations, plus `summary` (no geometry) |
 | `natural_earth.get_layer` · GET | `layer_id` (≤ 64 chars, from the catalog) | One layer as a `FeatureCollection` |
-| `natural_earth.get_country_profile` · GET | `code` (ISO) **or** `latitude` + `longitude` | `{profile, attribution}`. The profile holds name, `name_ar`, long and sovereign names, code, capital, continent, region, subregion, population and GDP (with year), economy, income group and label point. Static bundle data, no record counts |
+| `natural_earth.get_country_profile` · GET | `code` (ISO) **or** `latitude` + `longitude` | `{profile, attribution}`. The profile holds name, `name_ar`, long and sovereign names, code, capital, continent, region, subregion, population and GDP (with year), economy, income group and label point. Siraj reference data, no record counts |
 | `natural_earth.get_country_choropleth` · GET | `metric` = `cameras` / `movements` / `population` / `gdp` / `custom`; `method` = `quantile` / `equal_interval`; `classes` (int); `values` (JSON `{ISO: number}`, ≤ 300, for `custom`) | Per-country values, class breaks, min/max and metadata. `cameras` / `movements` count only records the caller can read (≤ 5000 cameras) |
 
 ## Coverage
@@ -180,7 +180,7 @@ Siraj owns the response, including image content, provider/cache status and subs
 
 ### `tiles.config` · GET · 60 requests / 60 s per user
 
-Returns `layers` (Siraj's enabled catalog plus its explicit `local` layer), `default_layer` (first Siraj choice), `fetch_enabled`, `provider`, `server_cache` and `browser_offline`. Layers include `id`, `label`, `attribution`, `minZoom`, `maxZoom`, `maxNativeZoom`, `overlay` and `local`; provider URLs and secrets are not exposed. The `local` top-level key is the local layer row, or `null` if Siraj did not offer it.
+Returns `layers` (Siraj's enabled catalog plus its explicit `local` layer), `default_layer` (first Siraj choice), `fetch_enabled`, `provider`, `server_cache` and `browser_offline`. Optional `layer` requests that layer's provider state while retaining the default layer in the response. Layers include `id`, `label`, `attribution`, `minZoom`, `maxZoom`, `maxNativeZoom`, `overlay` and `local`; provider URLs and secrets are not exposed. The `local` top-level key is the local layer row, or `null` if Siraj did not offer it.
 
 ### `tiles.provider` · GET · 120 requests / 60 s per user
 

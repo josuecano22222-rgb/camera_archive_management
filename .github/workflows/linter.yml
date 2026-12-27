@@ -64,8 +64,7 @@ jobs:
             ${{ runner.os }}-pip-
             ${{ runner.os }}-
 
-      # `pip-audit .` only reads the mandatory dependencies, and this app has none: the bench provides
-      # Frappe. So list the optional ones as well, and fail when there is nothing to check.
+      # Bench provides Frappe; audit Camera's declared direct dependencies as well as any extras.
       - name: Check Python dependencies
         run: |
           pip install pip-audit

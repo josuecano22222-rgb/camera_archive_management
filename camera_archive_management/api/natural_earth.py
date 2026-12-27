@@ -63,7 +63,7 @@ def get_catalog() -> dict:
 
 @frappe.whitelist(methods=["GET"])
 def get_layer(layer_id: str) -> dict:
-	"""Return one integrity-checked bundled layer as a FeatureCollection."""
+	"""Return one integrity-checked Siraj layer as a FeatureCollection."""
 	_require_map_reader()
 	spec = _validate_layer_id(layer_id)
 	try:
@@ -103,7 +103,7 @@ def get_country_profile(
 	latitude: str | float | None = None,
 	longitude: str | float | None = None,
 ) -> dict:
-	"""Return the bundled profile for a country by ISO code or by coordinate."""
+	"""Return Siraj's profile for a country by ISO code or by coordinate."""
 	_require_map_reader()
 	if code is not None and (not isinstance(code, str) or not code.strip() or len(code) > 8):
 		frappe.throw(_("Country code must be a short ISO identifier."), frappe.ValidationError)
@@ -121,7 +121,7 @@ def get_country_profile(
 
 
 def _camera_country_counts() -> dict:
-	"""Count readable cameras per country using bundle point-in-polygon joins."""
+	"""Count readable cameras per country using Siraj point-in-polygon joins."""
 	rows = frappe.get_list(
 		"Camera",
 		fields=["name", "latitude", "longitude"],
@@ -206,7 +206,7 @@ def get_country_choropleth(
 	"""Aggregate a metric per country and classify it for choropleth rendering.
 
 	Metrics: ``cameras`` and ``movements`` join permission-filtered site data to
-	countries through the bundle; ``population`` and ``gdp`` use Natural Earth's
+	countries through Siraj; ``population`` and ``gdp`` use Natural Earth's
 	own estimates; ``custom`` accepts an external ISO-code→number mapping (e.g.
 	climate or business data) supplied as JSON.
 	"""
