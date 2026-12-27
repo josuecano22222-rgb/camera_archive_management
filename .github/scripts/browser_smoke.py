@@ -376,7 +376,10 @@ def run_pass(browser, label: str, checks, time_zone: str | None = None) -> None:
 		context.close()
 		return
 
-	checks(page)
+	try:
+		checks(page)
+	except Exception as exc:
+		fail(f"[{label}] Browser checks", f"{type(exc).__name__}: {exc}")
 
 	if outside:
 		fail(f"[{label}] Requests to other hosts ({len(outside)})", "\n".join(outside[:10]))
@@ -668,7 +671,9 @@ def arabic_checks(page: Page) -> None:
 		else:
 			note("Arabic onboarding title", title)
 		step = page.locator('.cam-onboarding-step[data-step="Review geographic settings"]')
-		step.locator(".cam-onboarding-step-head").click(timeout=10000)
+		step.wait_for(state="visible", timeout=10000)
+		if step.locator(".cam-onboarding-start").count() == 0:
+			step.locator(".cam-onboarding-step-head").click(timeout=10000)
 		action = step.locator(".cam-onboarding-start").inner_text(timeout=10000).strip()
 		if action != "افتح الإعدادات الجغرافية":
 			fail("Arabic onboarding action", f"rendered {action!r}")
@@ -679,7 +684,10 @@ def arabic_checks(page: Page) -> None:
 		fail("Arabic onboarding", f"{type(exc).__name__}: {exc}")
 	finally:
 		if original is not None:
-			set_onboarding(int(original))
+			try:
+				set_onboarding(int(original))
+			except (ValueError, subprocess.CalledProcessError) as exc:
+				fail("Arabic onboarding cleanup", f"{type(exc).__name__}: {exc}")
 
 
 def time_zone_checks(page: Page) -> None:

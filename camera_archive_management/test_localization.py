@@ -430,7 +430,12 @@ class TestLocalizationCatalog(unittest.TestCase):
 		fake._dict = Row
 		fake.whitelist = lambda **kwargs: (lambda function: function)
 		fake.parse_json = lambda value: value
-		fake.get_meta = lambda doctype: SimpleNamespace(module="Camera Archive Management")
+		fake.get_meta = lambda doctype: SimpleNamespace(
+			module="Camera Archive Management",
+			get_field=lambda field: SimpleNamespace(
+				fieldtype="Select" if field in ("motion_type", "status") else "Link"
+			),
+		)
 		utils = types.ModuleType("frappe.utils")
 		utils.__path__ = []
 		utils.get_datetime = lambda value: value
@@ -491,7 +496,39 @@ class TestLocalizationCatalog(unittest.TestCase):
 			self.assertEqual(result["labels"], [ar["Entry"], ar["Exit"], "Camera"])
 			self.assertEqual(result["datasets"][0]["values"], [2, 1, 1])
 			self.assertEqual(raw["labels"], ["Entry", "Exit", "Camera"])
-			self.assertIs(dashboard.get_group_by_chart_config.return_value, raw)
+			self.assertIs(dashboard.get_group_by_chart_config.__wrapped__.return_value, raw)
+			self.assertTrue(module._camera_select_group(chart))
+			fake.get_list = Mock(return_value=[Row(name="Entry", count=2), Row(name="Exit", count=1)])
+			dashboard.get_aggregate_function = Mock(return_value="COUNT")
+			chart.name = "Motion chart"
+			chart.group_by_type = "Count"
+			chart.aggregate_function_based_on = None
+			chart.parent_document_type = None
+			group_data = dashboard.get_group_by_chart_config(chart, [])
+			self.assertEqual(group_data["labels"], ["Entry", "Exit"])
+			self.assertEqual(group_data["datasets"], [{"name": "Motion chart", "values": [2, 1]}])
+			self.assertEqual(module._localized_groups(chart, group_data)["labels"], [ar["Entry"], ar["Exit"]])
+			self.assertEqual(group_data["labels"], ["Entry", "Exit"])
+			status = Row(
+				document_type="Camera",
+				chart_type="Group By",
+				type="Donut",
+				group_by_based_on="status",
+				group_by_type="Count",
+				name="Status chart",
+			)
+			fake.get_list.return_value = [
+				Row(name="Active", count=3),
+				Row(name="Inactive", count=2),
+				Row(name="Maintenance", count=1),
+			]
+			status_data = dashboard.get_group_by_chart_config(status, [])
+			self.assertEqual(status_data["labels"], ["Active", "Inactive", "Maintenance"])
+			self.assertEqual(
+				module._localized_groups(status, status_data)["labels"],
+				[ar["Active"], ar["Inactive"], ar["Maintenance"]],
+			)
+			self.assertEqual(status_data["labels"], ["Active", "Inactive", "Maintenance"])
 			vehicle = Row(
 				document_type="CAM Vehicle",
 				chart_type="Group By",
@@ -504,6 +541,7 @@ class TestLocalizationCatalog(unittest.TestCase):
 			)
 			city = Row(document_type="Camera", chart_type="Group By", type="Bar", group_by_based_on="city")
 			self.assertEqual(module._localized_groups(city, {"labels": ["Camera"]})["labels"], ["Camera"])
+			self.assertFalse(module._camera_select_group(city))
 			for name, expected in (
 				("Camera", "Camera"),
 				("Camera Archive - Daily Movements", ar["Camera Archive - Daily Movements"]),

@@ -562,7 +562,10 @@ jobs:
         run: |
           python3.14 -m venv "$RUNNER_TEMP/pw"
           "$RUNNER_TEMP/pw/bin/pip" install --quiet playwright
-          "$RUNNER_TEMP/pw/bin/python" -m playwright install --with-deps chromium > /dev/null
+          "$RUNNER_TEMP/pw/bin/python" -m playwright install --with-deps chromium > "$RUNNER_TEMP/playwright-install.log" 2>&1 || {
+            tail -n 30 "$RUNNER_TEMP/playwright-install.log"
+            exit 1
+          }
           status=0
           "$RUNNER_TEMP/pw/bin/python" "$GITHUB_WORKSPACE/.github/scripts/browser_smoke.py" || status=$?
           # Server-side tracebacks behind any 5xx seen by the browser.
@@ -582,6 +585,7 @@ jobs:
             ${{ runner.temp }}/serve.log
             ${{ runner.temp }}/worker.log
             ${{ runner.temp }}/schedule.log
+            ${{ runner.temp }}/playwright-install.log
           if-no-files-found: ignore
 
   # The upgrade of the same data on PostgreSQL. What the job above checks with SQL statements of MariaDB is
@@ -720,7 +724,10 @@ jobs:
         run: |
           python3.14 -m venv "$RUNNER_TEMP/pw"
           "$RUNNER_TEMP/pw/bin/pip" install --quiet playwright
-          "$RUNNER_TEMP/pw/bin/python" -m playwright install --with-deps chromium > /dev/null
+          "$RUNNER_TEMP/pw/bin/python" -m playwright install --with-deps chromium > "$RUNNER_TEMP/playwright-install.log" 2>&1 || {
+            tail -n 30 "$RUNNER_TEMP/playwright-install.log"
+            exit 1
+          }
           "$RUNNER_TEMP/pw/bin/python" "$GITHUB_WORKSPACE/.github/scripts/browser_smoke.py"
 
       - name: Upload browser screenshots
@@ -732,6 +739,7 @@ jobs:
             ${{ runner.temp }}/browser-smoke
             ${{ runner.temp }}/serve.log
             ${{ runner.temp }}/worker.log
+            ${{ runner.temp }}/playwright-install.log
           if-no-files-found: ignore
 
   # One stable name for the branch protection of `main`, whatever the matrix above contains.
