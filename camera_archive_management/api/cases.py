@@ -16,6 +16,7 @@ from camera_archive_management.utils.camera_attachments import _read_frappe_file
 from camera_archive_management.utils.camera_filters import text_list
 from camera_archive_management.utils.database import stored_name
 from camera_archive_management.utils.limits import limit_per_user
+from camera_archive_management.utils.localization import display_value
 
 MAX_BUNDLE_BYTES = 200 * 1024 * 1024
 CAMERA_FIELDS = (
@@ -247,7 +248,7 @@ def _report(data: dict, exported: dict, files: list) -> str:
 				"Camera",
 				f"{event.get('camera_name_snapshot') or camera.get('camera_name') or ''} ({entry['camera']})",
 			)
-			+ row("Motion Type", _(event.get("motion_type") or ""))
+			+ row("Motion Type", display_value("motion_type", event.get("motion_type")))
 			+ row("Address", event.get("address_snapshot") or camera.get("address"))
 			+ row(
 				"Coordinates",
@@ -264,7 +265,7 @@ def _report(data: dict, exported: dict, files: list) -> str:
 			+ row("Vehicle Color", event.get("vehicle_color"))
 			+ row("Person Count", event.get("person_count"))
 			+ row("Subject Description", event.get("subject_description"))
-			+ row("Confidence", _(event.get("confidence") or ""))
+			+ row("Confidence", display_value("confidence", event.get("confidence")))
 			+ row("Track ID", event.get("track_id"))
 			+ row("Notes", event.get("notes"))
 			+ row("Exhibit Note", entry["note"])
@@ -286,7 +287,7 @@ th,td{{border:1px solid #bbb;padding:4px 8px;text-align:start;vertical-align:top
 code{{font-size:11px;word-break:break-all}}h3{{break-after:avoid}}table{{break-inside:avoid}}
 </style></head><body>
 <h1>{escape_html(case["title"])}</h1><table>
-{row("Case", case["name"])}{row("Status", _(case["status"]))}{row("Severity", _(case["severity"]))}
+{row("Case", case["name"])}{row("Status", display_value("case_status", case["status"]))}{row("Severity", display_value("severity", case["severity"]))}
 {row("Case Owner", case["case_owner"])}{row("City", case.get("city") or "")}{row("From", case["date_from"])}{row("To", case["date_to"])}
 {row("Description", description)}{row("Legal Hold", case["legal_hold_reason"] if case["legal_hold"] else "")}
 {row("Exported By", exported["exported_by"])}{row("Exported At", exported["exported_at"])}</table>

@@ -17,6 +17,7 @@ from camera_archive_management.utils.audit import log_access, send_download
 from camera_archive_management.utils.camera_filters import as_flag, camera_filters
 from camera_archive_management.utils.database import find_same, fold
 from camera_archive_management.utils.limits import limit_per_user
+from camera_archive_management.utils.localization import display_value
 
 LINKS = {
 	"camera_type": "Camera Type",
@@ -138,10 +139,12 @@ def _camera_values(row: dict, mapping: dict, date_order: str, finder: _Finder) -
 				errors.append(_("{0} {1} was not found.").format(_(LINKS[field]), text))
 		elif field in SELECTS:
 			options = tuple(option for option in meta.get_options(field).split("\n") if option)
-			values[field] = choice(text, options)
+			values[field] = choice(text, options, field)
 			if not values[field]:
 				errors.append(
-					_("{0} is not one of: {1}.").format(text, ", ".join(_(item) for item in options))
+					_("{0} is not one of: {1}.").format(
+						text, ", ".join(display_value(field, item) for item in options)
+					)
 				)
 		elif field in NUMBERS:
 			try:
@@ -443,7 +446,9 @@ def camera_card(camera: str) -> dict:
 			facts.append(
 				{
 					"label": _(df.label),
-					"value": str(doc.get(field)) if df.fieldtype != "Select" else _(doc.get(field)),
+					"value": display_value(field, doc.get(field))
+					if field == "camera_type" or df.fieldtype == "Select"
+					else str(doc.get(field)),
 				}
 			)
 	if cint(doc.fov_enabled):
@@ -453,6 +458,6 @@ def camera_card(camera: str) -> dict:
 			else f"{doc.horizontal_fov_deg:g}° · {doc.view_range_m:g} m"
 		)
 		if doc.fov_shape == "Wedge":
-			view = f"{fov.compass_16(doc.bearing_deg)} {doc.bearing_deg:g}° · {view}"
+			view = f"{_(fov.compass_16(doc.bearing_deg))} {doc.bearing_deg:g}° · {view}"
 		facts.append({"label": _("Field of View"), "value": view})
 	return {"name": doc.name, "facts": facts, "url": url, "qr_svg": buffer.getvalue().decode("utf-8")}

@@ -5,6 +5,7 @@ from frappe import _
 from frappe.utils import getdate
 
 from camera_archive_management.utils.database import same_text
+from camera_archive_management.utils.localization import display_value
 from camera_archive_management.utils.reporting import (
 	add_limit_warning,
 	movement_filters,
@@ -85,9 +86,12 @@ def execute(filters=None):
 	]
 
 	data = [dict(row) for row in events]
+	for row in data:
+		for field in ("motion_type", "importance"):
+			row[field] = display_value(field, row.get(field))
 
-	entries = sum(1 for r in data if r.get("motion_type") == "Entry")
-	exits = sum(1 for r in data if r.get("motion_type") == "Exit")
+	entries = sum(1 for r in events if r.get("motion_type") == "Entry")
+	exits = sum(1 for r in events if r.get("motion_type") == "Exit")
 	cameras = len({r.get("camera") for r in data if r.get("camera")})
 	report_summary = [
 		{"label": _("Unidentified Events"), "value": len(data), "indicator": "red" if data else "green"},

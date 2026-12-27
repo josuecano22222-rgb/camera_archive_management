@@ -12,6 +12,7 @@ from camera_archive_management.geo import siraj
 from camera_archive_management.utils.areas import boundary_outline
 from camera_archive_management.utils.coverage import analyze, check_targets, targets_of
 from camera_archive_management.utils.database import contains_text
+from camera_archive_management.utils.localization import display_value
 from camera_archive_management.utils.reporting import add_limit_warning, report_filters, take_limited_rows
 
 # Each area is measured once an hour at most, but the first time costs up to a second.
@@ -113,9 +114,14 @@ def execute(filters=None):
 				{
 					"area": area,
 					"item": " ".join(
-						part for part in (_(target["target_type"]), target["description"]) if part
+						part
+						for part in (
+							display_value("target_type", target["target_type"]),
+							target["description"],
+						)
+						if part
 					),
-					"priority": _(target["priority"]) if target["priority"] else "",
+					"priority": display_value("priority", target["priority"]) if target["priority"] else "",
 					"result": {
 						"seen": _("Covered"),
 						"gap": _("Not covered"),

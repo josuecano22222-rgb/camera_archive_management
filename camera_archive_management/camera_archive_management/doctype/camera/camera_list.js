@@ -1,5 +1,8 @@
 frappe.listview_settings["Camera"] = {
 	get_coords_method: "camera_archive_management.api.map.get_custom_map_coords",
+	formatters: {
+		camera_type: (value, df) => window.cam_geo.reference_link("camera_type", value, df),
+	},
 	onload(listview) {
 		install_camera_map_view_override();
 		listview.page.add_inner_button(__("Open camera image map"), () => {
@@ -69,9 +72,20 @@ function install_camera_map_view_override() {
 			)
 				continue;
 			const [longitude, latitude] = geometry.coordinates;
-			if (!Number.isFinite(Number(latitude)) || !Number.isFinite(Number(longitude)))
-				continue;
-			const marker = L.marker([Number(latitude), Number(longitude)], {
+			const point = window.cam_geo?.coordinates
+				? window.cam_geo.coordinates(latitude, longitude)
+				: (typeof latitude === "number" || typeof latitude === "string") &&
+				  (typeof longitude === "number" || typeof longitude === "string") &&
+				  String(latitude).trim() !== "" &&
+				  String(longitude).trim() !== "" &&
+				  Number.isFinite(Number(latitude)) &&
+				  Number.isFinite(Number(longitude)) &&
+				  Math.abs(Number(latitude)) <= 90 &&
+				  Math.abs(Number(longitude)) <= 180
+				? [Number(latitude), Number(longitude)]
+				: null;
+			if (!point) continue;
+			const marker = L.marker(point, {
 				icon: camera_map_icon(feature.properties || {}),
 			});
 			const popup = camera_map_popup(feature.properties || {});
@@ -281,7 +295,12 @@ function siraj_camera_pin_icon(camera, leaflet, selected = false) {
 	const body = pin?.querySelector(".siraj-pin-body");
 	if (!pin || !body) return null;
 	pin.classList.add("cam-camera-pin");
-	pin.setAttribute("aria-label", `${label} · ${status || __("Unknown status")}`);
+	pin.setAttribute(
+		"aria-label",
+		`${label} · ${
+			status ? window.cam_geo.display_value("status", camera.status) : __("Unknown status")
+		}`
+	);
 	if (camera.is_demo_record) pin.classList.add("cam-pin-demo");
 	body.replaceChildren(camera_pin_glyph());
 	const photos = Array.isArray(camera.photos) ? camera.photos : [];
@@ -335,7 +354,11 @@ function camera_map_icon_fallback(camera = {}) {
 	}`;
 	shell.setAttribute(
 		"aria-label",
-		`${label} · ${status === "unknown" ? __("Unknown status") : status}`
+		`${label} · ${
+			status === "unknown"
+				? __("Unknown status")
+				: window.cam_geo.display_value("status", camera.status)
+		}`
 	);
 	const photos = Array.isArray(camera.photos) ? camera.photos : [];
 	const primary =
@@ -443,8 +466,11 @@ function camera_map_popup(camera = {}) {
 		["Boundary (legacy)", !camera.siraj_boundary && camera.geo_boundary],
 	]);
 	append_camera_info_group(more, "Coordinate quality", [
-		["Lookup source", camera.lookup_source],
-		["Lookup confidence", camera.lookup_confidence],
+		["Lookup source", window.cam_geo.display_value("lookup_source", camera.lookup_source)],
+		[
+			"Lookup confidence",
+			window.cam_geo.display_value("lookup_confidence", camera.lookup_confidence),
+		],
 		["Lookup ambiguous", camera.lookup_ambiguous ? __("Yes") : __("No")],
 		["Lookup resolved at", camera.lookup_resolved_at],
 	]);
@@ -569,14 +595,18 @@ function camera_map_detail_card(camera = {}, gallery, openEvents = () => {}) {
 	const subtitle = document.createElement("span");
 	subtitle.className = "cam-camera-card-subtitle";
 	subtitle.textContent =
-		[camera.name, camera.camera_type].map(cam_native_safe_text).filter(Boolean).join(" · ") ||
-		__("Camera details");
+		[camera.name, window.cam_geo.display_value("camera_type", camera.camera_type)]
+			.map(cam_native_safe_text)
+			.filter(Boolean)
+			.join(" · ") || __("Camera details");
 	const status = cam_native_safe_text(camera.status);
 	const statusBadge = document.createElement("span");
 	statusBadge.className = `cam-camera-status-badge cam-camera-status-${(
 		status || "unknown"
 	).toLowerCase()}`;
-	statusBadge.textContent = status ? __(status) : __("Unknown status");
+	statusBadge.textContent = status
+		? window.cam_geo.display_value("status", status)
+		: __("Unknown status");
 	meta.append(subtitle, statusBadge);
 	heading.append(title, meta);
 	if (camera.is_demo_record) {
@@ -613,7 +643,12 @@ function camera_map_detail_card(camera = {}, gallery, openEvents = () => {}) {
 		],
 		[
 			"Type & Status",
-			[camera.camera_type, camera.importance, status, endpoint]
+			[
+				window.cam_geo.display_value("camera_type", camera.camera_type),
+				window.cam_geo.display_value("importance", camera.importance),
+				window.cam_geo.display_value("status", status),
+				endpoint,
+			]
 				.map(cam_native_safe_text)
 				.filter(Boolean)
 				.join(" · "),

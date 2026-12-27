@@ -11,12 +11,6 @@ dependencies = [
     "shapely>=2,<3",
 ]
 
-[project.optional-dependencies]
-geo = [
-    "pyproj>=3.6,<4",
-    "pyogrio>=0.7,<1",
-]
-
 [build-system]
 requires = ["flit_core >=3.4,<4"]
 build-backend = "flit_core.buildapi"

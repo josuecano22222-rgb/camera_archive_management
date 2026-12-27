@@ -121,7 +121,15 @@ def find_same(
 
 def stored_name(doctype: str, name: str | None) -> str | None:
 	"""Return a record's name as it is stored, so that a filter finds the record in any spelling."""
-	if not name or not isinstance(name, str) or not is_postgres() or frappe.db.exists(doctype, name):
+	if not name or not isinstance(name, str):
+		return name
+	if doctype in {"Camera Type", "Vehicle Type"}:
+		from camera_archive_management.utils.localization import reference_name
+
+		canonical = reference_name(doctype, name)
+		if canonical != name and not frappe.db.exists(doctype, name):
+			name = canonical
+	if not is_postgres() or frappe.db.exists(doctype, name):
 		return name
 	return find_same(doctype, {"name": name}) or name
 

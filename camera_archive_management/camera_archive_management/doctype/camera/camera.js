@@ -216,13 +216,12 @@ function update_camera_picker_marker(frm) {
 		?.get(0)
 		?.querySelector(".cam-camera-location-map");
 	if (!host?._camMap) return;
-	const latitude = Number.parseFloat(frm.doc.latitude);
-	const longitude = Number.parseFloat(frm.doc.longitude);
-	if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
+	const point = window.cam_geo.coordinates(frm.doc.latitude, frm.doc.longitude);
+	if (!point) return;
 	if (frm._cam_view_editor) {
 		frm._cam_view_editor.set(camera_view_values(frm));
 		frm._cam_view_controls?.refresh();
-	} else host._camMapMarker?.setLatLng([latitude, longitude]);
+	} else host._camMapMarker?.setLatLng(point);
 }
 
 function can_manage_credentials(frm) {
@@ -487,24 +486,8 @@ function render_camera_gallery(frm) {
 
 // Lightweight in-form location picker. It uses the app's bundled Leaflet and
 // authenticated local tile proxy; clicking the map updates the stored WGS84 pair.
-async function ensure_camera_picker_leaflet() {
-	const cssHref = "/assets/camera_archive_management/vendor/leaflet/leaflet.css";
-	const stylesheet = Array.from(document.querySelectorAll('link[rel="stylesheet"]')).find(
-		(link) => new URL(link.href).pathname === cssHref
-	);
-	if (!stylesheet) {
-		await new Promise((resolve) => {
-			const link = document.createElement("link");
-			link.rel = "stylesheet";
-			link.href = cssHref;
-			link.onload = resolve;
-			link.onerror = resolve;
-			document.head.append(link);
-		});
-	}
-	if (!window.L?.map)
-		await frappe.require("/assets/camera_archive_management/vendor/leaflet/leaflet.js");
-	return window.L;
+function ensure_camera_picker_leaflet() {
+	return window.cam_geo.leaflet();
 }
 
 function render_camera_location_picker(frm) {
@@ -535,15 +518,14 @@ function render_camera_location_picker(frm) {
 	if (window.cam_geo && (frm.perm?.[0]?.write || frm.doc.__islocal) && !frm.is_read_only?.()) {
 		host.querySelector(".cam-camera-location-tools").prepend(
 			window.cam_geo.position_input(async (position) => {
+				const point = window.cam_geo.coordinates(position.latitude, position.longitude);
+				if (!point) return;
 				await frm.set_value({
 					latitude: String(position.latitude),
 					longitude: String(position.longitude),
 					location_source: "GPS entry",
 				});
-				host.querySelector(".cam-camera-location-map")?._camMap?.setView(
-					[Number(position.latitude), Number(position.longitude)],
-					16
-				);
+				host.querySelector(".cam-camera-location-map")?._camMap?.setView(point, 16);
 			})
 		);
 	}
@@ -557,13 +539,8 @@ function render_camera_location_picker(frm) {
 			)
 				return;
 			const mapElement = host.querySelector(".cam-camera-location-map");
-			const latitude = Number.parseFloat(frm.doc.latitude);
-			const longitude = Number.parseFloat(frm.doc.longitude);
-			const hasPoint = Number.isFinite(latitude) && Number.isFinite(longitude);
-			const map = L.map(mapElement).setView(
-				hasPoint ? [latitude, longitude] : [20, 0],
-				hasPoint ? 12 : 2
-			);
+			const point = window.cam_geo.coordinates(frm.doc.latitude, frm.doc.longitude);
+			const map = L.map(mapElement).setView(point || [20, 0], point ? 12 : 2);
 			mapElement._camMap = map;
 			frm._cam_view_map = map;
 			const geo = window.cam_geo;
@@ -648,11 +625,11 @@ function render_camera_location_picker(frm) {
 }
 
 function apply_camera_search_result(result, map, setPoint, host) {
-	const latitude = Number.parseFloat(result.latitude);
-	const longitude = Number.parseFloat(result.longitude);
-	if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
+	const point = window.cam_geo.coordinates(result.latitude, result.longitude);
+	if (!point) return;
+	const [latitude, longitude] = point;
 	setPoint({ lat: latitude, lng: longitude });
-	map.setView([latitude, longitude], 14);
+	map.setView(point, 14);
 	if (result.address) apply_camera_address_result(host._camFrm, result.address);
 	host.querySelector(".cam-location-status").textContent =
 		result.label || __("Location selected.");

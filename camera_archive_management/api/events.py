@@ -18,6 +18,7 @@ from camera_archive_management.utils.audit import send_download
 from camera_archive_management.utils.camera_filters import as_flag, parse_bbox, text_list, within_bbox
 from camera_archive_management.utils.database import contains_text, find_same, number, stored_name
 from camera_archive_management.utils.limits import limit_per_user
+from camera_archive_management.utils.localization import display_value
 from camera_archive_management.utils.reporting import NOT_CANCELLED, take_limited_rows
 
 EVENT_FIELDS = {
@@ -73,6 +74,8 @@ class _Finder:
 	def find(self, doctype: str, value: str, *texts: str) -> str | None:
 		key = (doctype, value)
 		if key not in self.cache:
+			if doctype in {"Camera Type", "Vehicle Type"}:
+				value = stored_name(doctype, value)
 			name = value if frappe.db.exists(doctype, value) else None
 			for field in () if name else texts:
 				name = find_same(doctype, {field: value})
@@ -84,10 +87,16 @@ class _Finder:
 		return self.cache[key]
 
 
-def choice(value: str, options: tuple[str, ...]) -> str | None:
-	"""Accept an option in English or in the user's language."""
-	folded = value.strip().casefold()
-	return next((option for option in options if folded in (option.casefold(), _(option).casefold())), None)
+def choice(value: str, options: tuple[str, ...], field: str) -> str | None:
+	"""Accept raw options first; only fixed choices also accept their translated label."""
+	text = value.strip()
+	if text in options:
+		return text
+	folded = text.casefold()
+	for option in options:
+		if option.casefold() == folded:
+			return option
+	return next((option for option in options if display_value(field, option).casefold() == folded), None)
 
 
 def _event_values(row: dict, mapping: dict, date_order: str, finder: _Finder) -> tuple[dict, list[str]]:
@@ -113,10 +122,12 @@ def _event_values(row: dict, mapping: dict, date_order: str, finder: _Finder) ->
 				if values[field] > now_datetime():
 					errors.append(_("Motion Event detection time cannot be in the future."))
 		elif field in CHOICES:
-			values[field] = choice(text, CHOICES[field])
+			values[field] = choice(text, CHOICES[field], field)
 			if not values[field]:
 				errors.append(
-					_("{0} is not one of: {1}.").format(text, ", ".join(_(item) for item in CHOICES[field]))
+					_("{0} is not one of: {1}.").format(
+						text, ", ".join(display_value(field, item) for item in CHOICES[field])
+					)
 				)
 		elif field == "person_count":
 			if not text.isdecimal() or int(text) > 100_000:

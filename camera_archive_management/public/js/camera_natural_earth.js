@@ -1,11 +1,12 @@
 // Natural Earth vector geography for the Camera Archive map.
 // Self-hosted reference layers (cultural + physical, points/lines/polygons at
 // 1:110m, 1:50m and 1:10m), click-to-inspect country intelligence, and choropleth
-// theming. All data comes from the Bench server's committed public-domain pack;
-// no external map or statistics API is contacted.
+// theming. All data comes from Siraj Research on the Bench server; no external
+// map or statistics API is contacted by the browser.
 (function () {
 	"use strict";
 
+	const __ = window.cam_translate || globalThis.__ || ((value) => value);
 	const API = "camera_archive_management.api.natural_earth.";
 	const COUNTRY_IDS = { "110m": "countries_110m", "50m": "countries_50m" };
 	const DETAIL_ZOOM = 5; // at/above this zoom, auto mode prefers 1:50m detail
@@ -52,6 +53,91 @@
 		sovereign: "Sovereign",
 	};
 	const SKIP_VALUES = new Set(["", "-99", -99, "null", "None", null, undefined]);
+	const ADMIN_FEATURES = new Set([
+		"countries",
+		"states_provinces",
+		"boundary_lines_land",
+		"boundary_lines_disputed_areas",
+		"breakaway_disputed_areas",
+	]);
+	const METRIC_LABELS = {
+		cameras: "Cameras per country",
+		movements: "Movements per country",
+		population: "Population (NE estimate)",
+		gdp: "GDP (NE estimate)",
+		custom: "Custom data (ISO → number)",
+	};
+	const METHOD_LABELS = { quantile: "Quantile", equal_interval: "Equal interval" };
+	const FIXED_LAYER_TEXT = new Set([
+		"Countries (1:110m)",
+		"Countries (1:50m detail)",
+		"States / provinces (1:110m)",
+		"Country boundary lines (1:110m)",
+		"Disputed boundary lines (1:50m)",
+		"Disputed areas (1:50m)",
+		"Populated places (1:110m)",
+		"Airports (1:10m)",
+		"Ports (1:10m)",
+		"Land (1:110m)",
+		"Ocean (1:110m)",
+		"Coastline (1:110m)",
+		"Rivers (1:110m)",
+		"Lakes (1:110m)",
+		"Glaciated areas (1:110m)",
+		"Geographic points (1:110m)",
+		"Marine regions (1:110m)",
+		"Graticules (20 degrees)",
+		"Administrative 0 boundaries (boundary_lines_disputed_areas features)",
+		"Administrative 0 boundaries (boundary_lines_land features)",
+		"Administrative 0 boundaries (breakaway_disputed_areas features)",
+		"Administrative 0 boundaries (countries features)",
+		"Administrative 1 boundaries (states_provinces features)",
+		"Coastline lines",
+		"Geographic reference lines",
+		"Glaciated areas",
+		"Lake polygons",
+		"Land polygons",
+		"Marine / regional geography polygons",
+		"Ocean polygons",
+		"Populated places (cities / settlements)",
+		"Ports / airports points",
+		"River centerlines",
+		"Roads / railways / pipelines lines",
+		"antarctic ice shelves lines",
+		"antarctic ice shelves polys",
+		"land ocean label points",
+		"land ocean seams",
+		"land scale rank",
+		"minor islands",
+		"minor islands coastline",
+		"minor islands label points",
+		"ocean scale rank",
+		"parks and protected lands area",
+		"parks and protected lands line",
+		"parks and protected lands point",
+		"parks and protected lands scale rank",
+		"playas",
+		"reefs",
+		"time zones",
+		"urban areas",
+		"urban areas landscan",
+		"wgs84 bounding box",
+	]);
+
+	function layer_text(value) {
+		if (typeof value !== "string" || !value) return value || "";
+		if (FIXED_LAYER_TEXT.has(value)) return __(value);
+		let match = /^Administrative ([012]) boundaries \((.+) features\)$/.exec(value);
+		if (match) {
+			const feature = ADMIN_FEATURES.has(match[2]) ? __(match[2]) : match[2];
+			return __("Administrative {0} boundaries ({1} features)", [match[1], feature]);
+		}
+		match = /^Graticule \(reference grid\) lines at (\d+)° intervals$/.exec(value);
+		if (match) return __("Graticule (reference grid) lines at {0}° intervals", [match[1]]);
+		match = /^bathymetry ([A-L]) (\d+)$/.exec(value);
+		if (match) return __("bathymetry {0} {1}", [match[1], match[2]]);
+		return value;
+	}
 
 	function esc(value) {
 		return String(value ?? "").replace(
@@ -185,7 +271,7 @@
 					<h4>${__("Inspector")}</h4>
 					<div class="cam-ne-inspector">
 						<p class="text-muted">${__(
-							"Click a country, city, river, airport or any bundled feature — or click the map — to inspect it."
+							"Click a country, city, river, airport or any available feature — or click the map — to inspect it."
 						)}</p>
 					</div>
 				</section>
@@ -265,7 +351,7 @@
 			for (const spec of layers) {
 				const row = document.createElement("label");
 				row.className = "cam-ne-row";
-				row.title = spec.description ? __(spec.description) : "";
+				row.title = spec.description ? layer_text(spec.description) : "";
 				const checkbox = document.createElement("input");
 				checkbox.type = "checkbox";
 				checkbox.dataset.layer = spec.id;
@@ -275,7 +361,7 @@
 				);
 				const label = document.createElement("span");
 				label.className = "cam-ne-row-label";
-				label.textContent = __(spec.label);
+				label.textContent = layer_text(spec.label);
 				const badge = document.createElement("span");
 				badge.className = "cam-ne-badge";
 				badge.textContent = spec.scale;
@@ -467,7 +553,7 @@
 		const ne = state(page);
 		highlight(page, spec, feature, child);
 		const inspector = ne.panel.querySelector(".cam-ne-inspector");
-		const label = feature_label(spec, feature) || __(spec.label);
+		const label = feature_label(spec, feature) || layer_text(spec.label);
 		if (spec.theme === "countries") {
 			const code = iso_code(feature.properties);
 			inspector.innerHTML = `<p class="text-muted">${__("Loading country profile…")}</p>`;
@@ -485,8 +571,8 @@
 		inspector.innerHTML = `
 			<div class="cam-ne-card-head"><strong>${esc(label)}</strong><span class="cam-ne-badge">${esc(
 			spec.scale
-		)} · ${esc(spec.geometry)}</span></div>
-			<p class="text-muted cam-ne-card-sub">${esc(__(spec.label))}</p>
+		)} · ${esc(__(spec.geometry))}</span></div>
+			<p class="text-muted cam-ne-card-sub">${esc(layer_text(spec.label))}</p>
 			${properties_table(feature)}
 			<button class="btn btn-default btn-xs cam-ne-zoom" type="button">${__(
 				"Zoom to feature"
@@ -500,7 +586,7 @@
 			inspector.innerHTML = `<strong>${esc(
 				fallback_label
 			)}</strong><p class="text-muted">${__(
-				"No bundled profile is available for this feature."
+				"No country profile is available for this feature."
 			)}</p>`;
 			return;
 		}
@@ -529,7 +615,7 @@
 				display_name
 			)}</strong><span class="cam-ne-badge">${esc(profile.code)}</span></div>
 			<table class="cam-ne-props">${rows}</table>
-			<p class="text-muted cam-ne-card-sub">${__("Bundled Natural Earth estimates")}${
+			<p class="text-muted cam-ne-card-sub">${__("Natural Earth estimates")}${
 			estimates.length ? " · " + esc([...new Set(estimates)].join("/")) : ""
 		} · ${__("generalized boundaries, not legal or cadastral.")}</p>
 			<button class="btn btn-default btn-xs cam-ne-zoom" type="button">${__(
@@ -570,7 +656,7 @@
 					render_country_card(page, response.profile, response.profile.name, null);
 				} else {
 					inspector.innerHTML = `<p class="text-muted">${__(
-						"No country at this point — open ocean or outside the bundled coverage."
+						"No country at this point — open ocean or outside the available coverage."
 					)}</p>`;
 				}
 			})
@@ -601,7 +687,13 @@
 			sync_country_layer(page);
 			restyle_countries(page);
 			render_legend(page, result);
-			const parts = [__("Metric: {0}", [metric]), __("method: {0}", [method])];
+			const metricLabel = Object.hasOwn(METRIC_LABELS, metric)
+				? __(METRIC_LABELS[metric])
+				: metric;
+			const methodLabel = Object.hasOwn(METHOD_LABELS, method)
+				? __(METHOD_LABELS[method])
+				: method;
+			const parts = [__("Metric: {0}", [metricLabel]), __("method: {0}", [methodLabel])];
 			if (result.meta.located_cameras !== undefined)
 				parts.push(__("{0} located cameras", [number(result.meta.located_cameras)]));
 			if (result.meta.truncated) parts.push(__("camera scan truncated at the safe limit"));

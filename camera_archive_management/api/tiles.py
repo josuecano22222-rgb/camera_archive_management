@@ -6,17 +6,13 @@ Camera-only users are admitted to this narrow reference endpoint, not to Siraj a
 
 from __future__ import annotations
 
-import re
-
 import frappe
 from frappe import _
 from frappe.rate_limiter import rate_limit
 from werkzeug.wrappers import Response
 
-from camera_archive_management.geo import siraj
+from camera_archive_management.geo import siraj, tile_cache
 from camera_archive_management.utils.limits import PER_USER
-
-_COORD = re.compile(r"^[0-9]{1,7}$")
 
 
 def _authorize() -> None:
@@ -24,37 +20,21 @@ def _authorize() -> None:
 
 
 def _layer(layer: str, variant: str = "base") -> str:
-	if not isinstance(layer, str) or not isinstance(variant, str):
-		frappe.throw(_("Invalid map layer."), frappe.ValidationError)
-	if variant not in ("base", "overlay"):
-		frappe.throw(_("Invalid map layer variant."), frappe.ValidationError)
-	catalog = siraj.tile_catalog()
-	if layer not in catalog and layer != siraj.LOCAL_TILE_LAYER:
-		frappe.throw(_("Unknown map layer."), frappe.ValidationError)
-	if variant == "overlay" and "overlay_url" not in (catalog.get(layer) or {}):
-		frappe.throw(_("Unknown map layer."), frappe.ValidationError)
-	return layer + "_labels" if variant == "overlay" else layer
-
-
-def _coordinates(z, x, y):
-	if not all(
-		isinstance(value, (int, str)) and not isinstance(value, bool) and _COORD.fullmatch(str(value))
-		for value in (z, x, y)
-	):
-		frappe.throw(_("Invalid tile coordinates."), frappe.ValidationError)
-	z, x, y = int(z), int(x), int(y)
-	if z > 22 or not (0 <= x < 2**z and 0 <= y < 2**z):
-		frappe.throw(_("Invalid tile coordinates."), frappe.ValidationError)
-	return z, x, y
+	try:
+		key, variant = tile_cache.validate_layer(layer, variant)
+	except tile_cache.InvalidTile as exc:
+		frappe.throw(_(str(exc)), frappe.ValidationError)
+	return key + "_labels" if variant == "overlay" else key
 
 
 @frappe.whitelist(methods=["GET"])
 @rate_limit(limit=1200, seconds=60, **PER_USER)
 def tile(layer: str, z: int | str, x: int | str, y: int | str, variant: str = "base"):
 	_authorize()
-	layer = _layer(layer, variant)
-	z, x, y = _coordinates(z, x, y)
-	response = siraj.read("tiles", "tile", layer=layer, z=z, x=x, y=y)
+	try:
+		response = tile_cache.get_tile(layer, z, x, y, variant)
+	except tile_cache.InvalidTile as exc:
+		frappe.throw(_(str(exc)), frappe.ValidationError)
 	if isinstance(response, Response):
 		response.headers["Cache-Control"] = "private, max-age=3600"
 	return response
@@ -62,8 +42,10 @@ def tile(layer: str, z: int | str, x: int | str, y: int | str, variant: str = "b
 
 @frappe.whitelist(methods=["GET"])
 @rate_limit(limit=60, seconds=60, **PER_USER)
-def config() -> dict:
+def config(layer: str | None = None) -> dict:
 	_authorize()
+	if layer is not None:
+		_layer(layer)
 	active = siraj.read("tiles", "active_layer")
 	catalog = siraj.tile_catalog()
 	layers = []
@@ -89,9 +71,10 @@ def config() -> dict:
 			}
 		)
 	default = active.get("layer") or (layers[0]["id"] if layers else None)
+	selected = layer or default
 	provider = None
-	if default and default != siraj.LOCAL_TILE_LAYER:
-		provider = siraj.read("tiles", "provider", layer=default)
+	if selected and selected != siraj.LOCAL_TILE_LAYER:
+		provider = siraj.read("tiles", "provider", layer=selected)
 	return {
 		"layers": layers,
 		"default_layer": default,
@@ -109,6 +92,8 @@ def provider(layer: str) -> dict:
 	"""Read the selected Siraj provider's state without exposing its settings."""
 	_authorize()
 	_layer(layer)
+	if layer == siraj.LOCAL_TILE_LAYER:
+		return {"state": "disabled"}
 	return siraj.read("tiles", "provider", layer=layer)
 
 

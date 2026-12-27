@@ -16,7 +16,7 @@ Camera Archive Management 3.0 delegates geography and raster tiles to **Siraj Re
 
 | Endpoint | Behavior |
 |---|---|
-| `camera_archive_management.api.tiles.config` | Returns Siraj's enabled layers, default layer, attribution and zoom limits, plus `local` and the default layer's provider state. Camera read required. |
+| `camera_archive_management.api.tiles.config` | Returns Siraj's enabled layers, default layer, attribution and zoom limits, plus `local`. Optional `layer` requests that layer's provider state without changing the default. Camera read required. |
 | `camera_archive_management.api.tiles.tile` | Accepts `layer`, `variant=base\|overlay`, `z`, `x`, `y`. Coordinates are integers, `0 <= z <= 22`, `0 <= x,y < 2^z`. Siraj controls native zoom and the image response. Camera read required. |
 | `camera_archive_management.api.tiles.provider` | Returns Siraj's per-layer `state` (`ready`, `disabled`, `paused`, `trying`) and, when relevant, `text`/`retry_in`. Camera read required. |
 | `camera_archive_management.api.tiles.companion_status` | Server-only diagnostics: installation, version, contract and settings state plus layer names; never exposes provider secrets. |

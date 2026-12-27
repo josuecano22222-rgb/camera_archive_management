@@ -159,7 +159,7 @@ File requirements:
 
 An import is all-or-nothing: any invalid feature fails the whole file with a precise message (feature index and reason), and nothing partial is kept. If a job dies, the daily reconciliation re-queues datasets stuck in *Queued*.
 
-**Point-in-polygon** is exact with or without the optional `shapely` library (`geo` extra); shapely only makes it faster on large, detailed datasets.
+**Point-in-polygon** is exact; Camera installs `shapely>=2,<3` to accelerate large, detailed datasets and retains a pure-Python fallback for geometry operations.
 
 **Confidence** on a lookup: `0.95` inside exactly one boundary at the finest level; `0.6` inside a boundary but with competing candidates (marked *ambiguous*); `0.55` nearest gazetteer place only; `0` no local match.
 
@@ -172,7 +172,7 @@ An import is all-or-nothing: any invalid feature fails the whole file with a pre
 - **Cameras** coloured by status. Popups show photo, type, area, address and coordinates (click to copy), plus recent events.
 - **Movement tracks** for vehicles, with a **timeline** you can *Play* / *Pause* to replay movements in order.
 - **Filters:** date range (*Last 24 hours*, *Last 30 days* or custom), camera status, area, vehicle. *Apply filters*, then *Fit results*.
-- **Basemap:** Standard / Aerial / Hybrid when tile layers are enabled; your own images from the server when an administrator added them ([configuration.md §3.5](configuration.md#35-local-basemap)); otherwise a grid with bundled country outlines. None of the last two needs a network connection.
+- **Basemap:** Standard / Aerial / Hybrid when Siraj enables them; Siraj's *Local map* draws boundaries on the Bench, or choose the browser-only *Blank grid* ([configuration.md §3.5](configuration.md#35-local-basemap)). Siraj's local map still needs a reachable Bench; only the grid is drawn without a server connection.
 - **Geography layers:** Natural Earth countries, capitals and a country choropleth (cameras per country or custom values).
 - **Tools:** *Locate me* (browser geolocation; asks permission), *Measure distance*, **Area** measurement, *Clear tools*.
 - **Coverage:** *Fields of view* draws what each camera sees, *Overlap* colours places by the number of cameras that see them. Click a view or camera to see its details and *Edit view* right there; nothing is stored until you choose *Save*.

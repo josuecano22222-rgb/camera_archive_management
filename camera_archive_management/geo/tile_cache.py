@@ -23,21 +23,23 @@ def parse_xyz(z, x, y):
 		isinstance(value, (int, str)) and not isinstance(value, bool) and _COORD.fullmatch(str(value))
 		for value in (z, x, y)
 	):
-		raise InvalidTile("Invalid tile coordinates")
+		raise InvalidTile("Invalid tile coordinates.")
 	z, x, y = int(z), int(x), int(y)
 	if z > MAX_ZOOM or x >= 2**z or y >= 2**z:
-		raise InvalidTile("Invalid tile coordinates")
+		raise InvalidTile("Invalid tile coordinates.")
 	return z, x, y
 
 
 def validate_layer(layer, variant="base"):
-	if not isinstance(layer, str) or variant not in ("base", "overlay"):
-		raise InvalidTile("Invalid tile layer")
+	if not isinstance(layer, str) or not isinstance(variant, str):
+		raise InvalidTile("Invalid map layer.")
+	if variant not in ("base", "overlay"):
+		raise InvalidTile("Invalid map layer variant.")
 	catalog = siraj.tile_catalog()
 	if layer not in catalog and layer != siraj.LOCAL_TILE_LAYER:
-		raise InvalidTile("Invalid tile layer")
+		raise InvalidTile("Unknown map layer.")
 	if variant == "overlay" and "overlay_url" not in (catalog.get(layer) or {}):
-		raise InvalidTile("Invalid tile layer")
+		raise InvalidTile("Unknown map layer.")
 	return layer, variant
 
 

@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 import frappe
-from frappe import _
 
 from camera_archive_management.utils.database import same_text
+from camera_archive_management.utils.localization import camera_translation as _
+from camera_archive_management.utils.localization import group_value
 from camera_archive_management.utils.reporting import add_limit_warning, report_filters, take_limited_rows
 
 GROUP_BY_MAP = {
@@ -56,7 +57,7 @@ def execute(filters=None):
 
 	buckets = {}
 	for cam in cameras:
-		key = cam.get(group_field) or _("Unspecified")
+		key = cam.get(group_field) or ""
 		row = buckets.setdefault(
 			key,
 			{
@@ -93,6 +94,9 @@ def execute(filters=None):
 
 	# Percent coverage (coordinates completeness)
 	for row in data:
+		row["group_value"] = (
+			group_value(group_field, row["group_value"]) if row["group_value"] else _("Unspecified")
+		)
 		total = row["total_cameras"] or 1
 		row["coordinate_coverage_pct"] = round((row["with_coordinates"] / total) * 100, 1)
 

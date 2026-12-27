@@ -40,7 +40,7 @@ Define the city catalog,تحديد دليل المدن
 Add City,أضف مدينة
 The camera is outside the outline of the city {0}.,الكاميرا خارج حدود المدينة {0}.
 This Natural Earth layer is unknown or unavailable in Siraj Research. Provision higher-detail packs in Siraj.,طبقة Natural Earth هذه غير معروفة أو غير متاحة في Siraj Research. وفّر حزم التفاصيل الأعلى في Siraj.
-Import geographic data from Siraj Research > Boundary Dataset. Camera Archive keeps legacy records read-only.,استورد البيانات الجغرافية من Siraj Research > Boundary Dataset. يحتفظ أرشيف الكاميرات بالسجلات القديمة للقراءة فقط.
+Import geographic data from Siraj Research > Boundary Dataset. Camera Archive keeps legacy records read-only.,استورد البيانات الجغرافية من Siraj Research > مجموعة بيانات الحدود. يحتفظ أرشيف الكاميرات بالسجلات القديمة للقراءة فقط.
 Only Siraj geographic administrators may import datasets.,يمكن لمسؤولي Siraj الجغرافيين فقط استيراد مجموعات البيانات.
 Invalid map layer.,طبقة الخريطة غير صالحة.
 Invalid map layer variant.,متغير طبقة الخريطة غير صالح.
@@ -54,7 +54,7 @@ Missing Siraj Boundary,حدود Siraj مفقودة
 City / Locality,المدينة / المنطقة
 Invalid geographic dataset name.,اسم مجموعة البيانات الجغرافية غير صالح.
 Select this dataset as the active boundary dataset in Siraj Geo Settings.,اختر مجموعة البيانات هذه كمجموعة الحدود النشطة في إعدادات Siraj الجغرافية.
-Import geographic data in Siraj Research > Boundary Dataset. Legacy archive data is preserved read-only.,استورد البيانات الجغرافية في Siraj Research > Boundary Dataset. تُحفظ بيانات الأرشيف القديمة للقراءة فقط.
+Import geographic data in Siraj Research > Boundary Dataset. Legacy archive data is preserved read-only.,استورد البيانات الجغرافية في Siraj Research > مجموعة بيانات الحدود. تُحفظ بيانات الأرشيف القديمة للقراءة فقط.
 Camera Area history could not be saved; no data was removed.,تعذّر حفظ سجل منطقة الكاميرا؛ لم تُحذف أي بيانات.
 The Camera Area history file is empty; no data was removed.,ملف سجل منطقة الكاميرا فارغ؛ لم تُحذف أي بيانات.
 Camera Area is not owned by Camera Archive; refusing to remove it.,منطقة الكاميرا ليست مملوكة لأرشيف الكاميرات؛ رُفض حذفها.
@@ -494,7 +494,7 @@ Work Performed,الأعمال المنفذة
 Yes,نعم
 You need an Offline Maps role (Offline Map User / Manager / Administrator) or System Manager to load offline map tiles. Camera markers still render — on the online fallback basemap.,تحتاج دور خرائط دون اتصال (مستخدم / مدير / مسؤول خرائط دون اتصال) أو مدير النظام لتحميل بلاطات الخرائط دون اتصال. تبقى علامات الكاميرا معروضة — على الخريطة الأساسية البديلة عبر الإنترنت.
 You're all set.,أصبح كل شيء جاهزاً.
-{0} camera(s) shown,`عدد الكاميرات المعروضة: {0}`
+{0} camera(s) shown,عدد الكاميرات المعروضة: {0}
 native defaults (online),الإعدادات الافتراضية (متصل)
 offline packages + shared cache,حزم دون اتصال + ذاكرة تخزين مشتركة
 online fallback (no Offline Maps role),بديل عبر الإنترنت (بدون دور خرائط دون اتصال)
@@ -586,7 +586,7 @@ This browser does not provide geolocation.,هذا المتصفح لا يوفر �
 Waiting for browser location permission…,بانتظار إذن المتصفح لتحديد الموقع…
 Your browser-reported location is shown locally; it was not sent to the server.,يُعرض الموقع الذي أبلغ عنه المتصفح محلياً ولم يُرسل إلى الخادم.
 Unable to access browser location.,تعذر الوصول إلى موقع المتصفح.
-No bundled country boundary data is available.,لا تتوفر بيانات حدود دول مضمنة.
+No country boundary data is available.,لا تتوفر بيانات حدود دول.
 SYNTHETIC DEMO DATA,بيانات تجريبية اصطناعية
 Map activity insights,رؤى نشاط الخريطة
 CAMERA ARCHIVE · FIELD INTELLIGENCE,أرشيف الكاميرات · ذكاء ميداني
@@ -991,14 +991,14 @@ Imported,مستورد
 Manual,يدوي
 Nominatim (OpenStreetMap),خدمة Nominatim التابعة لـ OpenStreetMap
 Queued,في قائمة الانتظار
-Resolution,الحل الهندسي
+Resolution,تحديد الموقع
 Running,قيد التشغيل
 User,مستخدم
 Verified,متحقق منه
 Application-managed ordered image gallery metadata; use the gallery controls below.,بيانات معرض الصور المرتبة التي يديرها التطبيق؛ استخدم عناصر التحكم في المعرض أدناه.
 Comma-separated ISO country/region tags; not an administrative hierarchy.,وسوم البلدان أو الأقاليم بصيغة ISO مفصولة بفواصل؛ وهي ليست تسلسلاً إدارياً.
 Exact decimal string; WGS84 is validated server-side.,قيمة عشرية دقيقة كنص؛ يتحقق الخادم من مطابقتها لمعيار WGS84.
-Explicit opt-in. Fetching also requires Siraj Geo Settings > Allow server to fetch from provider. Review provider terms and attribution before enabling.,يتطلب تفعيلًا صريحًا. كما يتطلب الجلب السماح للخادم بجلب البيانات من المزود في إعدادات Siraj Geo Settings. راجع شروط المزود والإسناد قبل التفعيل.
+Explicit opt-in. Fetching also requires Siraj Geo Settings > Allow server to fetch from provider. Review provider terms and attribution before enabling.,يتطلب تفعيلًا صريحًا. كما يتطلب الجلب السماح للخادم بجلب البيانات من المزود في إعدادات Siraj الجغرافية. راجع شروط المزود والإسناد قبل التفعيل.
 Fallback movement icon when a vehicle has no primary image.,أيقونة بديلة للحركة عند عدم توفر صورة رئيسية للمركبة.
 Identifies a fictional area created for explicitly requested demonstration and test workflows.,يحدد منطقة افتراضية أُنشئت لسيناريوهات العرض والاختبار بطلب صريح.
 Identifies a fictional vehicle type created for explicitly requested demonstration and test workflows.,يحدد نوع مركبة افتراضياً أُنشئ لسيناريوهات العرض والاختبار بطلب صريح.
@@ -1055,9 +1055,9 @@ A Camera Area is the operational inventory taxonomy; it is distinct from Geo Adm
 منطقة الكاميرا تصنيف تشغيلي للمخزون، وهي تختلف عن المنطقة الإدارية الجغرافية والحد الجغرافي. قد ترتبط الكاميرا بمنطقة تشغيلية وبمراجع جغرافية مستقلة. تحقق من التنقل بين الأصل والابن قبل إسناد الكاميرات."
 "Create the physical camera record after its area and type exist. Enter a stable camera name, active status, type, operational area, installation/serial identifiers where appropriate, and exact latitude/longitude. Select Country, Governorate, City, and Street from the linked CAM locality catalog; each child list is filtered by its parent, and selecting a lower level fills its ancestors. Use Street Address for house/unit details. Add Geo Admin Area and Geo Boundary links only when supported by your source. Record location source and confidence; resolve ambiguous lookups instead of treating a guess as verified.
 
-Connectivity fields can reveal infrastructure; follow your access policy. Store account credentials in the Access Credentials tab only; all credential values are plain-text Data fields restricted to System Managers. Preserve the site's encryption_key for legacy migrations and other Frappe-encrypted values. Never put secrets in free-text descriptions or notes. Camera Files are private and organized in logical Frappe folders; portable Camera bundles include attachments but omit credentials. Add a main image only when authorized and useful. Save, reopen, and verify the marker, coverage, location snapshots, and related area on the Camera Archive Map.","أنشئ سجل الكاميرا الفعلية بعد وجود منطقتها ونوعها. أدخل اسم كاميرا ثابتاً وحالة ونوعاً ومنطقة تشغيلية ومعرّفات التركيب عند الاقتضاء وإحداثيات دقيقة. اختر Country وGovernorate وCity وStreet من الفهرس المرتبط؛ تُرشح كل قائمة بحسب أصلها ويعبئ اختيار مستوى أدنى أسلافه. استخدم Street Address لتفاصيل المبنى والوحدة. أضف روابط Geo Admin Area وGeo Boundary حين يسندها المصدر. سجّل مصدر الموقع ودرجة الثقة واحسم النتائج الملتبسة.
+Connectivity fields can reveal infrastructure; follow your access policy. Store account credentials in the Access Credentials tab only; all credential values are plain-text Data fields restricted to System Managers. Preserve the site's encryption_key for legacy migrations and other Frappe-encrypted values. Never put secrets in free-text descriptions or notes. Camera Files are private and organized in logical Frappe folders; portable Camera bundles include attachments but omit credentials. Add a main image only when authorized and useful. Save, reopen, and verify the marker, coverage, location snapshots, and related area on the Camera Archive Map.","أنشئ سجل الكاميرا الفعلية بعد وجود منطقتها ونوعها. أدخل اسم كاميرا ثابتاً وحالة ونوعاً ومنطقة تشغيلية ومعرّفات التركيب عند الاقتضاء وإحداثيات دقيقة. اختر الدولة والمحافظة والمدينة والشارع من الفهرس المرتبط؛ تُرشح كل قائمة بحسب أصلها ويعبئ اختيار مستوى أدنى أسلافه. استخدم عنوان الشارع لتفاصيل المبنى والوحدة. أضف روابط المنطقة الإدارية الجغرافية والحد الجغرافي حين يسندها المصدر. سجّل مصدر الموقع ودرجة الثقة واحسم النتائج الملتبسة.
 
-قد تكشف حقول الاتصال تفاصيل البنية التحتية؛ اتبع سياسة الوصول. خزّن بيانات الحساب في Access Credentials فقط؛ جميع قيم الاعتماد حقول Data نصية عادية ومقيدة بمديري النظام. حافظ على encryption_key للموقع لترحيل القيم القديمة ولسائر بيانات Frappe المشفرة. لا تضع الأسرار في الأوصاف أو الملاحظات الحرة. ملفات الكاميرا خاصة ومنظمة في مجلدات Frappe منطقية؛ تتضمن الحزم المحمولة المرفقات ولا تتضمن بيانات الاعتماد. أضف صورة رئيسية عند التصريح والحاجة، ثم تحقق من الموقع على الخريطة."
+قد تكشف حقول الاتصال تفاصيل البنية التحتية؛ اتبع سياسة الوصول. خزّن بيانات الحساب في تبويب بيانات اعتماد الوصول فقط؛ جميع قيم الاعتماد حقول بيانات نصية عادية ومقيدة بمديري النظام. حافظ على encryption_key للموقع لترحيل القيم القديمة ولسائر بيانات Frappe المشفرة. لا تضع الأسرار في الأوصاف أو الملاحظات الحرة. ملفات الكاميرا خاصة ومنظمة في مجلدات Frappe منطقية؛ تتضمن الحزم المحمولة المرفقات ولا تتضمن بيانات الاعتماد. أضف صورة رئيسية عند التصريح والحاجة، ثم تحقق من الموقع على الخريطة."
 Define camera-area taxonomy,عرّف تصنيف مناطق الكاميرات
 Explore camera coverage and the map,استكشف تغطية الكاميرات والخريطة
 Find missing or ambiguous camera locations; correct source records and rerun this report.,اعثر على مواقع الكاميرات المفقودة أو الملتبسة، وصحح السجلات المصدرية ثم أعد تشغيل التقرير.
@@ -1067,7 +1067,7 @@ The map is a discovery/operations aid, not a substitute for source verification 
 
 الخريطة أداة للاستكشاف والتشغيل وليست بديلاً عن التحقق من المصدر أو البيانات الحدودية المعتمدة. إذا كانت الخريطة الأساسية غير متصلة، راجع دليل البلاطات والتخزين المؤقت دون اتصال وشروط المزود والترخيص."
 Load and verify boundary geometry,حمّل هندسة الحدود وتحقق منها
-"Camera username, password and secondary-secret values are plain-text Data fields restricted to System Managers at permission level 1. Normal permission-aware Desk/REST/export access follows this restriction; map payloads and portable bundles omit credential values. Preserve the site's encryption_key for legacy migration and other Frappe-encrypted data, and protect database backups. Keep profile notes free of secrets and record rotation dates. Skip this optional step if credentials are not needed.",قيم اسم المستخدم وكلمة المرور والسر الثانوي حقول Data نصية عادية ومقيدة بمديري النظام عند مستوى الصلاحية 1. تفرض مسارات Desk وREST والتصدير القياسية ذات الصلاحيات هذا القيد؛ وتحذف حمولات الخريطة والحزم المحمولة قيم الاعتماد. حافظ على encryption_key الأصلي لترحيل القيم القديمة ولسائر بيانات Frappe المشفرة، واحمِ النسخ الاحتياطية. أبقِ الملاحظات خالية من الأسرار وسجّل تواريخ التدوير. تخطَّ هذه الخطوة الاختيارية إن لم تكن بيانات الاعتماد مطلوبة.
+"Camera username, password and secondary-secret values are plain-text Data fields restricted to System Managers at permission level 1. Normal permission-aware Desk/REST/export access follows this restriction; map payloads and portable bundles omit credential values. Preserve the site's encryption_key for legacy migration and other Frappe-encrypted data, and protect database backups. Keep profile notes free of secrets and record rotation dates. Skip this optional step if credentials are not needed.",قيم اسم المستخدم وكلمة المرور والسر الثانوي حقول بيانات نصية عادية ومقيدة بمديري النظام عند مستوى الصلاحية 1. تفرض مسارات سطح المكتب وREST والتصدير القياسية ذات الصلاحيات هذا القيد؛ وتحذف حمولات الخريطة والحزم المحمولة قيم الاعتماد. حافظ على encryption_key الأصلي لترحيل القيم القديمة ولسائر بيانات Frappe المشفرة، واحمِ النسخ الاحتياطية. أبقِ الملاحظات خالية من الأسرار وسجّل تواريخ التدوير. تخطَّ هذه الخطوة الاختيارية إن لم تكن بيانات الاعتماد مطلوبة.
 Open Geo Settings,افتح الإعدادات الجغرافية
 Open movement timeline,افتح الخط الزمني للحركات
 Open the Camera Archive workspace,افتح مساحة عمل أرشيف الكاميرات
@@ -1096,7 +1096,7 @@ Review location quality and close the loop,راجع جودة المواقع وأ
 
 The Motion Events tab holds the default event importance and the nearby-camera alert radius used when movement events are recorded. Use exact WGS84 decimal-degree coordinates (latitude −90…90, longitude −180…180). Do not round precise source coordinates. A blank active dataset or missing regional coverage is not fixed by creating a camera; import an authorized dataset first.","راجع مجموعة البيانات النشطة وسياسة البحث المكاني قبل إدخال المواقع. يضيف التثبيت بيانات دول العالم من Natural Earth بدقة عامة؛ وهي مرجع خرائطي مبسط وليست طبقة حدود قانونية أو خريطة شوارع تفصيلية. اختر مجموعة البيانات النشطة بعناية، وتأكد من توافق الترميز الجغرافي وجلب البلاطات عبر الإنترنت مع سياسة الخصوصية، وفضّل البيانات المحلية أو غير المتصلة عندما لا يكون الإفصاح الخارجي مصرحاً.
 
-يتضمن تبويب Motion Events أهمية الحدث الافتراضية ونصف قطر تنبيه الكاميرات القريبة المستخدمين عند تسجيل أحداث الحركة. استخدم إحداثيات WGS84 الدقيقة بالدرجات العشرية (خط العرض من ‎−90 إلى 90، وخط الطول من ‎−180 إلى 180). لا تقرّب إحداثيات المصدر الدقيقة. لا تعالج غياب مجموعة نشطة أو نقص التغطية الإقليمية بمجرد إنشاء كاميرا؛ استورد أولاً مجموعة بيانات مصرحاً بها."
+يتضمن تبويب أحداث الحركة أهمية الحدث الافتراضية ونصف قطر تنبيه الكاميرات القريبة المستخدم عند تسجيل أحداث الحركة. استخدم إحداثيات WGS84 الدقيقة بالدرجات العشرية (خط العرض من ‎−90 إلى 90، وخط الطول من ‎−180 إلى 180). لا تقرّب إحداثيات المصدر الدقيقة. لا تعالج غياب مجموعة نشطة أو نقص التغطية الإقليمية بمجرد إنشاء كاميرا؛ استورد أولاً مجموعة بيانات مصرحاً بها."
 "Review the seeded camera classifications first; the app installs missing core types additively and does not overwrite local edits. Add only types your organization actually uses, with consistent names, an active flag, and a short definition (for example, fixed, PTZ, ANPR, thermal). Deactivate obsolete types rather than silently reusing their meaning.
 
 This vocabulary drives the camera inventory and coverage analysis. Keep device capabilities in the type description and per-camera fields, not as near-duplicate categories.","راجع تصنيفات الكاميرات المضافة مسبقاً أولاً؛ يضيف التطبيق الأنواع الأساسية المفقودة دون استبدال التعديلات المحلية. أضف الأنواع التي تستخدمها مؤسستك فعلياً فقط، بأسماء متسقة وحالة نشاط وتعريف موجز، مثل ثابتة أو PTZ أو ANPR أو حرارية. عطّل الأنواع القديمة بدلاً من إعادة استخدامها بمعنى مختلف دون تنبيه.
@@ -1106,7 +1106,7 @@ This vocabulary drives the camera inventory and coverage analysis. Keep device c
 
 Vehicle Type is a reference record; the individual CAM Vehicle record stores the operational identity and any image. Avoid creating a type for every individual make/model unless that distinction is actually used in analysis.","راجع أنواع المركبات المضافة مسبقاً وأضف التصنيفات اللازمة لتحليل الحركة. اجعل التصنيف واضحاً للمشغلين، مثل سيارة ركاب أو شاحنة صغيرة أو حافلة أو دراجة أو مركبة نقل ثقيل؛ وحدد حالة النشاط لكل نوع عن قصد. استخدم الصور التوضيحية فقط عند امتلاك حق استخدامها.
 
-نوع المركبة سجل مرجعي؛ أما سجل CAM Vehicle فيحفظ هوية المركبة نفسها وصورتها إن وجدت. تجنب إنشاء نوع لكل طراز أو شركة مصنعة ما لم يكن هذا التفصيل مستخدماً فعلياً في التحليل."
+نوع المركبة سجل مرجعي؛ أما سجل مركبة المراقبة فيحفظ هوية المركبة نفسها وصورتها إن وجدت. تجنب إنشاء نوع لكل طراز أو شركة مصنعة ما لم يكن هذا التفصيل مستخدماً فعلياً في التحليل."
 Review vehicle movement timeline,راجع الخط الزمني لحركة المركبات
 Review vehicle types,راجع أنواع المركبات
 Set vehicle classifications,اضبط تصنيفات المركبات
@@ -1114,7 +1114,7 @@ Set vehicle classifications,اضبط تصنيفات المركبات
 
 **Before you begin:** confirm your account has the CAM role needed for your work. CAM Operator enters cameras, vehicles, and events; CAM Archive Manager maintains the camera registry and movement records; CAM Geo Administrator manages spatial reference data; CAM Analyst reviews reports; CAM Viewer is read-only. System Manager can administer all areas, including restricted credential fields; credential values are plain-text Data restricted to System Managers at permission level 1.","ابدأ من مساحة العمل: قائمة التحقق هي تسلسل الإعداد، وتلخص البطاقات السجلات الحية، وتعرض المخططات الأنماط التشغيلية، وتصل بطاقات الأقسام إلى أنواع السجلات. تكون لوحة المعلومات فارغة حتى تضيف سجلات. اتبع الخطوات بالترتيب واستخدم الدليل المساند للتفاصيل.
 
-**قبل البدء:** تحقق من امتلاكك دور CAM المناسب. يُدخل CAM Operator الكاميرات والمركبات والأحداث؛ ويصون CAM Archive Manager السجل؛ ويدير CAM Geo Administrator البيانات الجغرافية؛ ويراجع CAM Analyst التقارير؛ أما CAM Viewer فللقراءة فقط. يستطيع System Manager إدارة المجالات، بما فيها بيانات الاعتماد المقيدة؛ قيم الاعتماد حقول Data نصية عادية لا يقرأها إلا مديرو النظام. احمِ النسخ الاحتياطية واحفظ encryption_key الأصلي للترحيل القديم ولسائر بيانات Frappe المشفرة."
+**قبل البدء:** تحقق من امتلاكك دور CAM المناسب. يُدخل مشغّل CAM الكاميرات والمركبات والأحداث؛ ويصون مدير أرشيف CAM السجل؛ ويدير مسؤول CAM الجغرافي البيانات الجغرافية؛ ويراجع محلل CAM التقارير؛ أما مشاهد CAM فللقراءة فقط. يستطيع مدير النظام إدارة المجالات، بما فيها بيانات الاعتماد المقيدة؛ قيم الاعتماد حقول بيانات نصية عادية لا يقرأها إلا مديرو النظام. احمِ النسخ الاحتياطية واحفظ encryption_key الأصلي للترحيل القديم ولسائر بيانات Frappe المشفرة."
 Store camera credentials securely (optional),خزّن بيانات اعتماد الكاميرا بأمان (اختياري)
 "This is the operational quality loop: inspect missing/ambiguous locations, failed datasets, and stale movement records on a regular cadence. Correct issues at the source record, keep provenance, and re-run the relevant report. As your inventory grows, use the workspace cards and charts to spot changes, then drill into records instead of drawing conclusions from an aggregate alone.",هذه هي دورة الجودة التشغيلية: افحص دورياً المواقع المفقودة أو الملتبسة ومجموعات البيانات الفاشلة وسجلات الحركة المتقادمة. صحح المشكلة في سجل المصدر، واحتفظ بمعلومات المصدر، ثم أعد تشغيل التقرير المناسب. ومع نمو المخزون، استخدم بطاقات ومخططات مساحة العمل لاكتشاف التغيرات، ثم ارجع إلى السجلات الأصلية بدلاً من الاستنتاج من المجاميع وحدها.
 Use the timeline to inspect one vehicle or time period across cameras. Check the source event records before acting on an apparent route; timestamps and camera locations must be independently reliable.,استخدم الخط الزمني لفحص مركبة واحدة أو فترة زمنية عبر عدة كاميرات. راجع سجلات الأحداث المصدرية قبل التصرف بناءً على مسار ظاهر؛ ويجب التحقق بصورة مستقلة من الطوابع الزمنية ومواقع الكاميرات.
@@ -1142,7 +1142,7 @@ Rotation timestamp updated. Save the Camera to keep it.,تم تحديث طابع
 A Camera Area cannot be its own parent.,لا يمكن أن تكون منطقة الكاميرا أصلاً لنفسها.
 A Camera cannot be listed as its own nearby camera.,لا يمكن إدراج الكاميرا ضمن الكاميرات القريبة من نفسها.
 A Motion Event requires a Camera.,يتطلب حدث الحركة كاميرا.
-A Resolution geometry is required for spatial lookup.,يلزم هندسة من نوع Resolution للبحث المكاني.
+A Resolution geometry is required for spatial lookup.,يلزم توفير هندسة لتحديد الموقع عند البحث المكاني.
 A boundary cannot be its own parent.,لا يمكن أن يكون الحد الجغرافي أصلاً لنفسه.
 A bundled world boundary has no stable code or label.,أحد الحدود العالمية المضمّنة بلا رمز أو تسمية ثابتة.
 A camera image cannot appear more than once in its gallery.,لا يمكن أن تظهر صورة الكاميرا أكثر من مرة في معرضها.
@@ -1158,22 +1158,22 @@ At least one boundary geometry is required.,يلزم هندسة حد جغراف�
 Attach a private GeoJSON FeatureCollection before importing.,أرفق مجموعة معالم GeoJSON خاصة قبل الاستيراد.
 Auto detail by zoom,تفاصيل تلقائية حسب التكبير
 "Bearing must be in the range [0, 360).",يجب أن يكون الاتجاه ضمن النطاق [0، 360).
-Both CAM Geo Settings and this app's legacy Geo Settings exist; resolve the conflict.,توجد كل من CAM Geo Settings وإعدادات Geo Settings القديمة لهذا التطبيق؛ عالج التعارض.
-Both CAM Vehicle and legacy DocType metadata exist; resolve the conflict before migration.,توجد كل من CAM Vehicle وبيانات DocType القديمة؛ عالج التعارض قبل الترحيل.
-Both CAM Vehicle and legacy vehicle tables exist; no rows were merged or deleted.,توجد كل من جداول CAM Vehicle وجداول المركبات القديمة؛ لم تُدمج أو تُحذف أي صفوف.
+Both CAM Geo Settings and this app's legacy Geo Settings exist; resolve the conflict.,توجد كل من إعدادات الخرائط الجغرافية والإعدادات الجغرافية القديمة لهذا التطبيق؛ عالج التعارض.
+Both CAM Vehicle and legacy DocType metadata exist; resolve the conflict before migration.,توجد كل من مركبة المراقبة وبيانات تعريف نوع الوثيقة القديمة؛ عالج التعارض قبل الترحيل.
+Both CAM Vehicle and legacy vehicle tables exist; no rows were merged or deleted.,توجد كل من جداول مركبة المراقبة وجداول المركبات القديمة؛ لم تُدمج أو تُحذف أي صفوف.
 Both legacy and target vehicle tables exist; no rows were merged or deleted.,توجد جداول المركبات القديمة والهدف معاً؛ لم تُدمج أو تُحذف أي صفوف.
 Boundary centroid requires both latitude and longitude.,يتطلب مركز الحد الجغرافي كلاً من خط العرض وخط الطول.
 Boundary code already exists in this dataset.,رمز الحد الجغرافي موجود مسبقاً في مجموعة البيانات هذه.
 Boundary code and label are required.,رمز الحد الجغرافي وتسميته مطلوبان.
-Boundary latitude bounds must contain the full resolution geometry.,يجب أن تحتوي حدود خط العرض للحد الجغرافي على كامل هندسة Resolution.
+Boundary latitude bounds must contain the full resolution geometry.,يجب أن تحتوي حدود خط العرض للحد الجغرافي على كامل هندسة تحديد الموقع.
 Boundary latitude bounds must have south <= north.,يجب أن يكون الجنوب <= الشمال في حدود خط العرض للحد الجغرافي.
 Boundary lines in disputed areas; alternative political representations.,خطوط حدودية في المناطق المتنازع عليها؛ تمثيلات سياسية بديلة.
-Boundary longitude bounds must contain the full resolution geometry.,يجب أن تحتوي حدود خط الطول للحد الجغرافي على كامل هندسة Resolution.
+Boundary longitude bounds must contain the full resolution geometry.,يجب أن تحتوي حدود خط الطول للحد الجغرافي على كامل هندسة تحديد الموقع.
 Breakaway and disputed territories polygons.,مضلعات الأقاليم الانفصالية والمتنازع عليها.
-Bundled Natural Earth estimates,تقديرات Natural Earth المضمّنة
-Bundled country boundary count exceeded its safe map payload limit.,تجاوز عدد الحدود الوطنية المضمّنة الحد الآمن لحمولة الخريطة.
-CAM Geo Settings is already owned by another app; refusing to modify it.,CAM Geo Settings مملوكة بالفعل لتطبيق آخر؛ يُرفض تعديلها.
-CAM Vehicle is already owned by another app; refusing to modify it.,CAM Vehicle مملوكة بالفعل لتطبيق آخر؛ يُرفض تعديلها.
+Natural Earth estimates,تقديرات Natural Earth
+Country boundary count exceeded its safe map payload limit.,تجاوز عدد الحدود الوطنية الحد الآمن لحمولة الخريطة.
+CAM Geo Settings is already owned by another app; refusing to modify it.,إعدادات الخرائط الجغرافية مملوكة بالفعل لتطبيق آخر؛ يُرفض تعديلها.
+CAM Vehicle is already owned by another app; refusing to modify it.,مركبة المراقبة مملوكة بالفعل لتطبيق آخر؛ يُرفض تعديلها.
 Camera Archive,أرشيف الكاميرات
 Camera Location point and latitude/longitude disagree. Update them together explicitly.,نقطة موقع الكاميرا لا تتطابق مع خط العرض/خط الطول. حدّثهما معاً بشكل صريح.
 Camera Type name is required.,اسم نوع الكاميرا مطلوب.
@@ -1185,8 +1185,8 @@ Camera image gallery data must be valid JSON.,يجب أن تكون بيانات 
 Camera images must use a safe local Frappe file URL.,يجب أن تستخدم صور الكاميرا رابط ملف Frappe محلياً آمناً.
 "Camera, event time, and motion type are required before submission.",الكاميرا ووقت الحدث ونوع الحركة مطلوبة قبل الإرسال.
 Cameras per country,الكاميرات لكل دولة
-Cannot migrate Vehicle Camera: CAM Vehicle already exists.,تعذّر ترحيل Vehicle Camera: CAM Vehicle موجودة بالفعل.
-Cannot rename this app's Vehicle: CAM Vehicle already exists.,تعذّرت إعادة تسمية Vehicle لهذا التطبيق: CAM Vehicle موجودة بالفعل.
+Cannot migrate Vehicle Camera: CAM Vehicle already exists.,تعذّر ترحيل كاميرا المركبة: مركبة المراقبة موجودة بالفعل.
+Cannot rename this app's Vehicle: CAM Vehicle already exists.,تعذّرت إعادة تسمية المركبة لهذا التطبيق: مركبة المراقبة موجودة بالفعل.
 Capital,العاصمة
 Choose a provider before enabling online geocoding.,اختر مزوّداً قبل تفعيل الترميز الجغرافي عبر الإنترنت.
 "Choose a supported image file (JPEG, PNG, WebP, GIF, TIFF, BMP, or AVIF).",اختر ملف صورة مدعوماً (JPEG أو PNG أو WebP أو GIF أو TIFF أو BMP أو AVIF).
@@ -1195,7 +1195,7 @@ Cities & populated places (1:110m),المدن والأماكن المأهولة 
 Classes,الفئات
 Classes must be an integer.,يجب أن يكون عدد الفئات عدداً صحيحاً.
 Clear theme,مسح السمة
-"Click a country, city, river, airport or any bundled feature — or click the map — to inspect it.",انقر على دولة أو مدينة أو نهر أو مطار أو أي معلم مضمّن — أو انقر على الخريطة — لفحصه.
+"Click a country, city, river, airport or any available feature — or click the map — to inspect it.",انقر على دولة أو مدينة أو نهر أو مطار أو أي معلم متاح — أو انقر على الخريطة — لفحصه.
 Close geography panel,إغلاق لوحة الجغرافيا
 Coastline (1:110m),الساحل (1:110m)
 Computing thematic classes…,جارٍ حساب الفئات الموضوعية…
@@ -1208,7 +1208,7 @@ Country boundary lines (1:110m),خطوط الحدود الوطنية (1:110m)
 Country code must be a short ISO identifier.,يجب أن يكون رمز الدولة معرّف ISO قصيراً.
 Country detail scale,مقياس تفاصيل الدولة
 "Coverage bounds require W, S, E, and N values.","تتطلب حدود التغطية قيم الغرب والجنوب والشرق والشمال (W, S, E, N)."
-Credential merge did not account for every source record; the legacy DocType was kept.,لم يشمل دمج بيانات الدخول كل سجل مصدر؛ أُبقي على DocType القديم.
+Credential merge did not account for every source record; the legacy DocType was kept.,لم يشمل دمج بيانات الدخول كل سجل مصدر؛ أُبقي على نوع الوثيقة القديم.
 Cultural,ثقافية
 Custom ISO country values as JSON,قيم دول ISO مخصصة بصيغة JSON
 Custom data (ISO → number),بيانات مخصصة (من ISO إلى رقم)
@@ -1282,12 +1282,12 @@ Major lake polygons.,مضلعات البحيرات الرئيسية.
 Major river and lake centerlines.,الخطوط المركزية للأنهار والبحيرات الرئيسية.
 Major seaports (point locations).,الموانئ البحرية الرئيسية (مواقع نقطية).
 Make main,اجعلها رئيسية
-Map coordinates are not available for this DocType.,إحداثيات الخريطة غير متاحة لهذا DocType.
+Map coordinates are not available for this DocType.,إحداثيات الخريطة غير متاحة لهذا النوع من الوثائق.
 Map date range is limited to 367 days.,نطاق تواريخ الخريطة محدود بـ 367 يوماً.
 Map dates must be ISO date or datetime values.,يجب أن تكون تواريخ الخريطة قيم ISO لتاريخ أو تاريخ ووقت.
 Map dates must be valid ISO dates or datetimes.,يجب أن تكون تواريخ الخريطة تواريخ أو تواريخ وأوقات ISO صالحة.
 Map filters must be a list or object.,يجب أن تكون عوامل تصفية الخريطة قائمة أو كائناً.
-Map tiles use Siraj Research's configured provider catalog and shared private/siraj_tile_cache. Online fetching requires both CAM online-fetch/cache-write flags and Siraj Geo Settings > Allow server to fetch from provider. Review provider terms and attribution before enabling.,تستخدم بلاطات الخريطة فهرس المزوّدين المُعدّ في Siraj Research والذاكرة المشتركة private/siraj_tile_cache. يتطلب الجلب عبر الإنترنت كلاً من رايتَي الجلب/الكتابة في ذاكرة CAM وخيار Siraj Geo Settings > Allow server to fetch from provider. راجع شروط المزوّد والعزو قبل التفعيل.
+Map tiles use Siraj Research's configured provider catalog and shared private/siraj_tile_cache. Online fetching requires both CAM online-fetch/cache-write flags and Siraj Geo Settings > Allow server to fetch from provider. Review provider terms and attribution before enabling.,تستخدم بلاطات الخريطة فهرس المزوّدين المُعدّ في Siraj Research والذاكرة المشتركة private/siraj_tile_cache. يتطلب الجلب عبر الإنترنت كلاً من رايتَي الجلب والكتابة في ذاكرة CAM وخيار «السماح للخادم بالجلب من المزوّد» في إعدادات Siraj الجغرافية. راجع شروط المزوّد والعزو قبل التفعيل.
 Method,الطريقة
 Metric,المقياس
 Metric: {0},المقياس: {0}
@@ -1305,9 +1305,9 @@ Nearby cameras must be unique and cannot include this camera.,يجب أن تكو
 Nearby-camera distance cannot be negative.,لا يمكن أن تكون مسافة الكاميرا القريبة سالبة.
 Nearby-camera radius must be between 0 and 100000 meters.,يجب أن يكون نصف قطر الكاميرات القريبة بين 0 و100000 متر.
 No active Geo Dataset is configured.,لا توجد مجموعة بيانات جغرافية نشطة مُعدّة.
-No bundled profile is available for this feature.,لا يتوفر ملف مضمّن لهذا المعلم.
+No country profile is available for this feature.,لا يتوفر ملف دولة لهذا المعلم.
 No camera images yet. Add a photo to create the map pin portrait.,لا توجد صور للكاميرا بعد. أضف صورة لإنشاء صورة دبوس الخريطة.
-No country at this point — open ocean or outside the bundled coverage.,لا توجد دولة عند هذه النقطة — محيط مفتوح أو خارج التغطية المضمّنة.
+No country at this point — open ocean or outside the available coverage.,لا توجد دولة عند هذه النقطة — محيط مفتوح أو خارج التغطية المتاحة.
 No data,لا توجد بيانات
 No values are available for this metric.,لا تتوفر قيم لهذا المقياس.
 Ocean (1:110m),المحيط (1:110m)
@@ -1317,7 +1317,7 @@ Only Geo Administrators may import geographic datasets.,يمكن لمسؤولي 
 Only Geo Administrators may queue bulk location updates.,يمكن لمسؤولي الجغرافيا فقط جدولة تحديثات المواقع الجماعية.
 Only GeoJSON FeatureCollection inputs are supported.,لا تُدعم إلا مدخلات GeoJSON من نوع FeatureCollection.
 Only ambiguous,الملتبسة فقط
-"Only the dataset importer may set Running, Complete, or Failed status.",يمكن لمستورد مجموعة البيانات فقط تعيين حالة Running أو Complete أو Failed.
+"Only the dataset importer may set Running, Complete, or Failed status.",يمكن لمستورد مجموعة البيانات فقط تعيين حالة قيد التشغيل أو مكتمل أو فشل.
 Open shared-cache map,فتح خريطة الذاكرة المشتركة
 Parent Camera Area does not exist.,منطقة الكاميرا الأصل غير موجودة.
 Parent Camera Area must be a group.,يجب أن تكون منطقة الكاميرا الأصل مجموعة.
@@ -1334,6 +1334,12 @@ Provide a contact-bearing User-Agent before enabling Nominatim.,وفّر User-Ag
 Provide a country code or a latitude/longitude pair.,وفّر رمز دولة أو زوج خط عرض/خط طول.
 Provide between 1 and 250 camera names.,وفّر ما بين 1 و250 اسم كاميرا.
 Public Domain,ملك عام
+"Siraj Research supplies this data. Higher-detail layers are available when provisioned in Siraj; population and GDP are estimates, not live statistics.",يوفر Siraj Research هذه البيانات. تتوفر الطبقات الأعلى دقة عند إضافتها في Siraj؛ وعدد السكان والناتج المحلي تقديرات وليست إحصاءات حية.
+Disputed areas (1:50m),المناطق المتنازع عليها (1:50m)
+Populated places (1:110m),الأماكن المأهولة (1:110m)
+Geographic points (1:110m),النقاط الجغرافية (1:110m)
+Marine regions (1:110m),المناطق البحرية (1:110m)
+Graticules (20 degrees),شبكة الإحداثيات (20 درجة)
 Quantile,التجزئة الكمية
 Reference layers,الطبقات المرجعية
 Region,الإقليم
@@ -1359,13 +1365,13 @@ The bundled Natural Earth dataset failed its integrity check.,أخفقت مجم�
 The camera image main-image flag must be true or false.,يجب أن تكون علامة الصورة الرئيسية لصورة الكاميرا true أو false.
 The requested Geo Dataset does not exist.,مجموعة البيانات الجغرافية المطلوبة غير موجودة.
 The thematic map could not be computed.,تعذّر حساب الخريطة الموضوعية.
-Thematic map (choropleth),الخريطة الموضوعية (choropleth)
+Thematic map (choropleth),خريطة موضوعية بالتظليل
 This area code already exists within the dataset.,رمز المنطقة هذا موجود مسبقاً ضمن مجموعة البيانات.
 Unknown Natural Earth layer.,طبقة Natural Earth غير معروفة.
-Unknown choropleth metric.,مقياس choropleth غير معروف.
+Unknown choropleth metric.,مقياس خريطة التظليل غير معروف.
 Unsupported external geocoder provider.,مزوّد الترميز الجغرافي الخارجي غير مدعوم.
 User-Agent must be a single-line contact email or HTTPS contact URL (max 250 chars).,يجب أن يكون User-Agent بريد تواصل من سطر واحد أو رابط تواصل HTTPS (بحد أقصى 250 حرفاً).
-Vehicle Camera table exists without DocType metadata. Restore metadata or perform reviewed recovery.,جدول Vehicle Camera موجود دون بيانات DocType الوصفية. استعد البيانات الوصفية أو نفّذ استعادة مُراجَعة.
+Vehicle Camera table exists without DocType metadata. Restore metadata or perform reviewed recovery.,جدول كاميرا المركبة موجود دون بيانات تعريف نوع الوثيقة. استعد البيانات الوصفية أو نفّذ استعادة مُراجَعة.
 Vehicle Type name is required.,اسم نوع المركبة مطلوب.
 Vehicle image must reference a registered Frappe File.,يجب أن تشير صورة المركبة إلى ملف Frappe مسجل.
 Vehicle image must use a local Frappe File URL.,يجب أن تستخدم صورة المركبة رابط ملف Frappe محلياً.
@@ -1378,7 +1384,7 @@ View movements on map,عرض الحركات على الخريطة
 "World countries and territories with rich attributes (ISO codes, capital, continent, region, population and GDP estimates).",دول العالم وأقاليمه بسمات غنية (رموز ISO، العاصمة، القارة، الإقليم، تقديرات السكان والناتج المحلي).
 You do not have permission to read Motion Event.,ليست لديك صلاحية قراءة حدث الحركة.
 You do not have permission to read the requested geographic dataset.,ليست لديك صلاحية قراءة مجموعة البيانات الجغرافية المطلوبة.
-You do not have permission to read this DocType.,ليست لديك صلاحية قراءة هذا DocType.
+You do not have permission to read this DocType.,ليست لديك صلاحية قراءة هذا النوع من الوثائق.
 You do not have permission to use geographic lookup.,ليست لديك صلاحية استخدام البحث الجغرافي.
 Zoom to country,التكبير إلى الدولة
 Zoom to feature,التكبير إلى المعلم
@@ -1392,7 +1398,7 @@ revision,المراجعة
 {0} images · choose one main image,{0} صور · اختر صورة رئيسية واحدة
 {0} located cameras,{0} كاميرات محددة الموقع
 {0} movements,{0} حركات
-Cannot retire Archive Settings: legacy settings rows contain different Motion Event defaults. Consolidate them before retrying.,تعذّر إيقاف Archive Settings: صفوف الإعدادات القديمة تحتوي على قيم افتراضية مختلفة لـ Motion Event. وحّدها قبل إعادة المحاولة.
+Cannot retire Archive Settings: legacy settings rows contain different Motion Event defaults. Consolidate them before retrying.,تعذّر إيقاف إعدادات الأرشيف: صفوف الإعدادات القديمة تحتوي على قيم افتراضية مختلفة لحدث الحركة. وحّدها قبل إعادة المحاولة.
 Administrative Area,المنطقة الإدارية
 Ambiguous,غامض
 Confidence (0-1),درجة الثقة (0-1)
@@ -1405,7 +1411,7 @@ Longitude (exact string),خط الطول (بدقة النص الأصلي)
 Resolved At,وقت تحديد الموقع
 Synthetic Demo,عرض اصطناعي
 {0} is not owned by {1}; refusing to modify it.,{0} ليست مملوكة لـ {1}؛ يُرفض تعديلها.
-{0} table exists without DocType metadata; refusing destructive cleanup.,الجدول {0} موجود بدون بيانات تعريف DocType؛ يُرفض التنظيف الإتلافي.
+{0} table exists without DocType metadata; refusing destructive cleanup.,الجدول {0} موجود بدون بيانات تعريف نوع الوثيقة؛ يُرفض التنظيف الإتلافي.
 Bundled synthetic demo image is missing: {0},صورة العرض الاصطناعية المضمّنة مفقودة: {0}
 Camera Photo {0} does not resolve to exactly one Frappe File; refusing migration.,صورة الكاميرا {0} لا تشير إلى ملف Frappe واحد بالضبط؛ يُرفض الترحيل.
 Camera Photo {0} has an unsafe file URL; refusing migration.,صورة الكاميرا {0} لها رابط ملف غير آمن؛ يُرفض الترحيل.
@@ -1414,12 +1420,12 @@ Camera Photo {0} is not a recognized image file.,صورة الكاميرا {0} �
 Camera credential fields are not present after model sync ({0}); no credentials were migrated.,حقول بيانات اعتماد الكاميرا غير موجودة بعد مزامنة النموذج ({0})؛ لم يتم ترحيل أي بيانات اعتماد.
 Camera {0} has duplicate image URLs; refusing to drop gallery rows.,الكاميرا {0} لها روابط صور مكررة؛ يُرفض حذف صفوف المعرض.
 Cannot install {0} dataset/code uniqueness constraint; resolve duplicates first: {1!r},تعذّر تثبيت قيد تفرّد مجموعة البيانات/الرمز لـ {0}؛ عالج التكرارات أولاً: {1!r}
-Cannot remove the archive DocTypes: {0}.{1} still references {2}. Remove that link first.,تعذّرت إزالة DocTypes الأرشيف: {0}.{1} لا يزال يشير إلى {2}. أزل هذا الرابط أولاً.
+Cannot remove the archive DocTypes: {0}.{1} still references {2}. Remove that link first.,تعذّرت إزالة أنواع وثائق الأرشيف: {0}.{1} لا يزال يشير إلى {2}. أزل هذا الرابط أولاً.
 Cannot remove {0}: {1}.{2} still references it.,تعذّرت إزالة {0}: {1}.{2} لا يزال يشير إليه.
 Could not decrypt {0} of Camera Credential {1}; refusing to discard the stored secret.,تعذّر فك تشفير {0} لبيانات اعتماد الكاميرا {1}؛ يُرفض تجاهل السر المخزّن.
-Could not inspect DocType schema {0}: {1},تعذّر فحص مخطط DocType {0}: {1}
+Could not inspect DocType schema {0}: {1},تعذّر فحص مخطط نوع الوثيقة {0}: {1}
 Dataset coverage has invalid WGS84 bounds: {0},نطاق تغطية مجموعة البيانات يحتوي على حدود WGS84 غير صالحة: {0}
-DocType name collision: {0!r} is already owned by app {1!r}. Rename the app DocType before migration; existing data was not modified.,تعارض في اسم DocType: {0!r} مملوك بالفعل للتطبيق {1!r}. أعد تسمية DocType التطبيق قبل الترحيل؛ لم يتم تعديل البيانات الحالية.
+DocType name collision: {0!r} is already owned by app {1!r}. Rename the app DocType before migration; existing data was not modified.,تعارض في اسم نوع الوثيقة: {0!r} مملوك بالفعل للتطبيق {1!r}. أعد تسمية نوع الوثيقة في التطبيق قبل الترحيل؛ لم يتم تعديل البيانات الحالية.
 Duplicate boundary code {0!r} in GeoJSON.,رمز حدود مكرر {0!r} في GeoJSON.
 "Feature {0} has invalid code, label, or level.",المعلم {0} له رمز أو تسمية أو مستوى غير صالح.
 Feature {0} is not a GeoJSON Feature.,المعلم {0} ليس معلماً من نوع GeoJSON Feature.
@@ -1547,7 +1553,7 @@ Street name and City are required.,اسم الشارع والمدينة مطلو
 This City already exists in the selected Governorate.,هذه المدينة موجودة بالفعل في المحافظة المحددة.
 This Governorate already exists in the selected country.,هذه المحافظة موجودة بالفعل في البلد المحدد.
 This Street already exists in the selected City.,هذا الشارع موجود بالفعل في المدينة المحددة.
-country values not found in the standard Country list: {0},قيم البلدان غير الموجودة في قائمة Country القياسية: {0}
+country values not found in the standard Country list: {0},قيم البلدان غير الموجودة في قائمة الدول القياسية: {0}
 Governorate,المحافظة
 Governorate Name,اسم المحافظة
 City Name,اسم المدينة
@@ -1559,7 +1565,7 @@ Filtered by Country; selecting a Governorate fills its Country.,تُرشح ال�
 Filtered by Governorate; selecting a City fills its Governorate and Country.,تُرشح القائمة بحسب المحافظة؛ واختيار المدينة يعبئ محافظتها وبلدها تلقائياً.
 "Filtered by City; selecting a Street fills its City, Governorate, and Country.",تُرشح القائمة بحسب المدينة؛ واختيار الشارع يعبئ مدينته ومحافظته وبلده تلقائياً.
 "Location text was added to Street Address; choose matching Country, Governorate, City, and Street records separately.",أضيف نص الموقع إلى عنوان الشارع؛ اختر سجلات البلد والمحافظة والمدينة والشارع المطابقة بشكل منفصل.
-Country → CAM Governorate → CAM City → CAM Street,البلد → CAM Governorate → CAM City → CAM Street
+Country → CAM Governorate → CAM City → CAM Street,الدولة → محافظة الكاميرا → مدينة الكاميرا → شارع الكاميرا
 CAM Governorate,محافظة الكاميرا
 CAM City,مدينة الكاميرا
 CAM Street,شارع الكاميرا
@@ -1598,7 +1604,7 @@ A Camera bundle attachment is missing.,مرفق حزمة الكاميرا مفق
 A Camera bundle attachment record is malformed.,سجل مرفق حزمة الكاميرا غير سليم.
 A Camera bundle references an unknown attachment field.,تشير حزمة الكاميرا إلى حقل مرفق غير معروف.
 Camera attachment verification failed; the original file was retained.,فشل التحقق من مرفق الكاميرا؛ تم الاحتفاظ بالملف الأصلي.
-Camera attachment {0} has no Frappe File record. Upload it through Frappe or use a Camera bundle import.,مرفق الكاميرا {0} ليس له سجل File في Frappe. ارفعه عبر Frappe أو استورده ضمن حزمة كاميرا.
+Camera attachment {0} has no Frappe File record. Upload it through Frappe or use a Camera bundle import.,مرفق الكاميرا {0} ليس له سجل ملف في Frappe. ارفعه عبر Frappe أو استورده ضمن حزمة كاميرا.
 Camera attachments must be stored as private Frappe Files.,يجب تخزين مرفقات الكاميرا كملفات Frappe خاصة.
 Camera attachments must use a local Frappe file URL.,يجب أن تستخدم مرفقات الكاميرا رابط ملف Frappe محلياً.
 Camera bundle attachment checksum verification failed.,فشل التحقق من قيمة مرفق حزمة الكاميرا.
@@ -1609,7 +1615,7 @@ Camera {0} has an unrecoverable {1} placeholder; encrypted data was not found.,�
 Camera {0} has conflicting Camera and legacy {1} values; migration stopped.,لدى الكاميرا {0} قيمتان متعارضتان للحقل {1} في سجل الكاميرا والسجل القديم؛ أُوقف الترحيل.
 Camera {0} has conflicting plain-text and encrypted {1} values; migration stopped.,لدى الكاميرا {0} قيمتان متعارضتان نصية ومشفرة للحقل {1}؛ أُوقف الترحيل.
 Camera {0} {1} verification failed; the encrypted value was retained.,فشل التحقق من الحقل {1} للكاميرا {0}؛ تم الاحتفاظ بالقيمة المشفرة.
-Conflicting Frappe File records use the same Camera attachment URL.,تستخدم سجلات File متعارضة في Frappe رابط مرفق الكاميرا نفسه.
+Conflicting Frappe File records use the same Camera attachment URL.,تستخدم سجلات ملفات متعارضة في Frappe رابط مرفق الكاميرا نفسه.
 Could not create the Camera attachment folder.,تعذر إنشاء مجلد مرفقات الكاميرا.
 Could not decrypt Camera {0} value for {1}; encrypted data was retained.,تعذر فك تشفير قيمة {0} للكاميرا {1}؛ تم الاحتفاظ بالبيانات المشفرة.
 Could not inspect Camera version history {0}; credential migration stopped safely.,تعذر فحص سجل إصدارات الكاميرا {0}؛ أُوقف ترحيل بيانات الاعتماد بأمان.
@@ -1678,7 +1684,7 @@ Account,الحساب
 Account Name,اسم الحساب
 Amended From,معدّل من
 Camera Overview,نظرة عامة على الكاميرات
-"Camera username, password and secondary-secret values are plain-text Data fields restricted to System Managers at permission level 1. Normal permission-aware Desk/REST/export paths enforce this restriction; map payloads and portable Camera bundles omit credential values. Preserve the site's encryption_key for legacy migration and other Frappe-encrypted values, and protect database backups. Keep credential profile notes free of secrets and record rotation dates. Skip this optional step if credentials are not needed.",قيم اسم مستخدم الكاميرا وكلمة المرور والسر الثانوي هي حقول بيانات نصية عادية مقصورة على مديري النظام عند مستوى الصلاحية 1. تفرض مسارات Desk وREST والتصدير المعتادة المراعية للصلاحيات هذا القيد، كما تستبعد حمولات الخريطة وحزم الكاميرا المحمولة قيم بيانات الاعتماد. احتفظ بمفتاح التشفير encryption_key للموقع لأغراض الترحيل القديم والقيم المشفرة الأخرى في Frappe، واحمِ النسخ الاحتياطية لقاعدة البيانات. أبقِ ملاحظات ملف بيانات الاعتماد خالية من الأسرار وسجّل تواريخ التدوير. تخطَّ هذه الخطوة الاختيارية إذا لم تكن بيانات الاعتماد مطلوبة.
+"Camera username, password and secondary-secret values are plain-text Data fields restricted to System Managers at permission level 1. Normal permission-aware Desk/REST/export paths enforce this restriction; map payloads and portable Camera bundles omit credential values. Preserve the site's encryption_key for legacy migration and other Frappe-encrypted values, and protect database backups. Keep credential profile notes free of secrets and record rotation dates. Skip this optional step if credentials are not needed.",قيم اسم مستخدم الكاميرا وكلمة المرور والسر الثانوي هي حقول بيانات نصية عادية مقصورة على مديري النظام عند مستوى الصلاحية 1. تفرض مسارات سطح المكتب وREST والتصدير المعتادة المراعية للصلاحيات هذا القيد، كما تستبعد حمولات الخريطة وحزم الكاميرا المحمولة قيم بيانات الاعتماد. احتفظ بمفتاح التشفير encryption_key للموقع لأغراض الترحيل القديم والقيم المشفرة الأخرى في Frappe، واحمِ النسخ الاحتياطية لقاعدة البيانات. أبقِ ملاحظات ملف بيانات الاعتماد خالية من الأسرار وسجّل تواريخ التدوير. تخطَّ هذه الخطوة الاختيارية إذا لم تكن بيانات الاعتماد مطلوبة.
 Category Name,اسم الفئة
 Category details,تفاصيل الفئة
 City details,تفاصيل المدينة
@@ -1699,9 +1705,9 @@ Registration-based,مبني على رمز التسجيل
 Select location on map,اختر الموقع على الخريطة
 "Start at the workspace: the checklist is your setup sequence, the number cards summarize live records, charts expose operational patterns, and the section cards link to every DocType. The dashboard is initially empty until you add records. Work through the steps in order; use the supporting guide in `camera_archive_management/docs/onboarding/` for detailed field notes.
 
-**Before you begin:** confirm your account has the CAM role needed for your work. CAM Operator enters cameras, vehicles, and events; CAM Archive Manager maintains the camera registry and movement records; CAM Geo Administrator manages spatial reference data; CAM Analyst reviews reports; CAM Viewer is read-only. System Manager can administer all areas, including restricted credential fields; credential values are plain-text Data restricted to System Managers at permission level 1. Protect database backups and preserve the site's original encryption_key for legacy migration.","ابدأ من مساحة العمل: قائمة التحقق هي تسلسل الإعداد الخاص بك، وتلخص البطاقات الرقمية السجلات الحية، وتعرض الرسوم البيانية الأنماط التشغيلية، وترتبط بطاقات الأقسام بكل نوع مستند (DocType). تكون لوحة المعلومات فارغة مبدئياً حتى تضيف السجلات. اعمل على الخطوات بالترتيب، واستخدم الدليل المساند في `camera_archive_management/docs/onboarding/` للاطلاع على ملاحظات الحقول التفصيلية.
+**Before you begin:** confirm your account has the CAM role needed for your work. CAM Operator enters cameras, vehicles, and events; CAM Archive Manager maintains the camera registry and movement records; CAM Geo Administrator manages spatial reference data; CAM Analyst reviews reports; CAM Viewer is read-only. System Manager can administer all areas, including restricted credential fields; credential values are plain-text Data restricted to System Managers at permission level 1. Protect database backups and preserve the site's original encryption_key for legacy migration.","ابدأ من مساحة العمل: قائمة التحقق هي تسلسل الإعداد الخاص بك، وتلخص البطاقات الرقمية السجلات الحية، وتعرض الرسوم البيانية الأنماط التشغيلية، وترتبط بطاقات الأقسام بكل نوع مستند. تكون لوحة المعلومات فارغة مبدئياً حتى تضيف السجلات. اعمل على الخطوات بالترتيب، واستخدم الدليل المساند في `camera_archive_management/docs/onboarding/` للاطلاع على ملاحظات الحقول التفصيلية.
 
-**قبل أن تبدأ:** تأكد من أن حسابك يمتلك دور CAM المطلوب لعملك. يُدخل مشغّل CAM الكاميرات والمركبات والأحداث؛ ويدير مدير أرشيف CAM سجل الكاميرات وسجلات الحركة؛ ويدير مسؤول البيانات الجغرافية CAM البيانات المرجعية المكانية؛ ويراجع محلل CAM التقارير؛ ويكون مشاهد CAM للقراءة فقط. يمكن لمدير النظام (System Manager) إدارة جميع الأقسام بما في ذلك حقول بيانات الاعتماد المقيّدة؛ حيث تُحفظ قيم بيانات الاعتماد كبيانات نصية عادية مقصورة على مديري النظام عند مستوى الصلاحية 1. احمِ النسخ الاحتياطية لقاعدة البيانات واحتفظ بمفتاح التشفير الأصلي encryption_key للموقع لأغراض الترحيل القديم."
+**قبل أن تبدأ:** تأكد من أن حسابك يمتلك دور CAM المطلوب لعملك. يُدخل مشغّل CAM الكاميرات والمركبات والأحداث؛ ويدير مدير أرشيف CAM سجل الكاميرات وسجلات الحركة؛ ويدير مسؤول CAM الجغرافي البيانات المرجعية المكانية؛ ويراجع محلل CAM التقارير؛ ويكون مشاهد CAM للقراءة فقط. يمكن لمدير النظام إدارة جميع الأقسام بما في ذلك حقول بيانات الاعتماد المقيّدة؛ حيث تُحفظ قيم بيانات الاعتماد كبيانات نصية عادية مقصورة على مديري النظام عند مستوى الصلاحية 1. احمِ النسخ الاحتياطية لقاعدة البيانات واحتفظ بمفتاح التشفير الأصلي encryption_key للموقع لأغراض الترحيل القديم."
 Street address and building details; select a standardized Street below when available.,عنوان الشارع وتفاصيل المبنى؛ اختر شارعاً موحّداً أدناه عند توفره.
 Street details,تفاصيل الشارع
 Only the newest {0} movements are shown. Narrow the dates or filters to see older ones.,تُعرض أحدث {0} حركة فقط. ضيّق نطاق التواريخ أو عوامل التصفية لرؤية الحركات الأقدم.
@@ -1738,8 +1744,8 @@ Add to case,إضافة إلى قضية
 Add notes,إضافة ملاحظات
 Field of View Notes,ملاحظات مجال الرؤية
 "Free text. The coverage map and all analysis use the structured fields above, never this text.",نص حر. تستخدم خريطة التغطية وكل التحليلات الحقول المنظمة أعلاه، ولا تستخدم هذا النص أبداً.
-Manual map,خريطة يدوية
-GPS entry,إدخال GPS
+Manual map,تحديد يدوي على الخريطة
+GPS entry,إدخال إحداثيات GPS
 Address lookup,بحث بالعنوان
 Location Accuracy (m),دقة الموقع (م)
 How far the real position can be from these coordinates.,أقصى بعد محتمل للموقع الحقيقي عن هذه الإحداثيات.
@@ -2260,3 +2266,286 @@ Install Siraj Research v{0} on this site before installing or migrating Camera A
 an unknown version,إصدار غير معروف
 Invalid country code.,رمز البلد غير صالح.
 Unsupported boundary type.,نوع الحدود غير مدعوم.
+Open Camera map,افتح خريطة الكاميرات
+Open Siraj Geo Settings,افتح إعدادات Siraj الجغرافية
+"Siraj Research owns geographic data, basemaps, providers, fetching and caches. Camera-only motion and verification settings remain here. Legacy geographic settings are preserved read-only.",يتولى Siraj Research البيانات الجغرافية والخرائط الأساسية والمزوّدين والجلب والتخزين المؤقت. تبقى هنا إعدادات الحركة والتحقق الخاصة بالكاميرات فقط. تُحفظ الإعدادات الجغرافية القديمة للقراءة فقط.
+Open location and coverage map,افتح خريطة الموقع والتغطية
+"Showing active cameras by default; no exact camera, vehicle, event, or city filter is active.",تُعرض الكاميرات النشطة افتراضياً؛ لا يوجد مرشّح محدد للكاميرا أو المركبة أو الحدث أو المدينة.
+Siraj Research map tools are required.,أدوات خرائط Siraj Research مطلوبة.
+Only Missing Siraj Boundary,فقط ما يفتقد حدود Siraj
+Choose a city or a Siraj boundary.,اختر مدينة أو حدوداً من Siraj.
+Legacy Active Dataset,مجموعة البيانات النشطة القديمة
+Preserved historical selection; configure the active dataset in Siraj Geo Settings.,اختيار تاريخي محفوظ؛ اضبط مجموعة البيانات النشطة في إعدادات Siraj الجغرافية.
+Default Search Radius M (legacy),نطاق البحث الافتراضي بالمتر (قديم)
+Ambiguity Threshold M (legacy),عتبة الالتباس بالمتر (قديم)
+Enable Online Geocoder (legacy),تفعيل الترميز الجغرافي عبر الإنترنت (قديم)
+Online Provider (legacy),المزوّد عبر الإنترنت (قديم)
+Online User Agent (legacy),معرّف العميل عبر الإنترنت (قديم)
+Historical only; configure provider contact in Siraj Geo Settings.,للاحتفاظ التاريخي فقط؛ اضبط معلومات التواصل مع المزوّد في إعدادات Siraj الجغرافية.
+Online Rate Limit Per Min (legacy),حد الطلبات عبر الإنترنت في الدقيقة (قديم)
+Online Cache Days (legacy),مدة التخزين المؤقت بالأيام (قديم)
+Allow Online Setup (legacy),السماح بالإعداد عبر الإنترنت (قديم)
+Enable Online Tile Fetch (legacy),تفعيل جلب مربعات الخريطة عبر الإنترنت (قديم)
+Historical only; fetching is controlled exclusively in Siraj Geo Settings.,للاحتفاظ التاريخي فقط؛ يُتحكم بالجلب حصرياً في إعدادات Siraj الجغرافية.
+Allow Shared Tile Cache Writes (legacy),السماح بالكتابة إلى ذاكرة مربعات الخريطة المشتركة (قديم)
+Historical only; Siraj owns tile cache writes.,للاحتفاظ التاريخي فقط؛ يتولى Siraj الكتابة إلى ذاكرة مربعات الخريطة.
+Tile Connect Timeout Seconds (legacy),مهلة الاتصال لمربعات الخريطة بالثواني (قديم)
+Tile Read Timeout Seconds (legacy),مهلة قراءة مربعات الخريطة بالثواني (قديم)
+Legacy Local Basemap,خريطة الأساس المحلية القديمة
+Historical only; provision map packs in Siraj Research.,للاحتفاظ التاريخي فقط؛ وفّر حزم الخرائط في Siraj Research.
+Local Tile Source (legacy),مصدر المربعات المحلية (قديم)
+Name in private/cam_tiles (legacy),الاسم داخل private/cam_tiles (قديم)
+Attribution (legacy),نسبة المصدر (قديم)
+Minimum Zoom (legacy),الحد الأدنى للتكبير (قديم)
+Maximum Zoom (legacy),الحد الأقصى للتكبير (قديم)
+Legacy Camera Area,منطقة الكاميرا القديمة
+"Historical value preserved when Camera Area was retired. Use Country, Governorate, City and Street for locality.",قيمة تاريخية حُفظت عند إيقاف منطقة الكاميرا. استخدم الدولة والمحافظة والمدينة والشارع لتحديد الموقع.
+Historical camera number. Use Registration Code or Serial Number for new records.,رقم الكاميرا التاريخي. استخدم رمز التسجيل أو الرقم التسلسلي للسجلات الجديدة.
+Legacy Camera Area Outline,مخطط منطقة الكاميرا القديمة
+Geo Admin Area (legacy),المنطقة الإدارية الجغرافية (قديمة)
+Geo Boundary (legacy),الحد الجغرافي (قديم)
+Geographic reference managed by Siraj Research; populated by the geographic lookup.,مرجع جغرافي يديره Siraj Research؛ يُعبأ من البحث الجغرافي.
+Optional geographic reference managed by Siraj Research.,مرجع جغرافي اختياري يديره Siraj Research.
+Operational Notes,ملاحظات تشغيلية
+Legacy Field of View Notes,ملاحظات مجال الرؤية القديمة
+Historical free text. Use Description for notes and the structured fields for coverage.,نص حر تاريخي. استخدم حقل الوصف للملاحظات والحقول المنظمة للتغطية.
+Siraj Geographic Reference,المرجع الجغرافي في Siraj
+Legacy Connectivity Note,ملاحظة الاتصال القديمة
+Location & Coverage Map,خريطة الموقع والتغطية
+Select location and edit field of view,اختر الموقع وعدّل مجال الرؤية
+360,360 درجة
+Shared Location & Coverage Map,خريطة الموقع والتغطية المشتركة
+Open shared camera map,افتح خريطة الكاميرات المشتركة
+"1/4""",1/4 بوصة
+"1/3.2""",1/3.2 بوصة
+"1/3""",1/3 بوصة
+"1/2.9""",1/2.9 بوصة
+"1/2.8""",1/2.8 بوصة
+"1/2.7""",1/2.7 بوصة
+"1/2.5""",1/2.5 بوصة
+"1/2""",1/2 بوصة
+"1/1.8""",1/1.8 بوصة
+"1/1.2""",1/1.2 بوصة
+"2/3""",2/3 بوصة
+"1""",1 بوصة
+Legacy Installation Notes,ملاحظات التركيب القديمة
+Read-only migration link. Manage geographic data in Siraj Research.,رابط ترحيل للقراءة فقط. أدر البيانات الجغرافية في Siraj Research.
+Legacy Camera Area Snapshot,لقطة منطقة الكاميرا القديمة
+City / Locality Snapshot,لقطة المدينة / المنطقة
+Geo Dataset (legacy),مجموعة البيانات الجغرافية (قديمة)
+Geo Gazetteer Place (legacy),موضع في الفهرس الجغرافي (قديم)
+Camera Reference Catalogs,فهارس مراجع الكاميرات
+Registration code,رمز التسجيل
+Siraj boundary,حدود Siraj
+Boundary (legacy),الحد (قديم)
+Open city,افتح المدينة
+Vehicle number,رقم المركبة
+Vehicle status,حالة المركبة
+Open motion event,افتح حدث الحركة
+Local map,خريطة محلية
+Natural Earth Vector — Siraj Research,بيانات Natural Earth المتجهية — Siraj Research
+Not Specified,غير محدد
+Admin Boundary,حدود إدارية
+Boundary Dataset,مجموعة بيانات الحدود
+Gazetteer Place,مكان في المعجم الجغرافي
+Geo Settings,الإعدادات الجغرافية
+Place,مكان
+CAM Viewer,مشاهد CAM
+CAM Operator,مشغّل CAM
+CAM Analyst,محلل CAM
+CAM Archive Manager,مدير أرشيف CAM
+CAM Geo Administrator,مسؤول CAM الجغرافي
+System Manager,مدير النظام
+Camera archive map tour,جولة خريطة أرشيف الكاميرات
+Choose what the map shows,اختر ما تعرضه الخريطة
+"Vehicle movements or camera locations, a time window or a preset, then any filter on camera, vehicle, event, area or status. The counts, the events list and the map all follow the same filters.",اختر حركات المركبات أو مواقع الكاميرات، ثم نطاقاً زمنياً أو إعداداً مسبقاً، وأي مرشّح للكاميرا أو المركبة أو الحدث أو المنطقة أو الحالة. تتبع الأعداد وقائمة الأحداث والخريطة المرشّحات نفسها.
+"Standard, aerial or hybrid, drawn from the local map images an administrator configured. With none configured the map falls back to a coordinate grid. A tile provider on the internet is used only when an administrator has turned one on in CAM Geo Settings.",خريطة قياسية أو جوية أو هجينة تُرسم من صور الخرائط المحلية التي أعدّها المسؤول. إن لم تُعد أي صور، تُستخدم شبكة إحداثيات. لا يُستخدم مزوّد عبر الإنترنت إلا إذا فعّله المسؤول في إعدادات CAM الجغرافية.
+Where the picture came from,مصدر الصورة
+"This line, and the badge on the map itself, say which images are being drawn: the basemap stored on this server, the shared cache on this server, an external provider an administrator turned on, or only the coordinate grid. Read it before showing a map outside the team: it is the honest answer to whether this picture needed the internet.",توضح هذه السطور وشارة الخريطة مصدر الصور المعروضة: خريطة أساس مخزنة على هذا الخادم، أو الذاكرة المشتركة عليه، أو مزوّد خارجي فعّله المسؤول، أو شبكة الإحداثيات فقط. اقرأها قبل عرض الخريطة خارج الفريق: فهي توضح ما إذا كانت الصورة قد احتاجت الإنترنت.
+Tools,الأدوات
+"Draw or edit a field of view, measure a distance, capture the map as an image, save a view, or reopen a saved view. A saved view keeps your filters and extent, never the data behind them.",ارسم مجال الرؤية أو عدّله، وقِس مسافة، والتقط الخريطة كصورة، واحفظ عرضاً أو أعد فتح عرض محفوظ. يحتفظ العرض المحفوظ بالمرشّحات ونطاق الخريطة، لا بالبيانات التي وراءها.
+Keep a copy on this device,احتفظ بنسخة على هذا الجهاز
+"Save map snapshot, details and images offline stores the current view, the popup details and the pictures you opened in this browser profile, so the page can show them again without asking the server. Clear offline data removes that copy. Nothing is uploaded anywhere, and the images it keeps are the ones the badge already says came from local tiles or the cache.",يحفظ خيار حفظ لقطة الخريطة والتفاصيل والصور دون اتصال العرض الحالي وتفاصيل النوافذ والصور التي فتحتها في ملف المتصفح هذا، حتى يستطيع عرضها مجدداً دون طلب الخادم. يزيل مسح البيانات دون اتصال تلك النسخة. لا يُرفع أي شيء، والصور المحفوظة هي التي تشير الشارة إلى أنها جاءت من المربعات المحلية أو الذاكرة المؤقتة.
+What the counts mean,ما الذي تعنيه الأعداد
+"The counts describe the filtered result, not the whole archive. Coverage and overlap are geometric estimates from the recorded views and targets; they are a planning aid, not a guarantee of what a camera really sees.",تصف الأعداد النتيجة بعد التصفية، لا الأرشيف كاملاً. التغطية والتداخل تقديران هندسيان مستندان إلى مجالات الرؤية والأهداف المسجلة؛ وهما مساعدتان للتخطيط، لا ضمان لما تراه الكاميرا فعلاً.
+Record a motion event,سجّل حدث حركة
+Which camera saw it,أي كاميرا رصدته
+"The camera carries the area, the coordinates and the snapshots that are copied onto this event. Choose it first: the area, address and position snapshots follow, and a later change to the camera does not rewrite this event.",تحمل الكاميرا المنطقة والإحداثيات واللقطات المنسوخة إلى هذا الحدث. اخترها أولاً: تُنسخ بعدها المنطقة والعنوان والموقع، ولا يؤدي تغيير الكاميرا لاحقاً إلى إعادة كتابة هذا الحدث.
+Entry or exit,دخول أم خروج
+"Motion Type is the direction of the movement through this camera's field of view, not the direction of the vehicle along the road. The map draws entries and exits differently, and the timeline follows one camera's sequence of passes.",نوع الحركة هو اتجاه المرور عبر مجال رؤية هذه الكاميرا، لا اتجاه المركبة على الطريق. تعرض الخريطة الدخول والخروج بصورة مختلفة، ويتتبع الخط الزمني تسلسل مرور الأحداث أمام كاميرا واحدة.
+When it happened,متى وقع الحدث
+"Detected At is the time of the movement, not the time of the data entry. An event entered later than the warning hours in CAM Geo Settings is flagged, so the timeline shows how fresh the record was rather than pretending it was immediate.",وقت الرصد هو وقت الحركة، لا وقت إدخال البيانات. يُعلَّم الحدث الذي أُدخل بعد مهلة التحذير في إعدادات CAM الجغرافية، حتى يوضح الخط الزمني حداثة السجل بدلاً من افتراض أنه سُجّل فوراً.
+"Link the vehicle, if you know it",اربط المركبة إن كنت تعرفها
+"Link a CAM Vehicle when the plate or the class is known. Leave it empty rather than guessing: an unlinked event is still evidence, and a wrong link is harder to see later than a missing one.",اربط مركبة CAM عندما تكون اللوحة أو الفئة معروفة. اترك الحقل فارغاً بدلاً من التخمين: الحدث غير المرتبط ما زال دليلاً، والربط الخاطئ أصعب اكتشافاً لاحقاً من الربط المفقود.
+Say how certain this is,حدّد مدى تأكدك
+"Certain, Probable or Uncertain, with an Importance for the review queue. Keep a doubtful link doubtful: the case bundle and every export carry the value exactly as recorded.",اختر مؤكداً أو مرجحاً أو غير مؤكد، مع تحديد الأهمية لطابور المراجعة. أبقِ الربط المشكوك فيه مشكوكاً فيه: تنقل حزمة القضية وكل تصدير القيمة كما سُجّلت تماماً.
+Attach the evidence carefully,أرفق الدليل بعناية
+"The file is private, filed under the camera's folder and listed in the case history. Attach only material you are authorised to store. A case on legal hold refuses to detach, replace or delete its files, and a bundle re-checks your permission on every exhibit.",الملف خاص ومحفوظ في مجلد الكاميرا ومدرج في سجل القضية. أرفق فقط المواد المصرح لك بتخزينها. ترفض القضية الخاضعة للحجز القانوني فصل ملفاتها أو استبدالها أو حذفها، وتعيد الحزمة التحقق من صلاحيتك لكل دليل.
+Write what the picture shows,اكتب ما تُظهره الصورة
+"Describe the subject, not your conclusion, and leave out the personal data of people who are not the subject. Save a draft while the record is incomplete; submit it when it is done. A held event cannot be cancelled or rewritten while the hold lasts.",صف ما تراه لا استنتاجك، واستبعد البيانات الشخصية للأشخاص الذين ليسوا محل الحدث. احفظ مسودة أثناء عدم اكتمال السجل واعتمده عند انتهائه. لا يمكن إلغاء حدث محجوز أو إعادة كتابته أثناء الحجز.
+Name the camera,سمِّ الكاميرا
+"Use a name an operator recognises on the map: building, level and direction, for example North gate, outbound lane. Keep the serial number in its own field. The name is copied onto every motion event when it is recorded, so renaming the camera later does not rewrite history.",استخدم اسماً يتعرف عليه المشغّل على الخريطة: المبنى والطابق والاتجاه، مثل البوابة الشمالية، مسار الخروج. اترك الرقم التسلسلي في حقله الخاص. يُنسخ الاسم إلى كل حدث حركة عند تسجيله، فلا يؤدي تغيير اسم الكاميرا لاحقاً إلى إعادة كتابة السجل.
+"Describe the device, not this location",صف الجهاز لا الموقع
+"Type is a capability class shared by many cameras: dome, PTZ, ANPR. Site facts such as the station, coordinates and notes belong elsewhere. Review the seeded types before adding a near duplicate.",النوع فئة قدرة مشتركة بين عدة كاميرات: قُبّية أو PTZ أو ANPR. أما حقائق الموقع مثل المحطة والإحداثيات والملاحظات فتوضع في أماكنها. راجع الأنواع المهيأة قبل إضافة نوع يكاد يكررها.
+Select the camera's city,اختر مدينة الكاميرا
+Use the administrative locality hierarchy. Choose the city; its governorate and country are filled automatically.,استخدم التسلسل الإداري للمواقع. اختر المدينة؛ تُعبأ المحافظة والدولة تلقائياً.
+Enter the position exactly,أدخل الموقع بدقة
+"Latitude and longitude are WGS84 decimal degrees. Keep the precision of the source, never round and never swap the two. A camera without coordinates cannot appear on the map or in the coverage figures. The map below the fields accepts a click, pasted text or a search.",خط العرض وخط الطول درجات عشرية وفق WGS84. حافظ على دقة المصدر، ولا تقرّب ولا تبدّل بينهما. لا تظهر الكاميرا بدون إحداثيات على الخريطة أو في أرقام التغطية. تقبل الخريطة أسفل الحقول النقرة أو النص الملصوق أو البحث.
+Record where the position came from,سجّل مصدر الموقع
+"Manual map, GPS entry, address lookup or imported, with Location Accuracy in metres when it is known. A lookup returns a proposal, not a verified position: resolve an ambiguous result instead of saving it as if it were checked.",خريطة يدوية أو إدخال GPS أو بحث بالعنوان أو استيراد، مع دقة الموقع بالأمتار إذا عُرفت. يُقدّم البحث اقتراحاً لا موقعاً متحققاً منه: احسم النتيجة الملتبسة بدلاً من حفظها كأنها فُحصت.
+Turn on the field of view,فعّل مجال الرؤية
+"Show Field of View draws the covered wedge, the full circle or a drawn polygon on every map that shows this camera. It is an estimate from the recorded geometry, not proof that the camera sees that ground. Leave it off when the view is unknown rather than inventing one.",يرسم خيار إظهار مجال الرؤية القطاع المغطى أو الدائرة الكاملة أو المضلع المرسوم على كل خريطة تعرض الكاميرا. إنه تقدير من الهندسة المسجلة، لا دليل على رؤية الكاميرا لتلك الأرض. اتركه معطلاً إذا كان المجال مجهولاً بدلاً من اختراعه.
+Aim the view,وجّه مجال الرؤية
+"Bearing is clockwise from north, so 0 is north and 90 is east. Horizontal View is the width of the wedge and View Range is how far it reaches. The coverage editor redraws as you type, and the area shown is a flat estimate in square metres, not a survey.",يُقاس الاتجاه مع عقارب الساعة من الشمال، لذا 0 شمال و90 شرق. الرؤية الأفقية هي عرض القطاع ومدى الرؤية هو المسافة التي يصل إليها. يعيد محرر التغطية الرسم أثناء الكتابة، والمساحة المعروضة تقدير مسطح بالمتر المربع، لا مسحاً رسمياً.
+Say how the view was measured,اذكر كيف قِيس مجال الرؤية
+"Manual, Estimated, Surveyed or Imported, with a confidence. A survey or a documented import is evidence; a guess stays an estimate. Known blind sectors belong in the Blind Sectors table, so that gaps are recorded rather than smoothed over by a wider wedge.",يدوي أو تقديري أو مسّاحي أو مستورد، مع تحديد الثقة. المسح أو الاستيراد الموثق دليل، أما التخمين فيبقى تقديراً. تُسجّل القطاعات العمياء المعروفة في جدول القطاعات العمياء حتى تُوثّق الفجوات بدلاً من إخفائها بقطاع أوسع.
+Add Governorate,أضف محافظة
+"Create the Camera locality hierarchy: Country, Governorate, City, then Street. Use the linked CAM catalogs and select the parent before adding a child. Siraj Research owns geographic boundary data and provides the optional geographic reference for the Camera map.",أنشئ تسلسل مواقع الكاميرات: الدولة، ثم المحافظة، ثم المدينة، ثم الشارع. استخدم فهارس CAM المرتبطة واختر الأصل قبل إضافة الفرع. يتولى Siraj Research بيانات الحدود الجغرافية ويوفر المرجع الجغرافي الاختياري لخريطة الكاميرات.
+"Create the cities used by Camera records under their Governorates. The Country is inherited from the Governorate. Add Streets under each City where needed; the Camera location form filters each linked level by its parent. These catalogs are distinct from Siraj geographic boundaries.",أنشئ المدن المستخدمة في سجلات الكاميرات تحت محافظاتها. تُورّث الدولة من المحافظة. أضف الشوارع تحت كل مدينة حسب الحاجة؛ يرشّح نموذج موقع الكاميرا كل مستوى مرتبط بحسب أصله. هذه الفهارس مستقلة عن الحدود الجغرافية في Siraj.
+Open archive map,افتح خريطة الأرشيف
+"Inspect registered cameras and recorded movement locations spatially. Confirm markers match the exact saved coordinates, active camera filters behave as expected, and no unexpected network tile/geocoder request occurs under your privacy policy. A missing background tile is not proof that a camera coordinate is missing; use the coordinate and location-quality reports too.
+
+The map is a discovery/operations aid, not a substitute for source verification or authoritative boundary data. If the basemap is offline, review the offline tile/cache guide and its provider/license constraints.
+
+The first time this page opens, a short guided tour of the map explains the filters, the basemap choice, the badge that says where the tiles came from (`local`, `cache`, `external`, `grid` or `none`), the tools, offline mode and the counts. You can skip it; it does not open again once it is finished or skipped.","افحص الكاميرات المسجلة ومواقع الحركة الموثقة مكانياً. تأكد من تطابق العلامات مع الإحداثيات المحفوظة بدقة، ومن عمل مرشحات الكاميرات النشطة كما هو متوقع، وعدم حدوث طلب شبكة غير متوقع للمربعات أو الترميز الجغرافي وفق سياسة الخصوصية. غياب مربع الخلفية لا يثبت غياب إحداثيات الكاميرا؛ استخدم تقارير الإحداثيات وجودة الموقع أيضاً.
+
+الخريطة أداة استكشاف وتشغيل، لا بديل للتحقق من المصدر أو بيانات الحدود المعتمدة. إذا كانت خريطة الأساس دون اتصال، راجع دليل المربعات والذاكرة المؤقتة وشروط المزوّد والترخيص.
+
+عند فتح الصفحة لأول مرة، تشرح جولة قصيرة المرشحات وخيار خريطة الأساس وشارة مصدر المربعات (`local` أو `cache` أو `external` أو `grid` أو `none`) والأدوات والوضع دون اتصال والأعداد. يمكنك تخطيها؛ لن تظهر مجدداً بعد إنهائها أو تخطيها."
+"Create the physical camera record after its type exists. Enter a stable camera name, active status, type, installation/serial identifiers where appropriate, and exact latitude/longitude. Select Country, Governorate, City, and Street from the linked CAM locality catalog; each child list is filtered by its parent, and selecting a lower level fills its ancestors. Use Street Address for house/unit details. Siraj supplies the geographic boundary when available. Record location source and confidence; resolve ambiguous lookups instead of treating a guess as verified.
+
+Connectivity fields can reveal infrastructure; follow your access policy. Store account credentials in the Access Credentials tab only; all credential values are plain-text Data fields restricted to System Managers. Preserve the site's encryption_key for legacy migrations and other Frappe-encrypted values. Never put secrets in free-text descriptions or notes. Camera Files are private and organized in logical Frappe folders; portable Camera bundles include attachments but omit credentials. Add a main image only when authorized and useful. Save, reopen, and verify the marker, coverage, and location snapshots on the Camera Archive Map.","أنشئ سجل الكاميرا الفعلية بعد وجود نوعها. أدخل اسماً ثابتاً وحالة نشطة ونوعاً ومعرّفات التركيب أو الرقم التسلسلي عند الاقتضاء وإحداثيات دقيقة. اختر الدولة والمحافظة والمدينة والشارع من فهرس CAM المرتبط؛ تُرشّح كل قائمة بحسب أصلها ويملأ اختيار مستوى أدنى المستويات الأعلى. استخدم عنوان الشارع لتفاصيل المنزل أو الوحدة. يوفر Siraj الحد الجغرافي عند توفره. سجّل مصدر الموقع والثقة، واحسم النتائج الملتبسة بدلاً من اعتبار التخمين موثقاً.
+
+قد تكشف حقول الاتصال تفاصيل البنية التحتية؛ اتبع سياسة الوصول. خزّن بيانات الاعتماد في تبويب بيانات اعتماد الوصول فقط؛ جميع قيم الاعتماد حقول بيانات نصية عادية مقصورة على مديري النظام. احتفظ بمفتاح التشفير encryption_key للموقع لأغراض الترحيل القديم والقيم الأخرى المشفرة في Frappe. لا تضع أسراراً في الأوصاف أو الملاحظات الحرة. ملفات الكاميرا خاصة ومنظمة في مجلدات Frappe منطقية؛ تتضمن حزم الكاميرا المحمولة المرفقات ولا تتضمن بيانات الاعتماد. أضف صورة رئيسية فقط عند التصريح والحاجة. احفظ السجل وأعد فتحه وتحقق من العلامة والتغطية ولقطات الموقع على خريطة أرشيف الكاميرات."
+"Check camera status, type, city, and coordinate coverage. Use filters that match your operational scope, then follow up on cameras with missing or ambiguous locations. Coverage is only as good as the inventory and boundary sources supplied.",تحقق من حالة الكاميرا ونوعها ومدينتها وتغطية الإحداثيات. استخدم مرشحات تناسب نطاق عملك، ثم تابع الكاميرات التي تفتقد مواقع أو تكون مواقعها ملتبسة. جودة التغطية لا تتجاوز جودة المخزون ومصادر الحدود المتاحة.
+"Compare camera location and status by city; investigate gaps, duplicates, and stale devices.",قارن مواقع الكاميرات وحالاتها حسب المدينة؛ وافحص الفجوات والتكرارات والأجهزة التي لم تُحدَّث.
+"Review the active dataset and spatial lookup policy before entering locations. The install seeds a coarse Natural Earth world-country dataset; it is a generalized cartographic reference, not a legal boundary layer or detailed street map. Set the active dataset deliberately, check that online geocoding and tile fetching match your privacy policy, and prefer local/offline data where external disclosure is not approved.
+
+This step is done once an active dataset is saved: a camera cannot resolve an area, a boundary or a coverage figure without one. The Motion Events tab holds the default event importance and the nearby-camera alert radius used when movement events are recorded. Use exact WGS84 decimal-degree coordinates (latitude −90…90, longitude −180…180). Do not round precise source coordinates. A blank active dataset or missing regional coverage is not fixed by creating a camera; import an authorized dataset first.","راجع مجموعة البيانات النشطة وسياسة البحث المكاني قبل إدخال المواقع. يضيف التثبيت بيانات دول العالم من Natural Earth بدقة عامة؛ وهي مرجع خرائطي مبسط وليست طبقة حدود قانونية أو خريطة شوارع مفصلة. اختر المجموعة النشطة بعناية، وتأكد من توافق الترميز الجغرافي وجلب المربعات عبر الإنترنت مع سياسة الخصوصية، وفضّل البيانات المحلية أو غير المتصلة عندما لا يُسمح بالإفصاح الخارجي.
+
+تكتمل هذه الخطوة بعد حفظ مجموعة بيانات نشطة: لا تستطيع الكاميرا تحديد منطقة أو حد أو قيمة تغطية بدونها. يحتوي تبويب أحداث الحركة على أهمية الحدث الافتراضية ونطاق تنبيه الكاميرات القريبة المستخدم عند تسجيل أحداث الحركة. استخدم إحداثيات WGS84 الدقيقة بالدرجات العشرية (خط العرض من −90 إلى 90، وخط الطول من −180 إلى 180). لا تقرّب إحداثيات المصدر الدقيقة. لا يعالج إنشاء كاميرا غياب مجموعة نشطة أو نقص التغطية الإقليمية؛ استورد أولاً مجموعة بيانات مصرحاً بها."
+"Track cameras, motion events, and vehicle movements in one place. Use the dock sections for the map, geographic data, reports, and reference setup — this home page keeps the live operational pulse.",تابع الكاميرات وأحداث الحركة وحركات المركبات في مكان واحد. استخدم أقسام الشريط الجانبي للخريطة والبيانات الجغرافية والتقارير وإعداد المراجع — تعرض هذه الصفحة الرئيسية نبض العمليات المباشر.
+"<span class=""h4"">Camera Archive</span>","<span class=""h4"">أرشيف الكاميرات</span>"
+"<span class=""h5""><b>Work queues</b></span>","<span class=""h5""><b>قوائم العمل</b></span>"
+"<span class=""h5""><b>Quick navigation</b></span>","<span class=""h5""><b>تنقل سريع</b></span>"
+"<span class=""h5""><b>Live insights</b></span>","<span class=""h5""><b>رؤى مباشرة</b></span>"
+Work queues,قوائم العمل
+Quick navigation,تنقل سريع
+Live insights,رؤى مباشرة
+Fixed,ثابتة
+PTZ,متحركة (PTZ)
+Dome,قُبّية
+Bullet,أسطوانية
+Thermal,حرارية
+ANPR,قراءة اللوحات (ANPR)
+Multi-sensor,متعددة المستشعرات
+Passenger car,سيارة ركاب
+Van,شاحنة خفيفة
+Truck,شاحنة
+Bus,حافلة
+Motorcycle,دراجة نارية
+Bicycle,دراجة هوائية
+Emergency vehicle,مركبة طوارئ
+Other / unknown,أخرى / غير معروفة
+Fixed-view camera with a stationary field of view.,كاميرا ذات مجال رؤية ثابت لا يتحرك.
+Pan-tilt-zoom camera with steerable optics.,كاميرا يمكن توجيهها أفقياً وعمودياً وتغيير تكبيرها.
+Dome-housed camera; specify fixed or PTZ behavior in the record.,كاميرا داخل غلاف قُبّي؛ حدد في السجل ما إذا كانت ثابتة أم قابلة للتوجيه والتكبير.
+Weather-resistant directional camera housing.,غلاف كاميرا اتجاهية مقاوم للعوامل الجوية.
+Thermal or infrared imaging camera.,كاميرا تصوير حراري أو بالأشعة تحت الحمراء.
+Automatic number-plate recognition camera.,كاميرا للتعرف التلقائي على لوحات الأرقام.
+Multi-imager or panoramic surveillance device.,جهاز مراقبة متعدد أجهزة التصوير أو بانورامي.
+"Passenger vehicles including saloons, estates, and SUVs.",مركبات ركاب تشمل السيدان والعائلية وسيارات الدفع الرباعي.
+Light commercial vans and delivery vehicles.,شاحنات تجارية خفيفة ومركبات توصيل.
+Heavy goods and freight vehicles.,مركبات نقل بضائع وشحن ثقيلة.
+"Public, school, and charter buses.",حافلات عامة ومدرسية ومستأجرة.
+Powered two- and three-wheel vehicles.,مركبات مزودة بمحرك ذات عجلتين أو ثلاث عجلات.
+Pedal bicycles and cargo bicycles.,دراجات هوائية ودراجات نقل بضائع تعمل بالدواسات.
+Emergency response and public-safety vehicles.,مركبات الاستجابة للطوارئ والسلامة العامة.
+Unclassified or not-yet-identified vehicle.,مركبة غير مصنّفة أو لم تُحدَّد هويتها بعد.
+Standard (OpenStreetMap),قياسية (OpenStreetMap)
+Aerial — Esri World Imagery,جوية — صور Esri العالمية
+Hybrid — Esri Imagery + Labels,هجينة — صور Esri مع التسميات
+Stamen Toner (high-contrast B&W),Stamen Toner (تباين عالٍ بالأبيض والأسود)
+Stamen Terrain (hillshade),Stamen Terrain (تظليل التضاريس)
+Stamen Watercolor (artistic),Stamen Watercolor (فنية)
+USGS Topographic (North America),طبوغرافية USGS (أمريكا الشمالية)
+"NASA MODIS True-Color (satellite, daily)",NASA MODIS بالألوان الحقيقية (أقمار صناعية، يومياً)
+N,ش
+NNE,ش ش ق
+NE,ش ق
+ENE,ق ش ق
+E,ق
+ESE,ق ج ق
+SE,ج ق
+SSE,ج ج ق
+S,ج
+SSW,ج ج غ
+SW,ج غ
+WSW,غ ج غ
+W,غ
+WNW,غ ش غ
+NW,ش غ
+NNW,ش ش غ
+manual,يدوي
+local_boundary,حد محلي
+local_gazetteer,معجم جغرافي محلي
+no_local_match,لا توجد مطابقة محلية
+external_provider,مزوّد خارجي
+GPS,GPS
+Address Lookup,بحث بالعنوان
+Siraj,Siraj
+Geocoder,الترميز الجغرافي
+point,نقطة
+line,خط
+polygon,مضلع
+cameras,كاميرات
+population,السكان
+gdp,الناتج المحلي الإجمالي
+custom,مخصص
+quantile,شرائح كمية
+equal_interval,فواصل متساوية
+"Natural Earth vector data; public domain. Generalized cartographic data — not legal, cadastral, or authoritative sovereignty boundaries.",بيانات Natural Earth المتجهية؛ ملك عام. بيانات خرائطية عامة — وليست حدوداً قانونية أو عقارية أو معتمدة للسيادة.
+Administrative 0 boundaries (countries features),حدود إدارية من المستوى 0 (معالم الدول)
+Administrative 1 boundaries (states_provinces features),حدود إدارية من المستوى 1 (معالم الولايات والمحافظات)
+Administrative 0 boundaries (boundary_lines_land features),حدود إدارية من المستوى 0 (معالم خطوط الحدود البرية)
+Administrative 0 boundaries (boundary_lines_disputed_areas features),حدود إدارية من المستوى 0 (معالم خطوط المناطق المتنازع عليها)
+Administrative 0 boundaries (breakaway_disputed_areas features),حدود إدارية من المستوى 0 (معالم المناطق المنفصلة المتنازع عليها)
+Populated places (cities / settlements),أماكن مأهولة (مدن / مستوطنات)
+Ports / airports points,نقاط الموانئ / المطارات
+Land polygons,مضلعات اليابسة
+Ocean polygons,مضلعات المحيطات
+Coastline lines,خطوط الساحل
+River centerlines,خطوط مركز الأنهار
+Lake polygons,مضلعات البحيرات
+Glaciated areas,مناطق جليدية
+Geographic reference lines,خطوط مرجعية جغرافية
+Marine / regional geography polygons,مضلعات جغرافية بحرية / إقليمية
+Graticule (reference grid) lines at 20° intervals,خطوط شبكة الإحداثيات المرجعية بفواصل 20°
+Administrative {0} boundaries ({1} features),حدود إدارية من المستوى {0} (معالم {1})
+Graticule (reference grid) lines at {0}° intervals,خطوط شبكة الإحداثيات المرجعية بفواصل {0}°
+bathymetry {0} {1},قياس الأعماق {0} {1}
+Roads / railways / pipelines lines,خطوط الطرق / السكك الحديدية / خطوط الأنابيب
+antarctic ice shelves lines,خطوط الجروف الجليدية في القارة القطبية الجنوبية
+antarctic ice shelves polys,مضلعات الجروف الجليدية في القارة القطبية الجنوبية
+land ocean label points,نقاط تسميات اليابسة والمحيطات
+land ocean seams,خطوط وصل اليابسة والمحيطات
+land scale rank,ترتيب مقياس اليابسة
+minor islands,جزر صغيرة
+minor islands coastline,سواحل الجزر الصغيرة
+minor islands label points,نقاط تسميات الجزر الصغيرة
+ocean scale rank,ترتيب مقياس المحيطات
+parks and protected lands area,مساحة الحدائق والأراضي المحمية
+parks and protected lands line,خطوط الحدائق والأراضي المحمية
+parks and protected lands point,نقاط الحدائق والأراضي المحمية
+parks and protected lands scale rank,ترتيب مقياس الحدائق والأراضي المحمية
+playas,قيعان جافة
+reefs,شعاب مرجانية
+time zones,المناطق الزمنية
+urban areas,مناطق حضرية
+urban areas landscan,مناطق حضرية من مسح الأرض
+wgs84 bounding box,الإطار المحيط وفق WGS84
+countries,الدول
+states_provinces,الولايات والمحافظات
+boundary_lines_land,خطوط الحدود البرية
+boundary_lines_disputed_areas,خطوط المناطق المتنازع عليها
+breakaway_disputed_areas,المناطق المنفصلة المتنازع عليها

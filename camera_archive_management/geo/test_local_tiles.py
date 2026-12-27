@@ -2,29 +2,30 @@
 
 from __future__ import annotations
 
-import tempfile
 import unittest
-from pathlib import Path
+from unittest.mock import patch
 
-from camera_archive_management.geo import local_tiles
+from camera_archive_management.geo import tile_cache
 
 
 class TestLocalTiles(unittest.TestCase):
-	def test_legacy_folder_name_and_zoom_are_preserved(self):
-		self.assertEqual(local_tiles.FOLDER, "cam_tiles")
-		self.assertEqual(local_tiles.MAX_ZOOM, 22)
+	def test_local_layer_is_always_delegated_without_archive_files(self):
+		response = object()
+		with (
+			patch.object(tile_cache.siraj, "tile_catalog", return_value={}),
+			patch.object(tile_cache.siraj, "read", return_value=response) as read,
+		):
+			self.assertIs(tile_cache.get_tile("local", 9, 305, 208), response)
+		read.assert_called_once_with("tiles", "tile", layer="local", z=9, x=305, y=208)
 
-	def test_archive_never_reads_a_local_tile_or_follows_a_symlink(self):
-		with tempfile.TemporaryDirectory() as directory:
-			root = Path(directory)
-			(root / "tile.png").write_bytes(b"not a tile")
-			(root / "link").symlink_to(root / "tile.png")
-			for path in (root / "tile.png", root / "link", root / "missing.png"):
-				with (
-					self.subTest(path=path),
-					self.assertRaisesRegex(local_tiles.LocalTileError, "Siraj Research"),
-				):
-					local_tiles.read_tile(path, "Tile folder", 3, 4, 2)
+	def test_local_overlay_is_not_supported(self):
+		with (
+			patch.object(tile_cache.siraj, "tile_catalog", return_value={}),
+			patch.object(tile_cache.siraj, "read") as read,
+		):
+			with self.assertRaises(tile_cache.InvalidTile):
+				tile_cache.get_tile("local", 0, 0, 0, "overlay")
+		read.assert_not_called()
 
 
 if __name__ == "__main__":

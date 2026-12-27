@@ -9,6 +9,7 @@ from frappe import _
 from frappe.utils import cint
 
 from camera_archive_management.utils.camera_fov import camera_point, is_verified, verification_cutoff
+from camera_archive_management.utils.localization import display_value
 from camera_archive_management.utils.reporting import add_limit_warning, report_filters, take_limited_rows
 
 ROW_LIMIT = 10000
@@ -76,7 +77,7 @@ def execute(filters=None):
 				"camera": camera.name,
 				"camera_name": camera.camera_name,
 				"area": camera.city,
-				"status": camera.status,
+				"status": display_value("status", camera.status),
 				"completeness": camera.data_completeness_pct,
 				"last_verified_on": camera.last_verified_on,
 				"problems": ", ".join(labels[key] for key in problems),

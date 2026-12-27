@@ -66,9 +66,8 @@ fixtures = [
 	},
 ]
 
-# Keep map presentation styles global, but load Leaflet only inside our map page.
-# The small compatibility script restores Frappe's Draw plugin only for the
-# Camera Geolocation control when another app has replaced the global Leaflet.
+# Keep map presentation styles global. Camera-owned maps load their bundled
+# Leaflet without replacing Frappe's global runtime or its Draw plugin.
 
 
 def _content_versioned_asset(relative: str) -> str:
@@ -83,7 +82,10 @@ def _content_versioned_asset(relative: str) -> str:
 	return f"/assets/camera_archive_management/{relative}?v={digest}"
 
 
+boot_session = ["camera_archive_management.utils.localization.boot_translations"]
+
 app_include_js = [
+	_content_versioned_asset("js/camera_i18n.js"),
 	_content_versioned_asset("js/camera_natural_earth.js"),
 	_content_versioned_asset("js/camera_fov.js"),
 	_content_versioned_asset("js/camera_geo_tools.js"),
@@ -179,6 +181,12 @@ has_permission = {
 # the before-request helper also covers sites where Siraj's override is selected instead.
 override_whitelisted_methods = {
 	"frappe.desk.doctype.dashboard_chart.dashboard_chart.get": "camera_archive_management.api.charts.get",
+}
+
+# Match both canonical and translated seeded type names without translating arbitrary records.
+standard_queries = {
+	"Camera Type": "camera_archive_management.api.reference.search_reference",
+	"Vehicle Type": "camera_archive_management.api.reference.search_reference",
 }
 
 scheduler_events = {}

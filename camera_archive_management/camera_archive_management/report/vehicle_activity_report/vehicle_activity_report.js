@@ -26,9 +26,14 @@ frappe.query_reports["Vehicle Activity Report"] = {
 		},
 		{
 			fieldname: "status",
+			context: "CAM Vehicle",
 			label: __("Vehicle Status"),
 			fieldtype: "Select",
-			options: "\nActive\nInactive",
+			options: [
+				{ value: "", label: "" },
+				{ value: "Active", label: window.cam_translate("Active") },
+				{ value: "Inactive", label: window.cam_translate("Inactive") },
+			],
 		},
 	],
 };

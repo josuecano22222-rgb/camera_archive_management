@@ -313,7 +313,7 @@ def classify(values, method="quantile", classes=5):
 
 
 def search_countries(query, limit=8):
-	"""Search Siraj's bundled country names/codes without an external geocoder."""
+	"""Search Siraj's country names/codes without an external geocoder."""
 	features = load_layer(COUNTRY_LAYER)["features"]
 	rows = [feature.get("properties") or {} for feature in features]
 	ranked = siraj.module("search_utils").rank_candidates(

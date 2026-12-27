@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 import frappe
-from frappe import _
 
+from camera_archive_management.utils.localization import camera_translation as _
+from camera_archive_management.utils.localization import group_value
 from camera_archive_management.utils.reporting import add_limit_warning, report_filters, take_limited_rows
 
 
@@ -42,7 +43,7 @@ def execute(filters=None):
 
 	buckets: dict[str, dict] = {}
 	for row in rows:
-		key = row.get(group_field) or _("Unspecified")
+		key = row.get(group_field) or ""
 		bucket = buckets.setdefault(
 			key,
 			{
@@ -79,6 +80,8 @@ def execute(filters=None):
 			bucket["demo_records"] += 1
 
 	data = sorted(buckets.values(), key=lambda r: (-r["total_cameras"], str(r["group"])))
+	for row in data:
+		row["group"] = group_value(group_field, row["group"]) if row["group"] else _("Unspecified")
 
 	columns = [
 		{"fieldname": "group", "label": _(group_by), "fieldtype": "Data", "width": 220},

@@ -26,9 +26,15 @@ frappe.query_reports["Camera Activity Report"] = {
 		},
 		{
 			fieldname: "status",
+			context: "Camera",
 			label: __("Camera Status"),
 			fieldtype: "Select",
-			options: "\nActive\nInactive\nMaintenance",
+			options: [
+				{ value: "", label: "" },
+				{ value: "Active", label: window.cam_translate("Active") },
+				{ value: "Inactive", label: window.cam_translate("Inactive") },
+				{ value: "Maintenance", label: window.cam_translate("Maintenance") },
+			],
 		},
 	],
 };
