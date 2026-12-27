@@ -1,4 +1,5 @@
 let cam_offline_db_promise;
+const cam_archive_translate = window.cam_translate || globalThis.__ || ((value) => value);
 
 function require_map_leaflet() {
 	return window.cam_geo.leaflet();
@@ -56,15 +57,15 @@ function initialize_map_page(wrapper, leaflet) {
 		<label>${__("Camera status")} <select class="form-control cam-map-status">
 				<option value="">${__("Active (default)")}</option>
 				<option value="all">${__("All statuses")}</option>
-				<option value="Active">${__("Active")}</option>
-				<option value="Inactive">${__("Inactive")}</option>
+				<option value="Active">${cam_archive_translate("Active")}</option>
+				<option value="Inactive">${cam_archive_translate("Inactive")}</option>
 				<option value="Maintenance">${__("Maintenance")}</option>
 		</select></label>
 		<div class="cam-map-link-filter" data-cam-link="area"></div>
 		<label>${__("Basemap")} <select class="form-control cam-map-layer">
-				<option value="standard">${__("Standard")}</option>
+				<option value="standard">${cam_archive_translate("Standard")}</option>
 				<option value="aerial">${__("Aerial")}</option>
-				<option value="hybrid">${__("Hybrid")}</option>
+				<option value="hybrid">${cam_archive_translate("Hybrid")}</option>
 			</select></label>
 			<button class="btn btn-primary cam-map-apply">${__("Apply filters")}</button>
 			<button class="btn btn-default cam-map-fit" type="button">${__("Fit results")}</button>
@@ -717,7 +718,7 @@ function update_filter_note(page) {
 	const parts = [];
 	if (camera) parts.push(`${__("Camera")}: ${camera}`);
 	if (vehicle) parts.push(`${__("Vehicle")}: ${vehicle}`);
-	if (event) parts.push(`${__("Event")}: ${event}`);
+	if (event) parts.push(`${cam_archive_translate("Event")}: ${event}`);
 	if (camera_status)
 		parts.push(
 			`${__("Status")}: ${
@@ -741,7 +742,7 @@ function update_filter_note(page) {
 	const layer = host?.querySelector(".cam-map-layer")?.selectedOptions?.[0]?.textContent;
 	if (layer) parts.push(`${__("Basemap")}: ${layer}`);
 	const summary = parts.length
-		? `${__("Active filters")} — ${parts.join(" • ")}`
+		? `${cam_archive_translate("Active filters")} — ${parts.join(" • ")}`
 		: __(
 				"Showing active cameras by default; no exact camera, vehicle, event, or city filter is active."
 		  );
@@ -1914,7 +1915,7 @@ function render_map_insights(page, cameras, movements) {
 		);
 	insight.querySelector("[data-mix-counts]").textContent = `${__("Entry")}: ${
 		counts.entry
-	} · ${__("Exit")}: ${counts.exit} · ${__("Other")}: ${counts.other}`;
+	} · ${__("Exit")}: ${counts.exit} · ${cam_archive_translate("Other")}: ${counts.other}`;
 }
 
 function render_movement_slice(page) {

@@ -1,6 +1,7 @@
 // Dialogs for entering and handing out records: camera wizard, CSV import, movement entry, cases,
 // identity cards and photo notes. Each dialog shows what it will do before it saves.
 (function () {
+	const __ = window.cam_translate || globalThis.__ || ((value) => value);
 	const geo = () => window.cam_geo;
 	const el = (...args) => geo().el(...args);
 	const button = (...args) => geo().button(...args);

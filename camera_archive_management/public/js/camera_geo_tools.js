@@ -1,6 +1,7 @@
 // Shared map parts of the camera app: Leaflet loader, basemaps, view editor and polygon editor.
 // The map page, the forms and the camera wizard use the same parts, so they behave the same.
 (function () {
+	const __ = window.cam_translate || globalThis.__ || ((value) => value);
 	const VENDOR = "/assets/camera_archive_management/vendor/leaflet/";
 	const API = "camera_archive_management.api.";
 	const STATUS_COLOR = { Active: "#0f766e", Inactive: "#64748b", Maintenance: "#d97706" };
@@ -132,6 +133,14 @@
 		camera_type: CAMERA_TYPES,
 		vehicle_type: VEHICLE_TYPES,
 	};
+	const SELECT_PARENTS = new Set([
+		"Camera",
+		"CAM Vehicle",
+		"Camera Account",
+		"Motion Event",
+		"Camera Coverage Target",
+		"Camera Incident Case",
+	]);
 	const RAW_LINKS = new Set([
 		"Camera",
 		"CAM Vehicle",
@@ -184,6 +193,16 @@
 		if (doctype === "Vehicle Type") return "vehicle_type";
 		return null;
 	}
+	function select_field(df) {
+		if (df?.fieldname !== "status") return df?.fieldname;
+		return (
+			{
+				"Camera Incident Case": "case_status",
+				"CAM Vehicle": "vehicle_status",
+				"Camera Account": "account_status",
+			}[df.parent || df.context] || df.fieldname
+		);
+	}
 	function reference_link(field, value, df) {
 		if (value === null || value === undefined || value === "") return "";
 		const canonical = String(value);
@@ -221,30 +240,16 @@
 		}
 		if (formatters?.Select && !formatters.Select.__cam_reference) {
 			const original = formatters.Select;
-			const parents = new Set([
-				"Camera",
-				"CAM Vehicle",
-				"Camera Account",
-				"Motion Event",
-				"Camera Coverage Target",
-				"Camera Incident Case",
-			]);
 			const wrapped = function (value, df) {
-				const field =
-					df?.fieldname === "status"
-						? {
-								"Camera Incident Case": "case_status",
-								"CAM Vehicle": "vehicle_status",
-								"Camera Account": "account_status",
-						  }[df.parent] || df.fieldname
-						: df?.fieldname;
+				const field = select_field(df);
 				if (
-					parents.has(df?.parent) &&
-					(field === "naming_series" || !VALUES[field]?.has?.(value)) &&
+					SELECT_PARENTS.has(df?.parent || df?.context) &&
 					typeof value === "string" &&
 					value
-				)
-					return formatters.Data(value, df);
+				) {
+					const label = field === "naming_series" ? value : display_value(field, value);
+					return formatters.Data(label, df);
+				}
 				return original.call(this, value, df);
 			};
 			wrapped.__cam_reference = true;
@@ -295,6 +300,29 @@
 				return RAW_LINKS.has(doctype) ? value : original.call(this, value);
 			};
 			link.__cam_reference = true;
+		}
+		const select = frappe.ui?.form?.ControlSelect?.prototype;
+		if (select?.set_options && !select.__cam_reference) {
+			const original = select.set_options;
+			select.set_options = function (value) {
+				const result = original.apply(this, arguments);
+				const parent = this.df?.parent || this.df?.context || this.doctype;
+				if (SELECT_PARENTS.has(parent)) {
+					const field = select_field({ ...this.df, parent });
+					this.$input?.find?.("option")?.each?.((_index, option) => {
+						const raw = option.value;
+						if (!raw) return;
+						const explicit = Array.isArray(this.df.options)
+							? this.df.options.find((item) => item?.value === raw)
+							: null;
+						if (explicit?.label && explicit.label !== raw) return;
+						option.textContent =
+							field === "naming_series" ? raw : display_value(field, raw);
+					});
+				}
+				return result;
+			};
+			select.__cam_reference = true;
 		}
 	}
 	function reference_form(frm) {

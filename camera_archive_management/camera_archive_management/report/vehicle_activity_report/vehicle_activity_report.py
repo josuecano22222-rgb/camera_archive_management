@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 import frappe
-from frappe import _
 from frappe.utils import getdate
 
+from camera_archive_management.utils.localization import camera_translation as _
 from camera_archive_management.utils.localization import display_value
 from camera_archive_management.utils.movement_statistics import movement_statistics
 from camera_archive_management.utils.reporting import (

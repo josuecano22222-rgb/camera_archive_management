@@ -82,7 +82,10 @@ def _content_versioned_asset(relative: str) -> str:
 	return f"/assets/camera_archive_management/{relative}?v={digest}"
 
 
+boot_session = ["camera_archive_management.utils.localization.boot_translations"]
+
 app_include_js = [
+	_content_versioned_asset("js/camera_i18n.js"),
 	_content_versioned_asset("js/camera_natural_earth.js"),
 	_content_versioned_asset("js/camera_fov.js"),
 	_content_versioned_asset("js/camera_geo_tools.js"),

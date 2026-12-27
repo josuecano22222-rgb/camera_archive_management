@@ -15,9 +15,39 @@
 // The panel is per-user in the browser only: collapsed, dismissed and hidden-for-a-day are a
 // localStorage record, while progress belongs to the site, as Frappe's own onboarding does.
 (function () {
+	const __ = window.cam_translate || globalThis.__ || ((value) => value);
 	const GET_STEPS = "frappe.desk.doctype.onboarding_step.onboarding_step.get_onboarding_steps";
 	const UPDATE_STEP = "frappe.desk.desktop.update_onboarding_step";
 	const HOUR = 60 * 60 * 1000;
+	const CAMERA_ONBOARDING = "Camera Archive Management Setup";
+	const CAMERA_ONBOARDING_TEXT = {
+		title: new Set([CAMERA_ONBOARDING]),
+		subtitle: new Set([
+			"From reference data and camera registration to verified movements and coverage review",
+		]),
+		success_message: new Set([
+			"Your Camera Archive workspace is ready. Keep the location, movement, and coverage checks in your operating routine.",
+		]),
+	};
+
+	function onboarding_text(settings, field, value) {
+		return settings.onboarding === CAMERA_ONBOARDING &&
+			CAMERA_ONBOARDING_TEXT[field]?.has(value)
+			? __(value)
+			: value;
+	}
+
+	function action_label(settings, step) {
+		const label = step.action_label;
+		if (
+			settings.onboarding === CAMERA_ONBOARDING &&
+			step.name === "Review geographic settings" &&
+			(label === "Open Geo Settings" || label === globalThis.__?.("Open Geo Settings"))
+		) {
+			return __("Open Geo Settings");
+		}
+		return label || step.title || LABELS.start();
+	}
 
 	const DEFAULTS = {
 		// The Module Onboarding record to render. Required.
@@ -399,8 +429,16 @@
 				.html(icon("x"));
 			this.$el
 				.find(".cam-onboarding-title")
-				.text(this.onboarding.title || this.settings.onboarding);
-			this.$el.find(".cam-onboarding-intro").text(this.onboarding.subtitle || "");
+				.text(
+					onboarding_text(
+						this.settings,
+						"title",
+						this.onboarding.title || this.settings.onboarding
+					)
+				);
+			this.$el
+				.find(".cam-onboarding-intro")
+				.text(onboarding_text(this.settings, "subtitle", this.onboarding.subtitle || ""));
 			this.$el.find(".cam-onboarding-bar-fill").css("width", `${percent}%`);
 			this.$el.find(".cam-onboarding-count").text(`${count} · ${percent}%`);
 			this.$el.find(".cam-onboarding-steps").html(this.steps_html());
@@ -411,7 +449,13 @@
 			if (finished) {
 				this.$el
 					.find(".cam-onboarding-success-text")
-					.text(this.onboarding.success_message || __("You're all set."));
+					.text(
+						onboarding_text(
+							this.settings,
+							"success_message",
+							this.onboarding.success_message
+						) || __("You're all set.")
+					);
 				this.$el.find(".cam-onboarding-done").text(LABELS.done());
 			}
 			this.$el
@@ -430,7 +474,11 @@
 			this.$el
 				.find(".cam-onboarding-pill-text")
 				.text(
-					`${this.onboarding.title || this.settings.onboarding} · ${completed}/${total}`
+					`${onboarding_text(
+						this.settings,
+						"title",
+						this.onboarding.title || this.settings.onboarding
+					)} · ${completed}/${total}`
 				);
 			this.$el.find(".cam-onboarding-pill").attr("title", LABELS.reopen());
 		}
@@ -475,9 +523,7 @@
 				? `<div class="cam-onboarding-step-actions">
 						<button type="button" class="cam-onboarding-start btn btn-primary btn-sm" data-step="${escape_html(
 							step.name
-						)}">${escape_html(
-						step.action_label || step.title || LABELS.start()
-				  )}</button>
+						)}">${escape_html(action_label(this.settings, step))}</button>
 						${
 							settled
 								? ""

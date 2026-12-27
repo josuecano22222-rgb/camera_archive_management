@@ -1,14 +1,16 @@
+const cam_timeline_translate = window.cam_translate || globalThis.__ || ((value) => value);
+
 frappe.query_reports["Vehicle Movement Timeline"] = {
 	filters: [
 		{
 			fieldname: "start_date",
-			label: __("Start Date"),
+			label: cam_timeline_translate("Start Date"),
 			fieldtype: "Date",
 			default: frappe.datetime.add_days(frappe.datetime.get_today(), -30),
 		},
 		{
 			fieldname: "end_date",
-			label: __("End Date"),
+			label: cam_timeline_translate("End Date"),
 			fieldtype: "Date",
 			default: frappe.datetime.get_today(),
 		},
@@ -26,9 +28,14 @@ frappe.query_reports["Vehicle Movement Timeline"] = {
 		},
 		{
 			fieldname: "motion_type",
+			context: "Motion Event",
 			label: __("Movement Type"),
 			fieldtype: "Select",
-			options: "\nEntry\nExit",
+			options: [
+				{ value: "", label: "" },
+				{ value: "Entry", label: window.cam_translate("Entry") },
+				{ value: "Exit", label: window.cam_translate("Exit") },
+			],
 		},
 		{
 			fieldname: "camera_area",

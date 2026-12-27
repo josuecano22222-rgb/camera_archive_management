@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 import frappe
-from frappe import _
 
 from camera_archive_management.utils.database import same_text
+from camera_archive_management.utils.localization import camera_translation as _
 from camera_archive_management.utils.localization import group_value
 from camera_archive_management.utils.reporting import add_limit_warning, report_filters, take_limited_rows
 

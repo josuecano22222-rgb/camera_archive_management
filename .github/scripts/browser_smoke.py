@@ -561,6 +561,16 @@ def arabic_checks(page: Page) -> None:
 		fail("Arabic RTL", f"frappe.utils.is_rtl() is false: {direction}")
 	else:
 		note("Arabic RTL", json.dumps(direction))
+	try:
+		page.wait_for_selector(".ce-header", timeout=30000)
+		headings = [text.strip() for text in page.locator(".ce-header").all_text_contents()]
+		wanted = ["تنقل سريع", "رؤى مباشرة"]
+		if any(text not in headings for text in wanted):
+			fail("Arabic workspace headings", f"expected {wanted}; rendered {headings}")
+		else:
+			note("Arabic workspace headings", json.dumps(headings, ensure_ascii=False))
+	except Exception as exc:
+		fail("Arabic workspace headings", f"{type(exc).__name__}: {exc}")
 	# A smoke user with every permission gets the whole sidebar, so the order is the file's order
 	# with each label translated; these two prove the translation reached the drawn sidebar.
 	try:
@@ -586,6 +596,17 @@ def arabic_checks(page: Page) -> None:
 		fail("Sidebar (ar)", f"{type(exc).__name__}: {exc}")
 	check_map(page, "/desk/camera-archive-map", "11-camera-archive-map-ar")
 	try:
+		labels = page.locator(".cam-map-status option").evaluate_all(
+			"options => Object.fromEntries(options.map(option => [option.value, option.textContent.trim()]))"
+		)
+		wanted = {"Active": "نشطة", "Inactive": "غير نشطة", "Maintenance": "صيانة"}
+		if any(labels.get(key) != value for key, value in wanted.items()):
+			fail("Arabic map statuses", f"expected {wanted}; rendered {labels}")
+		else:
+			note("Arabic map statuses", json.dumps(labels, ensure_ascii=False))
+	except Exception as exc:
+		fail("Arabic map statuses", f"{type(exc).__name__}: {exc}")
+	try:
 		goto(page, "/desk/query-report/Camera Coverage")
 		page.wait_for_function(
 			"() => frappe.query_report && frappe.query_report.columns && frappe.query_report.columns.length",
@@ -597,10 +618,68 @@ def arabic_checks(page: Page) -> None:
 			note("Arabic report labels", f"{labels}")
 		else:
 			fail("Arabic report labels", f"'{expected}' not in {labels}")
+		options = page.locator('[data-fieldname="status"] select option').evaluate_all(
+			"options => Object.fromEntries(options.map(option => [option.value, option.textContent.trim()]))"
+		)
+		wanted = {"Active": "نشطة", "Inactive": "غير نشطة", "Maintenance": "صيانة"}
+		if any(options.get(key) != value for key, value in wanted.items()):
+			fail("Arabic report statuses", f"expected {wanted}; rendered {options}")
+		else:
+			note("Arabic report statuses", json.dumps(options, ensure_ascii=False))
 	except Exception as exc:
 		fail("Arabic report labels", f"{type(exc).__name__}: {exc}")
 	finally:
 		shot(page, "12-report-camera-coverage-ar")
+	try:
+		first = page.evaluate("() => frappe.db.get_list('Camera', {limit: 1}).then(r => r[0] && r[0].name)")
+		if not first:
+			fail("Arabic Camera form", "no Camera record in the demo site")
+		else:
+			goto(page, f"/desk/camera/{first}")
+			page.wait_for_selector('[data-fieldname="status"] select', state="attached", timeout=30000)
+			options = page.locator('[data-fieldname="status"] select option').evaluate_all(
+				"options => Object.fromEntries(options.map(option => [option.value, option.textContent.trim()]))"
+			)
+			wanted = {"Active": "نشطة", "Inactive": "غير نشطة", "Maintenance": "صيانة"}
+			if any(options.get(key) != value for key, value in wanted.items()):
+				fail("Arabic Camera form statuses", f"expected {wanted}; rendered {options}")
+			else:
+				note("Arabic Camera form statuses", json.dumps(options, ensure_ascii=False))
+			label = page.locator('[data-fieldname="verified_by"] .control-label').first.text_content(
+				timeout=10000
+			)
+			if (label or "").strip() != "تحقق منه":
+				fail("Arabic Camera form labels", f"Verified By rendered {label!r}")
+			else:
+				note("Arabic Camera form labels", label.strip())
+	except Exception as exc:
+		fail("Arabic Camera form", f"{type(exc).__name__}: {exc}")
+	finally:
+		shot(page, "13-camera-form-ar")
+	original = None
+	try:
+		original = page.evaluate("() => frappe.boot.sysdefaults?.enable_onboarding || 0")
+		set_onboarding(1)
+		goto(page, "/desk/camera-archive-management")
+		page.wait_for_selector(".cam-onboarding-card", timeout=30000)
+		title = page.locator(".cam-onboarding-title").inner_text().strip()
+		if title != "تهيئة إدارة أرشيف الكاميرات":
+			fail("Arabic onboarding title", f"rendered {title!r}")
+		else:
+			note("Arabic onboarding title", title)
+		step = page.locator('.cam-onboarding-step[data-step="Review geographic settings"]')
+		step.locator(".cam-onboarding-step-head").click(timeout=10000)
+		action = step.locator(".cam-onboarding-start").inner_text(timeout=10000).strip()
+		if action != "افتح الإعدادات الجغرافية":
+			fail("Arabic onboarding action", f"rendered {action!r}")
+		else:
+			note("Arabic onboarding action", action)
+		shot(page, "14-onboarding-ar")
+	except Exception as exc:
+		fail("Arabic onboarding", f"{type(exc).__name__}: {exc}")
+	finally:
+		if original is not None:
+			set_onboarding(int(original))
 
 
 def time_zone_checks(page: Page) -> None:

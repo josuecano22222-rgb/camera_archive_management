@@ -1,6 +1,7 @@
 // Coverage and analysis tools of the Camera Archive Map. The map page calls the functions of
 // window.cam_map_tools at fixed points; everything here reads data, and saves only on a button.
 (function () {
+	const __ = window.cam_translate || globalThis.__ || ((value) => value);
 	const geo = () => window.cam_geo;
 	const fov = () => window.cam_fov;
 	const el = (...args) => geo().el(...args);

@@ -2,6 +2,11 @@
 
 from __future__ import annotations
 
+import csv
+import json
+from functools import lru_cache
+from pathlib import Path
+
 CAMERA_TYPES = frozenset({"Fixed", "PTZ", "Dome", "Bullet", "Thermal", "ANPR", "Multi-sensor"})
 VEHICLE_TYPES = frozenset(
 	{"Passenger car", "Van", "Truck", "Bus", "Motorcycle", "Bicycle", "Emergency vehicle", "Other / unknown"}
@@ -98,12 +103,104 @@ VALUES = {
 }
 
 
+@lru_cache(maxsize=8)
+def camera_catalog(language: str) -> dict[str, str]:
+	if (
+		not isinstance(language, str)
+		or not language
+		or not language.replace("-", "").replace("_", "").isalnum()
+	):
+		return {}
+	path = Path(__file__).resolve().parents[1] / "translations" / f"{language}.csv"
+	if not path.is_file():
+		return {}
+	with path.open(encoding="utf-8", newline="") as file:
+		return {row[0]: row[1] for row in csv.reader(file) if len(row) == 2 and row[0]}
+
+
+@lru_cache(maxsize=1)
+def camera_contexts() -> dict[str, frozenset[str]]:
+	"""Fixed field labels, descriptions and Select choices belonging to Camera DocTypes."""
+	root = Path(__file__).resolve().parents[1] / "camera_archive_management" / "doctype"
+	contexts = {}
+	for path in root.glob("*/*.json"):
+		with path.open(encoding="utf-8") as file:
+			doctype = json.load(file)
+		if doctype.get("doctype") != "DocType" or not doctype.get("name"):
+			continue
+		values = set()
+		for field in doctype.get("fields", []):
+			for key in ("label", "description"):
+				if isinstance(field.get(key), str):
+					values.add(field[key])
+			if field.get("fieldtype") == "Select" and isinstance(field.get("options"), str):
+				values.update(option for option in field["options"].split("\n") if option)
+		contexts[doctype["name"]] = frozenset(values)
+	return contexts
+
+
+def camera_translation(value, lang=None, context=None):
+	"""Prefer Camera's wording without replacing site Translation overrides or other apps' UI."""
+	if not isinstance(value, str) or not value:
+		return value
+	import frappe
+
+	language = lang or getattr(getattr(frappe, "local", None), "lang", None)
+	if language:
+		own = camera_catalog(str(language))
+		if value in own and (not context or value in camera_contexts().get(context, ())):
+			try:
+				from frappe.translate import get_user_translations
+
+				user = get_user_translations(language)
+			except (AttributeError, ImportError, RuntimeError):
+				user = {}
+			if context and f"{value}:{context}" in user:
+				return user[f"{value}:{context}"]
+			if value in user:
+				return user[value]
+			return own[value]
+	if lang is not None or context is not None:
+		return frappe._(value, lang=lang, context=context)
+	return frappe._(value)
+
+
+def boot_translations(bootinfo):
+	"""Send only Camera wording that another installed app would otherwise override."""
+	import frappe
+	from frappe.translate import get_translations_from_apps, get_user_translations
+
+	language = bootinfo.get("lang") or getattr(getattr(frappe, "local", None), "lang", None)
+	own = camera_catalog(str(language)) if language else {}
+	if not own:
+		bootinfo["camera_archive_translations"] = {}
+		return
+	apps = get_translations_from_apps(language)
+	try:
+		user = get_user_translations(language)
+	except (AttributeError, RuntimeError):
+		user = {}
+	bootinfo["camera_archive_translations"] = {
+		key: value for key, value in own.items() if (apps.get(key) or key) != value and key not in user
+	}
+	# Native controls translate labels/options with the DocType as context. Add only Camera's
+	# shipped fields to those contexts; leave generic keys and other apps' UI untouched.
+	messages = bootinfo.setdefault("__messages", {})
+	for context, values in camera_contexts().items():
+		for key in values:
+			if key not in own or key in user:
+				continue
+			context_key = f"{key}:{context}"
+			if context_key not in user and (
+				(apps.get(key) or key) != own[key] or apps.get(context_key) not in (None, "", own[key])
+			):
+				messages[context_key] = own[key]
+
+
 def display_value(field: str, value):
 	if not isinstance(value, str) or value not in VALUES.get(field, ()):
 		return value
-	from frappe import _
-
-	return _(value)
+	return camera_translation(value)
 
 
 def reference_type(doctype: str, value):

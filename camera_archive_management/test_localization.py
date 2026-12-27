@@ -68,7 +68,10 @@ class TestLocalizationCatalog(unittest.TestCase):
 
 	def test_static_interface_strings_and_metadata_have_bilingual_catalog_entries(self):
 		catalogs = {language: dict(catalog(language)) for language in ("en", "ar")}
-		js_call = re.compile(r"\b__\(\s*(?P<q>[\"'])(?P<text>(?:\\.|(?!(?P=q)).)*)(?P=q)", re.S)
+		js_call = re.compile(
+			r"\b(?:__|cam_(?:(?:archive|timeline)_translate|translate))\(\s*(?P<q>[\"'])(?P<text>(?:\\.|(?!(?P=q)).)*)(?P=q)",
+			re.S,
+		)
 		strings = {}
 
 		def add(value, path):
@@ -107,6 +110,8 @@ class TestLocalizationCatalog(unittest.TestCase):
 						"description",
 						"title",
 						"action_label",
+						"subtitle",
+						"success_message",
 						"text",
 						"tooltip",
 					} and isinstance(item, str):
@@ -204,9 +209,11 @@ class TestLocalizationCatalog(unittest.TestCase):
 
 		def translate(value):
 			calls.append(value)
-			return ar[value]
+			return {"Active": "نشط", "Inactive": "غير نشط"}.get(value, ar[value])
 
-		with patch.dict(sys.modules, {"frappe": SimpleNamespace(_=translate)}):
+		with patch.dict(
+			sys.modules, {"frappe": SimpleNamespace(_=translate, local=SimpleNamespace(lang="ar"))}
+		):
 			for field, value in (
 				("status", "Active"),
 				("camera_type", "PTZ"),
@@ -256,6 +263,54 @@ class TestLocalizationCatalog(unittest.TestCase):
 			self.assertEqual(localization.group_value("city", "Camera"), "Camera")
 		self.assertNotIn("Camera", calls)
 		self.assertNotIn("Custom provenance", calls)
+
+	def test_camera_boot_translations_override_app_order_but_honor_site_overrides(self):
+		ar = dict(catalog("ar"))
+		fake = types.ModuleType("frappe")
+		fake.__path__ = []
+		fake.local = SimpleNamespace(lang="ar")
+		fake._ = lambda value, **kwargs: {"Active": "نشط", "Inactive": "غير نشط"}.get(value, value)
+		translations = types.ModuleType("frappe.translate")
+		apps = {
+			"Active": "نشط",
+			"Inactive": "غير نشط",
+			"High": "مرتفع",
+			"Verified By": "تم التحقق بواسطة",
+			"Provenance": "المصدر / المنشأ",
+			"Status": ar["Status"],
+			"Camera": ar["Camera"],
+		}
+		user = {"Inactive": "site wording", "High:Camera": "site high"}
+		translations.get_translations_from_apps = lambda lang: apps
+		translations.get_user_translations = lambda lang: user
+		with patch.dict(sys.modules, {"frappe": fake, "frappe.translate": translations}):
+			boot = {"lang": "ar", "__messages": {**apps, **user}}
+			localization.boot_translations(boot)
+			self.assertEqual(boot["camera_archive_translations"]["Active"], ar["Active"])
+			self.assertNotIn("Inactive", boot["camera_archive_translations"])
+			self.assertEqual(boot["__messages"]["Active"], apps["Active"])
+			self.assertEqual(boot["__messages"]["Active:Camera"], ar["Active"])
+			self.assertEqual(boot["__messages"]["Active:CAM Vehicle"], ar["Active"])
+			self.assertNotIn("Inactive:Camera", boot["__messages"])
+			self.assertEqual(boot["__messages"]["High:Camera"], "site high")
+			self.assertEqual(boot["__messages"]["High:Motion Event"], ar["High"])
+			self.assertEqual(boot["__messages"]["Verified By:Camera"], ar["Verified By"])
+			self.assertEqual(boot["__messages"]["Provenance:Geo Boundary"], ar["Provenance"])
+			self.assertNotIn("Status:Camera", boot["__messages"])
+			self.assertNotIn("Camera:Camera", boot["__messages"])
+			self.assertNotIn("Active:Other", boot["__messages"])
+			self.assertEqual(localization.camera_translation("Active"), ar["Active"])
+			self.assertEqual(localization.camera_translation("Inactive"), "site wording")
+			self.assertEqual(localization.camera_translation("Active", context="Camera"), ar["Active"])
+			self.assertEqual(localization.camera_translation("High", context="Camera"), "site high")
+			self.assertEqual(localization.camera_translation("High", context="Motion Event"), ar["High"])
+			self.assertEqual(localization.camera_translation("High", context="Other"), "High")
+			translations.get_translations_from_apps = lambda lang: {}
+			translations.get_user_translations = lambda lang: {}
+			english = {"lang": "en", "__messages": {}}
+			localization.boot_translations(english)
+			self.assertEqual(english["camera_archive_translations"], {})
+			self.assertEqual(english["__messages"], {})
 
 	def test_stored_reference_name_prefers_an_arbitrary_exact_record(self):
 		ar = dict(catalog("ar"))
@@ -665,6 +720,80 @@ class TestLocalizationCatalog(unittest.TestCase):
 				self.assertIn(value, ar)
 				self.assertNotEqual(ar[value], value)
 
+	@unittest.skipUnless(shutil.which("node"), "Node.js is needed to run report filter localization checks")
+	def test_native_report_filters_and_onboarding_keep_camera_wording(self):
+		ar = dict(catalog("ar"))
+		keys = (
+			"Active",
+			"Inactive",
+			"Maintenance",
+			"Entry",
+			"Exit",
+			"Start Date",
+			"End Date",
+			"Open Geo Settings",
+			"Camera Archive Management Setup",
+			"From reference data and camera registration to verified movements and coverage review",
+			"Your Camera Archive workspace is ready. Keep the location, movement, and coverage checks in your operating routine.",
+		)
+		values = {key: ar[key] for key in keys}
+		script = r"""
+const assert = require('node:assert/strict'), fs = require('node:fs'), vm = require('node:vm');
+const [i18n, reports, onboarding, translations] = process.argv.slice(1);
+const dictionary = JSON.parse(translations);
+const conflicts = {Active: 'نشط', Inactive: 'غير نشط', 'Open Geo Settings': 'افتح إعدادات الجغرافيا'};
+const translate = value => conflicts[value] || dictionary[value] || value;
+const frappe = {boot: {camera_archive_translations: dictionary}, datetime: {get_today: () => '2026-01-01', add_days: () => '2026-01-01'}, query_reports: {}, session: {user: 'test'}, utils: {icon: () => ''}};
+const window = {};
+const context = vm.createContext({window, frappe, __: translate, $: () => ({on() {}}), document: {}});
+vm.runInContext(fs.readFileSync(i18n, 'utf8'), context);
+const camera = ['camera_activity_report', 'camera_coverage', 'camera_data_quality', 'camera_fleet_summary', 'geo_location_quality'];
+const motion = ['motion_event_log', 'unidentified_movement_report', 'vehicle_movement_timeline'];
+for (const name of [...camera, 'vehicle_activity_report', ...motion]) {
+  vm.runInContext(fs.readFileSync(`${reports}/${name}/${name}.js`, 'utf8'), context);
+  const report = Object.values(frappe.query_reports).at(-1);
+  const field = report.filters.find(f => f.fieldname === (motion.includes(name) ? 'motion_type' : 'status'));
+  const expected = motion.includes(name) ? ['Entry', 'Exit'] : name === 'vehicle_activity_report' ? ['Active', 'Inactive'] : ['Active', 'Inactive', 'Maintenance'];
+  assert.deepEqual(Array.from(field.options, item => item.value), ['', ...expected]);
+  assert.deepEqual(Array.from(field.options.slice(1), item => item.label), expected.map(value => dictionary[value]));
+  assert.equal(field.context, motion.includes(name) ? 'Motion Event' : name === 'vehicle_activity_report' ? 'CAM Vehicle' : 'Camera');
+}
+const timeline = frappe.query_reports['Vehicle Movement Timeline'];
+assert.equal(timeline.filters.find(f => f.fieldname === 'start_date').label, dictionary['Start Date']);
+assert.equal(timeline.filters.find(f => f.fieldname === 'end_date').label, dictionary['End Date']);
+const source = fs.readFileSync(onboarding, 'utf8');
+vm.runInContext(source.replace('window.cam_onboarding = {', 'window.cam_onboarding = { onboarding_text,'), context);
+const panel = new window.cam_onboarding.OnboardingPanel({onboarding: 'Camera Archive Management Setup'});
+const step = {name: 'Review geographic settings', title: 'Review geographic settings', action_label: conflicts['Open Geo Settings']};
+assert.ok(panel.step_html(step, false, true).includes(dictionary['Open Geo Settings']));
+assert.ok(panel.step_html({...step, action_label: 'Custom action'}, false, true).includes('Custom action'));
+assert.ok(panel.step_html({...step, name: 'Custom step'}, false, true).includes(conflicts['Open Geo Settings']));
+const other = new window.cam_onboarding.OnboardingPanel({onboarding: 'Another app'});
+assert.ok(other.step_html(step, false, true).includes(conflicts['Open Geo Settings']));
+const fixedText = window.cam_onboarding.onboarding_text;
+assert.equal(fixedText(panel.settings, 'title', 'Camera Archive Management Setup'), dictionary['Camera Archive Management Setup']);
+for (const [field, key] of [['subtitle', 'From reference data and camera registration to verified movements and coverage review'], ['success_message', 'Your Camera Archive workspace is ready. Keep the location, movement, and coverage checks in your operating routine.']]) {
+  assert.equal(fixedText(panel.settings, field, key), dictionary[key]);
+}
+assert.equal(fixedText(panel.settings, 'subtitle', 'Custom subtitle'), 'Custom subtitle');
+assert.equal(fixedText(other.settings, 'title', 'Camera Archive Management Setup'), 'Camera Archive Management Setup');
+"""
+		result = subprocess.run(
+			[
+				"node",
+				"-e",
+				script,
+				str(PUBLIC / "camera_i18n.js"),
+				str(DESK / "report"),
+				str(PUBLIC / "camera_onboarding_panel.js"),
+				json.dumps(values, ensure_ascii=False),
+			],
+			capture_output=True,
+			text=True,
+			check=False,
+		)
+		self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
 	@unittest.skipUnless(shutil.which("node"), "Node.js is needed to run the localization DOM checks")
 	def test_browser_reference_forms_lists_and_natural_earth_values(self):
 		ar = dict(catalog("ar"))
@@ -688,6 +817,7 @@ class TestLocalizationCatalog(unittest.TestCase):
 			"local_boundary",
 			"external_provider",
 			"Camera",
+			"Event",
 			"Type",
 			"Vehicle Type",
 			"Cameras per country",
@@ -714,15 +844,18 @@ class TestLocalizationCatalog(unittest.TestCase):
 		values = {key: ar[key] for key in keys}
 		script = r"""
 const assert = require('node:assert/strict'), fs = require('node:fs'), vm = require('node:vm');
-const [shared, natural, cameraList, vehicleList, cameraForm, vehicleForm, cameraRecords, vehicleRecords, referenceFile, archiveMap, translations] = process.argv.slice(1);
+const [i18n, shared, natural, cameraList, vehicleList, cameraForm, vehicleForm, cameraRecords, vehicleRecords, referenceFile, archiveMap, translations] = process.argv.slice(1);
 const dictionary = JSON.parse(translations), core = JSON.parse(fs.readFileSync(referenceFile, 'utf8'));
-const translate = (value, args = []) => args.reduce((text, arg, index) => text.replace(`{${index}}`, arg), dictionary[value] || value);
+const globalConflicts = {Active: 'نشط', Inactive: 'غير نشط', High: 'مرتفع', Event: 'حدث تقويمي'};
+const translate = (value, args = []) => args.reduce((text, arg, index) => text.replace(`{${index}}`, arg), globalConflicts[value] || dictionary[value] || value);
 const escape = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 const calls = [], handlers = {};
 class ControlLink { get_options() { return this.df.options; } get_translated(value) { return `native:${value}`; } }
-const frappe = { utils: { escape_html: escape, get_link_title: (_doctype, value) => value }, model: { can_read: () => true }, router: { slug: value => value.toLowerCase().replaceAll(' ', '-') }, form: { formatters: { Data: value => value, Select: value => translate(value), Link: value => `native:${value}` }, link_formatters: {} }, listview_settings: {}, ui: { form: { ControlLink, on(name, value) { handlers[name] = value; } } }, call({args}) { calls.push(args); return Promise.resolve({message: {classification: {breaks: []}, meta: {}, values: {}}}); } };
+class ControlSelect { set_options() { if (Array.isArray(this.df?.options)) this.$input?.find?.('option')?.each?.((_index, option) => { const explicit = this.df.options.find(item => item?.value === option.value); if (explicit?.label && explicit.label !== option.value) option.textContent = explicit.label; }); return 'native'; } }
+const frappe = { boot: {camera_archive_translations: {Active: dictionary.Active, Inactive: dictionary.Inactive, High: dictionary.High, Event: dictionary.Event}}, utils: { escape_html: escape, get_link_title: (_doctype, value) => value }, model: { can_read: () => true }, router: { slug: value => value.toLowerCase().replaceAll(' ', '-') }, form: { formatters: { Data: value => value, Select: value => translate(value), Link: value => `native:${value}` }, link_formatters: {} }, listview_settings: {}, ui: { form: { ControlLink, ControlSelect, on(name, value) { handlers[name] = value; } } }, call({args}) { calls.push(args); return Promise.resolve({message: {classification: {breaks: []}, meta: {}, values: {}}}); } };
 const window = {};
 const context = vm.createContext({window, frappe, __: translate});
+vm.runInContext(fs.readFileSync(i18n, 'utf8'), context);
 vm.runInContext(fs.readFileSync(shared, 'utf8'), context);
 const geo = window.cam_geo;
 for (const [field, value] of [['status', 'Active'], ['importance', 'High'], ['motion_type', 'Entry'], ['location_source', 'Manual map'], ['location_source', 'GPS entry'], ['location_source', 'Address lookup'], ['lookup_source', 'local_boundary'], ['lookup_source', 'external_provider']]) {
@@ -733,6 +866,25 @@ for (const value of [null, 0, 0.75, {}, 'Custom provenance']) assert.equal(geo.d
 for (const [field, value] of [['compass', 'N'], ['tile_label', 'Standard (OpenStreetMap)'], ['configuration_type', 'Registration-based']]) assert.equal(geo.display_value(field, value), dictionary[value]);
 for (const [field, value] of [['compass', 'Camera'], ['tile_label', 'Camera'], ['account', 'Camera'], ['configuration_type', 'Camera']]) assert.equal(geo.display_value(field, value), value);
 assert.equal(geo.display_value('camera_type', 'Camera'), 'Camera');
+assert.equal(window.cam_translate('Event'), dictionary.Event);
+assert.equal(window.cam_translate('Camera'), dictionary.Camera);
+const select = new ControlSelect();
+select.df = {parent: 'Camera', fieldname: 'status', options: 'Active\nInactive\nCamera'};
+const options = ['Active', 'Inactive', 'Camera'].map(value => ({value, textContent: translate(value)}));
+select.$input = {find: () => ({each(callback) { options.forEach((option, index) => callback(index, option)); }})};
+assert.equal(select.set_options(), 'native');
+assert.deepEqual(options.map(option => option.textContent), [dictionary.Active, dictionary.Inactive, 'Camera']);
+select.df = {context: 'CAM Vehicle', fieldname: 'status', options: [{value: 'Active', label: dictionary.Active}, {value: 'Inactive', label: dictionary.Inactive}, {value: 'Maintenance', label: 'Maintenance'}]};
+const contextual = ['Active', 'Inactive', 'Maintenance'].map(value => ({value, textContent: translate(value)}));
+select.$input = {find: () => ({each(callback) { contextual.forEach((option, index) => callback(index, option)); }})};
+select.set_options();
+assert.deepEqual(contextual.map(option => option.textContent), [dictionary.Active, dictionary.Inactive, 'Maintenance']);
+select.df = {context: 'CAM Vehicle', fieldname: 'status', options: 'Active\nInactive\nMaintenance'};
+const rawContextual = ['Active', 'Inactive', 'Maintenance'].map(value => ({value, textContent: translate(value)}));
+select.$input = {find: () => ({each(callback) { rawContextual.forEach((option, index) => callback(index, option)); }})};
+select.set_options();
+assert.deepEqual(rawContextual.map(option => option.textContent), [dictionary.Active, dictionary.Inactive, 'Maintenance']);
+assert.equal(frappe.form.formatters.Select('Maintenance', {fieldtype: 'Select', context: 'CAM Vehicle', fieldname: 'status'}), 'Maintenance');
 const archiveSource = fs.readFileSync(archiveMap, 'utf8');
 window.SirajMapKit = {Geodesic: {bearing: () => 0, compass: () => 'N'}};
 for (const name of ['siraj_geodesic', 'last_leg_bearing']) {
@@ -851,6 +1003,7 @@ const page = {cam_map: {getZoom: () => 4}, cam_ne: {panel: {querySelector(select
 				"node",
 				"-e",
 				script,
+				str(PUBLIC / "camera_i18n.js"),
 				str(PUBLIC / "camera_geo_tools.js"),
 				str(PUBLIC / "camera_natural_earth.js"),
 				str(DESK / "doctype" / "camera_type" / "camera_type_list.js"),

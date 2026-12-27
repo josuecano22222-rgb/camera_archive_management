@@ -26,9 +26,14 @@ frappe.query_reports["Motion Event Log"] = {
 		},
 		{
 			fieldname: "motion_type",
+			context: "Motion Event",
 			label: __("Movement Type"),
 			fieldtype: "Select",
-			options: "\nEntry\nExit",
+			options: [
+				{ value: "", label: "" },
+				{ value: "Entry", label: window.cam_translate("Entry") },
+				{ value: "Exit", label: window.cam_translate("Exit") },
+			],
 		},
 	],
 };

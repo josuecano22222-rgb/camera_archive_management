@@ -6,6 +6,7 @@
 (function () {
 	"use strict";
 
+	const __ = window.cam_translate || globalThis.__ || ((value) => value);
 	const API = "camera_archive_management.api.natural_earth.";
 	const COUNTRY_IDS = { "110m": "countries_110m", "50m": "countries_50m" };
 	const DETAIL_ZOOM = 5; // at/above this zoom, auto mode prefers 1:50m detail

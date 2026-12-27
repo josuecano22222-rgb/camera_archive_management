@@ -412,6 +412,7 @@ class TestDocTypeInterfaceMetadata(unittest.TestCase):
 		self.assertEqual(
 			[url.partition("?v=")[0] for url in assets],
 			[
+				"/assets/camera_archive_management/js/camera_i18n.js",
 				"/assets/camera_archive_management/js/camera_natural_earth.js",
 				"/assets/camera_archive_management/js/camera_fov.js",
 				"/assets/camera_archive_management/js/camera_geo_tools.js",
