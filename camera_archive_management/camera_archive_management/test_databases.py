@@ -6,14 +6,17 @@ Every expectation holds for both databases, so this module has to run on both of
 from __future__ import annotations
 
 import json
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import frappe
 from frappe.desk.reportview import build_match_conditions
 from frappe.handler import execute_cmd
+from frappe.model.naming import getseries
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, get_datetime, set_request, today
 
+from camera_archive_management.api import charts
 from camera_archive_management.api import map as map_api
 from camera_archive_management.api.accounts import get_account_cameras
 from camera_archive_management.api.camera_bundle import (
@@ -50,6 +53,7 @@ from camera_archive_management.camera_archive_management.report.vehicle_activity
 from camera_archive_management.camera_archive_management.report.vehicle_movement_timeline import (
 	vehicle_movement_timeline,
 )
+from camera_archive_management.geo import siraj
 from camera_archive_management.geo.resolver import resolve_point
 from camera_archive_management.patches.v1_0 import (
 	migrate_camera_location_catalogs,
@@ -64,12 +68,14 @@ from camera_archive_management.tests.factory import (
 	make_camera,
 	make_dataset,
 	make_event,
+	make_siraj_boundary,
 	make_user,
 	make_vehicle,
 	square,
 	unique,
 )
 from camera_archive_management.utils.database import (
+	_prepare_number_series,
 	contains_text,
 	find_same,
 	fold,
@@ -163,7 +169,6 @@ class TestUniqueTexts(DatabaseTestCase):
 	def test_a_name_exists_once_in_any_spelling(self):
 		for doctype, fieldname in (
 			("Camera Account", "account_name"),
-			("Camera Area", "area_name"),
 			("Camera Category", "category_name"),
 			("Camera Type", "type_name"),
 			("Vehicle Type", "type_name"),
@@ -382,27 +387,47 @@ class TestSearches(DatabaseTestCase):
 				self.assertEqual(get_account_cameras(account, **{field: "No such place"}), [])
 
 	def test_names_in_other_api_calls(self):
-		dataset = make_dataset().name
-		camera, spelling = self.camera.lower(), dataset.upper()
-		self.assertEqual(fold(resolve_coordinates("10", "10", dataset=spelling)["dataset"]), dataset)
-		with patch.object(frappe, "enqueue") as enqueue:
-			queue_camera_resolution([camera], dataset=spelling)
+		boundary = make_siraj_boundary(square(10, 10))
+		dataset = boundary.dataset
+		camera = self.camera.lower()
+		with (
+			patch.object(frappe.db, "get_single_value", return_value=dataset),
+			patch.object(
+				siraj, "read", return_value={"dataset": dataset, "admin_chain": {}, "provenance": []}
+			),
+		):
+			self.assertEqual(fold(resolve_coordinates("10", "10", dataset=dataset)["dataset"]), dataset)
+		with (
+			patch.object(frappe.db, "get_single_value", return_value=dataset),
+			patch.object(frappe, "enqueue") as enqueue,
+		):
+			queue_camera_resolution([camera], dataset=dataset)
 		self.assertTrue(frappe.db.exists("Camera", enqueue.call_args.kwargs["camera_names"][0]))
-		self.assert_refused(lambda: queue_geo_dataset_import(spelling), "Attach a private GeoJSON")
+		self.assert_refused(lambda: queue_geo_dataset_import(dataset), "Siraj Research")
 		self.assertEqual(import_camera_bundle_content(build_camera_bundle(camera), camera), self.camera)
 
 	def test_places(self):
-		dataset = make_dataset().name
-		frappe.db.set_single_value("CAM Geo Settings", "active_dataset", dataset)
-		position = {"latitude": "10", "longitude": "10", "dataset": dataset}
-		self.insert("Geo Gazetteer Place", place_code="1", place_name=f"Zürich {self.hash}", **position)
-		self.insert("Geo Admin Area", code="1", label=f"Kanton Zürich {self.hash}", level=1, **position)
-		for query in (f"Zürich {self.hash}", f"zurich {self.hash}", f"ZÜRICH {self.hash.upper()}"):
-			with self.subTest(query=query):
-				self.assertEqual(
-					[place["label"] for place in search_locations(query)],
-					[f"Zürich {self.hash}", f"Kanton Zürich {self.hash}"],
-				)
+		boundary = make_siraj_boundary(square(10, 10))
+		place = f"Zürich {self.hash}"
+		area = f"Kanton Zürich {self.hash}"
+		response = {
+			"places": [{"name_en": place, "point": ["10", "10"]}],
+			"regions": [{"name_en": area, "centroid": ["10", "10"]}],
+		}
+		for query in (place, f"zurich {self.hash}", f"ZÜRICH {self.hash.upper()}"):
+			with (
+				self.subTest(query=query),
+				patch.object(
+					siraj, "module", return_value=SimpleNamespace(parse_coordinate_query=lambda value: None)
+				),
+				patch.object(siraj, "read", return_value=response) as read,
+				patch(
+					"camera_archive_management.api.spatial.natural_earth.search_countries", return_value=[]
+				),
+			):
+				self.assertEqual([row["label"] for row in search_locations(query)], [place, area])
+				self.assertEqual([call.kwargs["query"] for call in read.call_args_list], [query, query])
+				self.assertTrue(frappe.db.exists("Boundary Dataset", boundary.dataset))
 
 
 class TestNumbersInText(DatabaseTestCase):
@@ -427,35 +452,49 @@ class TestNumbersInText(DatabaseTestCase):
 		self.assertTrue(make_event(make_camera(latitude="-72", longitude="-42").name, NOON).name)
 
 	def test_a_place_or_boundary_without_a_position_does_not_stop_a_lookup(self):
-		dataset = make_dataset().name
-		make_boundary(dataset, "GOOD", square(-41, -71))
-		broken = make_boundary(dataset, "BROKEN", square(-41, -71)).name
-		place = {"dataset": dataset, "latitude": "-70.5", "longitude": "-40.5"}
-		good = self.insert("Geo Gazetteer Place", place_code="GOOD", place_name="Good", **place).name
-		other = self.insert("Geo Gazetteer Place", place_code="BROKEN", place_name="Broken", **place).name
+		boundary = make_siraj_boundary(square(-41, -71))
 		for value in self.NO_NUMBERS:
 			with self.subTest(value=value):
-				frappe.db.set_value("Geo Boundary", broken, dict.fromkeys(("west", "south"), value))
-				frappe.db.set_value("Geo Gazetteer Place", other, {"latitude": value, "longitude": value})
-				result = resolve_point("-70.5", "-40.5", dataset=dataset)
-				self.assertEqual([row["code"] for row in result["candidates"]], ["GOOD"])
-				self.assertEqual(result["nearest_place"]["name"], good)
+				response = {
+					"dataset": boundary.dataset,
+					"admin_chain": {},
+					"candidates": [{"pcode": "GOOD"}, {"pcode": "BROKEN", "distance_m": value}],
+					"nearest_place": {"name_en": "Good", "pcode": "GOOD"},
+					"provenance": [],
+				}
+				with (
+					patch.object(frappe.db, "get_single_value", return_value=boundary.dataset),
+					patch.object(siraj, "read", return_value=response),
+				):
+					result = resolve_point("-70.5", "-40.5", dataset=boundary.dataset)
+				self.assertEqual([row["code"] for row in result["candidates"]], ["GOOD", "BROKEN"])
+				self.assertEqual(result["nearest_place"]["place_name"], "Good")
 
 
 class TestPermissionsWithNumbers(DatabaseTestCase):
 	def test_an_area_name_that_looks_like_sql(self):
 		"""Frappe changes "=10" in SQL text for PostgreSQL, also inside a quoted name."""
 		area = make_area(name=f"Site =10 to =20, 100% 'A' {self.hash}")
-		event = make_event(make_camera(area=area).name, NOON).name
-		make_event(make_camera(area=make_area()).name, NOON)
+		camera = make_camera(area=area).name
+		event = make_event(camera, NOON).name
+		other = make_event(make_camera(area=make_area()).name, NOON).name
 		user = make_user("CAM Viewer")
-		allow_only(user, "Camera Area", area)
+		allow_only(user, "CAM City", area)
 		frappe.set_user(user)
 		self.assertIn("=10", build_match_conditions("Camera", user=user))
-		self.assertEqual(frappe.get_list("Motion Event", pluck="name"), [event])
-		self.assertEqual([row["name"] for row in motion_event_log.execute({})[1]], [event])
-		self.assertEqual(sum(row["total_events"] for row in camera_activity_report.execute({})[1]), 1)
-		payload = map_api.map_payload(start=DAY, end=DAY)
+		# Non-strict Frappe User Permissions intentionally allow cameras with no city. A restored
+		# site can have such records; only assert that this test's explicitly hidden event is absent.
+		visible = frappe.get_list("Motion Event", pluck="name", limit=0)
+		self.assertIn(event, visible)
+		self.assertNotIn(other, visible)
+		self.assertEqual(
+			frappe.get_list("Motion Event", filters={"name": ["in", [event, other]]}, pluck="name"), [event]
+		)
+		self.assertEqual([row["name"] for row in motion_event_log.execute({"camera": camera})[1]], [event])
+		self.assertEqual(
+			sum(row["total_events"] for row in camera_activity_report.execute({"camera": camera})[1]), 1
+		)
+		payload = map_api.map_payload(camera=camera, start=DAY, end=DAY)
 		self.assertEqual([row["name"] for row in payload["movements"]], [event])
 
 
@@ -483,7 +522,14 @@ class TestCharts(DatabaseTestCase):
 			}
 		).insert(ignore_permissions=True)
 		self.addCleanup(frappe.cache.delete_value, f"chart-data:{chart.name}")
-		self.request("POST", "/", chart_name=chart.name, refresh=1)
+		self.request(
+			"POST",
+			"/api/method/frappe.desk.doctype.dashboard_chart.dashboard_chart.get",
+			chart_name=chart.name,
+			refresh=1,
+		)
+		for hook in frappe.get_hooks("before_request", app_name="camera_archive_management"):
+			frappe.get_attr(hook)()
 		return execute_cmd("frappe.desk.doctype.dashboard_chart.dashboard_chart.get")
 
 	def test_movements_are_counted_on_their_own_day(self):
@@ -538,10 +584,10 @@ class TestCharts(DatabaseTestCase):
 				make_camera(area=area)
 		data = self.chart(
 			"Camera",
-			[["Camera", "area", "in", list(areas)]],
+			[["Camera", "city", "in", list(areas)]],
 			chart_type="Group By",
 			group_by_type="Count",
-			group_by_based_on="area",
+			group_by_based_on="city",
 		)
 		self.assertEqual(data["datasets"][0]["values"], [5, 4, 3, 2, 1])
 		self.assertEqual(data["labels"], sorted(areas, key=areas.get, reverse=True))
@@ -555,6 +601,46 @@ class TestCharts(DatabaseTestCase):
 				self.chart("User", [], timeseries=1, time_interval="Yearly", **values), {"labels": []}
 			)
 		self.assertEqual(original.call_args.kwargs["refresh"], 1)
+
+	def test_camera_and_siraj_dispatch_both_keep_camera_dates_ordered(self):
+		camera = make_camera().name
+		for day, count in (("2026-01-05", 2), ("2026-01-28", 1), ("2026-01-12", 3)):
+			for hour in range(count):
+				make_event(camera, f"{day} {8 + hour:02}:00:00")
+		chart = self.insert(
+			"Dashboard Chart",
+			chart_name=unique("Dispatch chart"),
+			document_type="Motion Event",
+			chart_type="Count",
+			type="Bar",
+			based_on="detected_at",
+			timeseries=1,
+			timespan="Select Date Range",
+			from_date="2026-01-01",
+			to_date="2026-01-31",
+			time_interval="Daily",
+			filters_json=json.dumps([["Motion Event", "camera", "=", camera]]),
+		)
+		self.addCleanup(frappe.cache.delete_value, f"chart-data:{chart.name}")
+		self.request("POST", "/api/method/frappe.desk.doctype.dashboard_chart.dashboard_chart.get")
+		charts.install()
+		wrapped = charts.dashboard_chart.get_chart_config
+		charts.install()
+		self.assertIs(charts.dashboard_chart.get_chart_config, wrapped)
+		siraj_get = frappe.get_attr("siraj_research.api.charts.get_chart")
+		for endpoint in (charts.get, siraj_get):
+			with self.subTest(endpoint=endpoint.__module__):
+				data = endpoint(chart_name=chart.name, refresh=1)
+				values = dict(zip(data["dates"], data["datasets"][0]["values"], strict=True))
+				self.assertEqual(list(values), sorted(values))
+				self.assertEqual(
+					{day: value for day, value in values.items() if value},
+					{
+						"2026-01-05": 2,
+						"2026-01-12": 3,
+						"2026-01-28": 1,
+					},
+				)
 
 
 class TestOrder(DatabaseTestCase):
@@ -575,12 +661,16 @@ class TestConflicts(DatabaseTestCase):
 
 		pgcode = "40001"
 
+	class DeadlockDetected(Exception):
+		pgcode = "40P01"
+
 	def test_a_job_is_repeated_after_a_conflict(self):
 		def job(error: Exception) -> None:
 			raise error
 
 		for error, expected in (
 			(self.SerializationFailure(), frappe.RetryBackgroundJobError),
+			(self.DeadlockDetected(), frappe.RetryBackgroundJobError),
 			(frappe.QueryDeadlockError(), frappe.QueryDeadlockError),
 			(ValueError(), ValueError),
 		):
@@ -594,15 +684,15 @@ class TestConflicts(DatabaseTestCase):
 		MariaDB refuses the second one through its unique index. PostgreSQL has no such key, because
 		*Unique* can be taken off a field in Customize Form, so the checks are held one at a time.
 		"""
-		doc = frappe.new_doc("Camera Area")
-		doc.area_name = f"Gate {frappe.generate_hash(length=8)}"
+		doc = frappe.new_doc("Camera Category")
+		doc.category_name = f"Gate {frappe.generate_hash(length=8)}"
 		with (
 			patch("camera_archive_management.utils.database.find_same", return_value=None),
 			patch.object(frappe.db, "sql") as sql,
 		):
 			refuse_same_text(doc)
 			# A rename takes the same lock before it compares the names.
-			refuse_same_name(frappe._dict(doctype="Camera Area"), None, "Gate 1", doc.area_name)
+			refuse_same_name(frappe._dict(doctype="Camera Category"), None, "Gate 1", doc.category_name)
 		if is_postgres():
 			self.assertEqual(sql.call_count, 2)
 			self.assertIn("pg_advisory_xact_lock", str(sql.call_args_list[0]))
@@ -628,27 +718,100 @@ class TestConflicts(DatabaseTestCase):
 		for hook in frappe.get_hooks("before_request", app_name="camera_archive_management"):
 			frappe.get_attr(hook)()
 
+	def test_an_absent_number_series_is_created_without_resetting_an_existing_one(self):
+		with (
+			patch("camera_archive_management.utils.database.NamingSeries") as naming,
+			patch.object(frappe.db, "sql", return_value=()) as sql,
+			patch.object(frappe.db, "multisql") as insert,
+		):
+			naming.return_value.get_prefix.return_value = "CASE-2026-"
+			self.assertTrue(_prepare_number_series({"Camera Incident Case"}))
+			self.assertIn("tabSeries", sql.call_args.args[0])
+			self.assertEqual(insert.call_args.args[1], ("CASE-2026-",))
+			self.assertIn("ignore", insert.call_args.args[0]["mariadb"])
+			self.assertIn("on conflict", insert.call_args.args[0]["postgres"])
+			insert.reset_mock()
+			sql.return_value = (("CASE-2026-",),)
+			self.assertFalse(_prepare_number_series({"Camera Incident Case"}))
+			insert.assert_not_called()
+
+	def test_the_database_keeps_a_counter_created_by_another_request(self):
+		prefix = f"CAM-TEST-{self.hash}-"
+		with patch("camera_archive_management.utils.database.NamingSeries") as naming:
+			naming.return_value.get_prefix.return_value = prefix
+			self.assertTrue(_prepare_number_series({"Camera Incident Case"}))
+			self.assertEqual(getseries(prefix, 4), "0001")
+			self.assertEqual(getseries(prefix, 4), "0002")
+			self.assertFalse(_prepare_number_series({"Camera Incident Case"}))
+			# Simulate a second request that saw no row before the first request inserted it.
+			query = frappe.db.sql
+
+			def stale_check(statement, values=(), **kwargs):
+				if isinstance(statement, str) and statement.startswith("select name from `tabSeries`"):
+					return ()
+				return query(statement, values, **kwargs)
+
+			with patch.object(frappe.db, "sql", side_effect=stale_check):
+				self.assertTrue(_prepare_number_series({"Camera Incident Case"}))
+			self.assertEqual(getseries(prefix, 4), "0003")
+
+	def test_first_case_number_is_committed_on_an_older_mariadb(self):
+		self.request("POST", "/api/resource/Camera%20Incident%20Case")
+		with (
+			patch("camera_archive_management.utils.database.is_postgres", return_value=False),
+			patch("camera_archive_management.utils.database.NamingSeries") as naming,
+			patch.object(
+				frappe.db,
+				"sql",
+				side_effect=lambda query, *args, **kwargs: (("innodb_snapshot_isolation", "OFF"),)
+				if query.startswith("show variables")
+				else (),
+			),
+			patch.object(frappe.db, "multisql") as write,
+			patch.object(frappe.db, "commit") as commit,
+		):
+			naming.return_value.get_prefix.return_value = "CASE-2026-"
+			self.run_before_request_hooks()
+			self.assertEqual(write.call_count, 1)
+			self.assertIn("insert ignore", write.call_args.args[0]["mariadb"])
+			commit.assert_called_once_with()
+
 	def test_requests_that_need_the_next_number_wait_for_each_other(self):
 		"""Which requests do so. That it helps is checked on a running site in CI."""
 		event = {"doctype": "Motion Event", "camera": "CAM-0001"}
+		case = {"doctype": "Camera Incident Case", "title": "Concurrent case"}
 		for method, path, form, waits in (
 			("POST", "/api/resource/Motion Event", {}, True),
 			("POST", "/api/v2/document/CAM Vehicle", {}, True),
+			("POST", "/api/resource/Camera%20Incident%20Case", {}, True),
+			("POST", "/api/v1/resource/Camera Incident Case", {}, True),
+			("POST", "/api/v2/document/Camera Incident Case", {}, True),
 			("POST", "/api/method/frappe.client.insert", {"doc": event}, True),
-			("POST", "/api/method/frappe.client.insert_many", {"docs": json.dumps([event])}, True),
-			("POST", "/api/method/frappe.desk.form.save.savedocs", {"doc": json.dumps(event)}, True),
+			("POST", "/api/method/frappe.client.insert_many", {"docs": json.dumps([event, case])}, True),
+			("POST", "/api/method/frappe.desk.form.save.savedocs", {"doc": json.dumps(case)}, True),
+			("POST", "/", {"cmd": "frappe.client.insert", "doctype": "Camera Incident Case"}, True),
 			("POST", f"/api/method/{import_camera_bundle.__module__}.import_camera_bundle", {}, True),
 			("POST", "/api/method/camera_archive_management.api.camera_table.import_cameras", {}, True),
 			("POST", "/api/method/camera_archive_management.api.events.import_events", {}, True),
 			("POST", "/api/method/camera_archive_management.api.events.create_sequence", {}, True),
+			("POST", "/api/v1/method/camera_archive_management.api.events.create_sequence", {}, True),
+			("POST", "/api/v2/method/camera_archive_management.api.events.create_sequence", {}, True),
 			("GET", "/api/resource/Motion Event", {}, False),
 			("PUT", "/api/resource/Motion Event/MOT-00001", {}, False),
+			("POST", "/api/resource/Camera Account", {}, False),
+			("POST", "/api/method/frappe.desk.reportview.get", {"doctype": "Camera"}, False),
 			("POST", "/api/resource/ToDo", {}, False),
 		):
 			setting = (("innodb_snapshot_isolation", "ON"),)
 			with (
 				self.subTest(method=method, path=path),
-				patch.object(frappe.db, "sql", return_value=setting),
+				patch.object(
+					frappe.db,
+					"sql",
+					side_effect=lambda query, *args, **kwargs: setting
+					if query.startswith("show variables")
+					else (("existing counter",),),
+				),
 				patch.object(frappe.db, "multisql") as level,
 				patch.object(frappe.db, "commit") as commit,
 			):

@@ -1,6 +1,6 @@
 # Installing Camera Archive Management from scratch with `bench`
 
-This guide takes a clean Linux machine to a working site with Camera Archive Management **2.2.0** on **Frappe v16**. It covers a development bench, a production bench (nginx + supervisor), and a container image. Every command was checked against the upstream sources current at release time: Frappe `v16.63.1`, frappe-bench `5.31.1`, frappe_docker `main`.
+This guide takes a clean Linux machine to a working site with Camera Archive Management **3.0.0** on **Frappe v16**. It covers a development bench, a production bench (nginx + supervisor), and a container image. The Frappe v16 baseline is `v16.62.2`; Siraj Research `v2.14.0` is required.
 
 > Already running the app? You are upgrading, not installing. Use [upgrading.md](upgrading.md).
 >
@@ -14,7 +14,7 @@ This guide takes a clean Linux machine to a working site with Camera Archive Man
 - [6. Python 3.14, uv and bench](#6-python-314-uv-and-bench)
 - [7. Create the bench and a site](#7-create-the-bench-and-a-site)
 - [8. Install Camera Archive Management](#8-install-camera-archive-management)
-- [9. Optional components](#9-optional-components)
+- [9. Dependencies and required Siraj](#9-dependencies-and-required-siraj)
 - [10. First run and first login](#10-first-run-and-first-login)
 - [11. Initial configuration checklist](#11-initial-configuration-checklist)
 - [12. Production deployment](#12-production-deployment)
@@ -30,8 +30,8 @@ This guide takes a clean Linux machine to a working site with Camera Archive Man
 ```mermaid
 flowchart LR
   subgraph bench["~/frappe-bench"]
-    F[apps/frappe<br/>version-16] --- C[apps/camera_archive_management<br/>2.2.0]
-    F -.optional.- S[apps/siraj_research<br/>v2.9.6 tile companion]
+    F[apps/frappe<br/>version-16] --- C[apps/camera_archive_management<br/>3.0.0]
+    F --- S[apps/siraj_research<br/>v2.14.0 required]
     ENV[env/ Python 3.14 venv]
     SITES[sites/&lt;site&gt;/<br/>site_config.json, files]
   end
@@ -41,9 +41,9 @@ flowchart LR
   bench --> R
 ```
 
-| Component | Version for app 2.2.0 | Notes |
+| Component | Version for app 3.0.0 | Notes |
 |---|---|---|
-| Frappe Framework | **v16** (`version-16` branch). Tested on `v16.62.2` and `v16.63.1` | `required_apps` is empty; ERPNext is **not** needed. Frappe v15 sites use app release `v1.1.0`. |
+| Frappe Framework | **v16** (`version-16` branch). Tested baseline `v16.62.2` | ERPNext is **not** needed. Siraj Research is required. Frappe v15 sites use app release `v1.1.0` before upgrading. |
 | Python | **3.14** | Frappe v16 declares `requires-python = ">=3.14,<3.15"`. |
 | Node.js | **24** or newer | Frappe v16 declares `engines.node >= 24`. |
 | Yarn | 1.x (classic) | bench runs `yarn install` for each app. |
@@ -51,8 +51,8 @@ flowchart LR
 | or PostgreSQL | 15 – 18 | Works from the release after 2.2.0. Frappe v16 calls it experimental: see [databases.md](databases.md). |
 | Redis | 6 or newer | Used for cache and background queues. bench starts its own instances. |
 | frappe-bench | 5.x (5.31.1 at release) | Uses `uv` for Python environments by default. |
-| Siraj-Research | `v2.9.6` (optional) | Shared raster tile cache. The app works fully without it (see [configuration.md](configuration.md#5-siraj-research-tile-companion-optional)). |
-| shapely | `>=2,<3` (optional) | Faster point-in-polygon lookups. A pure-Python fallback is built in. |
+| Siraj-Research | `v2.14.0` (required) | Geographic datasets, boundaries, gazetteer, reverse geocoding and raster tiles; install on the Bench and the site. |
+| shapely | `>=2,<3` (required) | Geometry and Siraj reverse resolution; installed by Bench requirements. |
 
 **Supported operating systems.** Ubuntu 24.04 LTS and Debian 12/13 are what this guide uses. macOS works for development with Homebrew equivalents. Windows users should use WSL 2 with Ubuntu 24.04.
 
@@ -201,50 +201,51 @@ For production, name the site after its DNS name (`cam.example.com`). The site n
 
 ```bash
 cd ~/frappe-bench
-bench get-app --branch main https://github.com/josuecano22222-rgb/camera_archive_management.git
+bench get-app --branch v2.14.0 https://github.com/josuecano22222-rgb/Siraj-Research.git
+bench get-app --branch v3.0.0 https://github.com/josuecano22222-rgb/camera_archive_management.git
+bench --site cam.localhost install-app siraj_research
 bench --site cam.localhost install-app camera_archive_management
 bench --site cam.localhost migrate
+bench build
+bench --site cam.localhost clear-cache
 ```
 
 What happens:
 
 1. `get-app` clones the repository to `apps/camera_archive_management`, installs it into `env/`, and builds its assets. bench names the git remote **`upstream`**, not `origin`.
 2. `install-app` creates the 19 DocTypes (3 of them child tables), the 5 CAM roles, the workspace, the module sidebar, the dock entry, reports, number cards, dashboard charts and the onboarding checklist.
-3. `migrate` runs the `after_migrate` hooks. These seed the additive reference catalog (camera and vehicle classifications plus the Natural Earth country outlines as the default active dataset when none exists) and import the six Number Cards. Reference data is only *added*, never overwritten. The Number Cards are standard records: every `migrate` resets them to the shipped version, so copy a card before you change it.
+3. `migrate` runs the `after_migrate` hooks. These seed the additive camera and vehicle classifications and import the Number Cards. Geographic data is owned by Siraj; configure its active boundary and gazetteer datasets in Siraj Geo Settings. Reference data is only *added*, never overwritten. The Number Cards are standard records: every `migrate` resets them to the shipped version, so copy a card before you change it.
 
 **Choosing a ref**
 
 | `--branch` | Use it when |
 |---|---|
 | `main` | You want the current release line, updated with `git merge --ff-only`. Recommended. |
-| `v2.2.0` | You want to pin this exact release. The checkout is a detached tag. To update, switch to a newer tag ([upgrading.md §4](upgrading.md#4-updating-within-2x)). |
+| `v3.0.0` | Pin the current release. The checkout is a detached tag. To update, switch to a newer tag ([upgrading.md §4](upgrading.md#4-updating-within-2x)). |
 | `v1.1.0` | You are on **Frappe v15**. This is the last v15 release. |
 
 No sample records are created. The optional synthetic demo is described in [§10.3](#103-optional-synthetic-demo-data).
 
-## 9. Optional components
+<a id="9-optional-components"></a>
 
-### 9.1 shapely (faster geometry)
+## 9. Dependencies and required Siraj
 
-```bash
-cd ~/frappe-bench
-bench pip install "shapely>=2,<3"
-```
+### 9.1 Geometry dependencies
 
-Without shapely, point-in-polygon resolution falls back to a pure-Python implementation with the same results. It is just slower on large boundary sets.
+`shapely>=2,<3` is installed by Bench requirements. Siraj also lists optional `pyproj` and `pyogrio` for importing some boundary formats; install them only when your chosen import needs them.
 
-### 9.2 Siraj-Research (shared raster tile cache)
+### 9.2 Siraj-Research (required geography and raster service)
 
 ```bash
 cd ~/frappe-bench
-bench get-app --branch v2.9.6 https://github.com/josuecano22222-rgb/Siraj-Research.git
+bench get-app --branch v2.14.0 https://github.com/josuecano22222-rgb/Siraj-Research.git
 bench --site cam.localhost install-app siraj_research
 bench --site cam.localhost migrate
 bench --site cam.localhost execute camera_archive_management.api.tiles.companion_status
-# {"installed": true, "importable": true, "missing": [], "contract_ok": true, ...}
+# {"installed": true, "importable": true, "missing": [], "contract_ok": true, "version_ok": true, ...}
 ```
 
-Camera Archive Management only *reads* Siraj's tile contract. Online tile fetching stays off until **both** apps' administrators enable it ([configuration.md §5](configuration.md#5-siraj-research-tile-companion-optional)).
+Camera Archive Management delegates reference searches, reverse lookups, Natural Earth and raster tiles to Siraj. Configure enabled layers and fetching only in Siraj's **Geo Settings**; its `local` layer requires no provider. See [configuration.md §5](configuration.md#5-siraj-research-tile-companion-required).
 
 ## 10. First run and first login
 
@@ -288,7 +289,7 @@ Never enable this on a production site that real operators use.
 
 1. **System Settings → Enable Onboarding.** Frappe v16 hides onboarding while this is off. The app deliberately does not change this global setting. The *Camera Archive Management Setup* checklist then appears on the workspace.
 2. **CAM Geo Settings:** review the active dataset, search radius, ambiguity threshold, motion-event defaults and nearby-camera alerts. Online geocoding and online tiles are **off** by default; keep them off until reviewed ([configuration.md §3](configuration.md#3-cam-geo-settings)).
-3. **Reference data:** Camera Areas (operational hierarchy), Camera Types, Vehicle Types. The seeded classifications are a starting point; edit them freely.
+3. **Reference data:** Country → CAM Governorate → CAM City → CAM Street (operational hierarchy), Camera Types, Vehicle Types. The seeded classifications are a starting point; edit them freely.
 4. **Geography:** import your administrative boundaries as a **Geo Dataset** (a private GeoJSON FeatureCollection with license and attribution). Follow [user-guide.md §6](user-guide.md#6-geographic-data).
 5. **Cameras, vehicles, motion events:** follow the onboarding guide in [`camera_archive_management/docs/onboarding/`](../camera_archive_management/docs/onboarding/README.md).
 
@@ -346,7 +347,8 @@ To bake the app into a production image, follow frappe_docker's *build setup* pr
 
 ```json
 [
-  { "url": "https://github.com/josuecano22222-rgb/camera_archive_management", "branch": "v2.2.0" }
+  { "url": "https://github.com/josuecano22222-rgb/Siraj-Research", "branch": "v2.14.0" },
+  { "url": "https://github.com/josuecano22222-rgb/camera_archive_management", "branch": "v3.0.0" }
 ]
 ```
 
@@ -357,7 +359,7 @@ docker build \
   --build-arg=FRAPPE_PATH=https://github.com/frappe/frappe \
   --build-arg=FRAPPE_BRANCH=version-16 \
   --secret=id=apps_json,src=apps.json \
-  --tag=camera-archive:2.2.0 \
+  --tag=camera-archive:3.0.0 \
   --file=images/layered/Containerfile .
 ```
 
@@ -367,7 +369,7 @@ docker build \
 
 ```bash
 cd ~/frappe-bench
-bench version | grep -E "^(frappe|camera_archive_management) "     # frappe 16.x, camera_archive_management 2.2.0
+bench version | grep -E "^(frappe|siraj_research|camera_archive_management) "     # frappe 16.x, siraj_research 2.14.0, camera_archive_management 3.0.0
 bench --site cam.localhost list-apps
 bench doctor                                                          # "Workers online" >= 1 (production / bench start)
 bench --site cam.localhost execute frappe.db.count --args '["Sidebar Item", {"parent": "Camera Archive Management"}]'   # 6 (the shipped layout; edits in the sidebar editor create a separate Custom Sidebar)

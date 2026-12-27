@@ -27,6 +27,46 @@ Camera Archive Home,الرئيسية لأرشيف الكاميرات
 Camera Archive Management,إدارة أرشيف الكاميرات
 Camera Area,منطقة الكاميرا
 Camera Areas,مناطق الكاميرات
+Cities,المدن
+Cameras by city,الكاميرات حسب المدينة
+Siraj Admin Boundary,حدود Siraj الإدارية
+Siraj Boundary Dataset,مجموعة بيانات حدود Siraj
+Siraj Gazetteer Place,مكان في معجم Siraj الجغرافي
+Siraj Geo Settings,إعدادات Siraj الجغرافية
+Siraj Geography & Settings,جغرافيا Siraj وإعداداتها
+Siraj Place,مكان Siraj
+Legacy Geographic Records,السجلات الجغرافية القديمة
+Define the city catalog,تحديد دليل المدن
+Add City,أضف مدينة
+The camera is outside the outline of the city {0}.,الكاميرا خارج حدود المدينة {0}.
+This Natural Earth layer is unknown or unavailable in Siraj Research. Provision higher-detail packs in Siraj.,طبقة Natural Earth هذه غير معروفة أو غير متاحة في Siraj Research. وفّر حزم التفاصيل الأعلى في Siraj.
+Import geographic data from Siraj Research > Boundary Dataset. Camera Archive keeps legacy records read-only.,استورد البيانات الجغرافية من Siraj Research > Boundary Dataset. يحتفظ أرشيف الكاميرات بالسجلات القديمة للقراءة فقط.
+Only Siraj geographic administrators may import datasets.,يمكن لمسؤولي Siraj الجغرافيين فقط استيراد مجموعات البيانات.
+Invalid map layer.,طبقة الخريطة غير صالحة.
+Invalid map layer variant.,متغير طبقة الخريطة غير صالح.
+Unknown map layer.,طبقة الخريطة غير معروفة.
+Invalid tile coordinates.,إحداثيات مربع الخريطة غير صالحة.
+No city,لا توجد مدينة
+With Siraj Boundary,مع حدود Siraj
+Siraj Boundary,حدود Siraj
+Boundaries,الحدود
+Missing Siraj Boundary,حدود Siraj مفقودة
+City / Locality,المدينة / المنطقة
+Invalid geographic dataset name.,اسم مجموعة البيانات الجغرافية غير صالح.
+Select this dataset as the active boundary dataset in Siraj Geo Settings.,اختر مجموعة البيانات هذه كمجموعة الحدود النشطة في إعدادات Siraj الجغرافية.
+Import geographic data in Siraj Research > Boundary Dataset. Legacy archive data is preserved read-only.,استورد البيانات الجغرافية في Siraj Research > Boundary Dataset. تُحفظ بيانات الأرشيف القديمة للقراءة فقط.
+Camera Area history could not be saved; no data was removed.,تعذّر حفظ سجل منطقة الكاميرا؛ لم تُحذف أي بيانات.
+The Camera Area history file is empty; no data was removed.,ملف سجل منطقة الكاميرا فارغ؛ لم تُحذف أي بيانات.
+Camera Area is not owned by Camera Archive; refusing to remove it.,منطقة الكاميرا ليست مملوكة لأرشيف الكاميرات؛ رُفض حذفها.
+Camera Area {0} has a User Permission but no explicit City or linked Camera. Resolve this permission before retiring it.,لمنطقة الكاميرا {0} إذن مستخدم بلا مدينة صريحة أو كاميرا مرتبطة. عالج هذا الإذن قبل إيقاف المنطقة.
+Cannot retire Camera Area: {0} still links to it.,لا يمكن إيقاف منطقة الكاميرا: ما زال {0} يشير إليها.
+Camera Area {0} has a User Permission without a user; it was not removed.,لمنطقة الكاميرا {0} إذن مستخدم بلا مستخدم؛ لم تُحذف.
+Camera Area {0} has a User Permission scoped to the retired DocType; resolve it before retiring the area.,لمنطقة الكاميرا {0} إذن مستخدم مرتبط بنوع الوثيقة المتوقف؛ عالج الإذن قبل إيقاف المنطقة.
+Cannot retire Camera Area: {0}.{1} still links to it.,لا يمكن إيقاف منطقة الكاميرا: ما زال {0}.{1} يشير إليها.
+A real locality already uses the synthetic demo name {0}; it was not changed.,تستخدم منطقة فعلية بالفعل اسم العرض التجريبي {0}؛ لم تُغيّر.
+Choose one city or one boundary.,اختر مدينة واحدة أو حداً واحداً.
+The Siraj boundary is not available.,حدود Siraj غير متاحة.
+{0} has no outline. Choose a Siraj Admin Boundary with geometry.,لا يوجد مخطط لـ {0}. اختر حدوداً إدارية من Siraj تتضمن هندسة.
 Camera Context,سياق الكاميرا
 Camera Images,صور الكاميرات
 Camera Installation Inspection Checklist,قائمة فحص تركيب الكاميرا
@@ -2214,3 +2254,9 @@ some images are missing here,بعض الصور غير متوفرة هنا
 Change this row in its {0}.,غيّر هذا الصف من داخل {0}.
 The browser is connected again.,عاد اتصال المتصفح.
 "Coordinate grid, no map images",شبكة إحداثيات بدون صور خريطة
+Local map drawn by Siraj from boundaries on this server,خريطة محلية يرسمها سراج من الحدود المخزنة على هذا الخادم
+Install Siraj Research v{0} on this site before installing or migrating Camera Archive.,ثبّت Siraj Research v{0} على هذا الموقع قبل تثبيت أرشيف الكاميرات أو ترقيته.
+"Camera Archive requires Siraj Research v{0} or newer; found {1}.",يتطلب أرشيف الكاميرات Siraj Research v{0} أو أحدث؛ الإصدار الموجود {1}.
+an unknown version,إصدار غير معروف
+Invalid country code.,رمز البلد غير صالح.
+Unsupported boundary type.,نوع الحدود غير مدعوم.

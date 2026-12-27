@@ -41,12 +41,12 @@ Removing an image from the gallery only removes the Camera reference; it intenti
 
 ## 3. Network egress
 
-This app makes **no outbound requests** in a default installation, and neither do its maps in the browser. Frappe's own list maps and location fields would ask OpenStreetMap, Esri and Stadia for images, which tells them the area on screen; for the record types of this app, `camera_offline_maps.js` replaces that with the local basemap or a coordinate grid. Each map says which it shows.
+Camera maps never contact providers from the browser. They call the same Bench and use Siraj's configured basemap or a coordinate grid. Siraj owns all provider requests, connectivity controls and shared tile caching; configure those exclusively in Siraj Geo Settings. For Camera-only readers the Camera facade checks Camera read before admitting a narrow geographic reference request; Siraj research records and administration remain separate.
 
 | Egress | Enabled by | Safeguards |
 |---|---|---|
-| Location search and reverse geocoding (Nominatim) | CAM Geo Settings: Enable Online Geocoder + provider + contact-bearing User Agent. Location search also requires a signed-in Camera reader; reverse lookup additionally requires POST + `allow_external=1`. | Rate limit (30/min default and one request/second across workers), cache duration from Online Cache Days (30-day default, bounded to 1–365 days). Search sends the typed query; reverse lookup sends coordinates. |
-| Raster tile fetch | CAM *Enable Online Tile Fetch* + Siraj *allow fetch* + not denied by `camera_archive_allow_online_tile_fetch: false` | 2 s / 3 s timeouts, circuit breaker, per-tile lock, layer allow-list from Siraj, zoom ≤ 19 |
+| Reverse geocoding | Siraj Geo Settings provider and fallback policy; Camera additionally requires signed-in Camera read, POST and `allow_external=1`. Text search never sends queries externally. | Siraj owns provider settings, caching, connectivity checks and retries. |
+| Raster tile fetch | Siraj Geo Settings: enabled layer and `allow_tile_fetch`; provider keys and connectivity can also affect availability. | Siraj owns validation, timeouts, backoff and shared caching; Camera adds authorization and XYZ validation. |
 
 Three things of the browser and of Frappe itself are outside the control of this app. None of them sends camera data:
 
@@ -54,12 +54,12 @@ Three things of the browser and of Frappe itself are outside the control of this
 - Frappe asks `api.github.com` once a day for new versions of the installed apps. Turn it off with *System Settings → Disable System Update Notification*.
 - Frappe can send usage data to `pulse.m.frappe.cloud`, but only when the site configuration has a `pulse_api_key` and *Allow Sending Usage Data for Improving Applications* is on. Leave the key out.
 
-**Privacy note:** online location search discloses the typed place query and reverse geocoding discloses the selected coordinates to a third party; tile fetching discloses the areas users look at, through the server's IP. Run a privacy assessment before enabling any of these features.
+**Privacy note:** Camera text location search stays on the Bench. Reverse geocoding can disclose selected coordinates; tile fetching can disclose areas users look at through the server's IP. Run a privacy assessment before enabling external providers in Siraj.
 
 ## 4. Input handling and resource limits
 
 - Coordinates are validated (finite, in range, ordered) before use. GeoJSON is parsed with `Decimal` and validated feature by feature.
-- Tile coordinates, layer and variant names are allow-listed. Cache paths are built from validated parts, opened with `O_NOFOLLOW` and written atomically (`os.replace`). The lock directory refuses symlinks.
+- Tile coordinates, layer and variant names are validated by Camera. Siraj owns provider allow-lists, cache paths, locks and atomic writes.
 - Collections are capped: map payloads, list maps, choropleth inputs, bulk jobs, dataset size and features ([configuration.md §6](configuration.md#6-limits-built-into-the-api)). Tile endpoints are rate-limited per user.
 - Vendored front-end libraries are pinned and listed with licences in `camera_archive_management/public/vendor/NOTICE.md`.
 
@@ -71,7 +71,7 @@ Three things of the browser and of Frappe itself are outside the control of this
 - [ ] Preserve the Frappe `encryption_key` separately from database backups. It is required during upgrade to recover legacy encrypted Camera values and remains necessary for other Frappe-encrypted values; never replace or remove it as part of this app migration ([operations.md §3](operations.md#3-backups-and-restore)).
 - [ ] Give users the narrowest CAM role and keep System Manager access to administrators. Camera read/export alone does not expose permission-level-1 credentials; the app's Camera bundle exporter excludes credential fields even for an authorized export.
 - [ ] Use API keys per integration user, never the Administrator's; rotate them.
-- [ ] Keep the online geocoder and tile fetch off unless approved; set `camera_archive_allow_online_tile_fetch: false` as an emergency brake when needed.
+- [ ] Keep external reverse geocoding and tile fetch off in Siraj Geo Settings unless approved; choose its `local` basemap for a no-provider setup.
 - [ ] Enable offline browser storage only on managed devices.
 - [ ] Apply Frappe and app updates promptly ([upgrading.md §4](upgrading.md#4-updating-within-2x)).
 - [ ] Review the diagnostics bundle before sharing it, even though it is redacted ([operations.md §6](operations.md#6-diagnostics-bundle)).

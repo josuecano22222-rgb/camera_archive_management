@@ -34,10 +34,11 @@ def _strip_fenced_code(text: str) -> str:
 
 
 def _github_anchors(path: Path) -> set[str]:
-	"""Heading anchors as GitHub renders them (lowercase, punctuation dropped, spaces to '-')."""
-	anchors: set[str] = set()
+	"""Heading anchors and explicit HTML IDs supported by GitHub Markdown."""
+	text = _strip_fenced_code(path.read_text(encoding="utf-8"))
+	anchors = set(re.findall(r"""<a\s+[^>]*\bid=["']([^"']+)["']""", text, re.IGNORECASE))
 	seen: dict[str, int] = {}
-	for line in _strip_fenced_code(path.read_text(encoding="utf-8")).splitlines():
+	for line in text.splitlines():
 		match = re.match(r"^#{1,6}\s+(.+?)\s*#*\s*$", line)
 		if not match:
 			continue

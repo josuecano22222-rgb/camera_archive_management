@@ -1,10 +1,7 @@
-"""Permission-checked endpoints for the bundled Natural Earth vector pack.
+"""Permission-checked Camera facade for Siraj's Natural Earth vector service.
 
-All endpoints are read-only, require an authenticated non-Guest session with
-Camera read permission (the same gate as the map payload), and serve only the
-committed public-domain reference pack — never the network. Site-owned data
-(cameras, motion events) is joined through ``frappe.get_list`` so per-user
-permissions always apply.
+Siraj owns the catalog, geometry and classification. Camera-specific metrics
+are joined through permission-filtered Frappe list APIs.
 """
 
 from __future__ import annotations
@@ -29,12 +26,18 @@ def _require_map_reader() -> None:
 		frappe.throw(_("Sign in with Camera read permission to use the map."), frappe.PermissionError)
 
 
-def _validate_layer_id(layer_id) -> str:
+def _validate_layer_id(layer_id) -> dict:
 	if not isinstance(layer_id, str) or not layer_id or len(layer_id) > MAX_IDENTIFIER_LENGTH:
 		frappe.throw(_("A valid layer id is required."), frappe.ValidationError)
-	if not ne.layer_spec(layer_id):
-		frappe.throw(_("Unknown Natural Earth layer."), frappe.ValidationError)
-	return layer_id
+	spec = ne.layer_spec(layer_id)
+	if not spec:
+		frappe.throw(
+			_(
+				"This Natural Earth layer is unknown or unavailable in Siraj Research. Provision higher-detail packs in Siraj."
+			),
+			frappe.ValidationError,
+		)
+	return spec
 
 
 def _validate_pair_or_none(latitude, longitude) -> tuple[float, float] | None:
@@ -53,7 +56,7 @@ def get_catalog() -> dict:
 	_require_map_reader()
 	try:
 		catalog = ne.catalog()
-		return {**catalog, "summary": ne.summary()}
+		return {**catalog, "summary": ne.summary(catalog["layers"])}
 	except ne.NaturalEarthError as exc:
 		frappe.throw(str(exc), frappe.ValidationError)
 
@@ -62,33 +65,35 @@ def get_catalog() -> dict:
 def get_layer(layer_id: str) -> dict:
 	"""Return one integrity-checked bundled layer as a FeatureCollection."""
 	_require_map_reader()
-	layer_id = _validate_layer_id(layer_id)
+	spec = _validate_layer_id(layer_id)
 	try:
-		spec = ne.layer_spec(layer_id)
-		payload = ne.load_layer(layer_id)
+		payload = ne.load_layer(layer_id, spec=spec)
 	except ne.NaturalEarthError as exc:
 		frappe.throw(str(exc), frappe.ValidationError)
 	return {
 		"layer": {
-			key: spec[key]
-			for key in (
-				"id",
-				"label",
-				"category",
-				"theme",
-				"geometry",
-				"scale",
-				"name_field",
-				"description",
-				"style",
-				"feature_count",
-				"bounds",
-				"source",
-				"sha256",
-			)
+			**{
+				key: spec[key]
+				for key in (
+					"id",
+					"label",
+					"category",
+					"theme",
+					"geometry",
+					"scale",
+					"name_field",
+					"description",
+					"style",
+					"feature_count",
+					"bounds",
+					"source",
+					"sha256",
+				)
+			},
+			"feature_count": len(payload["features"]),
 		},
 		"geojson": payload,
-		"attribution": ne.catalog()["attribution"],
+		"attribution": ne.ATTRIBUTION,
 	}
 
 
@@ -112,7 +117,7 @@ def get_country_profile(
 			profile = ne.country_profile(code)
 	except ne.NaturalEarthError as exc:
 		frappe.throw(str(exc), frappe.ValidationError)
-	return {"profile": profile, "attribution": ne.catalog()["attribution"]}
+	return {"profile": profile, "attribution": ne.ATTRIBUTION}
 
 
 def _camera_country_counts() -> dict:
@@ -237,6 +242,6 @@ def get_country_choropleth(
 			per_country = _custom_values(values)
 			meta["provenance"] = "external_join"
 		classification = ne.classify(list(per_country.values()), method=method, classes=classes)
-	except ne.NaturalEarthError as exc:
+	except (ne.NaturalEarthError, ValueError) as exc:
 		frappe.throw(str(exc), frappe.ValidationError)
 	return {"values": per_country, "classification": classification, "meta": meta}

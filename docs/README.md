@@ -1,6 +1,6 @@
 # Documentation
 
-Documentation for **Camera Archive Management 2.0** on Frappe v16. Start with the row that matches your role.
+Documentation for **Camera Archive Management 3.0** on Frappe v16. Start with the row that matches your role.
 
 | Role | Start here | Then |
 |---|---|---|
@@ -39,7 +39,7 @@ Documentation for **Camera Archive Management 2.0** on Frappe v16. Start with th
 
 ### Records
 
-- [releases/](releases/v2.3.0-release-runbook.md): release runbooks (v1.0.0, v1.1.0, v2.0.0, v2.2.0, v2.3.0); the latest covers the credential restriction, the setup checklist and the PostgreSQL support. The v2.2.1 runbook is a draft that v2.3.0 supersedes.
+- [3.0.0 release runbook](releases/v3.0.0-release-runbook.md) and [Desk release notes](../camera_archive_management/change_log/v3/v3_0_0.md); [historical release runbooks](releases/v2.3.0-release-runbook.md) (v1.0.0, v1.1.0, v2.0.0, v2.2.0, v2.3.0). The v2.2.1 runbook is a draft that v2.3.0 supersedes.
 - [migration/v16/](migration/v16/V16_COMPATIBILITY_REPORT.md): the Frappe v15 → v16 migration record, with discovery, plan, compatibility report, changelog, test report, deployment and rollback guides, and known issues.
 - [audit/database-compatibility.md](audit/database-compatibility.md): what was found, corrected and verified for PostgreSQL.
 - [../CHANGELOG.md](../CHANGELOG.md): release history.

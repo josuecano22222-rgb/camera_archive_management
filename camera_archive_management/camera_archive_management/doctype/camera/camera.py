@@ -154,11 +154,6 @@ class Camera(Document):
 				_("Nearby cameras must be unique and cannot include this camera."), frappe.ValidationError
 			)
 
-		if self.area:
-			parent = frappe.db.get_value("Camera Area", self.area, "is_group")
-			if parent is None:
-				frappe.throw(_("Selected Camera Area does not exist."), frappe.ValidationError)
-
 		validate_view(self)
 		self.data_completeness_pct = completeness(self)[0]
 		show_view_warnings(self)

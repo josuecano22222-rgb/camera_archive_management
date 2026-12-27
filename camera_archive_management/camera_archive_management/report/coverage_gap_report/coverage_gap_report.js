@@ -1,10 +1,12 @@
 frappe.query_reports["Coverage Gap Report"] = {
 	filters: [
 		{
-			fieldname: "camera_area",
-			label: __("Camera Area"),
+			fieldname: "boundary",
+			label: __("Siraj Boundary"),
 			fieldtype: "Link",
-			options: "Camera Area",
+			options: "Admin Boundary",
+			get_query: () =>
+				"camera_archive_management.camera_archive_management.report.coverage_gap_report.coverage_gap_report.boundary_query",
 		},
 		{
 			fieldname: "only_gaps",

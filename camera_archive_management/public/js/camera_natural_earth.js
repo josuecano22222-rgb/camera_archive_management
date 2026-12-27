@@ -298,6 +298,12 @@
 		ne.pending[id] = call("get_layer", { layer_id: id })
 			.then((response) => {
 				const spec = response.layer;
+				if (ne.specs?.[id]) ne.specs[id].feature_count = spec.feature_count;
+				const count = ne.panel
+					?.querySelector(`input[data-layer="${id}"]`)
+					?.closest("label")
+					?.querySelector(".cam-ne-count");
+				if (count) count.textContent = number(spec.feature_count);
 				const leaflet = page.cam_leaflet;
 				const layer = leaflet.geoJSON(response.geojson, {
 					style: (feature) => base_style(page, spec, feature),

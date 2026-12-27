@@ -261,7 +261,7 @@ class TestCases(Base):
 		case = self.hold({"motion_event": event})
 		open_case = make_case({"motion_event": other})
 		user = make_user("CAM Analyst")
-		allow_only(user, "Camera Area", area)
+		allow_only(user, "CAM City", area)
 		frappe.set_user(user)
 		for target, value in ((case, other), (open_case, hidden)):
 			with self.subTest(case=target.name):
@@ -320,7 +320,7 @@ class TestCases(Base):
 
 		user = make_user("CAM Analyst")
 		self.assertEqual(listed(user), sorted(files.values()))
-		allow_only(user, "Camera Area", area)
+		allow_only(user, "CAM City", area)
 		self.assertEqual(listed(user), [row for row in sorted(files.values()) if row[0] == "seen"])
 
 	def test_a_bundle_with_an_unreadable_event_is_refused(self):
@@ -401,7 +401,7 @@ class TestCases(Base):
 		seen = make_case({"camera": make_camera(area=area).name})
 		mixed = make_case({"camera": make_camera(area=area).name}, {"camera": make_camera(area=other).name})
 		user = make_user("CAM Analyst")
-		allow_only(user, "Camera Area", area)
+		allow_only(user, "CAM City", area)
 		hidden_event = make_event(make_camera(area=other).name, "2026-01-02 10:00:00")
 		frappe.set_user(user)
 		names = frappe.get_list("Camera Incident Case", pluck="name", limit=0)
@@ -449,7 +449,7 @@ class TestCameraTable(Base):
 		user = make_user("CAM Analyst")
 		frappe.set_user(user)
 		for file_format in ("csv", "json", "geojson"):
-			camera_table.export_cameras(file_format, area=camera.area)
+			camera_table.export_cameras(file_format, area=camera.city)
 			text = frappe.local.response.filecontent.decode("utf-8")
 			self.assertIn(camera.camera_name, text)
 			self.assertNotIn("topsecret", text)

@@ -104,24 +104,25 @@ Import calls take the text of the file in `content`, a `mapping` from column to 
 
 ### `spatial.search_locations` · POST
 
-Searches the active dataset's local gazetteer and administrative areas first; up to eight local matches are returned. Only when the local search is empty does it call the explicitly enabled online provider. Requires a signed-in user with Camera read permission.
+Searches Siraj's active gazetteer and administrative hierarchy; up to eight reference matches are returned. Natural Earth country matches supplement Siraj. It never searches Siraj research records or sends text to an external geocoder. Requires a signed-in user with Camera read permission.
 
 | Parameter | Notes |
 |---|---|
-| `query` | 2–180 characters; only the server-configured provider may receive it. Nominatim search is disabled by default and requires a contact-bearing User Agent in CAM Geo Settings. |
+| `query` | 2–180 characters; Siraj's coordinate parser preserves exact decimal strings. No external text geocoding is performed. |
 
-Returns a list of `{label, latitude, longitude, address, provider}` objects. Online search sends the typed query off-site; see [Security §3](security.md#3-network-egress) before enabling it.
+Returns a list of `{label, latitude, longitude, address, provider}` objects. Siraj reference data is searched on the Bench; see [Security §3](security.md#3-network-egress) for reverse geocoding and tile egress.
 
 ### `spatial.resolve_coordinates` · GET, POST
 
-Resolve one point against a Geo Dataset.
+Resolve one point against Siraj's active Boundary Dataset.
 
 | Parameter | Notes |
 |---|---|
 | `latitude`, `longitude` | Decimal degrees, validated |
-| `dataset` | Geo Dataset name; default is the active dataset. Requires read on it |
-| `radius_m` | Gazetteer search radius (default from settings, 5000) |
-| `allow_external` | `1` to permit the online geocoder. **POST only**, and only if enabled in CAM Geo Settings |
+| `dataset` | Optional Siraj Boundary Dataset name; it must match the active dataset in Siraj Geo Settings. |
+| `radius_m` | Optional Camera-side nearest-place filter, 1–100000 meters. Siraj controls the underlying search radius. |
+| `country_code` | Optional ISO code or Siraj-recognized country name; if Siraj declares levels for that country, only those levels are returned. |
+| `allow_external` | `1` to permit Siraj's configured reverse geocoder. **POST only**. |
 
 Response:
 
@@ -162,7 +163,7 @@ Returns `{queued: true, count, job_id}`. The job runs on the `long` queue and sk
 
 ### `spatial.queue_geo_dataset_import` · POST
 
-Parameter `dataset_name`. Requires write on that Geo Dataset, which must have a private GeoJSON attached. Returns `{queued: true, dataset}`. Works for the first import and for a new version of the file. Format rules: [user-guide.md §6](user-guide.md#6-geographic-data).
+Legacy endpoint; it rejects imports and directs authorized users to Siraj's **Boundary Dataset** UI. Geographic dataset imports are owned by Siraj, not Camera Archive.
 
 ## Tiles
 
@@ -172,35 +173,22 @@ Frappe before 16.54 counts per IP address instead of per user.
 
 | Parameter | Values |
 |---|---|
-| `layer` / `variant` | `standard`/`base`, `aerial`/`base`, `hybrid`/`base`, `hybrid`/`overlay` |
-| `z`, `x`, `y` | Integers; `z` ≤ 19 and within the layer's zoom range |
+| `layer` / `variant` | Any Siraj catalog key plus `local`; `base` or `overlay` when offered. `hybrid` offers an overlay. |
+| `z`, `x`, `y` | Integers; `z` ≤ 22 and `0 <= x,y < 2^z`. Siraj enforces native zoom and substitutes. |
 
-Returns the image bytes with cache headers. Errors are JSON `{"error": code, "message": …}`:
-
-| HTTP | `error` | When |
-|---|---|---|
-| 400 | `invalid_tile` | Bad layer, variant or coordinates |
-| 403 | `layer_disabled` | Layer disabled in Siraj Geo Settings |
-| 404 | `tile_missing` | Not cached and fetching not allowed |
-| 4xx/5xx | `cache_invalid` | Cached file failed validation |
-| 5xx | `tile_unavailable` | Provider refused or failed. After a failure the server does not ask the provider for 20 seconds |
-| 503 | `tile_service_unavailable` | Unexpected error while serving (logged) |
-
-Not signed in or no Camera read gives Frappe's standard 403.
+Siraj owns the response, including image content, provider/cache status and substitutes. Camera adds private browser caching and preserves Siraj's HTTP status and errors. Not signed in or no Camera read gives Frappe's standard 403; invalid layer/variant/coordinates raises a validation error.
 
 ### `tiles.config` · GET · 60 requests / 60 s per user
 
-Returns `layers` (enabled raster layers: `id`, `label`, `attribution`, `minZoom`, `maxZoom`, `overlay`), `fetch_enabled` (true only when online fetching **and** shared-cache writes are allowed in CAM and Siraj), `server_cache` and `browser_offline`. Settings values and provider URLs with keys are never exposed.
+Returns `layers` (Siraj's enabled catalog plus its explicit `local` layer), `default_layer` (first Siraj choice), `fetch_enabled`, `provider`, `server_cache` and `browser_offline`. Layers include `id`, `label`, `attribution`, `minZoom`, `maxZoom`, `maxNativeZoom`, `overlay` and `local`; provider URLs and secrets are not exposed. The `local` top-level key is the local layer row, or `null` if Siraj did not offer it.
 
-The key `local` describes the basemap that is stored on this server (`label`, `attribution`, `minZoom`, `maxZoom`), or is `null`.
+### `tiles.provider` · GET · 120 requests / 60 s per user
 
-### `tiles.local_tile` · GET
-
-`z`, `x`, `y` → one image from the folder or MBTiles file in `private/cam_tiles`.
+Takes `layer` and returns Siraj's `state` (`ready`, `disabled`, `paused` or `trying`) and, when relevant, `text` or `retry_in`. It never exposes provider credentials.
 
 ### `tiles.companion_status` (server-side only)
 
-Not whitelisted. Run it with `bench --site <site> execute camera_archive_management.api.tiles.companion_status`. It returns `installed`, `importable`, `missing`, `contract_ok`, `settings_ok` and `layers`.
+Not whitelisted. Run it with `bench --site <site> execute camera_archive_management.api.tiles.companion_status`. It returns `installed`, `importable`, `missing`, `contract_ok`, `settings_ok`, `layers`, `minimum_version`, `version` and `version_ok`.
 
 ---
 
@@ -208,8 +196,7 @@ Not whitelisted. Run it with `bench --site <site> execute camera_archive_managem
 
 | Hook | Target |
 |---|---|
-| `doc_events["Geo Dataset"].on_update` | Queues the import when status is *Queued* |
-| `scheduler_events.daily` | `tasks.reconcile.requeue_pending_work` |
+| `scheduler_events` | Camera has no archive geographic import jobs; Siraj owns imports and tile refresh. |
 | `after_migrate` | Seed reference data; sync number cards |
 
 To react to new motion events from another app, use your own `doc_events` on `Motion Event` (`on_submit`). Don't patch this app's controllers.

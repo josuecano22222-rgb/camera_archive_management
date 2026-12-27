@@ -14,9 +14,9 @@ frappe.query_reports["Area Security Overview"] = {
 		},
 		{
 			fieldname: "camera_area",
-			label: __("Camera Area"),
+			label: __("City"),
 			fieldtype: "Link",
-			options: "Camera Area",
+			options: "CAM City",
 		},
 	],
 };

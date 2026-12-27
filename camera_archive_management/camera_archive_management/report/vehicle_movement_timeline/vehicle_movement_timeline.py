@@ -63,7 +63,9 @@ def execute(filters=None):
 		conditions["motion_type"] = filters.motion_type
 	area_filter = (filters.get("camera_area") or "").strip()
 	in_area = (
-		same_text(frappe.qb.DocType("Motion Event").camera_area_snapshot, area_filter) if area_filter else {}
+		same_text(frappe.qb.DocType("Motion Event").administrative_area_snapshot, area_filter)
+		if area_filter
+		else {}
 	)
 
 	events = frappe.get_list(
@@ -75,7 +77,7 @@ def execute(filters=None):
 			"motion_type",
 			"camera",
 			"camera_name_snapshot",
-			"camera_area_snapshot",
+			"administrative_area_snapshot",
 			"vehicle",
 			"latitude_snapshot",
 			"longitude_snapshot",
@@ -147,7 +149,12 @@ def execute(filters=None):
 		},
 		{"fieldname": "camera", "label": _("Camera"), "fieldtype": "Link", "options": "Camera", "width": 140},
 		{"fieldname": "camera_name_snapshot", "label": _("Camera Name"), "fieldtype": "Data", "width": 170},
-		{"fieldname": "camera_area_snapshot", "label": _("Area"), "fieldtype": "Data", "width": 130},
+		{
+			"fieldname": "administrative_area_snapshot",
+			"label": _("City / Locality"),
+			"fieldtype": "Data",
+			"width": 130,
+		},
 		{"fieldname": "latitude_snapshot", "label": _("Latitude (exact)"), "fieldtype": "Data", "width": 140},
 		{
 			"fieldname": "longitude_snapshot",
@@ -186,7 +193,7 @@ def execute(filters=None):
 				"vehicle": event.get("vehicle"),
 				"camera": event.camera,
 				"camera_name_snapshot": event.get("camera_name_snapshot"),
-				"camera_area_snapshot": event.get("camera_area_snapshot"),
+				"administrative_area_snapshot": event.get("administrative_area_snapshot"),
 				"latitude_snapshot": event.latitude_snapshot,
 				"longitude_snapshot": event.longitude_snapshot,
 				"address_snapshot": event.address_snapshot,

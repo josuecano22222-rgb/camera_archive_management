@@ -149,17 +149,6 @@
 		return new Grid({ maxZoom: 22, minZoom: 0 });
 	}
 
-	function local_layer(L, config) {
-		return L.tileLayer(`/api/method/${API}tiles.local_tile?z={z}&x={x}&y={y}`, {
-			minZoom: 0,
-			maxZoom: 22,
-			minNativeZoom: config.minZoom,
-			maxNativeZoom: config.maxZoom,
-			// Leaflet reads an attribution as HTML.
-			attribution: frappe.utils.escape_html(config.attribution || ""),
-		});
-	}
-
 	let config_promise;
 	function tile_config() {
 		config_promise ??= call("tiles.config").catch(() => {
@@ -173,7 +162,7 @@
 	function show_basemap_state(L, map, state) {
 		map.cam_basemap_badge?.remove();
 		const text = {
-			local: __("Local map: images are stored on this server"),
+			local: __("Local map drawn by Siraj from boundaries on this server"),
 			cache: __("Shared map cache on this server, no outside requests"),
 			external: __("External map provider, turned on by the administrator"),
 			grid: __("Coordinate grid, no map images"),
@@ -198,23 +187,85 @@
 		return badge;
 	}
 
-	// Local images first, then the cache of the server, and the grid below both for what is
-	// missing. Every address is on this server. An outside provider is only asked by the server,
-	// and only after the administrator turned that on.
+	// Siraj marks substitutes with widths that providers never return. Recheck only while the
+	// selected provider can recover; never fetch directly or retry indefinitely when disabled.
+	function monitor_tiles(layer, name, on_missing) {
+		const pending = new Map();
+		let timer = null;
+		let active = true;
+		const cancel = () => {
+			if (timer !== null) clearTimeout(timer);
+			timer = null;
+		};
+		const plan = (milliseconds) => {
+			if (timer === null && active) timer = setTimeout(check, milliseconds);
+		};
+		const check = async () => {
+			timer = null;
+			if (!active || !pending.size || name === "local") return;
+			try {
+				const state = (await call("tiles.provider", { layer: name })) || {};
+				if (!active || !pending.size) return;
+				if (state.state === "ready" || state.state === "unknown") {
+					for (const [image, entry] of pending) {
+						if (entry.attempts >= 2) continue;
+						entry.attempts++;
+						image.src = `${entry.url}&cam_retry=${Date.now()}`;
+					}
+					if ([...pending.values()].some((entry) => entry.attempts < 2)) plan(6000);
+				} else if (state.state === "paused" || state.state === "trying") {
+					const seconds = Number(state.retry_in);
+					plan(
+						Math.max(
+							5000,
+							Math.min(Number.isFinite(seconds) ? seconds * 1000 : 15000, 300000)
+						)
+					);
+				}
+			} catch (_) {
+				// The map remains usable with the substitute when the Bench cannot answer.
+			}
+		};
+		const note = (image, coords) => {
+			if (!image || !coords) return;
+			if (!pending.has(image))
+				pending.set(image, { url: layer.getTileUrl?.(coords) || image.src, attempts: 0 });
+			on_missing?.(true);
+			if (name !== "local") plan(2000);
+		};
+		layer.on("tileload", (event) => {
+			if ([510, 508, 1].includes(event.tile?.naturalWidth)) note(event.tile, event.coords);
+			else if (pending.delete(event.tile)) on_missing?.(pending.size > 0);
+		});
+		layer.on("tileerror", (event) => note(event.tile, event.coords));
+		layer.on("tileunload", (event) => {
+			if (pending.delete(event.tile)) on_missing?.(pending.size > 0);
+		});
+		layer.on("add", () => {
+			active = true;
+		});
+		layer.on("remove", () => {
+			active = false;
+			cancel();
+			pending.clear();
+		});
+		return layer;
+	}
+
+	// The grid stays below Siraj's images for failures; all requests are on this server.
 	async function add_basemap(L, map) {
 		grid_layer(L).addTo(map);
 		L.control.scale({ imperial: false }).addTo(map);
 		const config = (await tile_config()) || {};
 		if (!map._container) return;
 		const shared =
-			config.layers?.find((layer) => layer.id === "standard") || config.layers?.[0];
+			config.layers?.find((layer) => layer.id === config.default_layer) ||
+			config.layers?.find((layer) => layer.id === "standard") ||
+			config.layers?.[0];
 		let state = "none";
 		let layer;
-		if (config.local) {
-			state = "local";
-			layer = local_layer(L, config.local);
-		} else if (shared) {
-			state = config.fetch_enabled ? "external" : "cache";
+		if (shared) {
+			state = shared.id === "local" ? "local" : config.fetch_enabled ? "external" : "cache";
 			layer = L.tileLayer(
 				`/api/method/${API}tiles.tile?layer=${encodeURIComponent(
 					shared.id
@@ -222,18 +273,30 @@
 				{
 					minZoom: shared.minZoom,
 					maxZoom: 22,
-					maxNativeZoom: shared.maxZoom,
+					maxNativeZoom: shared.maxNativeZoom ?? shared.maxZoom,
 					attribution: shared.attribution,
 				}
 			);
 		}
 		const badge = show_basemap_state(L, map, state);
 		if (!layer) return;
-		let missing = false;
-		layer.on("loading", () => (missing = false));
-		layer.on("tileerror", () => (missing = true));
-		layer.on("load", () => badge.show_missing(missing));
+		monitor_tiles(layer, shared.id, (missing) => badge.show_missing(missing));
 		layer.addTo(map);
+		if (shared.overlay) {
+			L.tileLayer(
+				`/api/method/${API}tiles.tile?layer=${encodeURIComponent(
+					shared.id
+				)}&variant=overlay&z={z}&x={x}&y={y}`,
+				{
+					minZoom: shared.minZoom,
+					maxZoom: 22,
+					maxNativeZoom:
+						shared.overlayMaxNativeZoom ?? shared.maxNativeZoom ?? shared.maxZoom,
+					pane: "overlayPane",
+					attribution: shared.attribution,
+				}
+			).addTo(map);
+		}
 	}
 
 	// --- polygon editor -----------------------------------------------------------------------
@@ -347,8 +410,13 @@
 
 	// Shows the view of one camera with handles, and reports each change. It never saves.
 	class ViewEditor {
-		constructor(L, map, values, { onchange, readonly = false, move = true } = {}) {
-			Object.assign(this, { L, map, onchange, readonly, move });
+		constructor(
+			L,
+			map,
+			values,
+			{ onchange, readonly = false, move = true, reposition = false } = {}
+		) {
+			Object.assign(this, { L, map, onchange, readonly, move, reposition });
 			this.snap = false;
 			this.listeners = [];
 			this.street = false;
@@ -389,7 +457,7 @@
 				const bearing = fov().distance_and_bearing(...point, latlng.lat, latlng.lng)[1];
 				this.street = false;
 				this.update({ bearing_deg: this.rounded(bearing, 15) });
-			} else if (this.move && !point) {
+			} else if (this.move && (!point || this.reposition)) {
 				this.update(this.position(latlng));
 			}
 		}
@@ -992,8 +1060,8 @@
 		describe,
 		leaflet,
 		grid_layer,
-		local_layer,
 		tile_config,
+		monitor_tiles,
 		add_basemap,
 		show_basemap_state,
 		print_html,

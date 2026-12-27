@@ -1,3 +1,5 @@
+"""Camera-authorized geographic search and resolution, owned by Siraj Research."""
+
 from __future__ import annotations
 
 import hashlib
@@ -6,13 +8,12 @@ import json
 import frappe
 from frappe import _
 
-from camera_archive_management.geo.coordinates import validate_pair
-from camera_archive_management.geo.online import reverse_lookup, search_lookup
+from camera_archive_management.geo import natural_earth, siraj
 from camera_archive_management.geo.resolver import get_dataset, resolve_point
-from camera_archive_management.utils.database import contains_text, stored_name
+from camera_archive_management.utils.database import stored_name
 
 
-def _strict_flag(value, name: str) -> bool:
+def _strict_flag(value, name):
 	if value in (True, 1, "1"):
 		return True
 	if value in (False, 0, "0", None, ""):
@@ -20,104 +21,97 @@ def _strict_flag(value, name: str) -> bool:
 	frappe.throw(_("{0} must be 0 or 1.").format(name), frappe.ValidationError)
 
 
-def _require_read_access(dataset: str | None) -> None:
-	if dataset and not frappe.has_permission("Geo Dataset", "read", dataset):
-		frappe.throw(
-			_("You do not have permission to read the requested geographic dataset."), frappe.PermissionError
-		)
-	if not dataset and not frappe.has_permission("Geo Dataset", "read"):
-		frappe.throw(_("You do not have permission to use geographic lookup."), frappe.PermissionError)
+def _require_read_access(dataset=None):
+	siraj.require_camera_reader()
+	get_dataset(dataset)
+
+
+def _search_result(row, kind):
+	point = row.get("point") or row.get("centroid") or []
+	if len(point) < 2 or point[0] in (None, "") or point[1] in (None, ""):
+		return None
+	name = row.get("name_en") or row.get("name_ar") or row.get("label")
+	if not name:
+		return None
+	return {
+		"label": name,
+		"latitude": point[0],
+		"longitude": point[1],
+		"address": {},
+		"provider": "Siraj Gazetteer" if kind == "places" else "Siraj Administrative Area",
+	}
 
 
 @frappe.whitelist(methods=["POST"])
 def search_locations(query: str) -> list[dict]:
-	"""Search the active local gazetteer, then an explicitly enabled online provider."""
-	if frappe.session.user == "Guest" or not frappe.has_permission("Camera", "read"):
-		frappe.throw(_("Sign in with Camera read permission to search locations."), frappe.PermissionError)
+	"""Search only Siraj geographic reference data, never Siraj research records."""
+	siraj.require_camera_reader()
 	if not isinstance(query, str) or not 2 <= len(query.strip()) <= 180:
 		frappe.throw(_("Enter a location search of 2 to 180 characters."), frappe.ValidationError)
 	query = query.strip()
-	dataset = frappe.db.get_single_value("CAM Geo Settings", "active_dataset")
-	in_dataset = {"dataset": dataset} if dataset else {}
-	places = frappe.get_all(
-		"Geo Gazetteer Place",
-		filters=[in_dataset, contains_text(frappe.qb.DocType("Geo Gazetteer Place").place_name, query)],
-		fields=["place_name", "latitude", "longitude", "admin_area"],
-		order_by="place_name asc",
-		limit=8,
-	)
-	results = []
-	for place in places:
-		area_label = (
-			frappe.db.get_value("Geo Admin Area", place.admin_area, "label") if place.admin_area else None
+	parsed = siraj.module("search_utils").parse_coordinate_query(query)
+	if parsed is not None:
+		if parsed.get("error"):
+			return []
+		result = resolve_point(parsed["lat"], parsed["lon"])
+		chain = result.get("admin_chain") or {}
+		label = next(
+			(
+				entry.get("name_en") or entry.get("name_ar")
+				for entry in reversed(list(chain.values()))
+				if isinstance(entry, dict) and (entry.get("name_en") or entry.get("name_ar"))
+			),
+			"",
 		)
-		results.append(
+		return [
 			{
-				"label": ", ".join(part for part in (place.place_name, area_label) if part),
-				"latitude": place.latitude,
-				"longitude": place.longitude,
+				"label": label or f"{parsed['lat']}, {parsed['lon']}",
+				"latitude": parsed["lat"],
+				"longitude": parsed["lon"],
 				"address": {},
-				"provider": "Local Geo Gazetteer",
+				"provider": "Siraj Coordinate",
 			}
-		)
-	if len(results) < 8:
-		areas = frappe.get_all(
-			"Geo Admin Area",
-			filters=[in_dataset, contains_text(frappe.qb.DocType("Geo Admin Area").label, query)],
-			fields=["label", "latitude", "longitude"],
-			order_by="label asc",
-			limit=8 - len(results),
-		)
-		results.extend(
-			{
-				"label": area.label,
-				"latitude": area.latitude,
-				"longitude": area.longitude,
-				"address": {},
-				"provider": "Local Geo Administrative Area",
-			}
-			for area in areas
-			if area.latitude not in (None, "") and area.longitude not in (None, "")
-		)
-	return results or search_lookup(query)
+		]
+	out = []
+	for scope in ("places", "regions"):
+		result = siraj.read("search", "search", query=query, scope=scope, limit=8)
+		for row in result.get(scope) or []:
+			item = _search_result(row, scope)
+			if item and item not in out:
+				out.append(item)
+		if len(out) >= 8:
+			break
+	for item in natural_earth.search_countries(query):
+		if item not in out:
+			out.append(item)
+	return out[:8]
 
 
 @frappe.whitelist(methods=["GET", "POST"])
 def resolve_coordinates(
-	latitude: str | float | None = None,
-	longitude: str | float | None = None,
+	latitude: str | int | float | None = None,
+	longitude: str | int | float | None = None,
 	dataset: str | None = None,
 	radius_m: str | int | None = None,
-	allow_external: bool | int | str | None = 0,
+	allow_external: int | str = 0,
+	country_code: str | None = None,
 ):
-	"""Resolve one point locally; external lookup is opt-in both in settings and request."""
-	try:
-		lat, lon = validate_pair(latitude, longitude)
-	except ValueError as exc:
-		frappe.throw(str(exc), frappe.ValidationError)
-	if lat is None or lon is None:
-		frappe.throw(_("Latitude and longitude are required."), frappe.ValidationError)
+	"""Resolve using Siraj's active dataset; external reverse lookup is explicit POST only."""
+	siraj.require_camera_reader()
 	allow_external = _strict_flag(allow_external, "allow_external")
 	if allow_external and getattr(frappe.request, "method", "POST") != "POST":
 		frappe.throw(_("External geocoding requires a POST request."), frappe.PermissionError)
-	dataset = stored_name("Geo Dataset", dataset)
-	_require_read_access(dataset)
-	result = resolve_point(lat, lon, dataset=dataset, radius_m=radius_m)
-	if result.get("provenance") in {"no_local_match", "local_gazetteer"} and allow_external:
-		external = reverse_lookup(float(lat), float(lon))
-		if external:
-			result["external_result"] = external
-			if result.get("provenance") == "no_local_match":
-				result["provenance"] = "external_provider"
-				result["confidence"] = external["confidence"]
-	return result
+	options = {"dataset": dataset, "radius_m": radius_m, "allow_external": allow_external}
+	if country_code:
+		options["country_code"] = country_code
+	return resolve_point(latitude, longitude, **options)
 
 
 @frappe.whitelist(methods=["POST"])
 def queue_camera_resolution(
-	camera_names: str | list[str], dataset: str | None = None, overwrite: bool | int | str | None = 0
+	camera_names: str | list[str], dataset: str | None = None, overwrite: int | str = 0
 ):
-	"""Enqueue a bounded bulk resolution job; only Geo Admin/System Manager may write matches."""
+	"""Queue camera-specific writes; Siraj owns the geographic lookup itself."""
 	overwrite = _strict_flag(overwrite, "overwrite")
 	if not frappe.has_permission("CAM Geo Settings", "write"):
 		frappe.throw(_("Only Geo Administrators may queue bulk location updates."), frappe.PermissionError)
@@ -137,13 +131,11 @@ def queue_camera_resolution(
 	if len(set(camera_names)) != len(camera_names):
 		frappe.throw(_("Duplicate camera names are not allowed."), frappe.ValidationError)
 	for name in camera_names:
-		# The job only fills in the lookup result, so Geo Administrators need no write access to cameras.
 		if not frappe.has_permission("Camera", "read", name):
 			frappe.throw(_("No read permission for Camera {0}.").format(name), frappe.PermissionError)
-	# Fail here, where the caller sees it, and not later in the job.
-	_require_read_access(get_dataset(dataset))
+	get_dataset(dataset)
 	job_material = json.dumps([sorted(camera_names), dataset or "", overwrite], separators=(",", ":"))
-	job_key = hashlib.sha256(job_material.encode("utf-8")).hexdigest()[:20]
+	job_key = hashlib.sha256(job_material.encode()).hexdigest()[:20]
 	frappe.enqueue(
 		"camera_archive_management.jobs.geo.resolve_camera_batch",
 		queue="long",
@@ -160,18 +152,12 @@ def queue_camera_resolution(
 
 @frappe.whitelist(methods=["POST"])
 def queue_geo_dataset_import(dataset_name: str):
-	if not isinstance(dataset_name, str) or len(dataset_name) > 140:
-		frappe.throw(_("Invalid dataset name."), frappe.ValidationError)
-	dataset_name = stored_name("Geo Dataset", dataset_name)
-	if not frappe.has_permission("Geo Dataset", "write", dataset_name):
-		frappe.throw(_("Only Geo Administrators may import geographic datasets."), frappe.PermissionError)
-	doc = frappe.get_doc("Geo Dataset", dataset_name)
-	if not doc.source_file:
-		frappe.throw(
-			_("Attach a private GeoJSON FeatureCollection before importing."), frappe.ValidationError
-		)
-	doc.import_status = "Queued"
-	doc.import_progress = 0
-	doc.import_error = None
-	doc.save()
-	return {"queued": True, "dataset": doc.name}
+	"""Legacy endpoint: new geographic imports must use Siraj's Boundary Dataset UI."""
+	if not frappe.has_permission("Boundary Dataset", "write"):
+		frappe.throw(_("Only Siraj geographic administrators may import datasets."), frappe.PermissionError)
+	frappe.throw(
+		_(
+			"Import geographic data from Siraj Research > Boundary Dataset. Camera Archive keeps legacy records read-only."
+		),
+		frappe.ValidationError,
+	)

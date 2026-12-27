@@ -148,53 +148,31 @@ function sync_view_editor(frm) {
 
 function render_view_editor(frm) {
 	const wrapper = frm.fields_dict.fov_editor?.$wrapper?.get(0);
-	const geo = window.cam_geo;
-	if (!wrapper || !geo) return;
-	frm._cam_view_editor?.destroy();
-	frm._cam_view_map?.remove();
-	frm._cam_view_editor = frm._cam_view_map = null;
-	const canvas = geo.el("div", { class: "cam-geo-map" });
-	const controls = geo.el("div", { class: "cam-geo-controls" });
-	wrapper.replaceChildren(geo.el("div", { class: "cam-geo-form-editor" }, canvas, controls));
-	const start = async () => {
-		if (frm._cam_view_map || !canvas.isConnected) return;
-		const L = await geo.leaflet();
-		if (frm._cam_view_map || !canvas.isConnected) return;
-		const map = (frm._cam_view_map = L.map(canvas).setView([20, 0], 2));
-		geo.add_basemap(L, map);
-		const editor = (frm._cam_view_editor = new geo.ViewEditor(
-			L,
-			map,
-			camera_view_values(frm),
-			{
-				readonly: !frm.perm[0]?.write || frm.is_read_only?.(),
-				async onchange(changes) {
-					frm._cam_view_syncing = true;
-					try {
-						const values = { ...changes };
-						if ("latitude" in values) values.location_source = "Manual map";
-						await frm.set_value(values);
-					} finally {
-						frm._cam_view_syncing = false;
-					}
-				},
-			}
-		));
-		frm._cam_view_controls = geo.view_controls(editor, controls, {
-			presets: () => (frm.doc.fov_presets || []).filter((row) => row.preset_name),
-		});
-		editor.fit();
-	};
-	// Leaflet needs a visible place, and this one is on a tab that is closed at first.
-	const observer = new IntersectionObserver((entries) => {
-		if (!entries.some((entry) => entry.isIntersecting)) return;
-		if (frm._cam_view_map) frm._cam_view_map.invalidateSize();
-		else
-			start().catch((error) => {
-				controls.textContent = error.message;
-			});
+	if (!wrapper || wrapper.querySelector(".cam-open-shared-map")) return;
+	const button = document.createElement("button");
+	button.type = "button";
+	button.className = "btn btn-default cam-open-shared-map";
+	button.textContent = __("Open location and coverage map");
+	button.addEventListener("click", () => {
+		const root = frm.wrapper?.get?.(0) || frm.wrapper;
+		const tab =
+			root?.querySelector?.(
+				'.form-tabs .nav-link[data-fieldname="layout_tab_3"], .form-tabs .nav-link[href="#layout_tab_3"], .form-tabs .nav-link[data-tab="layout_tab_3"]'
+			) ||
+			Array.from(root?.querySelectorAll?.(".form-tabs .nav-link") || []).find(
+				(item) => item.textContent.trim() === __("Location & Mapping")
+			);
+		if (tab) tab.click();
+		else if (frm.layout?.show_tab) frm.layout.show_tab("layout_tab_3");
+		window.setTimeout(() => {
+			frm.scroll_to_field?.("location_map_picker");
+			const host = frm.fields_dict.location_map_picker?.$wrapper?.get(0);
+			host?.scrollIntoView?.({ block: "center", behavior: "smooth" });
+			frm._cam_view_map?.invalidateSize();
+			frm._cam_view_editor?.fit();
+		}, 100);
 	});
-	observer.observe(canvas);
+	wrapper.replaceChildren(button);
 }
 
 function add_camera_actions(frm) {
@@ -237,11 +215,14 @@ function update_camera_picker_marker(frm) {
 	const host = frm.fields_dict.location_map_picker?.$wrapper
 		?.get(0)
 		?.querySelector(".cam-camera-location-map");
-	if (!host?._camMap || !host._camMapMarker) return;
+	if (!host?._camMap) return;
 	const latitude = Number.parseFloat(frm.doc.latitude);
 	const longitude = Number.parseFloat(frm.doc.longitude);
 	if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
-	host._camMapMarker.setLatLng([latitude, longitude]);
+	if (frm._cam_view_editor) {
+		frm._cam_view_editor.set(camera_view_values(frm));
+		frm._cam_view_controls?.refresh();
+	} else host._camMapMarker?.setLatLng([latitude, longitude]);
 }
 
 function can_manage_credentials(frm) {
@@ -529,7 +510,14 @@ async function ensure_camera_picker_leaflet() {
 function render_camera_location_picker(frm) {
 	const wrapper = frm.fields_dict.location_map_picker?.$wrapper?.get(0);
 	if (!wrapper) return;
-	wrapper.querySelector(".cam-camera-location-map")?._camMap?.remove();
+	const old = wrapper.querySelector(".cam-camera-location-map");
+	if (old?._camMap) {
+		frm._cam_view_editor?.destroy();
+		old._camMap.remove();
+	}
+	frm._cam_view_editor = frm._cam_view_map = frm._cam_view_controls = null;
+	const generation = (frm._camLocationMapGeneration || 0) + 1;
+	frm._camLocationMapGeneration = generation;
 	wrapper.replaceChildren();
 	const host = document.createElement("div");
 	host.className = "cam-camera-location-picker";
@@ -544,7 +532,7 @@ function render_camera_location_picker(frm) {
 		"Find address"
 	)}</button><span class="text-muted cam-location-status" aria-live="polite"></span></div><div class="cam-camera-location-map" style="height: 320px; min-height: 240px; border: 1px solid var(--border-color); border-radius: 6px;"></div>`;
 	wrapper.append(host);
-	if (window.cam_geo && frm.perm[0]?.write)
+	if (window.cam_geo && (frm.perm?.[0]?.write || frm.doc.__islocal) && !frm.is_read_only?.()) {
 		host.querySelector(".cam-camera-location-tools").prepend(
 			window.cam_geo.position_input(async (position) => {
 				await frm.set_value({
@@ -558,9 +546,16 @@ function render_camera_location_picker(frm) {
 				);
 			})
 		);
+	}
 	ensure_camera_picker_leaflet()
 		.then((L) => {
-			if (!wrapper.isConnected || !host.isConnected || !L?.map) return;
+			if (
+				frm._camLocationMapGeneration !== generation ||
+				!wrapper.isConnected ||
+				!host.isConnected ||
+				!L?.map
+			)
+				return;
 			const mapElement = host.querySelector(".cam-camera-location-map");
 			const latitude = Number.parseFloat(frm.doc.latitude);
 			const longitude = Number.parseFloat(frm.doc.longitude);
@@ -570,26 +565,52 @@ function render_camera_location_picker(frm) {
 				hasPoint ? 12 : 2
 			);
 			mapElement._camMap = map;
-			window.cam_geo.add_basemap(L, map);
-			let marker = hasPoint
-				? L.marker([latitude, longitude], { draggable: true }).addTo(map)
-				: null;
-			mapElement._camMapMarker = marker;
-			const setPoint = (point) => {
-				frm.set_value("latitude", String(point.lat));
-				frm.set_value("longitude", String(point.lng));
-				if (!marker) {
-					marker = L.marker(point, { draggable: true }).addTo(map);
-					mapElement._camMapMarker = marker;
-					marker.on("dragend", (event) => setPoint(event.target.getLatLng()));
+			frm._cam_view_map = map;
+			const geo = window.cam_geo;
+			geo.add_basemap(L, map);
+			const editable = Boolean(
+				(frm.perm?.[0]?.write || frm.doc.__islocal) && !frm.is_read_only?.()
+			);
+			const editor = (frm._cam_view_editor = new geo.ViewEditor(
+				L,
+				map,
+				camera_view_values(frm),
+				{
+					readonly: !editable,
+					reposition: true,
+					async onchange(changes) {
+						if (frm._cam_view_syncing) return;
+						frm._cam_view_syncing = true;
+						try {
+							const values = { ...changes };
+							if ("latitude" in values || "longitude" in values)
+								values.location_source = "Manual map";
+							await frm.set_value(values);
+						} finally {
+							frm._cam_view_syncing = false;
+						}
+					},
 				}
-				marker.setLatLng(point);
+			));
+			const controls = geo.el("div", { class: "cam-geo-controls cam-shared-map-controls" });
+			frm._cam_view_controls = geo.view_controls(editor, controls, {
+				presets: () => (frm.doc.fov_presets || []).filter((row) => row.preset_name),
+			});
+			host.append(controls);
+			const setPoint = (point) => {
+				if (!editable) return;
+				editor.set({ latitude: String(point.lat), longitude: String(point.lng) });
+				frm.set_value({
+					latitude: String(point.lat),
+					longitude: String(point.lng),
+					location_source: "Manual map",
+				});
 			};
-			map.on("click", (event) => setPoint(event.latlng));
-			if (marker) marker.on("dragend", (event) => setPoint(event.target.getLatLng()));
 			const searchInput = host.querySelector(".cam-location-search");
 			const searchButton = host.querySelector(".cam-location-search-button");
 			const reverseButton = host.querySelector(".cam-location-reverse-button");
+			searchButton.disabled = reverseButton.disabled = !editable;
+			searchInput.disabled = !editable;
 			searchButton.addEventListener("click", () =>
 				search_camera_location(frm, map, setPoint, host)
 			);
@@ -615,6 +636,7 @@ function render_camera_location_picker(frm) {
 			window.setTimeout(() => map.invalidateSize(), 250);
 		})
 		.catch((error) => {
+			if (frm._camLocationMapGeneration !== generation || !host.isConnected) return;
 			const message = document.createElement("p");
 			message.className = "text-muted";
 			message.textContent = __(
@@ -690,7 +712,14 @@ async function reverse_camera_location(frm, host) {
 	const latitude = frm.doc.latitude;
 	const longitude = frm.doc.longitude;
 	const status = host.querySelector(".cam-location-status");
-	if (!latitude || !longitude) {
+	if (
+		latitude === null ||
+		latitude === undefined ||
+		latitude === "" ||
+		longitude === null ||
+		longitude === undefined ||
+		longitude === ""
+	) {
 		status.textContent = __("Select a map location first.");
 		return;
 	}
@@ -704,7 +733,10 @@ async function reverse_camera_location(frm, host) {
 		const result = response.message || {};
 		const externalAddress = result.external_result?.address;
 		if (externalAddress) {
-			apply_camera_address_result(frm, externalAddress);
+			await apply_camera_address_result(frm, {
+				...externalAddress,
+				display_name: externalAddress.display_name || result.external_result.display_name,
+			});
 			status.textContent =
 				result.external_result.display_name ||
 				__("Address fields populated; review before saving.");
@@ -725,7 +757,7 @@ async function reverse_camera_location(frm, host) {
 	}
 }
 
-function apply_camera_address_result(frm, address = {}) {
+async function apply_camera_address_result(frm, address = {}) {
 	const first = (...values) =>
 		values.find((value) => typeof value === "string" && value.trim()) || "";
 	const street = [
@@ -745,5 +777,73 @@ function apply_camera_address_result(frm, address = {}) {
 	const label = first(address.display_name);
 	const value =
 		label || [street, place, region, first(address.country)].filter(Boolean).join(", ");
-	if (value) frm.set_value("address", value);
+	if (value) await frm.set_value("address", value);
+	const linked = {};
+	const text = (value) => (typeof value === "string" ? value.trim().toLowerCase() : "");
+	const fetch = async (doctype, fields, filters) => {
+		try {
+			const result = await frappe.call({
+				method: "frappe.client.get_list",
+				args: { doctype, fields, filters, limit_page_length: 20 },
+			});
+			return result.message || [];
+		} catch (_) {
+			return [];
+		}
+	};
+	const countryText = text(first(address.country, address.country_name));
+	const countryCode = text(first(address.country_code, address.CountryCode));
+	if (countryText || countryCode) {
+		const countries = await fetch("Country", ["name", "country_name", "code"], {});
+		const country =
+			countries.find((row) => countryCode && text(row.code) === countryCode) ||
+			countries.find(
+				(row) =>
+					countryText &&
+					(text(row.name) === countryText || text(row.country_name) === countryText)
+			);
+		if (country) linked.country = country.name;
+	}
+	if (region) {
+		const filters = { is_active: 1, governorate_name: ["=", region] };
+		if (linked.country) filters.country = linked.country;
+		const rows = await fetch(
+			"CAM Governorate",
+			["name", "governorate_name", "country"],
+			filters
+		);
+		const match =
+			rows.length === 1 && text(rows[0].governorate_name) === text(region) ? rows[0] : null;
+		if (match) {
+			linked.province = match.name;
+			linked.country = match.country;
+		}
+	}
+	if (place) {
+		const filters = { is_active: 1, city_name: ["=", place] };
+		if (linked.province) filters.governorate = linked.province;
+		else if (linked.country) filters.country = linked.country;
+		const rows = await fetch(
+			"CAM City",
+			["name", "city_name", "governorate", "country"],
+			filters
+		);
+		const match =
+			rows.length === 1 && text(rows[0].city_name) === text(place) ? rows[0] : null;
+		if (match) {
+			linked.city = match.name;
+			linked.province = match.governorate;
+			linked.country = match.country;
+		}
+	}
+	const road = first(address.road, address.pedestrian, address.residential, address.street);
+	if (road && linked.city) {
+		const rows = await fetch("CAM Street", ["name", "street_name", "city"], {
+			is_active: 1,
+			city: linked.city,
+		});
+		const match = rows.find((row) => text(row.street_name) === text(road));
+		if (match) linked.street = match.name;
+	}
+	if (Object.keys(linked).length) await set_camera_location_chain(frm, linked);
 }

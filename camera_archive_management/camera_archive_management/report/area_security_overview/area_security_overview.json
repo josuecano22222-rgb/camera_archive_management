@@ -3,7 +3,7 @@
  "name": "Area Security Overview",
  "report_name": "Area Security Overview",
  "report_type": "Script Report",
- "ref_doctype": "Camera Area",
+ "ref_doctype": "Camera",
  "is_standard": "Yes",
  "module": "Camera Archive Management",
  "add_total_row": 1,

@@ -44,6 +44,13 @@
    "in_list_view": 1
   },
   {
+   "fieldname": "siraj_boundary",
+   "fieldtype": "Link",
+   "label": "Siraj Admin Boundary",
+   "options": "Admin Boundary",
+   "read_only": 1
+  },
+  {
    "fieldname": "layout_section_1_2",
    "fieldtype": "Section Break",
    "label": "Parentage"
@@ -142,6 +149,7 @@
   "code",
   "label",
   "level",
+  "siraj_boundary",
   "layout_section_1_2",
   "is_group",
   "parent_area",

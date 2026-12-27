@@ -292,13 +292,13 @@ class TestCorrectedMotionEvent(IntegrationTestCase):
 		event = make_event(camera.name, "2026-02-01 12:00:00")
 		self.assertEqual([row.camera for row in event.nearby_cameras], [neighbour.name])
 
-		self.move(camera, "-61.5", "-31.5", area=second_area, address="New gate", camera_name="Moved camera")
+		self.move(camera, "-61.5", "-31.5", city=second_area, address="New gate", camera_name="Moved camera")
 		amended = amend_event(event, motion_type="Exit", vehicle=make_vehicle().name)
 
 		self.assertEqual(amended.motion_type, "Exit")
 		self.assertEqual((amended.latitude_snapshot, amended.longitude_snapshot), ("-60.1", "-30.1"))
 		self.assertEqual(amended.camera_name_snapshot, event.camera_name_snapshot)
-		self.assertEqual(amended.camera_area_snapshot, first_area)
+		self.assertEqual(amended.administrative_area_snapshot, first_area)
 		self.assertEqual(amended.address_snapshot, "Old gate")
 		self.assertEqual(amended.location_snapshot, event.location_snapshot)
 		self.assertEqual([row.camera for row in amended.nearby_cameras], [neighbour.name])

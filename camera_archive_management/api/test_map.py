@@ -28,22 +28,23 @@ class TestMapEndpoint(IntegrationTestCase):
 		has_permission.assert_called_once_with("Camera", "read")
 
 	def test_core_country_boundaries_use_only_authorized_bundled_data(self):
-		boundary = frappe._dict(name="BOUNDARY-1", boundary_code="JOR", label="Jordan")
-		geometry = (
-			'{"type":"Polygon","coordinates":[[[35.0,29.0],[36.0,29.0],[36.0,33.5],[35.0,33.5],[35.0,29.0]]]}'
-		)
+		geometry = {
+			"type": "Polygon",
+			"coordinates": [[[35.0, 29.0], [36.0, 29.0], [36.0, 33.5], [35.0, 33.5], [35.0, 29.0]]],
+		}
 		with (
 			patch.object(frappe, "has_permission", return_value=True),
-			patch.object(frappe.db, "get_value", return_value="natural-earth-admin0-110m"),
 			patch.object(
-				frappe,
-				"get_all",
-				side_effect=[[boundary], [frappe._dict(parent=boundary.name, geojson=geometry)]],
+				map_api.natural_earth,
+				"load_layer",
+				return_value={
+					"features": [{"properties": {"NAME": "Jordan", "ADM0_A3": "JOR"}, "geometry": geometry}]
+				},
 			),
 		):
 			result = map_api.get_core_country_boundaries()
-		self.assertEqual(result["features"][0]["properties"]["label"], "Jordan")
-		self.assertEqual(result["features"][0]["geometry"]["type"], "Polygon")
+			self.assertEqual(result["features"][0]["properties"]["label"], "Jordan")
+			self.assertEqual(result["features"][0]["geometry"]["type"], "Polygon")
 
 	def test_map_rejects_malformed_filter_names(self):
 		with self.assertRaises(frappe.ValidationError):
@@ -67,7 +68,7 @@ class TestMapEndpoint(IntegrationTestCase):
 		with patch.object(frappe, "has_permission", return_value=False) as has_permission:
 			with self.assertRaises(frappe.PermissionError):
 				map_api.get_custom_map_coords("Geo Boundary")
-		has_permission.assert_called_once_with("Geo Boundary", "read")
+		has_permission.assert_called_once_with("Camera", "read")
 
 	def test_custom_map_coords_adapts_centroids_and_skips_invalid_pairs(self):
 		rows = [
@@ -87,7 +88,7 @@ class TestMapEndpoint(IntegrationTestCase):
 		self.assertEqual(result["features"][0]["properties"]["name"], "BOUNDARY-1")
 		self.assertEqual(result["features"][0]["geometry"]["coordinates"], [4.89, 52.37])
 		self.assertEqual(
-			get_list.call_args.kwargs["filters"], [["Geo Boundary", "label", "like", "%Central%"]]
+			get_list.call_args.kwargs["filters"], [["Admin Boundary", "name_en", "like", "%Central%"]]
 		)
 
 	def _boundary_rows(self, count, start=0):
@@ -224,7 +225,7 @@ class TestMapEndpoint(IntegrationTestCase):
 				"camera",
 				"camera_name_snapshot",
 				"camera_type_snapshot",
-				"camera_area_snapshot",
+				"administrative_area_snapshot",
 				"motion_type",
 				"detected_at",
 				"vehicle",
@@ -240,7 +241,7 @@ class TestMapEndpoint(IntegrationTestCase):
 			camera="CAM-1",
 			camera_name_snapshot="North Gate",
 			camera_type_snapshot="PTZ",
-			camera_area_snapshot="Harbour",
+			administrative_area_snapshot="Harbour",
 			motion_type="Entry",
 			detected_at="2026-05-02 10:30:00",
 			vehicle="VEH-1",
@@ -390,7 +391,7 @@ class TestMapEndpoint(IntegrationTestCase):
 			camera_name="Maintenance Depot",
 			status="Maintenance",
 			camera_type="Fixed",
-			area="AREA-1",
+			city="AREA-1",
 			address="",
 			latitude="52.37",
 			longitude="4.89",
@@ -424,7 +425,7 @@ class TestMapEndpoint(IntegrationTestCase):
 		self.assertEqual(result["movements"][0]["camera"], camera.name)
 		self.assertEqual(
 			get_list.call_args_list[0].kwargs["filters"],
-			[{"status": "Maintenance", "area": "AREA-1", "is_demo_record": 0}],
+			[{"status": "Maintenance", "city": "AREA-1", "is_demo_record": 0}],
 		)
 		self.assertEqual(get_list.call_args_list[1].kwargs["filters"]["camera"], ["in", [camera.name]])
 		self.assertEqual(get_all.call_args.kwargs["filters"], {"parent": ["in", [event.name]]})
@@ -435,7 +436,7 @@ class TestMapEndpoint(IntegrationTestCase):
 			camera="CAM-1",
 			camera_name_snapshot="Canal North",
 			camera_type_snapshot="PTZ",
-			camera_area_snapshot="AREA-1",
+			administrative_area_snapshot="AREA-1",
 			geo_admin_area_snapshot="Amsterdam",
 			motion_type="Entry",
 			detected_at="2026-02-04 10:15:00",
@@ -473,7 +474,7 @@ class TestMapEndpoint(IntegrationTestCase):
 		self.assertEqual(movement["nearby_cameras"][0]["distance_m"], "125.5")
 
 	def test_empty_area_scope_skips_events_even_with_vehicle_filter(self):
-		load_meta("Camera Area", "CAM Vehicle")
+		load_meta("CAM City", "CAM Vehicle")
 		with (
 			patch.object(frappe, "has_permission", return_value=True),
 			patch.object(frappe, "get_list", return_value=[]) as get_list,

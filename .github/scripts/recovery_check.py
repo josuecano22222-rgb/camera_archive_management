@@ -6,9 +6,10 @@
 	../env/bin/python recovery_check.py use SITE            # work with the restored records
 	python3 recovery_check.py compare a.json b.json
 
-Run it on test sites only: ``seed`` adds records and turns the local basemap on. The comparison covers all
-tables of the app, the File records of its DocTypes with their bytes, ``private/cam_tiles`` and the keys of
-``site_config.json`` that the restore guide tells people to carry over. Only checksums are written.
+Run it on test sites only: ``seed`` adds records and enables a Siraj raster layer without online fetch.
+The comparison covers all tables of the app, the File records of its DocTypes with their bytes, Siraj's
+private raster cache and the keys of ``site_config.json`` that the restore guide tells people to carry over.
+Only checksums are written.
 """
 
 from __future__ import annotations
@@ -23,7 +24,7 @@ from pathlib import Path
 MODULE = "Camera Archive Management"
 TITLE = "Recovery drill"
 TILE = b"\x89PNG\r\n\x1a\n" + b"recovery drill tile"
-CONFIG_KEYS = ("encryption_key", "camera_archive_allow_online_tile_fetch", "camera_archive_allow_demo_data")
+CONFIG_KEYS = ("encryption_key", "siraj_tile_servers", "camera_archive_allow_demo_data")
 
 
 def digest(value: bytes | str) -> str:
@@ -49,11 +50,18 @@ def seed(site: str) -> None:
 		return frappe.get_doc({"doctype": doctype, **values}).insert()
 
 	gate = {"target_type": "Gate", "description": TITLE, "latitude": "36.1918", "longitude": "44.0124"}
-	area = make("Camera Area", area_name=TITLE, coverage_targets=[gate]).name
+	country = frappe.db.exists("Country", "Netherlands") or frappe.db.get_value(
+		"Country", {"code": ["in", ["NL", "nl"]]}, "name"
+	)
+	if not country:
+		country = make("Country", country_name="Netherlands", code="nl").name
+	governorate = make("CAM Governorate", governorate_name=f"{TITLE} region", country=country).name
+	city = make("CAM City", city_name=f"{TITLE} city", governorate=governorate).name
 	camera = make(
 		"Camera",
 		camera_name=TITLE,
-		area=area,
+		city=city,
+		coverage_targets=[gate],
 		latitude="36.1915",
 		longitude="44.0120",
 		fov_enabled=1,
@@ -95,12 +103,10 @@ def seed(site: str) -> None:
 		"Export", "Case bundle", reference=(case.doctype, case.name), content=content,
 		record_count=len(manifest["files"]),
 	)  # fmt: skip
-	folder = Path(frappe.get_site_path("private", "cam_tiles", "drill", "0", "0"))
+	folder = Path(frappe.get_site_path("private", "siraj_tile_cache", "usgs_topo", "base", "0", "0"))
 	folder.mkdir(parents=True, exist_ok=True)
 	(folder / "0.png").write_bytes(TILE)
-	frappe.get_doc("CAM Geo Settings").update(
-		{"local_tile_mode": "Tile folder", "local_tile_path": "drill", "local_tile_min_zoom": 0}
-	).save()
+	frappe.get_doc("Geo Settings").update({"enable_usgs_topo_layer": 1, "allow_tile_fetch": 0}).save()
 	# There is no request that would commit, and the backup must hold these records.
 	frappe.db.commit()  # nosemgrep: frappe-manual-commit
 	print("seeded", camera.name, event.name, case.name)
@@ -146,7 +152,7 @@ def write(site: str, path: str) -> None:
 		disk = Path(frappe.get_doc("File", row.name).get_full_path())
 		contents[row.name] = digest(disk.read_bytes()) if disk.is_file() else "missing on disk"
 	state["File records"], state["File contents"] = files, contents
-	tiles = Path(frappe.get_site_path("private", "cam_tiles"))
+	tiles = Path(frappe.get_site_path("private", "siraj_tile_cache"))
 	state["Map images"] = {
 		str(path.relative_to(tiles)): digest(path.read_bytes()) for path in tiles.rglob("*") if path.is_file()
 	}
@@ -212,7 +218,7 @@ def use(site: str) -> int:
 		results["legal hold still refuses to cancel"] = True
 	frappe.db.rollback(save_point="held")
 
-	results["local map image is served"] = tiles.local_tile(0, 0, 0).get_data() == TILE
+	results["Siraj cached map image is served"] = tiles.tile("usgs_topo", 0, 0, 0).get_data() == TILE
 	results["camera is on the map"] = camera.name in {row["name"] for row in map.map_payload()["cameras"]}
 	results["camera sees a point in its view"] = camera.name in json.dumps(
 		fov.cameras_seeing_point(latitude="36.19165", longitude="44.01212"), default=str

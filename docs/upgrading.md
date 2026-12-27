@@ -2,9 +2,9 @@
 
 | You are on | Go to |
 |---|---|
-| App **1.x** on **Frappe v15** | [§2 Upgrade a v15 site to 2.x](#2-upgrade-a-frappe-v15-site-1x-to-2x) |
+| App **1.x** on **Frappe v15** | [§2 Upgrade a v15 site to 3.x](#2-upgrade-a-frappe-v15-site-1x-to-3x) |
 | The pre-release branch `arena/f866aff8-camera-archive-management` (v16 test installs before 2.0.0) | [§3 Move to `main`](#3-move-from-the-pre-release-branch-to-main) |
-| **2.x** on `main` | [§4 Routine update](#4-updating-within-2x) |
+| **2.x/3.x** on `main` | [§4 Routine update](#4-updating-within-2x) |
 | A clone that `bench get-app` made without `--branch`, or any clone on the wrong branch | [§5 Switch a clone to `main`](#5-switching-an-existing-clone-to-main) |
 | Uncommitted or local changes in `apps/camera_archive_management` | [§6 Local modifications](#6-local-modifications) |
 
@@ -28,7 +28,8 @@ SITE=<site>
 
 | App release | Frappe | Python | Node | Branch / tag |
 |---|---|---|---|---|
-| **2.3.0** | v16 (16.62.2, 16.67.1, 16.68.0 tested) | 3.14 | 24+ | `main`, tag `v2.3.0` |
+| **3.0.0** | v16 (16.62.2 baseline) | 3.14 | 24+ | `main`, tag `v3.0.0`; Siraj `v2.14.0` required |
+| 2.3.0 | v16 (16.62.2, 16.67.1, 16.68.0 tested) | 3.14 | 24+ | tag `v2.3.0` |
 | 2.2.0 | v16 (16.62.2, 16.63.1 tested) | 3.14 | 24+ | tag `v2.2.0` |
 | 2.1.0 / 2.0.0 | v16 | 3.14 | 24+ | prior v16 releases |
 | 1.1.0 | v15 | 3.10–3.12 | 18/20 | tag `v1.1.0` (last v15 release) |
@@ -36,7 +37,9 @@ SITE=<site>
 
 2.0.0 is a **major** release because it requires a Frappe v16 bench: the framework, Python and Node all move. The app's data model is unchanged apart from the additive changes listed in [CHANGELOG.md](../CHANGELOG.md#200--2026-12-04).
 
-## 2. Upgrade a Frappe v15 site (1.x) to 2.x
+## 2. Upgrade a Frappe v15 site (1.x) to 3.x
+
+<a id="2-upgrade-a-frappe-v15-site-1x-to-2x"></a>
 
 A framework major upgrade is best done **side by side**: build a new v16 bench, restore a backup into it, and keep the v15 bench untouched as your rollback. This is the path the CI `upgrade` job runs on every change, with demo data, a migrated credential, workers, scheduler, REST and browser checks.
 
@@ -63,8 +66,9 @@ Follow [installation.md](installation.md) §3–§7.1 (Python 3.14, Node 24, `be
 
 ```bash
 cd ~/frappe-bench
-bench get-app --branch main https://github.com/josuecano22222-rgb/camera_archive_management.git
-# optional: bench get-app --branch v2.9.6 https://github.com/josuecano22222-rgb/Siraj-Research.git
+bench get-app --branch v2.14.0 https://github.com/josuecano22222-rgb/Siraj-Research.git
+bench get-app --branch v3.0.0 https://github.com/josuecano22222-rgb/camera_archive_management.git
+bench setup requirements
 ```
 
 Every other app on the v15 site also needs a v16-compatible release on the new bench.
@@ -80,6 +84,10 @@ bench --site $SITE restore ~/frappe-bench-v15/sites/$SITE/private/backups/<times
   --db-root-password '<db-root>'
 # restore the original encryption key (keys can start with "-", hence the "--")
 bench --site $SITE set-config -- encryption_key "$(jq -r '.encryption_key // empty' ~/site_config.$SITE.json)"
+# A restored v15 database lacks v16 core DocTypes (e.g. Sidebar) that Siraj imports.
+# Sync only Frappe core before installing Siraj; do not skip Camera's migration guard.
+bench --site $SITE execute camera_archive_management.setup.framework.sync_frappe_core
+bench --site $SITE install-app siraj_research
 bench --site $SITE migrate
 bench build --app camera_archive_management
 bench --site $SITE clear-cache
@@ -87,7 +95,7 @@ bench --site $SITE clear-cache
 
 `migrate` runs Frappe's v16 patches, syncs the app's DocTypes and then the app's patches. On a v15 → v16 upgrade, the patches include `backfill_geo_boundary_centroids`, which gives every Geo Boundary an interior label point, plus the credential recovery and Camera File organization patches. The latter uses Frappe's native File folders and private File lifecycle. A photo whose File or file on disk is missing does not stop the upgrade: the patch leaves it as it is and writes an **Error Log** titled "Camera attachment could not be organized". `rename_camera_attachment_folders` replaces the folder names of v2.2.0, which showed the camera's IP address or email, by the Camera ID; file URLs do not change. The `after_migrate` hooks seed missing reference data and Number Cards, and Frappe imports the new **module sidebar** and **dock** entry.
 
-Copy any other custom `site_config.json` keys you rely on (for example `camera_archive_allow_online_tile_fetch`) from the saved file.
+Copy any other custom `site_config.json` keys you rely on from the saved file. Siraj `v2.14.0` now controls tile and geocoder settings; legacy Camera settings are retained read-only.
 
 ### 2.4 Bring it online and verify
 
@@ -123,7 +131,9 @@ The old local branch can stay. Delete it once you are satisfied: `git -C "$APP" 
 
 ## 4. Updating within 2.x
 
-**Before moving from 2.1.x or 2.2.0 to the current release, read [the v2.3.0 runbook](releases/v2.3.0-release-runbook.md).** Credential recovery requires the original Frappe encryption key and leaves Camera credential values in restricted plain-text database columns. The runbook should cover the data migration, backup/key handling, staging rehearsal, attachment organization, and full-restore rollback. The routine commands below do not replace that preflight.
+**For the 3.0.0 upgrade, use the [current release runbook and commands](releases/v3.0.0-release-runbook.md) or [Desk release notes](../camera_archive_management/change_log/v3/v3_0_0.md).** Siraj `v2.14.0` is required; Camera Area is retired and old access is migrated only when safely mapped. Rehearse on a copy and preserve the original Frappe `encryption_key`. The commands below describe the historical 2.x update path; do not apply them to 3.0 without first installing/pinning Siraj.
+
+**Before moving from 2.1.x or 2.2.0 to 2.3.0, read [the v2.3.0 runbook](releases/v2.3.0-release-runbook.md).** Credential recovery requires the original Frappe encryption key and leaves Camera credential values in restricted plain-text database columns. The runbook should cover the data migration, backup/key handling, staging rehearsal, attachment organization, and full-restore rollback. The routine commands below do not replace that preflight.
 
 ### 4.1 Tracking `main` (recommended)
 

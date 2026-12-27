@@ -16,7 +16,7 @@ concurrency:
 jobs:
   tests:
     runs-on: ubuntu-latest
-    name: Frappe v16 server tests (${{ matrix.frappe-ref }}, ${{ matrix.postgres && format('PostgreSQL {0}', matrix.postgres) || 'MariaDB 11.8' }}${{ matrix.companion && format(' + {0}', matrix.companion) || '' }})
+    name: Frappe v16 server tests (${{ matrix.frappe-ref }}, ${{ matrix.postgres && format('PostgreSQL {0}', matrix.postgres) || 'MariaDB 11.8' }} + Siraj v2.14.0)
     strategy:
       fail-fast: false
       matrix:
@@ -25,12 +25,12 @@ jobs:
           - frappe-ref: version-16
           # Exact release this migration targets (pyproject.toml frappe-tested-version).
           - frappe-ref: v16.62.2
-          # Coexistence with the optional Siraj-Research companion (separate repository), pinned to
-          # its v16 release tag (v2.9.6 = 15a05e3, branch arena/528970d5-siraj-research).
+          # Siraj is required on every leg. These rows additionally probe its public contract.
+          # Pinned to the latest Siraj release (v2.14.0 = 7fb7757).
           - frappe-ref: version-16
             companion: siraj_research
             companion-repo: https://github.com/josuecano22222-rgb/Siraj-Research
-            companion-ref: v2.9.6
+            companion-ref: v2.14.0
           # The same tests on PostgreSQL: on the release that Frappe tests with, and on the oldest one that
           # this app supports (docs/databases.md).
           - frappe-ref: version-16
@@ -43,7 +43,7 @@ jobs:
             postgres: "18"
             companion: siraj_research
             companion-repo: https://github.com/josuecano22222-rgb/Siraj-Research
-            companion-ref: v2.9.6
+            companion-ref: v2.14.0
     env:
       POSTGRES: ${{ matrix.postgres }}
     services:
@@ -123,6 +123,7 @@ jobs:
         env:
           CI: "Yes"
         run: |
+          bench get-app --branch v2.14.0 https://github.com/josuecano22222-rgb/Siraj-Research
           bench get-app camera_archive_management "$GITHUB_WORKSPACE"
           bench setup requirements --dev
           if [ -n "$POSTGRES" ]; then
@@ -130,12 +131,14 @@ jobs:
           else
           bench new-site --db-root-password root --admin-password admin test_site
           fi
+          bench --site test_site install-app siraj_research
           bench --site test_site install-app camera_archive_management
+          bench build --app siraj_research
           bench build --app camera_archive_management
           server=$([ -n "$POSTGRES" ] && bench --site test_site postgres -Atc 'SHOW server_version' || bench --site test_site mariadb -Ne 'SELECT VERSION()')
           echo "::notice title=Versions (${{ matrix.frappe-ref }})::$(bench version | tr '\n' ' ') $([ -n "$POSTGRES" ] && echo PostgreSQL || echo MariaDB) $server"
 
-      - name: Install companion app ${{ matrix.companion }}
+      - name: Probe required Siraj contract
         if: matrix.companion
         working-directory: /home/runner/frappe-bench
         env:
@@ -147,8 +150,6 @@ jobs:
           bench set-config -g redis_queue redis://127.0.0.1:11000
           status=0
           {
-            bench get-app --branch "${{ matrix.companion-ref }}" "${{ matrix.companion-repo }}" &&
-            bench --site test_site install-app "${{ matrix.companion }}" &&
             bench --site test_site migrate &&
             bench build --app "${{ matrix.companion }}"
           } 2>&1 | tee "$log" || status=$?
@@ -181,6 +182,9 @@ jobs:
           { printf '%s\n' "$clean" | grep -E "✖|^ ?(ERROR|FAIL) " || true; } | head -50 | while IFS= read -r line; do
             echo "::error title=Test failure::${line}"
           done
+          # Keep actionable traceback lines in a single annotation (the GitHub UI caps per-step annotations).
+          details=$(printf '%s\n' "$clean" | { grep -E '^[[:space:]]*(AssertionError|[A-Za-z_.]*(Error|Exception):|[A-Za-z_.]*(Error|Exception)\b|E[[:space:]]+)' || true; } | tail -15 | cut -c1-250 | sed 's/%/%25/g; s/\r/%0D/g' | awk '{printf "%s%%0A", $0}')
+          if [ -n "$details" ]; then echo "::error title=App test traceback::${details}"; fi
           if [ "$status" -ne 0 ]; then exit "$status"; fi
           # Guard against a green run that silently discovered nothing.
           if [ "$total" -lt 500 ]; then
@@ -215,8 +219,8 @@ jobs:
           step bench --site restored restore "$(ls "$RUNNER_TEMP"/backup/*-database.sql.gz)" "${root[@]}" --admin-password admin \
             --with-public-files "$(ls "$RUNNER_TEMP"/backup/*-files.tar | grep -v -- '-private-files\.tar$')" \
             --with-private-files "$(ls "$RUNNER_TEMP"/backup/*-private-files.tar)" --force
-          # The backup holds neither the map images nor an active site configuration (docs/operations.md §3).
-          cp -r sites/test_site/private/cam_tiles sites/restored/private/
+          # Raster packs are Siraj-owned and sit outside the Frappe backup.
+          if [ -d sites/test_site/private/siraj_tile_cache ]; then cp -r sites/test_site/private/siraj_tile_cache sites/restored/private/; fi
           step bench --site restored set-config -p camera_archive_allow_demo_data True
           key=$(python3 -c 'import json; print(json.load(open("sites/test_site/site_config.json")).get("encryption_key", ""))')
           [ -z "$key" ] || bench --site restored set-config -- encryption_key "$key" > /dev/null
@@ -317,6 +321,7 @@ jobs:
           step bench --site v15site execute frappe.utils.password.set_encrypted_password --args "['Camera', '${cam}', 'ci-v15-credential', 'password']"
           echo "CI_CRED_CAMERA=${cam}" >> "$GITHUB_ENV"
           step bench --site v15site backup --with-files
+          (cd sites && ../env/bin/python "$GITHUB_WORKSPACE/.github/scripts/site_state.py" write v15site "$RUNNER_TEMP/v15-state.json")
           echo "V15_VERSION=$(bench version | tr '\n' ' ')" >> "$GITHUB_ENV"
 
       - name: Restore the v15 backup into a v16 bench and migrate
@@ -328,7 +333,9 @@ jobs:
           bench set-config -g redis_cache redis://127.0.0.1:13000
           bench set-config -g redis_queue redis://127.0.0.1:11000
           bench set-config -g redis_socketio redis://127.0.0.1:13000
+          step bench get-app --branch v2.14.0 https://github.com/josuecano22222-rgb/Siraj-Research
           step bench get-app camera_archive_management "$GITHUB_WORKSPACE"
+          step bench setup requirements --dev
           step bench new-site --db-root-password root --admin-password admin v16site
           backups=~/bench15/sites/v15site/private/backups
           sql=$(ls -t "$backups"/*-database.sql.gz | head -1)
@@ -344,6 +351,10 @@ jobs:
           # `--` ends option parsing: a Fernet key may start with "-" (URL-safe base64), which click
           # would otherwise read as an option ("No such option: -8").
           step bench --site v16site set-config -- encryption_key "$key"
+          # A v15 backup lacks v16 core DocTypes (e.g. Sidebar) that Siraj imports at installation.
+          # Sync only Frappe core before installing Siraj; Camera's migration guard must not be bypassed.
+          step bench --site v16site execute camera_archive_management.setup.framework.sync_frappe_core
+          step bench --site v16site install-app siraj_research
           step bench --site v16site migrate
           # v2.2.0 deliberately migrates Camera credential values into plain-text Data columns
           # so they follow Camera read/export permissions. Verify the old __Auth value was
@@ -368,7 +379,7 @@ jobs:
           db15=$(jq -r .db_name ~/bench15/sites/v15site/site_config.json)
           db16=$(jq -r .db_name ~/bench16/sites/v16site/site_config.json)
           failures=0
-          tables=$(q "$db15" "SELECT CONCAT('tab', name) FROM tabDocType WHERE module='Camera Archive Management' AND issingle=0 ORDER BY name")
+          tables=$(q "$db15" "SELECT CONCAT('tab', name) FROM tabDocType WHERE module='Camera Archive Management' AND issingle=0 AND name <> 'Camera Area' ORDER BY name")
           report=""
           while IFS= read -r table; do
             before=$(q "$db15" "SELECT COUNT(*) FROM \`$table\`")
@@ -380,6 +391,13 @@ jobs:
             fi
           done <<< "$tables"
           echo "::notice title=Row counts v15 -> v16::$report"
+          (cd ~/bench16/sites && ../env/bin/python "$GITHUB_WORKSPACE/.github/scripts/site_state.py" write v16site "$RUNNER_TEMP/v16-state.json")
+          python3 "$GITHUB_WORKSPACE/.github/scripts/site_state.py" compare "$RUNNER_TEMP/v15-state.json" "$RUNNER_TEMP/v16-state.json" || failures=$((failures + 1))
+          retired=$(q "$db16" "SELECT COUNT(*) FROM tabDocType WHERE name='Camera Area'")
+          archive=$(q "$db16" "SELECT COUNT(*) FROM tabFile WHERE attached_to_doctype='CAM Geo Settings' AND attached_to_name='CAM Geo Settings' AND file_name LIKE 'camera-area-history%.json' AND is_private=1")
+          archive_names=$(q "$db16" "SELECT GROUP_CONCAT(file_name) FROM tabFile WHERE attached_to_doctype='CAM Geo Settings' AND attached_to_name='CAM Geo Settings'")
+          echo "::notice title=Camera Area retirement::DocType=${retired} private history files=${archive} attachment names=${archive_names}"
+          [ "$retired" = "0" ] && [ "$archive" = "1" ] || failures=$((failures + 1))
           non_creation=$(q "$db16" "SELECT GROUP_CONCAT(name) FROM tabDocType WHERE module='Camera Archive Management' AND IFNULL(sort_field,'') <> 'creation'")
           geo_perms=$(q "$db16" "SELECT COUNT(*) FROM tabDocPerm WHERE parent='CAM Geo Settings'")
           cards=$(q "$db16" "SELECT COUNT(*) FROM \`tabNumber Card\` WHERE module='Camera Archive Management'")
@@ -423,7 +441,7 @@ jobs:
           [ -z "$non_creation" ] || [ "$non_creation" = "NULL" ] || failures=$((failures + 1))
           [ "$geo_perms" = "2" ] || failures=$((failures + 1))
           [ "$cards" = "6" ] || failures=$((failures + 1))
-          [ "$doctype_count" = "26" ] || failures=$((failures + 1))
+          [ "$doctype_count" = "25" ] || failures=$((failures + 1))
           [ "$camera_location_fields" = "6" ] || failures=$((failures + 1))
           [ "$dock_record" = "1" ] || failures=$((failures + 1))
           [ "$catalog_sidebar_record" = "1" ] || failures=$((failures + 1))
@@ -649,6 +667,7 @@ jobs:
           bench set-config -g redis_cache redis://127.0.0.1:13000
           bench set-config -g redis_queue redis://127.0.0.1:11000
           bench set-config -g redis_socketio redis://127.0.0.1:13000
+          step bench get-app --branch v2.14.0 https://github.com/josuecano22222-rgb/Siraj-Research
           step bench get-app camera_archive_management "$GITHUB_WORKSPACE"
           step bench setup requirements --dev
           step bench new-site v16site $NEW_SITE
@@ -656,6 +675,9 @@ jobs:
             --with-public-files "$(ls "$RUNNER_TEMP"/backup/*-files.tar | grep -v -- '-private-files\.tar$')" \
             --with-private-files "$(ls "$RUNNER_TEMP"/backup/*-private-files.tar)" \
             --db-root-username postgres --db-root-password postgres --admin-password admin --force
+          # A v15 backup lacks v16 core DocTypes (e.g. Sidebar) that Siraj imports at installation.
+          step bench --site v16site execute camera_archive_management.setup.framework.sync_frappe_core
+          step bench --site v16site install-app siraj_research
           step bench --site v16site migrate
           echo "::notice title=Versions::v15: $(cd ~/bench15 && bench version | tr '\n' ' ') | v16: $(bench version | tr '\n' ' ') | PostgreSQL $(bench --site v16site postgres -Atc 'SHOW server_version')"
           cd sites

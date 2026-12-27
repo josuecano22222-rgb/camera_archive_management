@@ -36,12 +36,18 @@
   },
   {
    "fieldname": "area",
-   "fieldtype": "Link",
-   "label": "Area",
-   "options": "Camera Area",
-   "ignore_user_permissions": 1,
+   "fieldtype": "Data",
+   "label": "City",
    "read_only": 1,
    "in_list_view": 1
+  },
+  {
+   "fieldname": "legacy_area",
+   "fieldtype": "Data",
+   "label": "Legacy Camera Area",
+   "hidden": 1,
+   "read_only": 1,
+   "no_copy": 1
   },
   {
    "fieldname": "camera_status",
@@ -62,6 +68,7 @@
   "bearing_deg",
   "bearing_compass",
   "area",
+  "legacy_area",
   "camera_status",
   "note"
  ],

@@ -68,7 +68,7 @@ class TestFleetReports(IntegrationTestCase):
 	def test_every_way_to_group_counts_each_camera_once(self):
 		for report, groups in (
 			(camera_coverage, camera_coverage.GROUP_BY_MAP),
-			(camera_fleet_summary, ("Camera Area", "Camera Type", "Status")),
+			(camera_fleet_summary, ("City", "Camera Type", "Status")),
 		):
 			for group in groups:
 				with self.subTest(report=report.__name__, group=group):
@@ -92,7 +92,7 @@ class TestFleetReports(IntegrationTestCase):
 		elsewhere = make_area()
 		make_camera(area=elsewhere)
 		user = make_user("CAM Viewer")
-		allow_only(user, "Camera Area", self.area)
+		allow_only(user, "CAM City", self.area)
 		for person, visible in (("Administrator", 1), (user, 0)):
 			frappe.set_user(person)
 			for report, total in (

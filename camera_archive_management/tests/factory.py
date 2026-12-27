@@ -81,13 +81,37 @@ def allow_only(user: str, doctype: str, name: str) -> None:
 
 
 def make_area(parent: str | None = None, is_group: int = 0, name: str | None = None) -> str:
+	"""Compatibility name for tests: an operational area is now a CAM City."""
+	country = frappe.db.exists("Country", "Netherlands") or frappe.db.get_value(
+		"Country", {"code": ["in", ["NL", "nl"]]}, "name"
+	)
+	if not country:
+		country = (
+			frappe.get_doc({"doctype": "Country", "country_name": "Netherlands", "code": "nl"})
+			.insert(ignore_permissions=True)
+			.name
+		)
+	governorate = (
+		parent
+		if parent and frappe.db.exists("CAM Governorate", parent)
+		else frappe.get_doc(
+			{
+				"doctype": "CAM Governorate",
+				"governorate_name": unique("Test governorate"),
+				"country": country,
+				"is_active": 1,
+			}
+		)
+		.insert(ignore_permissions=True)
+		.name
+	)
 	return (
 		frappe.get_doc(
 			{
-				"doctype": "Camera Area",
-				"area_name": name or unique("Test area"),
-				"is_group": is_group,
-				"parent_camera_area": parent,
+				"doctype": "CAM City",
+				"city_name": name or unique("Test city"),
+				"governorate": governorate,
+				"is_active": 1,
 			}
 		)
 		.insert(ignore_permissions=True)
@@ -111,6 +135,8 @@ def make_dataset(**values):
 
 
 def make_camera(**values):
+	if "area" in values:
+		values["city"] = values.pop("area")
 	return frappe.get_doc(
 		{
 			"doctype": "Camera",
@@ -184,5 +210,34 @@ def make_boundary(dataset: str, code: str, *rings: list, level: int = 1, **value
 			"level": level,
 			"geometries": [{"geometry_role": "Resolution", "geojson": geojson, "srid": 4326}],
 			**values,
+		}
+	).insert(ignore_permissions=True)
+
+
+def make_siraj_boundary(*rings: list, label: str | None = None, country: str | None = None):
+	"""Make an independent Siraj boundary; Camera links to it but never owns it."""
+	code = f"cam-test-{frappe.generate_hash(length=10)}"
+	dataset = frappe.get_doc(
+		{
+			"doctype": "Boundary Dataset",
+			"code": code,
+			"label_en": label or code,
+			"source": "Camera Archive test",
+			"license_id": "Public Domain",
+			"level": 1,
+		}
+	).insert(ignore_permissions=True)
+	geometry = {"type": "Polygon", "coordinates": list(rings)}
+	return frappe.get_doc(
+		{
+			"doctype": "Admin Boundary",
+			"dataset": dataset.name,
+			"pcode": code,
+			"name_en": label or code,
+			"level": 1,
+			"country": country,
+			"geometries": [
+				{"precision": "full", "srid": 4326, "geom_geojson": frappe.as_json(geometry, indent=None)}
+			],
 		}
 	).insert(ignore_permissions=True)

@@ -147,7 +147,7 @@ def _checks(doc) -> list[tuple[str, int, bool]]:
 	return [
 		("Coordinates", 20, bool(camera_point(doc))),
 		("Field of View", 20, bool(cint(doc.fov_enabled))),
-		("Area", 10, bool(doc.area)),
+		("City", 10, bool(doc.get("city"))),
 		("Verified field of view", 10, bool(cint(doc.fov_enabled) and doc.last_verified_on)),
 		("Camera photo", 10, bool(doc.primary_image)),
 		("Type", 5, bool(doc.camera_type)),
@@ -209,10 +209,10 @@ def view_warnings(doc) -> list[str]:
 				else _("Another camera has the same serial number.")
 			)
 	point = camera_point(doc)
-	if doc.area and point and changed("area", "latitude", "longitude"):
-		outline = area_outline(doc.area)
+	if doc.get("city") and point and changed("city", "latitude", "longitude"):
+		outline = area_outline(doc.city)
 		if outline and not point_in_geometry(point[1], point[0], outline):
-			hints.append(_("The camera is outside the outline of the area {0}.").format(doc.area))
+			hints.append(_("The camera is outside the outline of the city {0}.").format(doc.city))
 	view_changed = before and any(
 		flt(before.get(name)) != flt(doc.get(name))
 		if name not in ("fov_shape",)

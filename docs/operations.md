@@ -14,7 +14,7 @@ For people who keep a production site healthy. All commands are run from the ben
 | Scheduler | `bench --site $SITE scheduler status` | enabled (not paused) |
 | Patches | `bench --site $SITE ready-for-migration` | ready |
 | App versions | `bench version` | `camera_archive_management 2.x.y`, `frappe 16.x` |
-| Tile companion | `bench --site $SITE execute camera_archive_management.api.tiles.companion_status` | `installed`, `contract_ok`, `settings_ok` true when Siraj is meant to be present; `layers` lists layer names |
+| Required Siraj | `bench --site $SITE execute camera_archive_management.api.tiles.companion_status` | `installed`, `version_ok`, `contract_ok`, `settings_ok` true; `layers` lists layer names |
 | Data quality | Report **Geo Location Quality** | No growth in cameras without coordinates or with ambiguous lookups |
 
 ## 2. Processes, queues and logs
@@ -35,7 +35,7 @@ flowchart LR
 
 | Work | Queue | Notes |
 |---|---|---|
-| Geo Dataset import | `long` | One job per dataset (`job_id` = dataset), deduplicated. Up to 25 MiB / 5000 features. |
+| Geographic import | Siraj | Managed by Siraj's Boundary Dataset UI and jobs; Camera's old import is read-only. |
 | Bulk camera location resolution | `long` | 1–250 cameras per job. A camera that cannot be saved does not stop the others; the Error Log names it. |
 | Daily reconciliation (`requeue_pending_work`) | `long` | Re-queues up to 100 datasets stuck in *Queued*. |
 | Stale tile refresh | `short` | 60 s cool-down per tile; skipped while the provider circuit breaker is open. |
@@ -60,20 +60,19 @@ Failed background jobs also appear in **RQ Job** and **Error Log** in the desk.
 | Database | `bench --site $SITE backup` | All records |
 | Public and private files | `--with-files` | Camera photos, vehicle images, GeoJSON sources |
 | `sites/$SITE/site_config.json` | Copy it. The backup writes a copy beside the database file (`…-site_config_backup.json`), but `bench restore` does not apply it | Its `encryption_key` is needed during upgrade to decrypt legacy Camera Password values and remains necessary for other Frappe-encrypted values. It is not used for the new plain-text Camera Data columns. Protect the key and backups; Camera credential values in a database backup are plain text. The deny-only tile switch and demo flag also live here. |
-| Local basemap (optional) | Copy `sites/$SITE/private/cam_tiles` yourself; `--with-files` packs only the `files` folders | Your own map images, see [configuration.md §3.5](configuration.md#35-local-basemap) |
-| Shared tile cache (optional) | `sites/$SITE/private/siraj_tile_cache` is not in the backup; copy it yourself to keep it | Can be refetched if online fetch is allowed; owned by Siraj |
+| Siraj tile cache and packs | `sites/$SITE/private/siraj_tile_cache` is not in the backup; copy it yourself if needed | Siraj owns it; choose the `local` layer for no-provider boundaries. Legacy `private/cam_tiles` is not read. |
 
 ```bash
 bench --site $SITE backup --with-files --compress
 ls -1t sites/$SITE/private/backups | head -4
 cp sites/$SITE/site_config.json ~/secure-store/$SITE.site_config.$(date +%F).json   # protect like a password
 
-# Only with a local basemap. Leave the folder alone while this runs.
-test -d sites/$SITE/private/cam_tiles &&
-  tar -C sites/$SITE/private -czf ~/secure-store/$SITE.cam_tiles.$(date +%F).tgz cam_tiles
+# Optional: preserve Siraj's shared cache separately from Frappe's backup.
+test -d sites/$SITE/private/siraj_tile_cache &&
+  tar -C sites/$SITE/private -czf ~/secure-store/$SITE.siraj_tiles.$(date +%F).tgz siraj_tile_cache
 ```
 
-The archive holds only what lies in the folder: when `cam_tiles` or a file in it is a symbolic link to another disk, back up that disk as well.
+The archive holds only what lies in the Siraj cache directory; back up separately any Siraj-managed packs stored elsewhere.
 
 Scheduled backups: `bench init` (unless `--no-backups`) or `bench setup backups` installs a cron entry that runs `bench --site all backup` every six hours, logging to `logs/backup.log`; it backs up the database only, not files (see [installation.md §12.4](installation.md#124-backups)). Copying the files **off the host** is your job: rsync, object storage or your backup system. Include the saved `site_config.json`.
 
@@ -85,8 +84,8 @@ bench --site staging.local restore "$B-database.sql.gz" \
       --with-public-files  "$B-files.tar" \
       --with-private-files "$B-private-files.tar"
 bench --site staging.local set-config -- encryption_key "$(jq -r '.encryption_key // empty' ~/secure-store/$SITE.site_config.<date>.json)"
-# Only with a local basemap: its folder is in none of the files above.
-tar -C sites/staging.local/private -xzf ~/secure-store/$SITE.cam_tiles.<date>.tgz
+# Optional: restore Siraj's shared cache separately if it was backed up.
+tar -C sites/staging.local/private -xzf ~/secure-store/$SITE.siraj_tiles.<date>.tgz
 bench --site staging.local migrate
 # MariaDB
 bench --site staging.local mariadb -e "SELECT COUNT(*) AS cameras_with_password FROM tabCamera WHERE IFNULL(password, '') <> '';"
@@ -100,12 +99,12 @@ Then compare the two sites:
 
 ```bash
 diff -r sites/$SITE/private/files sites/staging.local/private/files && echo "files are the same"
-diff -r sites/$SITE/private/cam_tiles sites/staging.local/private/cam_tiles && echo "basemap is the same"
+diff -r sites/$SITE/private/siraj_tile_cache sites/staging.local/private/siraj_tile_cache && echo "Siraj cache is the same"
 ```
 
 CI does this drill on MariaDB 11.8 and on PostgreSQL, each restored to the same kind of database. `.github/scripts/recovery_check.py` compares every column of every app table, the bytes of the attached files and the map images, and then works with the restored site: it exports a case and checks its checksums, tries to cancel a held event, reads a map image and edits a view. A backup of MariaDB cannot be restored on PostgreSQL, or the reverse.
 
-Open the archive map on the restored site and choose *Local basemap*. The choice is missing while the folder is, although the settings came back with the database; the rest of the map works without it.
+Open the archive map and select Siraj's *Local map* (no external provider), or restore the Siraj cache separately if cached provider tiles are required.
 
 `migrate` needs the original `encryption_key` to recover legacy encrypted Camera Password/secondary-secret values from `__Auth` into the permission-level-1 plain-text Data columns. The patch verifies each decrypted value before deleting its old encrypted row; it stops on missing, undecryptable, orphaned, or conflicting values. Do not remove or replace the site key: Frappe needs it for other encrypted values, and it is required to complete this Camera migration. The final SQL prints only a count, never a secret; compare that count with your staging credential inventory. After migration, protect database backups as plaintext-secret material.
 
@@ -164,9 +163,9 @@ It is read-only by default. Optional flags (use a staging site for anything that
 | App tile missing on the apps screen | User lacks read on Camera, Motion Event, CAM Vehicle and Geo Dataset | Assign a CAM role ([configuration.md §2](configuration.md#2-roles-and-permissions)) |
 | Sidebar items missing for a user | Expected: items are filtered by permission | Check the role; Administrator sees all |
 | Sidebar looks different from the shipped layout after update | A *Just for me* or *For everyone* Custom Sidebar layer overrides it | **Manage … Sidebar** → **Reset to Standard**, or keep your customisation |
-| Map shows country outlines but no street tiles | Siraj not installed, layer disabled, or online fetch off with an empty cache | `companion_status`; enable the layer in Siraj Geo Settings; see [configuration.md §5](configuration.md#5-siraj-research-tile-companion-optional) |
+| Map shows country outlines but no street tiles | Siraj not installed, layer disabled, or online fetch off with an empty cache | `companion_status`; enable the layer in Siraj Geo Settings; see [configuration.md §5](configuration.md#5-siraj-research-tile-companion-required) |
 | Tiles return 403 | Not signed in, or no Camera read | Sign in / assign role |
-| Tiles never fetch even though CAM setting is on | `camera_archive_allow_online_tile_fetch: false` in site_config, Siraj's own "allow fetch" off, or breaker open after provider errors | Check all three; see `camera_archive_management.tiles.log` |
+| Tiles never fetch | Siraj's layer or `allow_tile_fetch` disabled, required key absent, or connectivity paused | Check Siraj Geo Settings and `api.tiles.provider`; Camera no longer controls fetching |
 | Geo Dataset stuck in *Queued* | Long worker down or scheduler paused | `bench doctor`; start workers; the daily job re-queues it |
 | Import *Failed* with a feature index | Invalid GeoJSON at that feature (missing `level`, duplicate code, unknown `parent_code`, non-polygon) | Fix the file and set status to *Queued* again; nothing partial was stored |
 | Camera has no Geo Boundary after save | No active dataset covers that point, or coordinates swapped (lat/lon) | Check *Lookup Source* / confidence; correct coordinates; import finer data |

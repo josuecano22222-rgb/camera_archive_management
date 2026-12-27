@@ -162,7 +162,7 @@
   "chart_name": "Camera Archive - Cameras by Area",
   "chart_type": "Group By",
   "document_type": "Camera",
-  "group_by_based_on": "area",
+  "group_by_based_on": "city",
   "group_by_type": "Count",
   "number_of_groups": 12,
   "type": "Bar",

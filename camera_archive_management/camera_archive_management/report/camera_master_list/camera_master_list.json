@@ -7,7 +7,7 @@
  "doctype": "Report",
  "filters": [],
  "is_standard": "Yes",
- "json": "{\"filters\":[],\"fields\":[[\"name\",\"Camera\"],[\"camera_name\",\"Camera\"],[\"camera_type\",\"Camera\"],[\"status\",\"Camera\"],[\"area\",\"Camera\"],[\"address\",\"Camera\"],[\"latitude\",\"Camera\"],[\"longitude\",\"Camera\"],[\"location_lookup_source\",\"Camera\"],[\"location_is_ambiguous\",\"Camera\"]],\"order_by\":\"`tabCamera`.`modified` desc\",\"add_totals_row\":0,\"page_length\":20,\"column_widths\":{\"name\":140,\"camera_name\":180,\"camera_type\":140,\"status\":100,\"area\":140,\"address\":240,\"latitude\":120,\"longitude\":120,\"location_lookup_source\":140,\"location_is_ambiguous\":100},\"group_by\":null}",
+ "json": "{\"filters\":[],\"fields\":[[\"name\",\"Camera\"],[\"camera_name\",\"Camera\"],[\"camera_type\",\"Camera\"],[\"status\",\"Camera\"],[\"city\",\"Camera\"],[\"address\",\"Camera\"],[\"latitude\",\"Camera\"],[\"longitude\",\"Camera\"],[\"lookup_source\",\"Camera\"],[\"lookup_ambiguous\",\"Camera\"]],\"order_by\":\"`tabCamera`.`modified` desc\",\"add_totals_row\":0,\"page_length\":20,\"column_widths\":{\"name\":140,\"camera_name\":180,\"camera_type\":140,\"status\":100,\"city\":140,\"address\":240,\"latitude\":120,\"longitude\":120,\"lookup_source\":140,\"lookup_ambiguous\":100},\"group_by\":null}",
  "letter_head": null,
  "module": "Camera Archive Management",
  "name": "Camera Master List",

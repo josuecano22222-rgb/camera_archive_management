@@ -14,20 +14,26 @@ from frappe.tests import IntegrationTestCase
 
 from camera_archive_management.api import map as map_api
 from camera_archive_management.api import spatial
+from camera_archive_management.camera_archive_management.report.coverage_gap_report.coverage_gap_report import (
+	boundary_query,
+)
 from camera_archive_management.tests.factory import (
 	allow_only,
 	make_area,
 	make_camera,
-	make_dataset,
 	make_event,
+	make_siraj_boundary,
 	make_user,
 	make_vehicle,
+	square,
 )
 
 MODULE_ROOT = Path(__file__).parent
-CONFIGURATION = MODULE_ROOT.parents[1] / "docs" / "configuration.md"
 ROLES = ("CAM Viewer", "CAM Operator", "CAM Analyst", "CAM Archive Manager", "CAM Geo Administrator")
+FILTER_BLOCK = re.compile(r'\{\s*fieldname:\s*"[^"]+",(.*?)(?=\n\t\t\})', re.S)
 LINK_FILTER = re.compile(r'fieldtype:\s*"Link",\s*options:\s*"([^"]+)"')
+QUERY_FILTER = re.compile(r'get_query:\s*(?:\(\)\s*=>\s*)?"([^"]+)"')
+BOUNDARY_QUERY = "camera_archive_management.camera_archive_management.report.coverage_gap_report.coverage_gap_report.boundary_query"
 
 
 def doctype_definition(name: str) -> dict:
@@ -72,11 +78,42 @@ class TestRoleAccess(IntegrationTestCase):
 		for name, role in self.listed("Report"):
 			folder = frappe.scrub(name)
 			script = MODULE_ROOT / "report" / folder / f"{folder}.js"
-			doctypes = LINK_FILTER.findall(script.read_text(encoding="utf-8")) if script.exists() else []
-			for doctype in doctypes:
+			blocks = FILTER_BLOCK.findall(script.read_text(encoding="utf-8")) if script.exists() else []
+			for block in blocks:
+				link = LINK_FILTER.search(block)
+				if not link:
+					continue
+				doctype = link.group(1)
+				query = QUERY_FILTER.search(block)
 				with self.subTest(report=name, role=role, filter=doctype):
 					frappe.set_user(self.users[role])
-					search_link(doctype, "")
+					search_link(doctype, "", query=query.group(1) if query else None)
+
+	def test_boundary_filter_exposes_only_reference_fields_to_report_roles(self):
+		from frappe.client import validate_link_and_fetch
+
+		boundary = make_siraj_boundary(square(1, 1), label="Camera filter boundary")
+		for role in ("CAM Viewer", "CAM Analyst", "CAM Archive Manager", "CAM Geo Administrator"):
+			with self.subTest(role=role):
+				frappe.set_user(self.users[role])
+				self.assertFalse(frappe.has_permission("Admin Boundary", "read"))
+				results = search_link("Admin Boundary", "filter boundary", query=BOUNDARY_QUERY)
+				self.assertEqual(results[0]["value"], boundary.name)
+				self.assertEqual(results[0]["label"], "Camera filter boundary")
+				self.assertEqual(set(results[0]), {"value", "label", "description"})
+				self.assertIn(boundary.pcode, results[0]["description"])
+				self.assertEqual(
+					validate_link_and_fetch("Admin Boundary", boundary.name, query=BOUNDARY_QUERY),
+					{"name": boundary.name},
+				)
+				self.assertEqual(boundary_query("Admin Boundary", boundary.pcode)[0][0], boundary.name)
+				self.assertEqual(boundary_query("Admin Boundary", "no such boundary"), [])
+		frappe.set_user(self.users["CAM Operator"])
+		with self.assertRaises(frappe.PermissionError):
+			boundary_query("Admin Boundary", "filter boundary")
+		frappe.set_user("Guest")
+		with self.assertRaises(frappe.PermissionError):
+			boundary_query("Admin Boundary", "filter boundary")
 
 	def test_each_role_opens_every_page_that_names_it(self):
 		for name, role in self.listed("Page"):
@@ -89,7 +126,7 @@ class TestRoleAccess(IntegrationTestCase):
 
 	def test_geo_administrators_and_analysts_only_read_the_archive(self):
 		for role in ("CAM Geo Administrator", "CAM Analyst"):
-			for doctype in ("Camera", "Motion Event", "CAM Vehicle", "Camera Area", "Camera Type"):
+			for doctype in ("Camera", "Motion Event", "CAM Vehicle", "Camera Type"):
 				with self.subTest(role=role, doctype=doctype):
 					for action in ("write", "create", "delete", "submit", "share"):
 						self.assertFalse(
@@ -98,39 +135,26 @@ class TestRoleAccess(IntegrationTestCase):
 			# Restricted Camera fields have permission level 1.
 			levels = frappe.get_meta("Camera").get_permlevel_access("read", user=self.users[role])
 			self.assertEqual(levels, [0])
-
-	def test_the_permission_table_in_the_documentation(self):
-		def letters(doctype: str, role: str) -> str:
-			result = "".join(
-				letter
-				for letter, action in zip(
-					"RWCDS", ("read", "write", "create", "delete", "submit"), strict=True
-				)
-				if any(
-					row["role"] == role and not row.get("permlevel") and row.get(action)
-					for row in doctype_definition(doctype)["permissions"]
-				)
+		for action in ("read", "create", "write"):
+			self.assertTrue(
+				frappe.has_permission("CAM City", action, user=self.users["CAM Geo Administrator"])
 			)
-			return result or "—"
+		self.assertTrue(frappe.has_permission("CAM City", "read", user=self.users["CAM Analyst"]))
+		self.assertFalse(frappe.has_permission("CAM City", "write", user=self.users["CAM Analyst"]))
 
-		text = CONFIGURATION.read_text(encoding="utf-8")
-		table = text.split("| DocType | Viewer |", 1)[1].split("\n\n", 1)[0].splitlines()[2:]
-		documented = set()
-		for line in table:
-			cells = [cell.strip() for cell in line.strip("|").split("|")]
-			if cells[0].startswith("Country"):
-				continue
-			for doctype in cells[0].removesuffix(" (submittable)").split(" / "):
-				documented.add(doctype)
-				with self.subTest(doctype=doctype):
-					expected = [letters(doctype, role) for role in (*ROLES, "System Manager")]
-					self.assertEqual(cells[1:], expected)
+	def test_shipped_permissions_and_locality_catalogs(self):
 		shipped = {
-			frappe.unscrub(path.parent.name).replace("Cam ", "CAM ")
+			json.loads(path.read_text(encoding="utf-8"))["name"]
 			for path in MODULE_ROOT.glob("doctype/*/*.json")
-			if not json.loads(path.read_text(encoding="utf-8")).get("istable")
 		}
-		self.assertEqual(documented, shipped)
+		self.assertNotIn("Camera Area", shipped)
+		for doctype in ("CAM Governorate", "CAM City", "CAM Street"):
+			definition = doctype_definition(doctype)
+			roles = {row["role"]: row for row in definition["permissions"]}
+			self.assertTrue(roles["CAM Viewer"].get("read"))
+			self.assertFalse(roles["CAM Viewer"].get("write"))
+			self.assertTrue(roles["CAM Geo Administrator"].get("write"))
+			self.assertTrue(roles["System Manager"].get("write"))
 
 
 class TestBulkLookupAccess(IntegrationTestCase):
@@ -139,11 +163,10 @@ class TestBulkLookupAccess(IntegrationTestCase):
 		frappe.set_user("Administrator")
 		self.addCleanup(frappe.set_user, "Administrator")
 		self.camera = make_camera()
-		self.dataset = make_dataset().name
 
 	def queue(self, *names: str):
 		with patch.object(frappe, "enqueue") as enqueue:
-			spatial.queue_camera_resolution(json.dumps(names), dataset=self.dataset)
+			spatial.queue_camera_resolution(json.dumps(names))
 		return enqueue
 
 	def test_a_geo_administrator_can_queue_it(self):

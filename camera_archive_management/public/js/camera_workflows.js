@@ -25,7 +25,6 @@
 		"account",
 		"configuration_type",
 		"importance",
-		"area",
 		"country",
 		"province",
 		"city",
@@ -105,7 +104,11 @@
 				section("identity"),
 				{ fieldname: "camera_name", label: __("Camera Name"), fieldtype: "Data" },
 				{ fieldname: "serial_number", label: __("Serial Number"), fieldtype: "Data" },
-				{ fieldname: "camera_number", label: __("Camera Number"), fieldtype: "Data" },
+				{
+					fieldname: "registration_code",
+					label: __("Registration Code (ID)"),
+					fieldtype: "Data",
+				},
 				{
 					fieldname: "status",
 					label: __("Status"),
@@ -124,10 +127,10 @@
 					default: defaults.importance,
 				},
 				section("place"),
-				link("area", __("Area"), "Camera Area", { onchange: () => area_defaults() }),
 				link("country", __("Country"), "Country"),
 				link("province", __("Governorate"), "CAM Governorate"),
-				link("city", __("City"), "CAM City"),
+				link("city", __("City"), "CAM City", { onchange: () => area_defaults() }),
+				link("street", __("Street"), "CAM Street"),
 				column,
 				{ fieldname: "paste", fieldtype: "HTML" },
 				{
@@ -178,9 +181,9 @@
 				},
 				column,
 				{
-					fieldname: "installation_notes",
-					label: __("Installation Notes"),
-					fieldtype: "Small Text",
+					fieldname: "description",
+					label: __("Description"),
+					fieldtype: "Text",
 				},
 				{ fieldname: "photos", fieldtype: "HTML" },
 				section("review"),
@@ -208,9 +211,9 @@
 			})
 		);
 
-		// The defaults of an area fill empty fields only.
+		// The administrative city fills its ancestors; no operational zone is needed.
 		async function area_defaults() {
-			const area = dialog.get_value("area");
+			const area = dialog.get_value("city");
 			if (!area) return;
 			const shape = await call("fov.area_shape", { area });
 			for (const [field, value] of Object.entries(shape.defaults)) {
@@ -336,7 +339,7 @@
 				serial_number: doc.serial_number || undefined,
 				latitude: doc.latitude || undefined,
 				longitude: doc.longitude || undefined,
-				area: doc.area || undefined,
+				area: doc.city || undefined,
 			}).catch(() => []);
 			const line = (label, value) =>
 				value ? el("tr", {}, el("th", { text: label }), el("td", { text: value })) : null;
@@ -358,10 +361,11 @@
 					{ class: "table table-sm" },
 					line(__("Camera Name"), doc.camera_name),
 					line(__("Serial Number"), doc.serial_number),
+					line(__("Registration Code (ID)"), doc.registration_code),
 					line(__("Type"), doc.camera_type),
 					line(__("Account"), doc.account),
 					line(__("Priority"), doc.importance && __(doc.importance)),
-					line(__("Area"), doc.area),
+					line(__("City"), doc.city),
 					line(
 						__("Coordinates"),
 						doc.latitude && doc.longitude && `${doc.latitude}, ${doc.longitude}`

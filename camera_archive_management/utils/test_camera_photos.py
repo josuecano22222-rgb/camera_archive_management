@@ -476,7 +476,7 @@ class TestPhotosOnTheMap(CameraPhotoTestCase):
 		urls = (own_photo.file_url, other_photo.file_url)
 		frappe.db.set_value("Camera", mine.name, "camera_photos_json", gallery(*urls))
 		user = make_user("CAM Viewer")
-		allow_only(user, "Camera Area", mine.area)
+		allow_only(user, "CAM City", mine.city)
 		frappe.set_user(user)
 		photos = map_api.map_payload(camera=mine.name)["cameras"][0]["photos"]
 		self.assertEqual([photo["url"] for photo in photos], [own_photo.file_url, None])

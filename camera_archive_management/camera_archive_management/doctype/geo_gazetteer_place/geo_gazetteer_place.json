@@ -42,6 +42,13 @@
    "label": "Alternate Names"
   },
   {
+   "fieldname": "siraj_place",
+   "fieldtype": "Link",
+   "label": "Siraj Gazetteer Place",
+   "options": "Gazetteer Place",
+   "read_only": 1
+  },
+  {
    "fieldname": "layout_section_1_2",
    "fieldtype": "Section Break",
    "label": "Classification"
@@ -103,6 +110,7 @@
   "place_code",
   "place_name",
   "alternate_names",
+  "siraj_place",
   "layout_section_1_2",
   "feature_type",
   "admin_area",

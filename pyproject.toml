@@ -7,10 +7,14 @@ description = "Camera inventory, motion events, vehicle registers, and offline-c
 requires-python = ">=3.14"
 readme = "README.md"
 dynamic = ["version"]
+dependencies = [
+    "shapely>=2,<3",
+]
 
 [project.optional-dependencies]
 geo = [
-    "shapely>=2,<3",
+    "pyproj>=3.6,<4",
+    "pyogrio>=0.7,<1",
 ]
 
 [build-system]
@@ -27,6 +31,7 @@ build-backend = "flit_core.buildapi"
 frappe-version = ">=16,<17"
 frappe-branch = "version-16"
 frappe-tested-version = "16.62.2"
+siraj-version = "2.14.0"
 
 # These apt dependencies will be installed from Ubuntu repositories when you host your app on Frappe Cloud
 [deploy.dependencies.apt]

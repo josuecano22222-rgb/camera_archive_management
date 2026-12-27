@@ -18,6 +18,7 @@ SNAPSHOT_FIELDS = (
 	"camera_name_snapshot",
 	"camera_type_snapshot",
 	"camera_area_snapshot",
+	"administrative_area_snapshot",
 	"address_snapshot",
 	"latitude_snapshot",
 	"longitude_snapshot",
@@ -34,6 +35,7 @@ NEARBY_FIELDS = (
 	"bearing_deg",
 	"bearing_compass",
 	"area",
+	"legacy_area",
 	"camera_status",
 	"note",
 )
@@ -126,6 +128,9 @@ class MotionEvent(Document):
 			"camera_type",
 			"importance",
 			"area",
+			"city",
+			"province",
+			"country",
 			"address",
 			"latitude",
 			"longitude",
@@ -154,6 +159,9 @@ class MotionEvent(Document):
 		}
 		for target, source in mappings.items():
 			self.set(target, camera.get(source))
+		self.administrative_area_snapshot = (
+			camera.get("city") or camera.get("province") or camera.get("country")
+		)
 		if not self.importance:
 			self.importance = (
 				camera.get("importance")
@@ -205,7 +213,15 @@ class MotionEvent(Document):
 				longitude_matches = (longitude >= west) & (longitude <= east)
 			rows = (
 				frappe.qb.from_(Camera)
-				.select(Camera.name, Camera.area, Camera.status, Camera.latitude, Camera.longitude)
+				.select(
+					Camera.name,
+					Camera.city,
+					Camera.province,
+					Camera.country,
+					Camera.status,
+					Camera.latitude,
+					Camera.longitude,
+				)
 				.where((Camera.status == "Active") & (Camera.name != self.camera))
 				.where((latitude >= max(-90, lat - lat_delta)) & (latitude <= min(90, lat + lat_delta)))
 				.where(longitude_matches)
@@ -226,7 +242,7 @@ class MotionEvent(Document):
 					"distance_m": round(distance, 1),
 					"bearing_deg": round(bearing, 1),
 					"bearing_compass": compass_8(bearing),
-					"area": row.area,
+					"area": row.city or row.province or row.country,
 					"camera_status": row.status,
 					"note": "",
 				}
@@ -264,7 +280,7 @@ class MotionEvent(Document):
 			linked_cameras = frappe.get_all(
 				"Camera",
 				filters={"name": ["in", sorted(linked_notes)]},
-				fields=["name", "area", "status", "latitude", "longitude"],
+				fields=["name", "city", "province", "country", "status", "latitude", "longitude"],
 				order_by="name asc",
 				limit=500,
 			)
@@ -276,7 +292,7 @@ class MotionEvent(Document):
 						"distance_m": None,
 						"bearing_deg": None,
 						"bearing_compass": "",
-						"area": row.area,
+						"area": row.city or row.province or row.country,
 						"camera_status": row.status,
 					},
 				)

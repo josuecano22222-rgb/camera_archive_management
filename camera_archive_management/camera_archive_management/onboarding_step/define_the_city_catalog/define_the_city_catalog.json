@@ -1,0 +1,13 @@
+{
+ "doctype": "Onboarding Step",
+ "name": "Define the city catalog",
+ "title": "Define the city catalog",
+ "module": "Camera Archive Management",
+ "action": "Create Entry",
+ "action_label": "Add City",
+ "description": "Create the cities used by Camera records under their Governorates. The Country is inherited from the Governorate. Add Streets under each City where needed; the Camera location form filters each linked level by its parent. These catalogs are distinct from Siraj geographic boundaries.",
+ "is_complete": 0,
+ "is_skipped": 0,
+ "reference_document": "CAM City",
+ "show_full_form": 1
+}

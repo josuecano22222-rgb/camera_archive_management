@@ -11,6 +11,9 @@ frappe.pages["camera-reference-catalogs"].on_page_load = function (wrapper) {
 		["CAM Governorate", "CAM Governorate"],
 		["CAM City", "CAM City"],
 		["CAM Street", "CAM Street"],
+		["Boundary Dataset", "Siraj Boundary Dataset"],
+		["Admin Boundary", "Siraj Admin Boundary"],
+		["Gazetteer Place", "Siraj Gazetteer Place"],
 	];
 	const grid = document.createElement("div");
 	grid.className = "row g-3 cam-reference-catalog-grid";

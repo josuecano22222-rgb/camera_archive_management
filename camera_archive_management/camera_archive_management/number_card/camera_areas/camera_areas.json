@@ -1,9 +1,9 @@
 {
  "doctype": "Number Card",
  "name": "Camera Areas",
- "label": "Camera Areas",
+ "label": "Cities",
  "type": "Document Type",
- "document_type": "Camera Area",
+ "document_type": "CAM City",
  "function": "Count",
  "filters_json": "[]",
  "dynamic_filters_json": "[]",

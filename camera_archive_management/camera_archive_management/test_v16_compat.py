@@ -12,6 +12,8 @@ import types
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import Mock
+from urllib.parse import unquote
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 APP_ROOT = REPO_ROOT / "camera_archive_management"
@@ -27,19 +29,88 @@ def _load_module_with_fake_frappe(
 ):
 	saved = {}
 	keys = [k for k in sys.modules if k == "frappe" or k.startswith("frappe.")]
+	keys.extend(key for key in extra_modules or {} if key in sys.modules and key not in keys)
 	for key in keys:
 		saved[key] = sys.modules.pop(key)
+	app_modules = {k for k in sys.modules if k.startswith("camera_archive_management.")}
 	fake_frappe.__path__ = []
 	if not hasattr(fake_frappe, "_"):
 		# identity translator, mirrors frappe._ when no translation is loaded
 		fake_frappe._ = lambda msg, lang=None, context=None: msg
 	fake_utils = types.ModuleType("frappe.utils")
+	fake_utils.__path__ = []
 	fake_utils.getdate = lambda v: v
 	fake_utils.get_datetime = lambda v: v
 	fake_utils.now_datetime = lambda: None
 	fake_utils.cint = lambda v: int(v or 0)
+	fake_utils.flt = lambda v: float(v or 0)
+	fake_utils.today = lambda: None
+	fake_utils.add_days = lambda value, days: value
 	fake_utils.time_diff_in_hours = lambda end, start: 0
-	injected = {"frappe": fake_frappe, "frappe.utils": fake_utils, **(extra_modules or {})}
+	fake_utils.get_system_timezone = getattr(
+		getattr(fake_frappe, "utils", None), "get_system_timezone", lambda: "UTC"
+	)
+	fake_frappe.utils = fake_utils
+	fake_model = types.ModuleType("frappe.model")
+	fake_model.__path__ = []
+	fake_model.numeric_fieldtypes = ()
+	fake_naming = types.ModuleType("frappe.model.naming")
+	fake_naming.NamingSeries = type("NamingSeries", (), {})
+	fake_document = types.ModuleType("frappe.model.document")
+	fake_document.Document = object
+	fake_query = types.ModuleType("frappe.query_builder")
+	fake_query.__path__ = []
+	fake_query.Case = type("Case", (), {})
+	fake_functions = types.ModuleType("frappe.query_builder.functions")
+	for name in ("Cast", "Coalesce", "Count", "Max", "Sum"):
+		setattr(fake_functions, name, type(name, (), {}))
+	injected = {
+		"frappe": fake_frappe,
+		"frappe.utils": fake_utils,
+		"frappe.model": fake_model,
+		"frappe.model.naming": fake_naming,
+		"frappe.model.document": fake_document,
+		"frappe.query_builder": fake_query,
+		"frappe.query_builder.functions": fake_functions,
+	}
+	if importlib.util.find_spec("pypika") is None:
+
+		class _StubTerm:
+			def __init__(self, *args, **kwargs):
+				pass
+
+			def __getattr__(self, name):
+				return self
+
+			def __call__(self, *args, **kwargs):
+				return self
+
+			def __eq__(self, other):
+				return self
+
+			def __and__(self, other):
+				return self
+
+			def __or__(self, other):
+				return self
+
+			def __ge__(self, other):
+				return self
+
+			def __le__(self, other):
+				return self
+
+		fake_pypika = types.ModuleType("pypika")
+		fake_pypika.__path__ = []
+		fake_terms = types.ModuleType("pypika.terms")
+		for name in ("Criterion", "Function", "LiteralValue", "Term"):
+			setattr(fake_terms, name, _StubTerm)
+		fake_pypika_functions = types.ModuleType("pypika.functions")
+		fake_pypika_functions.NullIf = _StubTerm
+		injected.update(
+			{"pypika": fake_pypika, "pypika.terms": fake_terms, "pypika.functions": fake_pypika_functions}
+		)
+	injected.update(extra_modules or {})
 	sys.modules.update(injected)
 	try:
 		spec = importlib.util.spec_from_file_location(module_name, module_path)
@@ -50,7 +121,161 @@ def _load_module_with_fake_frappe(
 	finally:
 		for key in injected:
 			sys.modules.pop(key, None)
+		for key in set(sys.modules) - app_modules:
+			if key.startswith("camera_archive_management."):
+				sys.modules.pop(key, None)
 		sys.modules.update(saved)
+
+
+class TestNumberedRequestRouting(unittest.TestCase):
+	def test_root_routes_and_first_series_are_safe(self):
+		path = APP_ROOT / "utils/database.py"
+		wanted = {
+			"_SERIES",
+			"_NUMBERED_METHODS",
+			"_document_doctypes",
+			"_numbered_doctypes",
+			"_prepare_number_series",
+		}
+		parsed = ast.parse(path.read_text(encoding="utf-8"))
+		selected = []
+		for node in parsed.body:
+			if isinstance(node, ast.FunctionDef) and node.name in wanted:
+				selected.append(node)
+			elif isinstance(node, ast.Assign) and any(
+				isinstance(target, ast.Name) and target.id in wanted for target in node.targets
+			):
+				selected.append(node)
+		db = Mock()
+		naming = Mock()
+		naming.return_value.get_prefix.return_value = "CASE-2026-"
+		namespace = {
+			"json": json,
+			"unquote": unquote,
+			"NamingSeries": naming,
+			"frappe": SimpleNamespace(db=db),
+		}
+		exec(compile(ast.Module(body=selected, type_ignores=[]), str(path), "exec"), namespace)
+		route = namespace["_numbered_doctypes"]
+
+		def request(method, path):
+			return SimpleNamespace(method=method, path=path)
+
+		for short in ("/", "/api", "/api/v2", "/api/method"):
+			self.assertEqual(route(request("POST", short), {}), set())
+		self.assertEqual(
+			route(request("POST", "/"), {"cmd": "frappe.client.insert", "doctype": "Camera Incident Case"}),
+			{"Camera Incident Case"},
+		)
+		self.assertEqual(
+			route(
+				request("POST", "/api/method/frappe.client.insert_many"),
+				{"docs": json.dumps([{"doctype": "Motion Event"}, {"doctype": "Camera Incident Case"}])},
+			),
+			{"Motion Event", "Camera Incident Case"},
+		)
+		self.assertEqual(
+			route(request("POST", "/api/resource/Camera%20Incident%20Case"), {}), {"Camera Incident Case"}
+		)
+		self.assertEqual(
+			route(request("POST", "/api/v2/method/camera_archive_management.api.events.create_sequence"), {}),
+			{"Motion Event"},
+		)
+		self.assertEqual(route(request("POST", "/api/resource/Camera Account"), {}), set())
+		self.assertEqual(route(request("GET", "/api/resource/Camera Incident Case"), {}), set())
+		for doctype, series in namespace["_SERIES"].items():
+			folder = doctype.lower().replace(" ", "_")
+			meta = json.loads(
+				(MODULE_ROOT / "doctype" / folder / f"{folder}.json").read_text(encoding="utf-8")
+			)
+			field = next(field for field in meta["fields"] if field["fieldname"] == "naming_series")
+			self.assertEqual(field["default"], series)
+		db.sql.return_value = ()
+		self.assertTrue(namespace["_prepare_number_series"]({"Camera Incident Case"}))
+		self.assertIn("insert ignore", db.multisql.call_args.args[0]["mariadb"])
+		self.assertIn("on conflict", db.multisql.call_args.args[0]["postgres"])
+		db.multisql.reset_mock()
+		db.sql.return_value = (("CASE-2026-",),)
+		self.assertFalse(namespace["_prepare_number_series"]({"Camera Incident Case"}))
+		db.multisql.assert_not_called()
+
+
+class TestChartOverrideCooperation(unittest.TestCase):
+	def test_camera_time_series_and_siraj_group_sorting_coexist(self):
+		class Chart(dict):
+			def __getattr__(self, key):
+				return self.get(key)
+
+		fake = types.ModuleType("frappe")
+		fake.whitelist = lambda **kwargs: (lambda function: function)
+		fake._dict = Chart
+		fake.parse_json = lambda value: json.loads(value) if isinstance(value, str) else value
+		fake.get_meta = lambda doctype: SimpleNamespace(
+			module="Camera Archive Management" if doctype == "Motion Event" else "Core"
+		)
+		charts = {
+			"camera": Chart(document_type="Motion Event", chart_type="Count", type="Bar"),
+			"heatmap": Chart(document_type="Motion Event", chart_type="Count", type="Heatmap"),
+			"user": Chart(document_type="User", chart_type="Count", type="Bar"),
+			"camera-group": Chart(document_type="Motion Event", chart_type="Group By", type="Bar"),
+			"user-group": Chart(document_type="User", chart_type="Group By", type="Bar"),
+		}
+		fake.get_doc = lambda doctype, name: charts[name]
+
+		def groups():
+			return {"labels": ["B", "A", "C"], "datasets": [{"values": [2, 2, 3]}]}
+
+		dashboard = types.ModuleType("frappe.desk.doctype.dashboard_chart.dashboard_chart")
+		dashboard.get_chart_config = Mock(return_value="frappe")
+		dashboard.get_group_by_chart_config = Mock(side_effect=lambda *args: groups())
+		dashboard.get = Mock(side_effect=lambda **kwargs: groups())
+		data = types.ModuleType("frappe.utils.data")
+		data.format_date = lambda value, **kwargs: value
+		dates = types.ModuleType("frappe.utils.dateutils")
+		for name in ("get_from_date_from_timespan", "get_period", "get_period_beginning"):
+			setattr(dates, name, lambda *args: args[0])
+		utils_dashboard = types.ModuleType("frappe.utils.dashboard")
+		utils_dashboard.cache_source = lambda function: function
+		query = types.ModuleType("frappe.query_builder.functions")
+		query.Date = lambda value: value
+		database = types.ModuleType("camera_archive_management.utils.database")
+		database.is_postgres = Mock(return_value=True)
+		modules = {
+			"frappe.desk": types.ModuleType("frappe.desk"),
+			"frappe.desk.doctype": types.ModuleType("frappe.desk.doctype"),
+			"frappe.desk.doctype.dashboard_chart": types.ModuleType("frappe.desk.doctype.dashboard_chart"),
+			"frappe.desk.doctype.dashboard_chart.dashboard_chart": dashboard,
+			"frappe.query_builder.functions": query,
+			"frappe.utils.dashboard": utils_dashboard,
+			"frappe.utils.data": data,
+			"frappe.utils.dateutils": dates,
+			"camera_archive_management.utils.database": database,
+		}
+		for name, module in modules.items():
+			if name.count(".") < 4 and name.startswith("frappe.desk"):
+				module.__path__ = []
+		modules["frappe.desk.doctype.dashboard_chart"].dashboard_chart = dashboard
+		module = _load_module_with_fake_frappe(APP_ROOT / "api/charts.py", "cam_chart_compat", fake, modules)
+		document = SimpleNamespace(document_type="Motion Event", chart_type="Count", type="Bar")
+		self.assertIs(module._load(None, document), document)
+		module._time_series = Mock(return_value="camera")
+		original = dashboard.get_chart_config
+		module.install()
+		wrapped = dashboard.get_chart_config
+		module.install()
+		self.assertIs(dashboard.get_chart_config, wrapped)
+		self.assertEqual(wrapped(charts["camera"], [], None, None, None, None), "camera")
+		for name in ("user", "heatmap", "camera-group"):
+			self.assertEqual(wrapped(charts[name], [], None, None, None, None), "frappe")
+		self.assertEqual(original.call_count, 3)
+		for name in ("camera-group", "user-group"):
+			with self.subTest(name=name):
+				result = module.get(chart_name=name)
+				self.assertEqual(result["labels"], ["C", "A", "B"])
+				self.assertEqual(result["datasets"][0]["values"], [3, 2, 2])
+		database.is_postgres.return_value = False
+		self.assertEqual(wrapped(charts["camera"], [], None, None, None, None), "frappe")
+		self.assertEqual(module._time_series.call_count, 1)
 
 
 class TestFrappeV16StaticContracts(unittest.TestCase):
@@ -61,6 +286,7 @@ class TestFrappeV16StaticContracts(unittest.TestCase):
 		self.assertEqual(meta["frappe-version"], ">=16,<17")
 		self.assertEqual(meta["frappe-branch"], "version-16")
 		self.assertEqual(meta["frappe-tested-version"], "16.62.2")
+		self.assertEqual(meta["siraj-version"], "2.14.0")
 		self.assertEqual(data["tool"]["ruff"]["target-version"], "py314")
 
 	def test_hooks_declares_v16_desk_navigation_and_existing_logo(self):
@@ -160,7 +386,7 @@ class TestFrappeV16StaticContracts(unittest.TestCase):
 
 	def test_all_doctypes_use_creation_sort_and_unique_permissions(self):
 		doctype_jsons = sorted((MODULE_ROOT / "doctype").glob("*/*.json"))
-		self.assertEqual(len(doctype_jsons), 26)
+		self.assertEqual(len(doctype_jsons), 25)
 		for path in doctype_jsons:
 			data = json.loads(path.read_text(encoding="utf-8"))
 			self.assertEqual(data.get("sort_field"), "creation", f"{path.name} sort_field must be creation")
@@ -336,6 +562,41 @@ class TestFrappeV16PythonBugFixes(unittest.TestCase):
 		values = mod._motion_settings_values()
 		self.assertEqual(values, legacy_row)
 
+	def test_retired_area_columns_are_read_from_the_restored_physical_table(self):
+		fake_frappe = types.ModuleType("frappe")
+		fake_frappe.db = SimpleNamespace(
+			table_exists=Mock(return_value=True),
+			describe=Mock(return_value=[("name", "varchar"), ("area_name", "varchar")]),
+		)
+		mod = _load_module_with_fake_frappe(
+			APP_ROOT / "patches/v1_0/remove_camera_area.py", "cam_area_columns_test", fake_frappe
+		)
+		self.assertEqual(mod._columns("Camera Area"), {"name", "area_name"})
+		fake_frappe.db.table_exists.assert_called_once_with("Camera Area", cached=False)
+		fake_frappe.db.describe.assert_called_once_with("Camera Area")
+
+	def test_retired_area_archive_finds_suffixed_files_and_keeps_the_logical_name(self):
+		fake_frappe = types.ModuleType("frappe")
+		fake_frappe.db = SimpleNamespace(get_value=Mock(side_effect=[None, "FILE-1"]), set_value=Mock())
+		file = Mock()
+		file.name = "FILE-1"
+		file.get.return_value = "camera-area-historyabcdef.json"
+		file.get_content.return_value = json.dumps(
+			{"format": "camera-area-history", "areas": [{"name": "AREA-1"}]}
+		).encode()
+		fake_frappe.get_doc = Mock(return_value=file)
+		mod = _load_module_with_fake_frappe(
+			APP_ROOT / "patches/v1_0/remove_camera_area.py", "cam_area_archive_test", fake_frappe
+		)
+		mod._archive([SimpleNamespace(name="AREA-1")], [], [], {})
+		self.assertEqual(
+			fake_frappe.db.get_value.call_args_list[1].args[1]["file_name"],
+			["like", "camera-area-history%.json"],
+		)
+		fake_frappe.db.set_value.assert_called_once_with(
+			"File", "FILE-1", "file_name", "camera-area-history.json", update_modified=False
+		)
+
 	def test_has_app_permission_returns_explicit_bool(self):
 		fake_frappe = types.ModuleType("frappe")
 		fake_frappe.whitelist = lambda *a, **kw: (lambda fn: fn)
@@ -437,8 +698,10 @@ class TestFrappeV16PythonBugFixes(unittest.TestCase):
 		fake_model_doc.Document = object
 		fake_model = types.ModuleType("frappe.model")
 		fake_model.__path__ = []
+		fake_model.numeric_fieldtypes = ()
 		fake_qb_mod = types.ModuleType("frappe.query_builder")
 		fake_qb_mod.__path__ = []
+		fake_qb_mod.Case = lambda: _Expr()
 		fake_qb_fns = types.ModuleType("frappe.query_builder.functions")
 
 		class _Expr:
@@ -480,6 +743,7 @@ class TestFrappeV16PythonBugFixes(unittest.TestCase):
 			enable_nearby_camera_alerts=1, nearby_camera_radius=100
 		)
 		fake_frappe.db = SimpleNamespace(
+			db_type="mariadb",
 			get_single_value=lambda dt, field: {
 				"enable_nearby_camera_alerts": 1,
 				"nearby_camera_radius": 100,
@@ -532,8 +796,8 @@ class TestFrappeV16PythonBugFixes(unittest.TestCase):
 			SimpleNamespace(camera="CAM-B", note="South gate"),
 		]
 		peers = [
-			SimpleNamespace(name="CAM-A", area="A", status="Active", latitude="53.0", longitude="4.90"),
-			SimpleNamespace(name="CAM-B", area="B", status="Active", latitude="51.0", longitude="4.90"),
+			SimpleNamespace(name="CAM-A", city="A", status="Active", latitude="53.0", longitude="4.90"),
+			SimpleNamespace(name="CAM-B", city="B", status="Active", latitude="51.0", longitude="4.90"),
 		]
 
 		def fake_get_all_multi(dt, **kw):
@@ -633,6 +897,7 @@ const L = {{
 		return {{
 			items,
 			addLayer(m) {{ items.push(m); }},
+			eachLayer(fn) {{ items.forEach(fn); }},
 			addTo(map) {{ map.addLayer(this); return this; }},
 			getBounds() {{ return {{ isValid: () => items.length > 0, pad: () => ({{}}) }}; }},
 		}};
@@ -643,25 +908,33 @@ const L = {{
 			items,
 			clearLayers() {{ items.length = 0; }},
 			addLayer(m) {{ items.push(m); }},
+			eachLayer(fn) {{ items.forEach(fn); }},
 			addTo(map) {{ map.addLayer(this); return this; }},
 		}};
 	}},
 	marker(latlng, opts) {{
 		return {{
-			latlng, opts,
+			latlng, opts, options: opts, icon: opts?.icon,
 			bindPopup() {{ return this; }},
 			on() {{ return this; }},
 			getElement() {{ return null; }},
 			openPopup() {{}},
 			closePopup() {{}},
+			setIcon(icon) {{ this.icon = icon; return this; }},
 		}};
 	}},
 	divIcon(opts) {{ return opts; }},
+	polyline(points, opts) {{ return {{ points, opts, addTo() {{ return this; }} }}; }},
 	latLng(lat, lng) {{ return {{ lat, lng }}; }},
 	point(x, y) {{ return {{ x, y }}; }},
 	latLngBounds(pts) {{ return {{ isValid: () => pts.length > 0, pad: () => ({{}}) }}; }},
 	DomEvent: {{ disableClickPropagation() {{}}, disableScrollPropagation() {{}} }},
 }};
+
+function applySirajPins(layer) {{
+	const icon = {{ options: {{ className: "sx-pin-wrapper" }} }};
+	layer.eachLayer(record => record.eachLayer(marker => {{ if (marker.setIcon) marker.setIcon(icon); }}));
+}}
 
 // Faithful Frappe v16.62.2 MapView baseline (no get_coords_method, async setup_view, render_map_data(features))
 class MapView {{
@@ -781,6 +1054,8 @@ for (const file of [{json.dumps(camera_js)}, {json.dumps(motion_js)}, {json.dump
 		"superseded render queued before setup_view resolved must not fire frappe.call"
 	);
 	assert.strictEqual(cam.markerLayer.items.length, 1);
+	applySirajPins(cam.markerLayer);
+	assert.strictEqual(cam.markerLayer.items[0].items[0].icon.className, "cam-leaflet-icon");
 	assert.strictEqual(cam.coords.features[0].properties.name, "CAM-0001");
 	assert.strictEqual(cam.map.invalidateCalls, 1);
 
@@ -812,7 +1087,28 @@ for (const file of [{json.dumps(camera_js)}, {json.dumps(motion_js)}, {json.dump
 	await mot.render();
 	assert.strictEqual(mot.coords.features.length, 1);
 	assert.strictEqual(mot.markerLayer.items.length, 1);
+	applySirajPins(mot.markerLayer);
+	assert.strictEqual(mot.markerLayer.items[0].items[0].icon.className, "cam-motion-user-location-leaflet");
 	assert.strictEqual(mot.map.invalidateCalls, 1);
+
+	// An expanded cluster adds a spider line alongside vehicle markers. Every entry must still
+	// expose Siraj's nested eachLayer contract, and a line has no icon to replace.
+	const features = [0, 1, 2].map((index) => ({{
+		type: "Feature", geometry: {{ type: "Point", coordinates: [4.9, 52.37] }},
+		properties: {{ name: `MOT-${{index}}`, camera: "CAM-1", vehicle: `VEH-${{index}}`, vehicle_name: `Van ${{index}}` }},
+	}}));
+	mot.render_map_data(features);
+	const key = [...mot.__camMotionMapState.expanded];
+	assert.strictEqual(key.length, 0);
+	const cluster = mot.markerLayer.items[0].items[0];
+	applySirajPins(mot.markerLayer);
+	assert.strictEqual(cluster.icon.className, "cam-motion-user-location-leaflet");
+	mot.__camMotionMapState.expanded.add(cluster.opts.camMotionClusterKey);
+	mot.__camMotionMapState.render();
+	assert.strictEqual(mot.markerLayer.items.length, 6);
+	applySirajPins(mot.markerLayer);
+	assert.ok(mot.markerLayer.items.filter(record => record.items[0].points).length === 3);
+	assert.ok(mot.markerLayer.items.filter(record => record.items[0].setIcon).every(record => record.items[0].icon.className === "cam-motion-user-location-leaflet"));
 
 	// 3. Geo Boundary: centroid features delegated to stock render_map_data with title populated
 	const bnd = new MapView("Geo Boundary", []);
@@ -917,32 +1213,18 @@ for (const file of [{json.dumps(camera_js)}, {json.dumps(motion_js)}, {json.dump
 
 		fake_frappe.throw = _throw
 
-		module_name = "camera_archive_management.api.map"
-		prev_frappe = sys.modules.get("frappe")
-		prev_mod = sys.modules.get(module_name)
-		sys.modules["frappe"] = fake_frappe
-		sys.modules.pop(module_name, None)
-		try:
-			mod = importlib.import_module(module_name)
-			self.assertEqual(
-				mod._parse_map_datetime("2026-12-04T12:30:45Z"),
-				datetime(2026, 12, 4, 15, 30, 45),
-			)
-			self.assertEqual(
-				mod._parse_map_datetime("2026-12-04T14:30:45.987+02:00"),
-				datetime(2026, 12, 4, 15, 30, 45),
-			)
-			self.assertEqual(
-				mod._parse_map_datetime("2026-12-04", end_of_day=True),
-				datetime(2026, 12, 4, 23, 59, 59),
-			)
-			with self.assertRaises(ValueError):
-				mod._parse_map_datetime("not-a-date")
-		finally:
-			sys.modules.pop(module_name, None)
-			if prev_mod is not None:
-				sys.modules[module_name] = prev_mod
-			if prev_frappe is None:
-				sys.modules.pop("frappe", None)
-			else:
-				sys.modules["frappe"] = prev_frappe
+		mod = _load_module_with_fake_frappe(APP_ROOT / "api/map.py", "cam_api_map_datetime_test", fake_frappe)
+		self.assertEqual(
+			mod._parse_map_datetime("2026-12-04T12:30:45Z"),
+			datetime(2026, 12, 4, 15, 30, 45),
+		)
+		self.assertEqual(
+			mod._parse_map_datetime("2026-12-04T14:30:45.987+02:00"),
+			datetime(2026, 12, 4, 15, 30, 45),
+		)
+		self.assertEqual(
+			mod._parse_map_datetime("2026-12-04", end_of_day=True),
+			datetime(2026, 12, 4, 23, 59, 59),
+		)
+		with self.assertRaises(ValueError):
+			mod._parse_map_datetime("not-a-date")

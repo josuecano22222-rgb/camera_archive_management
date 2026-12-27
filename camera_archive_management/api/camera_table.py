@@ -20,7 +20,6 @@ from camera_archive_management.utils.limits import limit_per_user
 
 LINKS = {
 	"camera_type": "Camera Type",
-	"area": "Camera Area",
 	"account": "Camera Account",
 	"camera_category": "Camera Category",
 	"country": "Country",
@@ -52,13 +51,11 @@ DATES = ("installation_date", "last_verified_on")
 TEXTS = (
 	"camera_name",
 	"serial_number",
-	"camera_number",
+	"registration_code",
 	"latitude",
 	"longitude",
 	"address",
-	"field_of_view",
 	"description",
-	"installation_notes",
 )
 # Connection data and credentials are never part of a table.
 TABLE_FIELDS = (
@@ -66,11 +63,10 @@ TABLE_FIELDS = (
 	"status",
 	"camera_type",
 	"importance",
-	"area",
 	"account",
 	"camera_category",
 	"serial_number",
-	"camera_number",
+	"registration_code",
 	"installation_date",
 	"latitude",
 	"longitude",
@@ -94,22 +90,22 @@ TABLE_FIELDS = (
 	"tilt_deg",
 	"focal_length_mm",
 	"resolution_px",
-	"field_of_view",
 	"description",
-	"installation_notes",
 )
 OTHER_NAMES = {
 	"camera_name": ["Name"],
+	"registration_code": ["Camera Number", "Camera number"],
 	"latitude": ["Lat"],
 	"longitude": ["Lon", "Lng", "Long"],
 	"serial_number": ["Serial", "S/N"],
 	"camera_type": ["Camera Type"],
+	"city": ["Area", "Camera Area", "Locality"],
 	"importance": ["Importance"],
 	"bearing_deg": ["Bearing", "Azimuth", "Heading"],
 	"horizontal_fov_deg": ["FOV", "HFOV", "Horizontal FOV", "View Angle"],
 	"view_range_m": ["Range", "View Range"],
 	"location_accuracy_m": ["Accuracy"],
-	"field_of_view": ["Field Of View"],
+	"description": ["Installation Notes", "Installation notes", "Field of View", "Field Of View"],
 }
 MAX_EXPORT = 10_000
 
@@ -131,7 +127,7 @@ def _camera_values(row: dict, mapping: dict, date_order: str, finder: _Finder) -
 		if not text:
 			continue
 		if field in LINKS:
-			title = {"Camera Area": "area_name", "Camera Account": "account_name"}.get(LINKS[field])
+			title = {"Camera Account": "account_name"}.get(LINKS[field])
 			titles = [title] if title and frappe.get_meta(LINKS[field]).has_field(title) else []
 			if LINKS[field] == "CAM Governorate":
 				titles = ["governorate_name"]
@@ -432,9 +428,9 @@ def camera_card(camera: str) -> dict:
 		"camera_name",
 		"status",
 		"camera_type",
-		"area",
+		"city",
 		"serial_number",
-		"camera_number",
+		"registration_code",
 		"installation_date",
 		"latitude",
 		"longitude",

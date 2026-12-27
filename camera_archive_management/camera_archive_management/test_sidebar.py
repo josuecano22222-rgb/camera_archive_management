@@ -55,6 +55,7 @@ EXPECTED_LAYOUT = [
 	("Link", "CAM Vehicle"),
 	("Link", "Camera Incident Case"),
 ]
+SIRAJ_DOCTYPES = {"Admin Boundary", "Boundary Dataset", "Gazetteer Place", "Geo Settings", "Place"}
 
 
 def _json(path: Path) -> dict:
@@ -164,7 +165,8 @@ class SidebarContractTests(unittest.TestCase):
 		tables = {name for name, meta in doctypes.items() if meta.get("istable")}
 		self.assertFalse(linked_doctypes & tables, "child tables have no list view of their own")
 		self.assertIn("Country", linked_doctypes, "the standard Country catalog should be navigable")
-		self.assertEqual(linked_doctypes - {"Country"}, set(doctypes) - tables)
+		self.assertEqual(linked_doctypes - {"Country"} - SIRAJ_DOCTYPES, set(doctypes) - tables)
+		self.assertTrue(SIRAJ_DOCTYPES <= linked_doctypes)
 		self.assertEqual({to for kind, to in keys if kind == "Report"}, set(_named("report")))
 		# The reference-catalogs Page is surfaced by its dedicated dock-linked Sidebar
 		# shell rather than duplicated in the canonical module sidebar.
@@ -232,6 +234,7 @@ class SidebarContractTests(unittest.TestCase):
 		self.assertGreaterEqual(len(sidebar_paths), 1)
 		doctypes = _named("doctype")
 		doctypes["Country"] = {"name": "Country"}  # standard Frappe reference DocType
+		doctypes.update({name: {"name": name} for name in SIRAJ_DOCTYPES})  # required Siraj dependency
 		tables = {name for name, meta in doctypes.items() if meta.get("istable")}
 		targets = {
 			"DocType": doctypes,

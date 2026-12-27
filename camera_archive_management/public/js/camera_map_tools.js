@@ -40,6 +40,7 @@
 
 	function initialize(page, L) {
 		const host = page.main.get(0);
+		if (page.cam_tools && host.querySelector(".cam-geo-toolbar")) return;
 		const tools = {
 			L,
 			views: [],
@@ -52,7 +53,6 @@
 			settings: { fov: true, overlap: false, labels: false, group: true, opacity: 25 },
 		};
 		page.cam_tools = tools;
-		if (host.querySelector(".cam-geo-toolbar")) return;
 		L.control.scale({ imperial: false }).addTo(page.cam_map);
 		build_toolbar(page, host);
 		tools.panel = el("section", {
@@ -62,7 +62,7 @@
 		});
 		host.querySelector(".cam-map-sidebar").prepend(tools.panel);
 		let timer;
-		page.cam_map.on("moveend zoomend", () => {
+		page.cam_map.on("moveend zoomend resize", () => {
 			window.clearTimeout(timer);
 			timer = window.setTimeout(() => {
 				group_cameras(page);
@@ -550,7 +550,7 @@
 		}
 		if (!tools.canvas) {
 			const pane = map.getPane("cam-overlap") || map.createPane("cam-overlap");
-			pane.style.zIndex = 350;
+			pane.style.zIndex = 450;
 			pane.style.pointerEvents = "none";
 			tools.canvas = el("canvas", { class: "cam-geo-overlap" });
 			pane.append(tools.canvas);
@@ -850,14 +850,14 @@
 	function coverage_panel(page) {
 		const tools = page.cam_tools;
 		stop_editing(page);
-		const area = link_control("Camera Area", __("Camera Area"), () => {});
-		const boundary = link_control("Geo Boundary", __("Geo Boundary"), () => {});
+		const area = link_control("CAM City", __("City"), () => {});
+		const boundary = link_control("Admin Boundary", __("Siraj Boundary"), () => {});
 		area.value = page.cam_map_options?.area || tools.coverage?.area || "";
 		const body = el("div");
 		const run = async () => {
 			if (!area.value && !boundary.value) {
 				frappe.show_alert({
-					message: __("Choose an area or a boundary."),
+					message: __("Choose a city or a Siraj boundary."),
 					indicator: "orange",
 				});
 				return;
@@ -1330,9 +1330,13 @@
 		const words = query.trim().toLowerCase();
 		if (!words) return;
 		const found = (page.cam_current_map_data?.cameras || []).filter((row) =>
-			[row.name, row.label, row.serial_number, row.camera_number].some((value) =>
-				text(value).toLowerCase().includes(words)
-			)
+			[
+				row.name,
+				row.label,
+				row.serial_number,
+				row.registration_code,
+				row.camera_number,
+			].some((value) => text(value).toLowerCase().includes(words))
 		);
 		const go = (row) => {
 			page.cam_map.setView([Number(row.latitude), Number(row.longitude)], 18);

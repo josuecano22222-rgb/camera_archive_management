@@ -29,7 +29,7 @@ def execute(filters=None):
 	if filters.get("camera"):
 		camera_filters["name"] = filters.camera
 	if filters.get("camera_area"):
-		camera_filters["area"] = filters.camera_area
+		camera_filters["city"] = filters.camera_area
 	if filters.get("status"):
 		camera_filters["status"] = filters.status
 
@@ -40,7 +40,7 @@ def execute(filters=None):
 			"name",
 			"camera_name",
 			"status",
-			"area",
+			"city",
 			"camera_type",
 			"latitude",
 			"longitude",
@@ -62,7 +62,7 @@ def execute(filters=None):
 				"camera": camera.name,
 				"camera_name": camera.camera_name,
 				"status": camera.status,
-				"area": camera.area,
+				"area": camera.city,
 				"camera_type": camera.camera_type,
 				"total_events": total_events,
 				"entries": stats.entries or 0,
@@ -85,9 +85,9 @@ def execute(filters=None):
 		{"fieldname": "status", "label": _("Status"), "fieldtype": "Data", "width": 90},
 		{
 			"fieldname": "area",
-			"label": _("Area"),
+			"label": _("City"),
 			"fieldtype": "Link",
-			"options": "Camera Area",
+			"options": "CAM City",
 			"width": 140,
 		},
 		{

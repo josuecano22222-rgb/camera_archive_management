@@ -12,7 +12,8 @@ from camera_archive_management.utils.database import stored_choice, stored_name
 NOT_CANCELLED = {"docstatus": ["<", 2]}
 _LINKS = {
 	"camera": "Camera",
-	"camera_area": "Camera Area",
+	"camera_area": "CAM City",
+	"boundary": "Admin Boundary",
 	"camera_type": "Camera Type",
 	"vehicle": "CAM Vehicle",
 	"vehicle_type": "Vehicle Type",

@@ -32,7 +32,7 @@ from camera_archive_management.tests.factory import (
 )
 
 DAY = {"from_date": "2026-02-01", "to_date": "2026-02-01"}
-TREES = {"Camera Area": "parent_camera_area", "Geo Admin Area": "parent_area"}
+TREES = {"Geo Admin Area": "parent_area"}
 
 
 def make_admin_area(dataset: str, parent: str | None = None) -> str:
@@ -97,64 +97,58 @@ class RecordAccessTestCase(IntegrationTestCase):
 class TestAreaAccess(RecordAccessTestCase):
 	def setUp(self):
 		super().setUp()
-		self.north = make_area(is_group=1)
-		self.harbour = make_area(parent=self.north, is_group=1)
-		self.quay = make_area(parent=self.harbour)
-		self.south = make_area(is_group=1)
+		self.north = make_area()
+		self.province = frappe.db.get_value("CAM City", self.north, "governorate")
+		self.harbour = make_area(parent=self.province)
+		self.quay = make_area(parent=self.province)
+		self.south = make_area()
 		for label in ("north", "harbour", "quay", "south"):
-			self.add_camera(label, area=getattr(self, label))
+			self.add_camera(label, city=getattr(self, label))
 		self.user = make_user("CAM Viewer")
 
-	def test_an_area_includes_the_areas_below_it(self):
-		allow_only(self.user, "Camera Area", self.north)
-		self.assert_sees(self.user, "harbour", "north", "quay")
-
-	def test_an_area_does_not_include_the_one_above_it(self):
-		allow_only(self.user, "Camera Area", self.quay)
-		self.assert_sees(self.user, "quay")
-
-	def test_descendants_can_be_left_out(self):
-		allow_only(self.user, "Camera Area", self.north)
-		frappe.db.set_value("User Permission", {"user": self.user}, "hide_descendants", 1)
-		frappe.cache.hdel("user_permissions", self.user)
+	def test_city_limits_only_that_city(self):
+		allow_only(self.user, "CAM City", self.north)
 		self.assert_sees(self.user, "north")
+
+	def test_governorate_limits_include_its_cities(self):
+		allow_only(self.user, "CAM Governorate", self.province)
+		self.assert_sees(self.user, "harbour", "north", "quay")
 
 	def test_people_without_limits_see_everything(self):
 		self.assert_sees(self.user, "harbour", "north", "quay", "south")
 
-	def test_a_moved_area_changes_the_access_at_once(self):
-		allow_only(self.user, "Camera Area", self.north)
-		self.assert_sees(self.user, "harbour", "north", "quay")
-		harbour = frappe.get_doc("Camera Area", self.harbour)
-		harbour.parent_camera_area = self.south
-		harbour.save(ignore_permissions=True)
+	def test_moving_a_camera_changes_access_at_once(self):
+		allow_only(self.user, "CAM City", self.north)
 		self.assert_sees(self.user, "north")
+		camera = next(
+			name for name, label in self.records.items() if label == "harbour" and name.startswith("CAM-")
+		)
+		frappe.db.set_value("Camera", camera, "city", self.north, update_modified=False)
+		self.assert_sees(self.user, "harbour", "north")
 
-	def test_a_new_area_is_included_at_once(self):
-		allow_only(self.user, "Camera Area", self.north)
-		self.assert_sees(self.user, "harbour", "north", "quay")
-		self.add_camera("pier", area=make_area(parent=self.north))
-		self.assert_sees(self.user, "harbour", "north", "pier", "quay")
+	def test_new_camera_in_an_allowed_city_is_included(self):
+		allow_only(self.user, "CAM City", self.north)
+		self.add_camera("pier", city=self.north)
+		self.assert_sees(self.user, "north", "pier")
 
-	def test_area_names_with_special_characters(self):
-		area = make_area()
-		name = frappe.rename_doc("Camera Area", area, f'100% "B" O\'Neil \\ {area}', force=True)
-		self.add_camera("special", area=name)
-		allow_only(self.user, "Camera Area", name)
+	def test_city_names_with_special_characters(self):
+		name = make_area(name=f'100% "B" O\'Neil \\ {unique("City")}')
+		self.add_camera("special", city=name)
+		allow_only(self.user, "CAM City", name)
 		self.assert_sees(self.user, "special")
 
-	def test_the_area_report_covers_the_same_areas(self):
-		allow_only(self.user, "Camera Area", self.north)
+	def test_the_area_report_covers_the_same_cities(self):
+		allow_only(self.user, "CAM City", self.north)
 		frappe.set_user(self.user)
 		rows = area_security_overview.execute(dict(DAY))[1]
 		events = {row["camera_area"]: row["total_events"] for row in rows}
-		self.assertEqual([events.get(area) for area in (self.north, self.harbour, self.quay)], [1, 1, 1])
+		self.assertEqual(events.get(self.north), 1)
 		self.assertNotIn(self.south, events)
 
 	def test_nearby_cameras_elsewhere_stay_hidden_on_the_map(self):
-		inside = make_camera(latitude="-70.1", longitude="-40.1", area=self.north)
-		neighbour = make_camera(latitude="-70.1001", longitude="-40.1", area=self.quay)
-		outside = make_camera(latitude="-70.1", longitude="-40.1001", area=self.south)
+		inside = make_camera(latitude="-70.1", longitude="-40.1", city=self.north)
+		neighbour = make_camera(latitude="-70.1001", longitude="-40.1", city=self.quay)
+		outside = make_camera(latitude="-70.1", longitude="-40.1001", city=self.south)
 		event = make_event(inside.name, "2026-02-01 12:00:00")
 		self.assertEqual({row.camera for row in event.nearby_cameras}, {neighbour.name, outside.name})
 
@@ -164,15 +158,15 @@ class TestAreaAccess(RecordAccessTestCase):
 			return {row["camera"] for row in payload["movements"][0]["nearby_cameras"]}
 
 		self.assertEqual(nearby(self.user), {neighbour.name, outside.name})
-		allow_only(self.user, "Camera Area", self.north)
+		allow_only(self.user, "CAM Governorate", self.province)
 		self.assertEqual(nearby(self.user), {neighbour.name})
 
-	def test_an_operator_can_finish_an_event_near_another_area(self):
+	def test_an_operator_can_finish_an_event_near_another_city(self):
 		"""The list of nearby cameras informs the operator. It must not take the event away."""
-		border = make_camera(latitude="-70.2", longitude="-40.2", area=self.north)
-		outside = make_camera(latitude="-70.2", longitude="-40.2001", area=self.south)
+		border = make_camera(latitude="-70.2", longitude="-40.2", city=self.north)
+		outside = make_camera(latitude="-70.2", longitude="-40.2001", city=self.south)
 		values = {"doctype": "Motion Event", "motion_type": "Entry", "detected_at": "2026-02-01 13:00:00"}
-		for doctype, name in (("Camera Area", self.north), ("Camera", border.name)):
+		for doctype, name in (("CAM City", self.north), ("Camera", border.name)):
 			with self.subTest(limited_by=doctype):
 				operator = make_user("CAM Operator")
 				allow_only(operator, doctype, name)
@@ -185,22 +179,15 @@ class TestAreaAccess(RecordAccessTestCase):
 				self.assertEqual(event.docstatus, 1)
 				frappe.set_user("Administrator")
 
-	def test_an_operator_works_inside_the_area_only(self):
+	def test_an_operator_works_inside_the_city_only(self):
 		operator = make_user("CAM Operator")
-		allow_only(operator, "Camera Area", self.north)
+		allow_only(operator, "CAM City", self.north)
 		cameras = {label: name for name, label in self.records.items() if name.startswith("CAM-")}
 		values = {"doctype": "Motion Event", "motion_type": "Entry", "detected_at": "2026-02-01 13:00:00"}
 		frappe.set_user(operator)
-		frappe.get_doc({**values, "camera": cameras["quay"]}).insert()
+		frappe.get_doc({**values, "camera": cameras["north"]}).insert()
 		with self.assertRaises(frappe.PermissionError):
 			frappe.get_doc({**values, "camera": cameras["south"]}).insert()
-
-		area = {"doctype": "Camera Area", "area_name": unique("Test area")}
-		frappe.get_doc({**area, "parent_camera_area": self.harbour}).insert()
-		with self.assertRaises(frappe.PermissionError):
-			frappe.get_doc(
-				{**area, "area_name": unique("Test area"), "parent_camera_area": self.south}
-			).insert()
 
 
 class TestOtherLimits(RecordAccessTestCase):
@@ -262,7 +249,7 @@ class TestBundleAccess(IntegrationTestCase):
 		self.addCleanup(frappe.set_user, "Administrator")
 		self.north, self.south = make_area(), make_area()
 		self.operator = make_user("CAM Operator")
-		allow_only(self.operator, "Camera Area", self.north)
+		allow_only(self.operator, "CAM City", self.north)
 
 	def test_a_bundle_needs_the_export_permission(self):
 		camera = make_camera(area=self.north).name
@@ -281,7 +268,7 @@ class TestBundleAccess(IntegrationTestCase):
 		outside = build_camera_bundle(make_camera(area=self.south).name)
 		frappe.set_user(self.operator)
 		created = import_camera_bundle_content(inside)
-		self.assertEqual(frappe.db.get_value("Camera", created, "area"), self.north)
+		self.assertEqual(frappe.db.get_value("Camera", created, "city"), self.north)
 		count = frappe.db.count("Camera")
 		with self.assertRaises(frappe.PermissionError):
 			import_camera_bundle_content(outside)
@@ -290,12 +277,12 @@ class TestBundleAccess(IntegrationTestCase):
 	def test_an_import_cannot_move_a_camera_out_of_the_area(self):
 		camera = make_camera(area=self.south)
 		bundle = build_camera_bundle(camera.name)
-		camera.area = self.north
+		camera.city = self.north
 		camera.save(ignore_permissions=True)
 		frappe.set_user(self.operator)
 		with self.assertRaises(frappe.PermissionError):
 			import_camera_bundle_content(bundle, camera.name)
-		self.assertEqual(frappe.db.get_value("Camera", camera.name, "area"), self.north)
+		self.assertEqual(frappe.db.get_value("Camera", camera.name, "city"), self.north)
 
 
 class TestAreaTrees(IntegrationTestCase):
@@ -304,8 +291,6 @@ class TestAreaTrees(IntegrationTestCase):
 		self.dataset = make_dataset().name
 
 	def make(self, doctype: str, parent: str | None = None) -> str:
-		if doctype == "Camera Area":
-			return make_area(parent=parent, is_group=1)
 		return make_admin_area(self.dataset, parent)
 
 	def forget_tree(self, doctype: str) -> None:
@@ -379,9 +364,9 @@ class TestAreaTrees(IntegrationTestCase):
 					frappe.delete_doc(doctype, top, ignore_permissions=True)
 
 	def test_renaming_an_area_keeps_the_ones_below_it(self):
-		top = make_area(is_group=1)
-		middle = make_area(parent=top, is_group=1)
-		leaf = make_area(parent=middle)
-		renamed = frappe.rename_doc("Camera Area", middle, unique("Renamed area"), force=True)
-		self.assertEqual(self.below("Camera Area", top), {renamed, leaf})
-		self.assertEqual(self.below("Camera Area", renamed), {leaf})
+		top = self.make("Geo Admin Area")
+		middle = self.make("Geo Admin Area", top)
+		leaf = self.make("Geo Admin Area", middle)
+		renamed = frappe.rename_doc("Geo Admin Area", middle, unique("Renamed area"), force=True)
+		self.assertEqual(self.below("Geo Admin Area", top), {renamed, leaf})
+		self.assertEqual(self.below("Geo Admin Area", renamed), {leaf})

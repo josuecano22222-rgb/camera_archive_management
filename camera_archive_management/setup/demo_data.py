@@ -30,12 +30,19 @@ _CAMERAS = [
 	("University Quarter", "52.3550127", "4.9550124", "PTZ"),
 	("Parkway Crossing", "52.3478126", "4.8698123", "ANPR"),
 ]
-_AREAS = (
-	"DEMO · Canal District",
-	"DEMO · Museum Quarter",
-	"DEMO · Central Transit",
-	"DEMO · East Waterfront",
+_GOVERNORATE = "DEMO · Amsterdam Region"
+_CITY = "DEMO · Amsterdam"
+_STREETS = (
+	"DEMO · Canal Street",
+	"DEMO · Museum Street",
+	"DEMO · Station Street",
+	"DEMO · Waterfront Street",
 )
+_LOCALITIES = {
+	"CAM Governorate": (_GOVERNORATE,),
+	"CAM City": (_CITY,),
+	"CAM Street": _STREETS,
+}
 _VEHICLE_TYPES = (
 	("DEMO · Passenger car", "sedan.png"),
 	("DEMO · Delivery van", "van.png"),
@@ -64,23 +71,20 @@ def _guard_demo_generation() -> str | None:
 
 
 def _demo_record_names(doctype: str) -> list[str]:
-	"""Find tagged records, plus exact area/type fixtures whose marker may be unavailable."""
-	names = set(
-		frappe.get_all(
-			doctype,
-			filters={"demo_scenario": _SCENARIO},
-			pluck="name",
-			limit=0,
-		)
-	)
-	known_names = {
-		"Camera Area": _AREAS,
-		"Vehicle Type": tuple(type_name for type_name, _ in _VEHICLE_TYPES),
-	}.get(doctype, ())
-	if known_names:
+	"""Find tagged records; locality descriptions are the marker because the catalog has no demo flag."""
+	if doctype in _LOCALITIES:
 		rows = frappe.get_all(
 			doctype,
-			filters={"name": ["in", known_names]},
+			filters={"description": ["like", f"%{_SCENARIO}%"]},
+			fields=["name", "description"],
+			limit=0,
+		)
+		return sorted(row.name for row in rows if _SCENARIO in (row.description or ""))
+	names = set(frappe.get_all(doctype, filters={"demo_scenario": _SCENARIO}, pluck="name", limit=0))
+	if doctype == "Vehicle Type":
+		rows = frappe.get_all(
+			doctype,
+			filters={"name": ["in", tuple(name for name, _ in _VEHICLE_TYPES)]},
 			fields=["name", "description", "is_demo_record"],
 			limit=0,
 		)
@@ -91,11 +95,56 @@ def _demo_record_names(doctype: str) -> list[str]:
 def _existing_counts() -> dict[str, int]:
 	return {
 		"cameras": frappe.db.count("Camera", {"demo_scenario": _SCENARIO}),
-		"camera_areas": len(_demo_record_names("Camera Area")),
+		"governorates": len(_demo_record_names("CAM Governorate")),
+		"cities": len(_demo_record_names("CAM City")),
+		"streets": len(_demo_record_names("CAM Street")),
 		"vehicles": frappe.db.count("CAM Vehicle", {"demo_scenario": _SCENARIO}),
 		"vehicle_types": len(_demo_record_names("Vehicle Type")),
 		"events": frappe.db.count("Motion Event", {"demo_scenario": _SCENARIO}),
 	}
+
+
+def _demo_localities():
+	country = frappe.db.exists("Country", "Netherlands") or frappe.db.get_value(
+		"Country", {"code": ["in", ["NL", "nl"]]}, "name"
+	)
+	if not country:
+		country = (
+			frappe.get_doc({"doctype": "Country", "country_name": "Netherlands", "code": "nl"})
+			.insert(ignore_permissions=True)
+			.name
+		)
+
+	def create(doctype, field, label, **parent):
+		filters = {field: label, **parent}
+		row = frappe.db.get_value(doctype, filters, ["name", "description"], as_dict=True)
+		if row:
+			if _SCENARIO not in (row.description or ""):
+				frappe.throw(
+					_("A real locality already uses the synthetic demo name {0}; it was not changed.").format(
+						label
+					),
+					frappe.ValidationError,
+				)
+			return row.name
+		return (
+			frappe.get_doc(
+				{
+					"doctype": doctype,
+					field: label,
+					**parent,
+					"description": f"Synthetic locality for {_SCENARIO}; safe to delete only when unlinked.",
+					"is_active": 1,
+				}
+			)
+			.insert(ignore_permissions=True)
+			.name
+		)
+
+	governorate = create("CAM Governorate", "governorate_name", _GOVERNORATE, country=country)
+	city = create("CAM City", "city_name", _CITY, governorate=governorate)
+	streets = [create("CAM Street", "street_name", label, city=city) for label in _STREETS]
+	return country, governorate, city, streets
 
 
 def _attach_image(doctype: str, doc, path: Path, filename: str):
@@ -149,7 +198,7 @@ def _nearby_camera_context(camera, all_cameras: list) -> list[dict]:
 			"distance_m": round(distance, 1),
 			"bearing_deg": round(bearing, 1),
 			"bearing_compass": compass_8(bearing),
-			"area": other.area,
+			"area": other.city or other.province or other.country,
 			"camera_status": other.status,
 		}
 		for distance, other, bearing in nearby[:4]
@@ -169,7 +218,9 @@ def create_demo_scenario() -> dict[str, int | str | bool]:
 	existing = _existing_counts()
 	expected = {
 		"cameras": len(_CAMERAS),
-		"camera_areas": len(_AREAS),
+		"governorates": 1,
+		"cities": 1,
+		"streets": len(_STREETS),
 		"vehicles": len(_VEHICLES),
 		"vehicle_types": len(_VEHICLE_TYPES),
 		"events": 72,
@@ -184,20 +235,7 @@ def create_demo_scenario() -> dict[str, int | str | bool]:
 		}
 
 	seed_core_reference_data()
-	areas = []
-	for area_name in _AREAS:
-		area = frappe.get_doc(
-			{
-				"doctype": "Camera Area",
-				"area_name": area_name,
-				"is_group": 0,
-				"description": f"Synthetic filter-test area for scenario {_SCENARIO}.",
-				"is_demo_record": 1,
-				"demo_scenario": _SCENARIO,
-			}
-		)
-		area.insert(ignore_permissions=True)
-		areas.append(area)
+	country, governorate, city, streets = _demo_localities()
 
 	created_cameras = []
 	for index, (label, latitude, longitude, camera_type) in enumerate(_CAMERAS):
@@ -209,7 +247,10 @@ def create_demo_scenario() -> dict[str, int | str | bool]:
 				"status": "Active",
 				"camera_type": camera_type,
 				"importance": ("High", "Medium", "Critical", "Low")[index % 4],
-				"area": areas[index % len(areas)].name,
+				"country": country,
+				"province": governorate,
+				"city": city,
+				"street": streets[index % len(streets)],
 				"address": "SYNTHETIC DEMO DATA — fictional location; not a real camera or address.",
 				"latitude": latitude,
 				"longitude": longitude,
@@ -308,7 +349,9 @@ def create_demo_scenario() -> dict[str, int | str | bool]:
 		"scenario": _SCENARIO,
 		"created": True,
 		"cameras": len(created_cameras),
-		"camera_areas": len(areas),
+		"governorates": 1,
+		"cities": 1,
+		"streets": len(streets),
 		"vehicle_types": len(created_types),
 		"vehicles": len(created_vehicles),
 		"events": event_count,
@@ -331,20 +374,34 @@ def delete_demo_scenario() -> dict[str, int | str | bool]:
 	if blocked:
 		return {"deleted": False, "reason": blocked}
 	counts = _existing_counts()
-	retained_links = {"camera_areas": 0, "vehicle_types": 0}
-	for doctype in ("Motion Event", "Camera", "CAM Vehicle", "Camera Area", "Vehicle Type"):
+	retained_links = {"governorates": 0, "cities": 0, "streets": 0, "vehicle_types": 0}
+	for doctype in (
+		"Motion Event",
+		"Camera",
+		"CAM Vehicle",
+		"CAM Street",
+		"CAM City",
+		"CAM Governorate",
+		"Vehicle Type",
+	):
 		names = _demo_record_names(doctype)
 		for name in names:
-			if doctype == "Camera Area" and (
-				frappe.db.exists("Camera", {"area": name})
-				or frappe.db.exists("Camera Area", {"parent_camera_area": name})
-			):
-				retained_links["camera_areas"] += 1
-				continue
-			if doctype == "Vehicle Type" and frappe.db.exists("CAM Vehicle", {"vehicle_type": name}):
-				retained_links["vehicle_types"] += 1
+			links = {
+				"CAM Street": (("Camera", "street"),),
+				"CAM City": (("Camera", "city"), ("CAM Street", "city"), ("Camera Incident Case", "city")),
+				"CAM Governorate": (("Camera", "province"), ("CAM City", "governorate")),
+				"Vehicle Type": (("CAM Vehicle", "vehicle_type"),),
+			}.get(doctype, ())
+			if any(frappe.db.exists(target, {field: name}) for target, field in links):
+				key = {
+					"CAM Street": "streets",
+					"CAM City": "cities",
+					"CAM Governorate": "governorates",
+					"Vehicle Type": "vehicle_types",
+				}[doctype]
+				retained_links[key] += 1
 				continue
 			if doctype in {"Camera", "CAM Vehicle", "Vehicle Type"}:
 				_delete_attached_files(doctype, name)
 			frappe.delete_doc(doctype, name, ignore_permissions=True, force=True)
-	return {"deleted": True, "scenario": _SCENARIO, **counts, **retained_links}
+	return {"deleted": True, "scenario": _SCENARIO, **counts, "retained": retained_links}

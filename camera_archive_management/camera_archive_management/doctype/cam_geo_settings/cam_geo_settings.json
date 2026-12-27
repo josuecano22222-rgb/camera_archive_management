@@ -17,20 +17,24 @@
   {
    "fieldname": "active_dataset",
    "fieldtype": "Link",
-   "label": "Active Dataset",
-   "options": "Geo Dataset"
+   "label": "Legacy Active Dataset",
+   "options": "Geo Dataset",
+   "read_only": 1,
+   "description": "Preserved historical selection; configure the active dataset in Siraj Geo Settings."
   },
   {
    "fieldname": "default_search_radius_m",
    "fieldtype": "Int",
-   "label": "Default Search Radius M",
-   "default": "5000"
+   "label": "Default Search Radius M (legacy)",
+   "default": "5000",
+   "read_only": 1
   },
   {
    "fieldname": "ambiguity_threshold_m",
    "fieldtype": "Int",
-   "label": "Ambiguity Threshold M",
-   "default": "250"
+   "label": "Ambiguity Threshold M (legacy)",
+   "default": "250",
+   "read_only": 1
   },
   {
    "fieldname": "layout_section_1_2",
@@ -40,39 +44,45 @@
   {
    "fieldname": "enable_online_geocoder",
    "fieldtype": "Check",
-   "label": "Enable Online Geocoder",
-   "default": "0"
+   "label": "Enable Online Geocoder (legacy)",
+   "default": "0",
+   "read_only": 1
   },
   {
    "fieldname": "online_provider",
    "fieldtype": "Select",
-   "label": "Online Provider",
+   "label": "Online Provider (legacy)",
    "options": "Disabled\nNominatim (OpenStreetMap)",
-   "default": "Disabled"
+   "default": "Disabled",
+   "read_only": 1
   },
   {
    "fieldname": "online_user_agent",
    "fieldtype": "Data",
-   "label": "Online User Agent",
-   "description": "Required contact identifier when explicitly enabling Nominatim."
+   "label": "Online User Agent (legacy)",
+   "read_only": 1,
+   "description": "Historical only; configure provider contact in Siraj Geo Settings."
   },
   {
    "fieldname": "online_rate_limit_per_min",
    "fieldtype": "Int",
-   "label": "Online Rate Limit Per Min",
-   "default": "30"
+   "label": "Online Rate Limit Per Min (legacy)",
+   "default": "30",
+   "read_only": 1
   },
   {
    "fieldname": "online_cache_days",
    "fieldtype": "Int",
-   "label": "Online Cache Days",
-   "default": "30"
+   "label": "Online Cache Days (legacy)",
+   "default": "30",
+   "read_only": 1
   },
   {
    "fieldname": "allow_online_setup",
    "fieldtype": "Check",
-   "label": "Allow Online Setup",
-   "default": "0"
+   "label": "Allow Online Setup (legacy)",
+   "default": "0",
+   "read_only": 1
   },
   {
    "fieldname": "layout_tab_2",
@@ -87,16 +97,18 @@
   {
    "fieldname": "enable_online_tile_fetch",
    "fieldtype": "Check",
-   "label": "Enable Online Tile Fetch",
+   "label": "Enable Online Tile Fetch (legacy)",
    "default": "0",
-   "description": "Explicit opt-in. Fetching also requires Siraj Geo Settings > Allow server to fetch from provider. Review provider terms and attribution before enabling."
+   "read_only": 1,
+   "description": "Historical only; fetching is controlled exclusively in Siraj Geo Settings."
   },
   {
    "fieldname": "allow_tile_cache_write",
    "fieldtype": "Check",
-   "label": "Allow Shared Tile Cache Writes",
+   "label": "Allow Shared Tile Cache Writes (legacy)",
    "default": "0",
-   "description": "Persist validated provider tiles to the shared private/siraj_tile_cache. Also requires online tile fetching to be enabled."
+   "read_only": 1,
+   "description": "Historical only; Siraj owns tile cache writes."
   },
   {
    "fieldname": "layout_section_2_2",
@@ -106,14 +118,16 @@
   {
    "fieldname": "tile_connect_timeout_seconds",
    "fieldtype": "Int",
-   "label": "Tile Connect Timeout Seconds",
-   "default": "2"
+   "label": "Tile Connect Timeout Seconds (legacy)",
+   "default": "2",
+   "read_only": 1
   },
   {
    "fieldname": "tile_read_timeout_seconds",
    "fieldtype": "Int",
-   "label": "Tile Read Timeout Seconds",
-   "default": "3"
+   "label": "Tile Read Timeout Seconds (legacy)",
+   "default": "3",
+   "read_only": 1
   },
   {
    "fieldname": "layout_tab_3",
@@ -171,27 +185,30 @@
   {
    "fieldname": "layout_section_2_3",
    "fieldtype": "Section Break",
-   "label": "Local Basemap",
-   "description": "Map images from this server. They need no internet and no other app."
+   "label": "Legacy Local Basemap",
+   "description": "Historical only; provision map packs in Siraj Research."
   },
   {
    "fieldname": "local_tile_mode",
    "fieldtype": "Select",
-   "label": "Local Tile Source",
+   "label": "Local Tile Source (legacy)",
    "options": "Disabled\nTile folder\nMBTiles file",
-   "default": "Disabled"
+   "default": "Disabled",
+   "read_only": 1
   },
   {
    "fieldname": "local_tile_path",
    "fieldtype": "Data",
-   "label": "Name in private/cam_tiles",
+   "label": "Name in private/cam_tiles (legacy)",
+   "read_only": 1,
    "depends_on": "eval:doc.local_tile_mode && doc.local_tile_mode!=='Disabled'",
    "description": "A folder with {z}/{x}/{y}.png files, or an .mbtiles file, directly inside private/cam_tiles of this site. The name may use letters, digits, dots, dashes and underscores only; a full path is accepted and trimmed."
   },
   {
    "fieldname": "local_tile_attribution",
    "fieldtype": "Data",
-   "label": "Attribution",
+   "label": "Attribution (legacy)",
+   "read_only": 1,
    "depends_on": "eval:doc.local_tile_mode && doc.local_tile_mode!=='Disabled'"
   },
   {
@@ -201,15 +218,17 @@
   {
    "fieldname": "local_tile_min_zoom",
    "fieldtype": "Int",
-   "label": "Minimum Zoom",
+   "label": "Minimum Zoom (legacy)",
    "default": "0",
+   "read_only": 1,
    "non_negative": 1
   },
   {
    "fieldname": "local_tile_max_zoom",
    "fieldtype": "Int",
-   "label": "Maximum Zoom",
+   "label": "Maximum Zoom (legacy)",
    "default": "18",
+   "read_only": 1,
    "non_negative": 1
   },
   {

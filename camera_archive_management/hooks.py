@@ -18,7 +18,7 @@ app_home = "/desk/camera-archive-management"
 
 # Frappe v16 (tested baseline v16.62.2) is the supported major version.
 # Bench owns the actual framework checkout.
-required_apps = []
+required_apps = ["siraj_research"]
 
 add_to_apps_screen = [
 	{
@@ -84,7 +84,6 @@ def _content_versioned_asset(relative: str) -> str:
 
 
 app_include_js = [
-	_content_versioned_asset("js/camera_geolocation_compat.js"),
 	_content_versioned_asset("js/camera_natural_earth.js"),
 	_content_versioned_asset("js/camera_fov.js"),
 	_content_versioned_asset("js/camera_geo_tools.js"),
@@ -117,7 +116,6 @@ doc_events = {
 			"CAM Street",
 			"CAM Vehicle",
 			"Camera Account",
-			"Camera Area",
 			"Camera Category",
 			"Camera Type",
 			"Vehicle Type",
@@ -155,12 +153,15 @@ doc_events = {
 	},
 	"Geo Dataset": {
 		**_unique_text_events,
-		"on_update": "camera_archive_management.jobs.dispatch.queue_geo_dataset_import",
 	},
 }
 
 # Cameras record events at the same time, and each event takes the next number of one series.
-before_request = ["camera_archive_management.utils.database.wait_for_the_next_number"]
+# The chart helper also works when Siraj's global chart override wins the installed-app order.
+before_request = [
+	"camera_archive_management.utils.database.wait_for_the_next_number",
+	"camera_archive_management.api.charts.install",
+]
 
 # Events follow their camera: who may not read a camera, may not read its events either.
 permission_query_conditions = {
@@ -174,14 +175,17 @@ has_permission = {
 	"CAM Map View": "camera_archive_management.utils.permissions.has_map_view_permission",
 }
 
-# Frappe v16 cannot sort chart data on PostgreSQL. This function does it for the charts of this app.
+# Frappe v16 cannot sort chart data on PostgreSQL. This cooperative override is a fallback;
+# the before-request helper also covers sites where Siraj's override is selected instead.
 override_whitelisted_methods = {
 	"frappe.desk.doctype.dashboard_chart.dashboard_chart.get": "camera_archive_management.api.charts.get",
 }
 
-scheduler_events = {
-	"daily": ["camera_archive_management.tasks.reconcile.requeue_pending_work"],
-}
+scheduler_events = {}
+
+# Enforce the Siraj contract before patches or initial schema synchronization.
+before_install = ["camera_archive_management.geo.siraj.ensure_minimum_version"]
+before_migrate = ["camera_archive_management.geo.siraj.ensure_minimum_version"]
 
 # A new site marks all patches as done without running them, and needs these keys as well.
 after_install = [
@@ -203,5 +207,4 @@ after_migrate = [
 	"camera_archive_management.setup.dashboard.repair_workspace_chart_blocks",
 ]
 
-# Offline assets are local. No tile or geocoder provider is configured here;
-# all network integrations require a later explicit administrator opt-in.
+# Geographic network services and caches are configured exclusively in Siraj Research.

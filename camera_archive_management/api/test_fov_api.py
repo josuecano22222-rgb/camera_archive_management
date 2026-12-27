@@ -14,12 +14,10 @@ from camera_archive_management.patches.v1_0 import structure_field_of_view
 from camera_archive_management.tests.factory import (
 	allow_only,
 	make_area,
-	make_boundary,
 	make_camera,
-	make_dataset,
+	make_siraj_boundary,
 	make_user,
 	square,
-	unique,
 )
 from camera_archive_management.utils.settings import DEFAULTS
 
@@ -194,20 +192,21 @@ class TestFieldOfView(IntegrationTestCase):
 	def test_area_coverage_counts_scenarios_without_saving_them(self):
 		area = make_area()
 		side = 0.002
-		frappe.db.set_value(
-			"Camera Area",
-			area,
-			"area_geometry",
-			json.dumps({"type": "Polygon", "coordinates": [square(LON - side / 2, LAT - side / 2, side)]}),
+		boundary = make_siraj_boundary(square(LON - side / 2, LAT - side / 2, side))
+		make_camera(
+			area=area,
+			siraj_boundary=boundary.name,
+			latitude="",
+			longitude="",
+			coverage_targets=[
+				{"target_type": "Gate", **at(0, 50)},
+				{"target_type": "Road", **at(180, 50)},
+				{"target_type": "Yard"},
+			],
 		)
-		doc = frappe.get_doc("Camera Area", area)
-		doc.append("coverage_targets", {"target_type": "Gate", **at(0, 50)})
-		doc.append("coverage_targets", {"target_type": "Road", **at(180, 50)})
-		doc.append("coverage_targets", {"target_type": "Yard"})
-		doc.save()
 		empty = fov_api.area_coverage(area=area)
 		self.assertEqual(empty["covered_pct"], 0)
-		camera = view_camera()
+		camera = view_camera(area=area, siraj_boundary=boundary.name)
 		now = fov_api.area_coverage(area=area)
 		self.assertAlmostEqual(now["covered_m2"], 7854, delta=250)
 		self.assertEqual([row["state"] for row in now["targets"]], ["seen", "gap", "no_position"])
@@ -224,7 +223,7 @@ class TestFieldOfView(IntegrationTestCase):
 		self.assertEqual(fov_api.area_coverage(area=area)["covered_pct"], 0)
 
 	def test_coverage_of_a_boundary_and_of_an_area_without_outline(self):
-		boundary = make_boundary(make_dataset().name, unique("B"), square(LON - 0.001, LAT - 0.001, 0.002))
+		boundary = make_siraj_boundary(square(LON - 0.001, LAT - 0.001, 0.002))
 		view_camera()
 		self.assertGreater(fov_api.area_coverage(boundary=boundary.name)["covered_pct"], 5)
 		self.assertRaises(frappe.ValidationError, fov_api.area_coverage, area=make_area())
@@ -235,7 +234,7 @@ class TestFieldOfView(IntegrationTestCase):
 		view_camera(area=area)
 		hidden = view_camera(area=other, serial_number="SN-HIDDEN")
 		user = make_user("CAM Operator")
-		allow_only(user, "Camera Area", area)
+		allow_only(user, "CAM City", area)
 		frappe.set_user(user)
 		found = json.dumps(
 			[

@@ -117,7 +117,7 @@ function install_camera_map_view_override() {
 				pin?.classList.remove("is-selected", "cam-pin-selected");
 				if (this.__camPinnedCamera === marker) this.__camPinnedCamera = null;
 			});
-			this.markerLayer.addLayer(marker);
+			this.markerLayer.addLayer(camera_map_record(marker));
 		}
 		this.markerLayer.addTo(this.map);
 		const bounds = this.markerLayer.getBounds();
@@ -169,6 +169,21 @@ async function render_custom_camera_map(mapView) {
 }
 
 install_camera_map_view_override();
+
+function camera_map_record(marker) {
+	// Siraj 2.14 expects each Frappe GeoJSON record to contain a group of markers.
+	const record = L.featureGroup();
+	record.addLayer(marker);
+	const setIcon = marker.setIcon;
+	if (typeof setIcon === "function") {
+		marker.setIcon = function (icon) {
+			// Keep Camera's status/image icon when Siraj applies its generic DocType pin.
+			if ((icon?.options?.className || icon?.className) === "sx-pin-wrapper") return this;
+			return setIcon.call(this, icon);
+		};
+	}
+	return record;
+}
 
 function schedule_native_camera_popup_close(mapView, marker) {
 	clearTimeout(mapView.__camCameraPopupTimer);
@@ -420,13 +435,12 @@ function camera_map_popup(camera = {}) {
 	more.append(moreSummary);
 	append_camera_info_group(more, "Camera identity", [
 		["Serial number", camera.serial_number],
-		["Camera number", camera.camera_number],
+		["Registration code", camera.registration_code],
 		["Installation date", camera.installation_date],
-		["Field of view", camera.field_of_view],
 	]);
 	append_camera_info_group(more, "Geographic context", [
-		["Geographic area", camera.geo_admin_area],
-		["Boundary", camera.geo_boundary],
+		["Siraj boundary", camera.siraj_boundary],
+		["Boundary (legacy)", !camera.siraj_boundary && camera.geo_boundary],
 	]);
 	append_camera_info_group(more, "Coordinate quality", [
 		["Lookup source", camera.lookup_source],
@@ -445,9 +459,9 @@ function camera_map_popup(camera = {}) {
 	relatedActions.className = "cam-camera-card-actions cam-camera-related-actions";
 	for (const [label, doctype, value] of [
 		["Camera type", "Camera Type", camera.camera_type],
-		["Open area", "Camera Area", camera.area],
-		["Geographic area", "Geo Admin Area", camera.geo_admin_area],
-		["Boundary", "Geo Boundary", camera.geo_boundary],
+		["Open city", "CAM City", camera.city],
+		["Siraj boundary", "Admin Boundary", camera.siraj_boundary],
+		["Boundary (legacy)", "Geo Boundary", !camera.siraj_boundary && camera.geo_boundary],
 	]) {
 		const name = cam_native_safe_text(value);
 		if (!name) continue;
@@ -590,8 +604,8 @@ function camera_map_detail_card(camera = {}, gallery, openEvents = () => {}) {
 			"cam-camera-card-coordinate",
 		],
 		[
-			"Camera Area",
-			[camera.area, camera.address, camera.geo_admin_area]
+			"City / Locality",
+			[camera.city, camera.province, camera.country, camera.address]
 				.map(cam_native_safe_text)
 				.filter(Boolean)
 				.join(" · "),

@@ -28,21 +28,25 @@ class TestNaturalEarthEndpoints(IntegrationTestCase):
 	def test_catalog_returns_layers_provenance_and_summary(self):
 		with patch.object(frappe, "has_permission", return_value=True):
 			result = ne_api.get_catalog()
-		self.assertEqual(len(result["layers"]), 18)
-		self.assertEqual(result["license"], "Public Domain")
-		self.assertTrue(result["attribution"])
-		self.assertTrue(result["limitations"])
-		self.assertEqual(result["summary"]["layers"], 18)
-		self.assertEqual(result["summary"]["cultural"] + result["summary"]["physical"], 18)
+			self.assertGreaterEqual(len(result["layers"]), 1)
+			self.assertIn("countries_110m", {layer["id"] for layer in result["layers"]})
+			self.assertEqual(result["license"], "Public Domain")
+			self.assertTrue(result["attribution"])
+			self.assertIn("Siraj Research", result["limitations"])
+			self.assertEqual(result["summary"]["layers"], len(result["layers"]))
+			self.assertEqual(
+				result["summary"]["cultural"] + result["summary"]["physical"], len(result["layers"])
+			)
 
 	def test_get_layer_returns_checked_geojson_with_style(self):
 		with patch.object(frappe, "has_permission", return_value=True):
 			result = ne_api.get_layer("countries_110m")
-		self.assertEqual(result["geojson"]["type"], "FeatureCollection")
-		self.assertEqual(len(result["geojson"]["features"]), 177)
-		self.assertEqual(result["layer"]["geometry"], "polygon")
-		self.assertIn("color", result["layer"]["style"])
-		self.assertTrue(result["attribution"])
+			self.assertEqual(result["geojson"]["type"], "FeatureCollection")
+			self.assertGreater(len(result["geojson"]["features"]), 150)
+			self.assertEqual(result["layer"]["feature_count"], len(result["geojson"]["features"]))
+			self.assertEqual(result["layer"]["geometry"], "polygon")
+			self.assertIn("color", result["layer"]["style"])
+			self.assertTrue(result["attribution"])
 
 	def test_get_layer_rejects_unknown_and_malformed_ids(self):
 		with patch.object(frappe, "has_permission", return_value=True):

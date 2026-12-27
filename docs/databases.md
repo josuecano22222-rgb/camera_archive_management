@@ -84,13 +84,13 @@ These come from Frappe or from the databases themselves. The app cannot change t
 | `like` on a date and time | Refused with an error | Use *Between* |
 | Sorting by text | Follows the language of the database (`lc_collate`). Lower and upper case, digits and Arabic letters can come in another order | None needed; only the order changes |
 | Sorting by a field that is often empty | Empty values come first when sorting downwards | Add a filter *is set* |
-| Charts and grouped lists of other apps | Frappe v16 leaves out their order. A chart over time can put everything on one day | Fixed in the next major version of Frappe ([frappe#35940](https://github.com/frappe/frappe/pull/35940)). The app corrects it for charts on its own records |
+| Charts and grouped lists of other apps | Frappe v16 leaves out their order. A chart over time can put everything on one day | Fixed in the next major version of Frappe ([frappe#35940](https://github.com/frappe/frappe/pull/35940)). Camera corrects time series for its own records; Siraj's group sorting remains in place regardless of install order |
 | Part of a name with `ß` or `œ` | `strasse` also finds `Straße` in the search for places | None needed |
 | Text with the character U+0000 | Refused. PostgreSQL cannot store it | Remove it before sending. No keyboard produces it |
 | Emoji in names | `Gate 🚗` and `Gate 🚙` are two names. MariaDB takes them for one | None needed |
 | Indexes of other apps | Frappe drops an index called `camera` or `vehicle` of any app when it changes the table of Motion Event | Run `bench migrate` for the other app again. We know of no app that has one |
 
-On **both** databases a request can fail because another one changed the same record in the same moment (`QueryDeadlockError`, or `SerializationFailure` on PostgreSQL). Nothing is saved then, and the client should send the request again. New events, cameras, vehicles and camera bundles do not have this problem: their requests wait for each other. Background jobs of the app are repeated.
+On **both** databases a request can fail because another one changed the same record in the same moment (`QueryDeadlockError`, or `SerializationFailure` on PostgreSQL). Nothing is saved then, and the client should send the request again. Requests that allocate numbers for events, cameras, vehicles, incident cases and camera bundles wait for each other. Background jobs of the app are repeated.
 
 **A login can fail this way on PostgreSQL.** Frappe v16 writes the time of the login into the User record. If a job or another person changes the same User in that moment, the login answers HTTP 500 with `SerializationFailure`, and works when it is sent again. It happens most easily right after the setup wizard, whose job `set_timezone` writes the Administrator and Guest records. Frappe has a guard for this (`update_user_metadata` in `sessions.py`), but v16 does not count PostgreSQL's error 40001 as a conflict. The development branch does (commit `bc730bb9a7`); this app does not patch Frappe. After the setup wizard, or in a script, let the queue finish before the first login: `bench worker --queue short,default,long --burst`.
 
@@ -117,7 +117,7 @@ Frappe's database functions and its query builder produce the right statement fo
 |---|---|
 | `utils/database.py` | Comparing and searching text, reading numbers from text fields, repeating work after a conflict |
 | `setup/database.py` | Indexes and unique keys that Frappe creates on MariaDB only. Runs after installing and migrating, does nothing on MariaDB |
-| `api/charts.py` | Chart data in the right order. Serves the app's own record types on PostgreSQL and passes everything else to Frappe. Can be removed when Frappe corrects it |
+| `api/charts.py` | Chart data in the right order. Orders Camera time series on PostgreSQL and leaves Siraj's group sorting and other chart types in place, whichever app was installed last. Can be removed when Frappe corrects it |
 
 **Text.** MariaDB takes `Gate 1`, `GATE 1` and `Gäte 1` for the same text, in filters and in unique keys. PostgreSQL takes them for three. The app follows MariaDB everywhere, so a site behaves the same on both:
 
@@ -127,7 +127,7 @@ Frappe's database functions and its query builder produce the right statement fo
 
 **Numbers.** Coordinates are stored as text, to keep every digit. `number(column)` returns `NULL` for a text that is no number. A plain `CAST` reads an empty text as 0 on MariaDB and stops the whole query on PostgreSQL.
 
-**Simultaneous work.** `wait_for_the_next_number` lets requests that add events, cameras, vehicles or bundles wait for each other. It sends nothing in maintenance mode, where the transaction is read-only and cannot take the statement. `repeat_after_conflict` makes Frappe run a job again when PostgreSQL has undone it.
+**Simultaneous work.** `wait_for_the_next_number` lets requests that add events, cameras, vehicles, incident cases or bundles wait for each other. It also creates an absent counter safely, so the first concurrent requests (including the first case of a year) cannot race to insert the same counter. It sends nothing in maintenance mode, where the transaction is read-only and cannot take the statement. `repeat_after_conflict` makes Frappe run a job again when PostgreSQL has undone it.
 
 ## 8. Rules for developers
 

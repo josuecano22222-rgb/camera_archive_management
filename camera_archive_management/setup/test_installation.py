@@ -10,10 +10,9 @@ from frappe.tests import IntegrationTestCase
 
 from camera_archive_management.setup.database import MODULE, ensure_postgres_indexes
 from camera_archive_management.setup.seed import seed_core_reference_data
-from camera_archive_management.tests.factory import unique
+from camera_archive_management.tests.factory import make_dataset, unique
 from camera_archive_management.utils.database import is_postgres, same_text
 
-COUNTRIES = "natural-earth-admin0-110m"
 UNIQUE_KEYS = {
 	"Geo Admin Area": ["dataset", "code"],
 	"Geo Boundary": ["dataset", "boundary_code"],
@@ -21,8 +20,7 @@ UNIQUE_KEYS = {
 }
 INDEXES = {
 	"Motion Event": [["detected_at"], ["camera", "detected_at"], ["vehicle", "detected_at"]],
-	"Camera": [["account"], ["area"], ["status"]],
-	"Camera Area": [["parent_camera_area"]],
+	"Camera": [["account"], ["city"], ["status"]],
 	"Geo Admin Area": [["parent_area"]],
 	"CAM Vehicle": [["creation"]],
 	"Camera Nearby Camera": [["parent"]],
@@ -72,10 +70,10 @@ class TestTables(IntegrationTestCase):
 
 	def test_the_database_refuses_a_second_boundary_with_the_same_code(self):
 		"""Two people can save the same code at the same moment, when neither sees the other's record."""
-		seed_core_reference_data()
+		dataset = make_dataset()
 		boundary = {
 			"doctype": "Geo Boundary",
-			"dataset": frappe.db.get_value("Geo Dataset", {"dataset_id": COUNTRIES}),
+			"dataset": dataset.name,
 			"boundary_code": unique("CODE"),
 			"label": "Test boundary",
 			"level": 1,
@@ -141,33 +139,22 @@ class TestReferenceData(IntegrationTestCase):
 		frappe.db.savepoint("reference_data")
 		self.addCleanup(frappe.db.rollback, save_point="reference_data")
 
-	def test_a_changed_country_dataset_does_not_stop_a_migration(self):
+	def test_camera_reference_seeding_never_changes_geographic_data(self):
 		seed_core_reference_data()
-		dataset = frappe.get_doc("Geo Dataset", {"dataset_id": COUNTRIES})
-		dataset.update({"source": "https://example.com/our-own-copy", "license_id": "Internal"})
-		dataset.save(ignore_permissions=True)
+		dataset = make_dataset(source="https://example.com/our-own-copy", license_id="Internal")
 		outlines = frappe.db.count("Geo Boundary", {"dataset": dataset.name})
 		frappe.db.delete("Vehicle Type", {"name": "Bicycle"})
-
-		with patch("builtins.print") as printed:
-			created = seed_core_reference_data()
-
-		self.assertIn(COUNTRIES, printed.call_args.args[0], "The person who migrates has to know")
-		self.assertTrue(
-			frappe.db.exists("Vehicle Type", "Bicycle"), "The other reference data is still restored"
-		)
-		self.assertEqual((created["datasets"], created["country_boundaries"]), (0, 0))
+		created = seed_core_reference_data()
+		self.assertTrue(frappe.db.exists("Vehicle Type", "Bicycle"))
+		self.assertEqual(created, {"camera_types": 0, "vehicle_types": 1})
 		dataset.reload()
 		self.assertEqual(
 			(dataset.source, dataset.license_id), ("https://example.com/our-own-copy", "Internal")
 		)
 		self.assertEqual(frappe.db.count("Geo Boundary", {"dataset": dataset.name}), outlines)
 
-	def test_only_missing_records_are_created(self):
+	def test_only_missing_camera_records_are_created(self):
 		seed_core_reference_data()
-		created = seed_core_reference_data()
-		created.pop("expected_country_boundaries")
-		self.assertEqual(set(created.values()), {0})
-		outline = frappe.db.get_value("Geo Boundary", {"boundary_code": ["is", "set"], "level": 0})
-		frappe.delete_doc("Geo Boundary", outline, ignore_permissions=True, force=True)
-		self.assertEqual(seed_core_reference_data()["country_boundaries"], 1)
+		self.assertEqual(seed_core_reference_data(), {"camera_types": 0, "vehicle_types": 0})
+		frappe.db.delete("Vehicle Type", {"name": "Bicycle"})
+		self.assertEqual(seed_core_reference_data(), {"camera_types": 0, "vehicle_types": 1})

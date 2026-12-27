@@ -36,6 +36,7 @@
   "layout_tab_2",
   "layout_section_2_1",
   "camera_name_snapshot",
+  "administrative_area_snapshot",
   "camera_area_snapshot",
   "column_break_isub",
   "camera_type_snapshot",
@@ -172,13 +173,21 @@
   {
    "fieldname": "camera_area_snapshot",
    "fieldtype": "Data",
-   "label": "Camera Area Snapshot",
-   "read_only": 1
+   "label": "Legacy Camera Area Snapshot",
+   "hidden": 1,
+   "read_only": 1,
+   "no_copy": 1
   },
   {
    "fieldname": "address_snapshot",
    "fieldtype": "Small Text",
    "label": "Address Snapshot",
+   "read_only": 1
+  },
+  {
+   "fieldname": "administrative_area_snapshot",
+   "fieldtype": "Data",
+   "label": "City / Locality Snapshot",
    "read_only": 1
   },
   {
@@ -208,6 +217,7 @@
    "fieldname": "geo_admin_area_snapshot",
    "fieldtype": "Data",
    "label": "Geo Admin Area Snapshot",
+   "hidden": 1,
    "read_only": 1
   },
   {
@@ -361,7 +371,7 @@
  ],
  "is_submittable": 1,
  "links": [],
- "modified": "2026-12-23 23:00:00.000000",
+ "modified": "2026-12-26 00:00:00.000000",
  "modified_by": "Administrator",
  "module": "Camera Archive Management",
  "name": "Motion Event",
