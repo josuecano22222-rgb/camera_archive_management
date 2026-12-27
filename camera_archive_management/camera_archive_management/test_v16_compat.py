@@ -13,6 +13,7 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
+from urllib.parse import unquote
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 APP_ROOT = REPO_ROOT / "camera_archive_management"
@@ -53,6 +54,8 @@ def _load_module_with_fake_frappe(
 	fake_model = types.ModuleType("frappe.model")
 	fake_model.__path__ = []
 	fake_model.numeric_fieldtypes = ()
+	fake_naming = types.ModuleType("frappe.model.naming")
+	fake_naming.NamingSeries = type("NamingSeries", (), {})
 	fake_document = types.ModuleType("frappe.model.document")
 	fake_document.Document = object
 	fake_query = types.ModuleType("frappe.query_builder")
@@ -65,6 +68,7 @@ def _load_module_with_fake_frappe(
 		"frappe": fake_frappe,
 		"frappe.utils": fake_utils,
 		"frappe.model": fake_model,
+		"frappe.model.naming": fake_naming,
 		"frappe.model.document": fake_document,
 		"frappe.query_builder": fake_query,
 		"frappe.query_builder.functions": fake_functions,
@@ -121,6 +125,79 @@ def _load_module_with_fake_frappe(
 			if key.startswith("camera_archive_management."):
 				sys.modules.pop(key, None)
 		sys.modules.update(saved)
+
+
+class TestNumberedRequestRouting(unittest.TestCase):
+	def test_root_routes_and_first_series_are_safe(self):
+		path = APP_ROOT / "utils/database.py"
+		wanted = {
+			"_SERIES",
+			"_NUMBERED_METHODS",
+			"_document_doctypes",
+			"_numbered_doctypes",
+			"_prepare_number_series",
+		}
+		parsed = ast.parse(path.read_text(encoding="utf-8"))
+		selected = []
+		for node in parsed.body:
+			if isinstance(node, ast.FunctionDef) and node.name in wanted:
+				selected.append(node)
+			elif isinstance(node, ast.Assign) and any(
+				isinstance(target, ast.Name) and target.id in wanted for target in node.targets
+			):
+				selected.append(node)
+		db = Mock()
+		naming = Mock()
+		naming.return_value.get_prefix.return_value = "CASE-2026-"
+		namespace = {
+			"json": json,
+			"unquote": unquote,
+			"NamingSeries": naming,
+			"frappe": SimpleNamespace(db=db),
+		}
+		exec(compile(ast.Module(body=selected, type_ignores=[]), str(path), "exec"), namespace)
+		route = namespace["_numbered_doctypes"]
+
+		def request(method, path):
+			return SimpleNamespace(method=method, path=path)
+
+		for short in ("/", "/api", "/api/v2", "/api/method"):
+			self.assertEqual(route(request("POST", short), {}), set())
+		self.assertEqual(
+			route(request("POST", "/"), {"cmd": "frappe.client.insert", "doctype": "Camera Incident Case"}),
+			{"Camera Incident Case"},
+		)
+		self.assertEqual(
+			route(
+				request("POST", "/api/method/frappe.client.insert_many"),
+				{"docs": json.dumps([{"doctype": "Motion Event"}, {"doctype": "Camera Incident Case"}])},
+			),
+			{"Motion Event", "Camera Incident Case"},
+		)
+		self.assertEqual(
+			route(request("POST", "/api/resource/Camera%20Incident%20Case"), {}), {"Camera Incident Case"}
+		)
+		self.assertEqual(
+			route(request("POST", "/api/v2/method/camera_archive_management.api.events.create_sequence"), {}),
+			{"Motion Event"},
+		)
+		self.assertEqual(route(request("POST", "/api/resource/Camera Account"), {}), set())
+		self.assertEqual(route(request("GET", "/api/resource/Camera Incident Case"), {}), set())
+		for doctype, series in namespace["_SERIES"].items():
+			folder = doctype.lower().replace(" ", "_")
+			meta = json.loads(
+				(MODULE_ROOT / "doctype" / folder / f"{folder}.json").read_text(encoding="utf-8")
+			)
+			field = next(field for field in meta["fields"] if field["fieldname"] == "naming_series")
+			self.assertEqual(field["default"], series)
+		db.sql.return_value = ()
+		self.assertTrue(namespace["_prepare_number_series"]({"Camera Incident Case"}))
+		self.assertIn("insert ignore", db.multisql.call_args.args[0]["mariadb"])
+		self.assertIn("on conflict", db.multisql.call_args.args[0]["postgres"])
+		db.multisql.reset_mock()
+		db.sql.return_value = (("CASE-2026-",),)
+		self.assertFalse(namespace["_prepare_number_series"]({"Camera Incident Case"}))
+		db.multisql.assert_not_called()
 
 
 class TestChartOverrideCooperation(unittest.TestCase):

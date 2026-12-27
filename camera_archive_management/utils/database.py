@@ -19,6 +19,7 @@ from urllib.parse import unquote
 import frappe
 from frappe import _
 from frappe.model import numeric_fieldtypes
+from frappe.model.naming import NamingSeries
 from frappe.query_builder import Case
 from frappe.query_builder.functions import Cast
 from pypika.terms import Criterion, Function, LiteralValue, Term
@@ -41,8 +42,18 @@ SERIALIZATION_FAILURE = "40001"
 DEADLOCK_DETECTED = "40P01"
 
 # These DocTypes take their name from a shared Frappe naming-series row.
-_NUMBERED = {"Motion Event", "CAM Vehicle", "Camera", "Camera Incident Case"}
-_NUMBERED_METHODS = {"import_camera_bundle", "import_cameras", "import_events", "create_sequence"}
+_SERIES = {
+	"Motion Event": "MOT-.#####",
+	"CAM Vehicle": "CAM-VEH-.####",
+	"Camera": "CAM-.####",
+	"Camera Incident Case": "CASE-.YYYY.-.####",
+}
+_NUMBERED_METHODS = {
+	"import_camera_bundle": "Camera",
+	"import_cameras": "Camera",
+	"import_events": "Motion Event",
+	"create_sequence": "Motion Event",
+}
 
 
 def is_postgres() -> bool:
@@ -198,27 +209,45 @@ def _document_doctypes(value) -> set[str]:
 	return set()
 
 
-def _needs_next_number(request, form) -> bool:
+def _numbered_doctypes(request, form) -> set[str]:
 	if request.method != "POST":
-		return False
+		return set()
 	path = unquote(request.path or "").strip("/").split("/")
 	if len(path) >= 3 and path[0] == "api":
-		if path[1] == "resource" and path[2] in _NUMBERED:
-			return True
-		if path[1:3] == ["v1", "resource"] and len(path) >= 4 and path[3] in _NUMBERED:
-			return True
-		if path[1:3] == ["v2", "document"] and len(path) >= 4 and path[3] in _NUMBERED:
-			return True
+		if path[1] == "resource" and path[2] in _SERIES:
+			return {path[2]}
+		if path[1:3] == ["v1", "resource"] and len(path) >= 4 and path[3] in _SERIES:
+			return {path[3]}
+		if path[1:3] == ["v2", "document"] and len(path) >= 4 and path[3] in _SERIES:
+			return {path[3]}
 	method = path[2] if len(path) >= 3 and path[1] == "method" else ""
-	if path[1] in {"v1", "v2"} and path[2:3] == ["method"] and len(path) >= 4:
+	if len(path) >= 4 and path[1] in {"v1", "v2"} and path[2] == "method":
 		method = path[3]
 	method = method or (form.get("cmd") if isinstance(form.get("cmd"), str) else "")
-	if method.rsplit(".", 1)[-1] in _NUMBERED_METHODS:
-		return True
+	if doctype := _NUMBERED_METHODS.get(method.rsplit(".", 1)[-1]):
+		return {doctype}
 	if method in {"frappe.client.insert", "frappe.client.save", "frappe.desk.form.save.savedocs"}:
-		if isinstance(form.get("doctype"), str) and form["doctype"] in _NUMBERED:
-			return True
-	return bool(_NUMBERED & (_document_doctypes(form.get("doc")) | _document_doctypes(form.get("docs"))))
+		if isinstance(form.get("doctype"), str) and form["doctype"] in _SERIES:
+			return {form["doctype"]}
+	return _SERIES.keys() & (_document_doctypes(form.get("doc")) | _document_doctypes(form.get("docs")))
+
+
+def _prepare_number_series(doctypes: set[str]) -> bool:
+	"""Create an absent counter without racing another first insert; never reset an existing counter."""
+	prepared = False
+	for doctype in sorted(doctypes):
+		prefix = NamingSeries(_SERIES[doctype]).get_prefix()
+		if frappe.db.sql("select name from `tabSeries` where name=%s", (prefix,)):
+			continue
+		frappe.db.multisql(
+			{
+				"mariadb": "insert ignore into `tabSeries` (`name`, `current`) values (%s, 0)",
+				"postgres": "insert into `tabSeries` (`name`, `current`) values (%s, 0) on conflict (`name`) do nothing",
+			},
+			(prefix,),
+		)
+		prepared = True
+	return prepared
 
 
 def wait_for_the_next_number() -> None:
@@ -229,22 +258,29 @@ def wait_for_the_next_number() -> None:
 	READ COMMITTED the request waits and takes the next number. Frappe's automation engine works like that.
 	"""
 	request, form = getattr(frappe.local, "request", None), getattr(frappe.local, "form_dict", None)
-	if not request or not _needs_next_number(request, form or {}):
+	if not request or not (doctypes := _numbered_doctypes(request, form or {})):
 		return
 	if in_read_only_mode():
 		return  # The transaction may not write, and cannot change its own isolation level.
-	if not is_postgres():
+	postgres = is_postgres()
+	if not postgres:
 		setting = frappe.db.sql("show variables like 'innodb_snapshot_isolation'")
-		if not setting or setting[0][1] != "ON":
-			return  # An older MariaDB waits by itself.
-	frappe.db.multisql(
-		{
-			"mariadb": "SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED",
-			"postgres": "SET SESSION CHARACTERISTICS AS TRANSACTION ISOLATION LEVEL READ COMMITTED",
-		}
-	)
-	# The level counts from the next transaction. Nothing of the request itself has been done yet.
-	frappe.db.commit()  # nosemgrep: frappe-manual-commit
+		needs_isolation = bool(setting and setting[0][1] == "ON")
+	else:
+		needs_isolation = True
+	if needs_isolation:
+		frappe.db.multisql(
+			{
+				"mariadb": "SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED",
+				"postgres": "SET SESSION CHARACTERISTICS AS TRANSACTION ISOLATION LEVEL READ COMMITTED",
+			}
+		)
+		# The level counts from the next transaction. Nothing of the request itself has been done yet.
+		frappe.db.commit()  # nosemgrep: frappe-manual-commit
+	if _prepare_number_series(doctypes):
+		# An absent counter is inserted under a conflict-safe statement. Commit it before Frappe's
+		# SELECT FOR UPDATE so simultaneous first requests can lock the same row, even on old MariaDB.
+		frappe.db.commit()  # nosemgrep: frappe-manual-commit
 
 
 def transaction_was_undone(error: Exception) -> bool:

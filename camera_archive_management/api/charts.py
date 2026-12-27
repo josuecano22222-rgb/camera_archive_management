@@ -14,7 +14,12 @@ from typing import Any
 
 import frappe
 from frappe import _
-from frappe.desk.doctype.dashboard_chart import dashboard_chart
+
+# Frappe v16 has no hook for this helper. The before-request patch below is limited to Camera
+# time series, so Siraj's global endpoint and all other charts keep their own implementation.
+from frappe.desk.doctype.dashboard_chart import (  # nosemgrep: frappe-monkey-patching-not-allowed
+	dashboard_chart,
+)
 from frappe.query_builder.functions import Date
 from frappe.utils import get_datetime, now_datetime
 from frappe.utils.dashboard import cache_source

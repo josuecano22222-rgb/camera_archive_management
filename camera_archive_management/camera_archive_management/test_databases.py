@@ -12,6 +12,7 @@ from unittest.mock import patch
 import frappe
 from frappe.desk.reportview import build_match_conditions
 from frappe.handler import execute_cmd
+from frappe.model.naming import getseries
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, get_datetime, set_request, today
 
@@ -74,6 +75,7 @@ from camera_archive_management.tests.factory import (
 	unique,
 )
 from camera_archive_management.utils.database import (
+	_prepare_number_series,
 	contains_text,
 	find_same,
 	fold,
@@ -716,6 +718,64 @@ class TestConflicts(DatabaseTestCase):
 		for hook in frappe.get_hooks("before_request", app_name="camera_archive_management"):
 			frappe.get_attr(hook)()
 
+	def test_an_absent_number_series_is_created_without_resetting_an_existing_one(self):
+		with (
+			patch("camera_archive_management.utils.database.NamingSeries") as naming,
+			patch.object(frappe.db, "sql", return_value=()) as sql,
+			patch.object(frappe.db, "multisql") as insert,
+		):
+			naming.return_value.get_prefix.return_value = "CASE-2026-"
+			self.assertTrue(_prepare_number_series({"Camera Incident Case"}))
+			self.assertIn("tabSeries", sql.call_args.args[0])
+			self.assertEqual(insert.call_args.args[1], ("CASE-2026-",))
+			self.assertIn("ignore", insert.call_args.args[0]["mariadb"])
+			self.assertIn("on conflict", insert.call_args.args[0]["postgres"])
+			insert.reset_mock()
+			sql.return_value = (("CASE-2026-",),)
+			self.assertFalse(_prepare_number_series({"Camera Incident Case"}))
+			insert.assert_not_called()
+
+	def test_the_database_keeps_a_counter_created_by_another_request(self):
+		prefix = f"CAM-TEST-{self.hash}-"
+		with patch("camera_archive_management.utils.database.NamingSeries") as naming:
+			naming.return_value.get_prefix.return_value = prefix
+			self.assertTrue(_prepare_number_series({"Camera Incident Case"}))
+			self.assertEqual(getseries(prefix, 4), "0001")
+			self.assertEqual(getseries(prefix, 4), "0002")
+			self.assertFalse(_prepare_number_series({"Camera Incident Case"}))
+			# Simulate a second request that saw no row before the first request inserted it.
+			query = frappe.db.sql
+
+			def stale_check(statement, values=(), **kwargs):
+				if isinstance(statement, str) and statement.startswith("select name from `tabSeries`"):
+					return ()
+				return query(statement, values, **kwargs)
+
+			with patch.object(frappe.db, "sql", side_effect=stale_check):
+				self.assertTrue(_prepare_number_series({"Camera Incident Case"}))
+			self.assertEqual(getseries(prefix, 4), "0003")
+
+	def test_first_case_number_is_committed_on_an_older_mariadb(self):
+		self.request("POST", "/api/resource/Camera%20Incident%20Case")
+		with (
+			patch("camera_archive_management.utils.database.is_postgres", return_value=False),
+			patch("camera_archive_management.utils.database.NamingSeries") as naming,
+			patch.object(
+				frappe.db,
+				"sql",
+				side_effect=lambda query, *args, **kwargs: (("innodb_snapshot_isolation", "OFF"),)
+				if query.startswith("show variables")
+				else (),
+			),
+			patch.object(frappe.db, "multisql") as write,
+			patch.object(frappe.db, "commit") as commit,
+		):
+			naming.return_value.get_prefix.return_value = "CASE-2026-"
+			self.run_before_request_hooks()
+			self.assertEqual(write.call_count, 1)
+			self.assertIn("insert ignore", write.call_args.args[0]["mariadb"])
+			commit.assert_called_once_with()
+
 	def test_requests_that_need_the_next_number_wait_for_each_other(self):
 		"""Which requests do so. That it helps is checked on a running site in CI."""
 		event = {"doctype": "Motion Event", "camera": "CAM-0001"}
@@ -745,7 +805,13 @@ class TestConflicts(DatabaseTestCase):
 			setting = (("innodb_snapshot_isolation", "ON"),)
 			with (
 				self.subTest(method=method, path=path),
-				patch.object(frappe.db, "sql", return_value=setting),
+				patch.object(
+					frappe.db,
+					"sql",
+					side_effect=lambda query, *args, **kwargs: setting
+					if query.startswith("show variables")
+					else (("existing counter",),),
+				),
 				patch.object(frappe.db, "multisql") as level,
 				patch.object(frappe.db, "commit") as commit,
 			):

@@ -142,7 +142,13 @@ def check_simultaneous_cases() -> bool:
 		answers = [answer for answers in pool.map(client, range(clients)) for answer in answers]
 	seconds = time.monotonic() - started
 	names = {answer["data"]["name"] for status, answer in answers if status == 200}
-	refused = Counter(f"{status} {answer.get('exc_type')}" for status, answer in answers if status != 200)
+	refused = Counter(
+		f"{status} {answer.get('exc_type')}: {str(answer.get('exception') or '').splitlines()[0][:250]}"
+		if answer.get("exception")
+		else f"{status} {answer.get('exc_type')}"
+		for status, answer in answers
+		if status != 200
+	)
 	for name in names:
 		call("DELETE", resource("Camera Incident Case", name))
 	return annotate(

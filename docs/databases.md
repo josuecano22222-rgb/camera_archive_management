@@ -127,7 +127,7 @@ Frappe's database functions and its query builder produce the right statement fo
 
 **Numbers.** Coordinates are stored as text, to keep every digit. `number(column)` returns `NULL` for a text that is no number. A plain `CAST` reads an empty text as 0 on MariaDB and stops the whole query on PostgreSQL.
 
-**Simultaneous work.** `wait_for_the_next_number` lets requests that add events, cameras, vehicles, incident cases or bundles wait for each other. It sends nothing in maintenance mode, where the transaction is read-only and cannot take the statement. `repeat_after_conflict` makes Frappe run a job again when PostgreSQL has undone it.
+**Simultaneous work.** `wait_for_the_next_number` lets requests that add events, cameras, vehicles, incident cases or bundles wait for each other. It also creates an absent counter safely, so the first concurrent requests (including the first case of a year) cannot race to insert the same counter. It sends nothing in maintenance mode, where the transaction is read-only and cannot take the statement. `repeat_after_conflict` makes Frappe run a job again when PostgreSQL has undone it.
 
 ## 8. Rules for developers
 
