@@ -1006,6 +1006,12 @@ Physical features (1:110m),Physical features (1:110m)
 Population (NE estimate),Population (NE estimate)
 Population (estimate),Population (estimate)
 Port must be between 1 and 65535.,Port must be between 1 and 65535.
+"Port {0} is listed more than once.","Port {0} is listed more than once."
+"Port {0} is not a whole port number.","Port {0} is not a whole port number."
+"Port {0} must be between 1 and 65535.","Port {0} must be between 1 and 65535."
+"At most {0} ports can be listed.","At most {0} ports can be listed."
+"{0} is not a whole port number.","{0} is not a whole port number."
+"One or more ports. Separate multiple ports with commas, spaces, or new lines; each port must be between 1 and 65535 and can be listed only once.","One or more ports. Separate multiple ports with commas, spaces, or new lines; each port must be between 1 and 65535 and can be listed only once."
 Ports (1:10m),Ports (1:10m)
 Provide a contact-bearing User-Agent before enabling Nominatim.,Provide a contact-bearing User-Agent before enabling Nominatim.
 Provide a country code or a latitude/longitude pair.,Provide a country code or a latitude/longitude pair.

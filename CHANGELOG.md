@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- **Several ports in the Camera Port field.** The Camera *Port Number* field now accepts one or more ports entered at once, separated by commas, spaces, or new lines. Every entry is checked (a whole number between 1 and 65535, no repeats, at most 32 ports), the saved value is normalized to a de-duplicated ascending list, and the map payload carries both the stored text and the parsed port list. Existing single-port records are normalized automatically by a migration.
+
 ### Fixed
 
 - **A local basemap path pasted in full is read as the name it points at.** `private/cam_tiles/osm`, a path from the shell, a trailing slash — all name the same folder, and the settings form now saves them instead of refusing with "without a path". Each refusal says what is actually wrong: an empty field, a path where a name belongs, characters a name cannot hold (`my tiles`, `privé` — the message names the rule and an example), or a name that is not there, which now lists the folders and files that are. Until now all of them read the same sentence, which is why the message could not be acted on.

@@ -8,6 +8,7 @@ from frappe.tests import IntegrationTestCase
 from PIL import Image
 
 from camera_archive_management.camera_archive_management.doctype.camera.camera import _gallery_items
+from camera_archive_management.utils.ports import normalize_ports, parse_ports
 
 
 def _test_png() -> bytes:
@@ -287,3 +288,47 @@ class TestCamera(IntegrationTestCase):
 		self.assertEqual(parsed["type"], "FeatureCollection")
 		self.assertEqual(parsed["features"][0]["properties"]["point_type"], "marker")
 		self.assertEqual(camera.location.count("FeatureCollection"), 1)
+
+	def _port_test_camera(self, **values):
+		values.update(
+			{
+				"doctype": "Camera",
+				"naming_series": "CAM-.####",
+				"camera_name": "Port field test",
+				"status": "Active",
+				"camera_photos_json": "[]",
+				"nearby_cameras": [],
+			}
+		)
+		return frappe.get_doc(values)
+
+	def test_port_accepts_multiple_ports_and_stores_them_in_ascending_order(self):
+		camera = self._port_test_camera(port="8080, 80\n443")
+		camera.validate()
+		self.assertEqual(camera.port, "80, 443, 8080")
+
+	def test_port_accepts_a_single_port_in_any_form(self):
+		for value in (554, "554", " 554 "):
+			with self.subTest(port=value):
+				camera = self._port_test_camera(port=value)
+				camera.validate()
+				self.assertEqual(camera.port, "554")
+
+	def test_port_rejects_invalid_entries(self):
+		for value in ("0", "65536", "abc", "80, 80", "80;80", "-80", "80.5"):
+			with self.subTest(port=value):
+				camera = self._port_test_camera(port=value)
+				with self.assertRaises(frappe.ValidationError):
+					camera.validate()
+
+	def test_port_rejects_more_ports_than_the_field_allows(self):
+		ports = ", ".join(str(port) for port in range(1, 34))
+		camera = self._port_test_camera(port=ports)
+		with self.assertRaises(frappe.ValidationError):
+			camera.validate()
+
+	def test_port_helpers_parse_and_normalize(self):
+		self.assertEqual(parse_ports("80 443\n8080,443"), [80, 443, 8080])
+		self.assertEqual(normalize_ports("8080,80"), "80, 8080")
+		self.assertEqual(normalize_ports(None), "")
+		self.assertEqual(parse_ports(None), [])
