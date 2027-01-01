@@ -147,7 +147,8 @@ def camera_translation(value, lang=None, context=None):
 
 	language = lang or getattr(getattr(frappe, "local", None), "lang", None)
 	if language:
-		own = camera_catalog(str(language))
+		language = str(language)
+		own = camera_catalog(language)
 		if value in own and (not context or value in camera_contexts().get(context, ())):
 			try:
 				from frappe.translate import get_user_translations
@@ -170,14 +171,17 @@ def boot_translations(bootinfo):
 	import frappe
 	from frappe.translate import get_translations_from_apps, get_user_translations
 
-	language = bootinfo.get("lang") or getattr(getattr(frappe, "local", None), "lang", None)
-	own = camera_catalog(str(language)) if language else {}
+	language = bootinfo.get("lang") or getattr(getattr(frappe, "local"), "lang", None)
+	if language:
+		language = str(language)
+	own = camera_catalog(language) if language else {}
+
 	if not own or language == "en":
-		# English is the source language. Frappe already supplies site overrides; do not
-		# load the app catalogs again just to add thousands of identity entries to boot.
 		bootinfo["camera_archive_translations"] = {}
 		return
+
 	apps = get_translations_from_apps(language) or {}
+
 	try:
 		user = get_user_translations(language) or {}
 	except (AttributeError, RuntimeError):
