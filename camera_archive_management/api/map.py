@@ -21,6 +21,7 @@ from camera_archive_management.utils.camera_filters import (
 )
 from camera_archive_management.utils.database import stored_name
 from camera_archive_management.utils.files import is_safe_frappe_file_url, known_readable
+from camera_archive_management.utils.ports import port_list, port_text
 from camera_archive_management.utils.reporting import NOT_CANCELLED, take_limited_rows
 
 MAX_CAMERAS = 500
@@ -317,7 +318,8 @@ def get_custom_map_coords(
 					"installation_date": str(row.installation_date) if row.installation_date else "",
 					"address": row.address or "",
 					"ip_address": row.ip_address or "",
-					"port": row.port or "",
+					"port": port_text(row.port),
+					"ports": port_list(row.port),
 					"latitude": str(latitude),
 					"longitude": str(longitude),
 					"geo_admin_area": row.geo_admin_area or "",
@@ -761,7 +763,8 @@ def map_payload(
 				"installation_date": str(row.installation_date) if row.installation_date else "",
 				"address": row.address or "",
 				"ip_address": row.ip_address or "",
-				"port": row.port or "",
+				"port": port_text(row.port),
+				"ports": port_list(row.port),
 				"latitude": str(lat),
 				"longitude": str(lon),
 				"geo_admin_area": row.geo_admin_area,

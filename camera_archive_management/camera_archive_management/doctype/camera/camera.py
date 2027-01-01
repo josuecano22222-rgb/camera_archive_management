@@ -16,6 +16,7 @@ from camera_archive_management.geo.coordinates import (
 from camera_archive_management.utils.camera_attachments import _file_rows, readable_file
 from camera_archive_management.utils.camera_fov import completeness, show_view_warnings, validate_view
 from camera_archive_management.utils.files import is_safe_frappe_file_url
+from camera_archive_management.utils.ports import normalize_ports, parse_ports
 
 MAX_PHOTO_CAPTION_LENGTH = 240
 MAX_PHOTO_DESCRIPTION_LENGTH = 1200
@@ -142,8 +143,7 @@ class Camera(Document):
 		elif latitude is not None and longitude is not None:
 			self.location = point_feature_collection(latitude, longitude)
 
-		if self.port and not 1 <= int(self.port) <= 65535:
-			frappe.throw(_("Port must be between 1 and 65535."), frappe.ValidationError)
+		self._validate_ports()
 		self._validate_location_catalog()
 		self._validate_image_gallery()
 		self._validate_credentials()
@@ -157,6 +157,16 @@ class Camera(Document):
 		validate_view(self)
 		self.data_completeness_pct = completeness(self)[0]
 		show_view_warnings(self)
+
+	def _validate_ports(self) -> None:
+		"""The Port field holds one or more ports; store them in canonical ascending order."""
+		if not self.port:
+			return
+		try:
+			parse_ports(self.port)
+		except ValueError as exc:
+			frappe.throw(str(exc), frappe.ValidationError)
+		self.port = normalize_ports(self.port)
 
 	def _validate_location_catalog(self) -> None:
 		"""A selected lower-level place is authoritative and fills its ancestors."""

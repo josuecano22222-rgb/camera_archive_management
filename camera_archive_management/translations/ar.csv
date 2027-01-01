@@ -1329,6 +1329,12 @@ Physical features (1:110m),المعالم الطبيعية (1:110m)
 Population (NE estimate),عدد السكان (تقدير NE)
 Population (estimate),عدد السكان (تقدير)
 Port must be between 1 and 65535.,يجب أن يكون المنفذ بين 1 و65535.
+"Port {0} is listed more than once.","المنفذ {0} مُدرج أكثر من مرة."
+"Port {0} is not a whole port number.","المنفذ {0} ليس رقم منفذ صحيح."
+"Port {0} must be between 1 and 65535.","يجب أن يكون المنفذ {0} بين 1 و65535."
+"At most {0} ports can be listed.","يمكن إدراج {0} من الموانئ كحد أقصى."
+"{0} is not a whole port number.","{0} ليس رقم منفذ صحيح."
+"One or more ports. Separate multiple ports with commas, spaces, or new lines; each port must be between 1 and 65535 and can be listed only once.","منفذ واحد أو أكثر. افصل بين الموانئ المتعددة بفواصل أو مسافات أو أسطر جديدة؛ يجب أن يكون كل منفذ بين 1 و65535 ولا يمكن إدراجه إلا مرة واحدة."
 Ports (1:10m),الموانئ (1:10m)
 Provide a contact-bearing User-Agent before enabling Nominatim.,وفّر User-Agent يتضمن معلومات تواصل قبل تفعيل Nominatim.
 Provide a country code or a latitude/longitude pair.,وفّر رمز دولة أو زوج خط عرض/خط طول.

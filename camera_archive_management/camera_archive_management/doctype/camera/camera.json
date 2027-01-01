@@ -262,8 +262,9 @@
    "depends_on": "eval:!doc.configuration_type || doc.configuration_type == 'IP-based'"
   },
   {
+   "description": "One or more ports. Separate multiple ports with commas, spaces, or new lines; each port must be between 1 and 65535 and can be listed only once.",
    "fieldname": "port",
-   "fieldtype": "Int",
+   "fieldtype": "Data",
    "label": "Port Number",
    "depends_on": "eval:!doc.configuration_type || doc.configuration_type == 'IP-based'"
   },

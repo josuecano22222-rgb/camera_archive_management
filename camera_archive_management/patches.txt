@@ -25,3 +25,4 @@ camera_archive_management.patches.v1_0.replace_untouched_workspace
 camera_archive_management.patches.v1_0.structure_field_of_view
 camera_archive_management.patches.v1_0.migrate_geography_to_siraj
 camera_archive_management.patches.v1_0.remove_camera_area
+camera_archive_management.patches.v1_0.migrate_camera_ports
